@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-42](ECONOMY.md#iron-42--native-skill-upgrade-results) Targeted native skill creation, upgrade and cold custody passed on synthetic copies. Keep the separate pricing authorization and prior gameplay evidence distinct.
+**Current checkpoint · 27 December 2026.** [Iron-43](ECONOMY.md#iron-43--limited-supply-price-baseline) Jeremy approved narrowly scoped tool and reagent prices. The skill migration remains separate. Verify ordinary checkout and cold prices, then the ClassicUO path and independent reviews. No new livelihood start.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

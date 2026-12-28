@@ -1823,3 +1823,7 @@ Jeremy and Scout continued targeted upgrade verification. Reserve lw301 for synt
 lw301 closed on 994e77eb. Clean admission 11/11, old five raised and one total-cap hold, old physical deed and title preserved. Fault between grants vetoed save, G2 restored exactly, G4 cold retained both later losses and all 120 inventory items. Synthetic only. Proof sent to both reviewers. No price behavior included.
 
 Both independent reviews pass the isolated migration and pre-write refusal. The old miner has one unresolved TotalCap decision. No automatic grant after H26. Jeremy approved a separately scoped price baseline at 19:04 CT.
+
+## 2026-12-28 01:22 UTC · Iron-43 · Limited supply price baseline
+
+Jeremy approved the exact tool and reagent baseline after the separate skill handback. Source 19aef7d2. Registered a matched empty synthetic checkout, save and cold read plus targeted ClassicUO entry proof. No enrollment.

@@ -308,7 +308,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings")
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "CounterOrders", "Openings", "Supplies")
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
@@ -543,6 +543,9 @@ def prepare(meta, args, predecessor=None):
     if "umbra" in meta:
         import umbra
         umbra.install(sys.modules[__name__], meta, env)
+    if args.probe == "Supplies":
+        import supply_terms
+        supply_terms.install(sys.modules[__name__], meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if "nativeGate" in meta:
@@ -602,7 +605,7 @@ def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
-                                          "VendorCensus", "CatalogPair", "Openings") or any(
+                                          "VendorCensus", "CatalogPair", "Openings", "Supplies") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
@@ -636,7 +639,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = stamped is not None or "umbra" in meta or meta["args"]["probe"] == "Openings"
+        every = stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies")
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -878,6 +881,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "Openings":
                 import opening_trial
                 opening_trial.collect(sys.modules[__name__], folder, event)
+            if args.probe == "Supplies":
+                import supply_terms
+                supply_terms.collect(sys.modules[__name__], folder, event)
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
@@ -1367,7 +1373,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1625,6 +1631,9 @@ def main():
     if args.probe == "Openings":
         require(__debug__ and sys.argv[1:] == ["lw301", "--world", "legacy", "--probe", "Openings",
                 "--cold", "--seconds", "8", "--periods", "3"], "One isolated opening upgrade only")
+    if args.probe == "Supplies":
+        require(__debug__ and sys.argv[1:] == ["lw302", "--world", "empty", "--probe", "Supplies",
+                "--cold", "--seconds", "8", "--periods", "2"], "Targeted supply checkout only")
     if args.probe == "Legacy":
         require(args.cold and args.seconds == 8 and args.periods == 2 and not args.overlay and
                 args.people == 0 and args.source == "HEAD" and args.cpu == "six" and args.arch == "x86",
@@ -1704,7 +1713,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and not args.other_reader and
                 (not args.overlay or tuple(args.overlay) == IRON_SCRIPTS), "Sterile iron saves only")
-    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave", "Openings"):
+    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave", "Openings", "Supplies"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
@@ -1740,6 +1749,9 @@ def main():
             elif args.probe == "Openings":
                 import opening_trial
                 opening_trial.finish(sys.modules[__name__], args, meta, env, used)
+            elif args.probe == "Supplies":
+                import supply_terms
+                supply_terms.finish(sys.modules[__name__], args, meta, env, used)
             elif args.compare:
                 import matched
                 matched.compare(sys.modules[__name__], args, meta, env)

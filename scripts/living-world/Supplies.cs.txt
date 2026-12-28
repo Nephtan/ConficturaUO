@@ -1,0 +1,343 @@
+// Isolated checkout comparison. No edited catalog, generated buyer, player account or trader AI.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Inventory;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Engines.Harvest;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using FactionTown = Server.Factions.Town;
+
+namespace LW
+{
+    public static class Supplies
+    {
+        private static readonly FieldInfo Source = typeof(Utility).GetField("m_Random", BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly MethodInfo Quote = typeof(VendorBagSale).GetMethod("Quote", BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly Type[] Products = { typeof(Garlic), typeof(Ginseng), typeof(MandrakeRoot),
+            typeof(Nightshade), typeof(SpidersSilk), typeof(Bloodmoss) };
+        private static readonly Dictionary<string, int> Chosen = new Dictionary<string, int>();
+        private static readonly List<string> Rows = new List<string>();
+        private static Tinker Saved;
+        private static PlayerMobile Shopper;
+        private static Item Watch;
+        private static int Ask, Bid;
+        private static FactionTown Local;
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Add(params object[] values)
+        {
+            Rows.Add(String.Join("\t", values));
+        }
+
+        private static void Flush()
+        {
+            File.AppendAllLines("_lw/supplies.tsv", Rows.ToArray());
+            Rows.Clear();
+        }
+
+        private static void Check(bool ok, string reason)
+        {
+            if (ok)
+                return;
+            Add("failure", reason);
+            Flush();
+            throw new InvalidDataException("Supply check " + reason);
+        }
+
+        internal static void List(List<BuyItemState> rows)
+        {
+            if (Watch == null)
+                return;
+            foreach (BuyItemState row in rows)
+                if (row.MySerial == Watch.Serial)
+                    Ask = row.Price;
+        }
+
+        internal static void Offers(Hashtable rows)
+        {
+            if (Watch != null)
+            {
+                SellItemState row = rows[Watch] as SellItemState;
+                Bid = row == null ? 0 : row.Price;
+            }
+        }
+
+        private static GenericBuyInfo Shelf(BaseVendor shop, Type product)
+        {
+            foreach (GenericBuyInfo row in TownTrade.Listed(shop.GetBuyInfo(), shop.ShelfLimit))
+                if (row.Type == product)
+                    return row;
+            return null;
+        }
+
+        private static GenericSellInfo Terms(BaseVendor shop, Type product)
+        {
+            foreach (IShopSellInfo book in shop.GetSaleOffers())
+                if (Array.IndexOf(book.Types, product) >= 0)
+                    return (GenericSellInfo)book;
+            return null;
+        }
+
+        // A finite screen of ordinary factories, retaining every absence. Reuse only the
+        // first matching seed per role/product for prepared comparisons at that counter.
+        private static BaseVendor Counter(Type role, Type product, Map map)
+        {
+            string label = role.Name + "-" + product.Name + "-" + map.MapIndex;
+            int found;
+            bool known = Chosen.TryGetValue(label, out found);
+            for (int n = known ? found : 0; n < 24; ++n)
+            {
+                object saved = Source.GetValue(null);
+                BaseVendor shop;
+                try
+                {
+                    Source.SetValue(null, new Random(42000 + n));
+                    shop = (BaseVendor)Activator.CreateInstance(role);
+                    Source.SetValue(null, new Random(52000 + n));
+                    shop.MoveToWorld(new Point3D(2688, 3275, 0), map);
+                }
+                finally { Source.SetValue(null, saved); }
+                GenericBuyInfo row = Shelf(shop, product);
+                bool buys = Terms(shop, product) != null;
+                if (!known)
+                    Add("screen", label, n, row == null ? 0 : row.Amount, buys);
+                if (row != null && buys && (role != typeof(Tinker) || row.Amount >= 3))
+                {
+                    Chosen[label] = n;
+                    return shop;
+                }
+                Check(!known, "draw-" + label);
+                shop.Delete();
+            }
+            Check(false, "missing-" + label);
+            return null;
+        }
+
+        private static PlayerMobile Customer(BaseVendor shop, int skill, bool guild)
+        {
+            PlayerMobile p = new PlayerMobile();
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            p.Name = "Supply shopper";
+            p.Body = 400;
+            p.InitStats(90, 40, 40);
+            p.AddItem(new Backpack());
+            p.Backpack.DropItem(new Gold(500));
+            p.Skills[SkillName.Mercantile].Base = skill;
+            p.MoveToWorld(new Point3D(2689, 3275, 0), shop.Map);
+            if (shop is BaseGuildmaster)
+                Check(!shop.CheckVendorAccess(p), "nonmember");
+            if (guild)
+                p.NpcGuild = shop.NpcGuild;
+            Check(p.AccessLevel == AccessLevel.Player && shop.AtCounter(p) && shop.CheckVendorAccess(p),
+                "access-" + shop.GetType().Name);
+            return p;
+        }
+
+        private static int Cash(PlayerMobile p)
+        {
+            return p.Backpack.GetAmount(typeof(Gold));
+        }
+
+        private static int Uses(Item item)
+        {
+            return item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0;
+        }
+
+        private static Item Buy(string tag, BaseVendor shop, PlayerMobile p, Type product)
+        {
+            GenericBuyInfo line = Shelf(shop, product);
+            int start = Cash(p), stock = line.Amount;
+            DateTime clock = shop.LastRestock;
+            Check(p.Backpack.FindItemByType(product) == null && shop.AtCounter(p) && shop.CheckVendorAccess(p), "prior");
+            Ask = -1;
+            Watch = (Item)line.GetDisplayEntity();
+            shop.VendorBuy(p);
+            bool ok = shop.OnBuyItems(p, new List<BuyItemResponse> { new BuyItemResponse(Watch.Serial, 1) });
+            Watch = null;
+            Item item = p.Backpack.FindItemByType(product);
+            Check(ok && item != null && item.Amount == 1 && item.Parent == p.Backpack && !item.Deleted &&
+                stock == line.Amount + 1 && Ask == line.Price && Ask == start - Cash(p) &&
+                shop.LastRestock == clock && line.PriceScalar == shop.GetPriceScalar(), "debit-" + tag);
+            Add("buy", tag, shop.GetType().Name, product.Name, shop.Serial.Value, item.Serial.Value, line.BasePrice,
+                line.PriceScalar, Ask, stock, line.Amount, start, Cash(p), Uses(item), item.ItemID, item.Hue);
+            return item;
+        }
+
+        private static void Return(string tag, BaseVendor shop, PlayerMobile p, Item item, bool last, bool stale)
+        {
+            Type product = item.GetType();
+            if (last)
+                ((IUsesRemaining)item).UsesRemaining = 1;
+            int uses = Uses(item), start = Cash(p);
+            DateTime clock = shop.LastRestock;
+            bool begging;
+            int rate = shop.SaleBarter(p, out begging);
+            Check(!begging && shop.AtCounter(p) && shop.CheckVendorAccess(p) && item.Parent == p.Backpack, "seller");
+            Watch = item;
+            Bid = -1;
+            shop.VendorSell(p);
+            Watch = null;
+            if (stale)
+                Local.Tax = -51; // Numerical guard outside the finance gump. Valid preview already witnessed.
+            GenericSellInfo terms = Terms(shop, product);
+            int basis = 0;
+            for (int value = 1; value <= 4; ++value)
+                if (terms.HasBid(product, value))
+                    basis = value;
+            bool listed = shop.SaleLine(terms, item);
+            int direct = terms.GetSellPriceFor(item, rate);
+            int plain = terms.PlainWorkshopQuote(product, rate);
+            int ordinary = TownTrade.Offer(shop, p, item, 1);
+            SellItemState bag = (SellItemState)Quote.Invoke(null, new object[] { shop, item, shop.GetSaleOffers(), rate });
+            int bagPrice = bag == null ? 0 : bag.Price;
+            bool answer = shop.OnSellItems(p, new List<SellItemResponse> { new SellItemResponse(item, 1) });
+            int credit = Cash(p) - start;
+            GenericBuyInfo line = Shelf(shop, product);
+            Add("sell", tag, shop.Serial.Value, item.Serial.Value, basis, (int)p.Skills[SkillName.Mercantile].Value,
+                shop.NpcGuild == p.NpcGuild && p.NpcGuild != NpcGuild.None, rate, uses, Bid, shop.GetPriceScalar(),
+                listed, direct, plain, bagPrice, ordinary, answer, credit, start, Cash(p), item.Deleted,
+                item.Parent == p.Backpack, line == null ? 0 : line.Amount);
+            Check(Bid >= 0 && direct == credit && bagPrice == credit && plain == credit &&
+                (stale || Bid == credit) && listed == (credit > 0) && item.Deleted == (credit > 0) &&
+                (item.Deleted || item.Parent == p.Backpack) && clock == shop.LastRestock, "credit-" + tag);
+        }
+
+        private static void Sale(Type role, Type product, int skill, bool guild, bool last, int tax, bool stale)
+        {
+            Local.Tax = tax;
+            string key = role.Name + "-" + product.Name + "-" + skill + "-" +
+                (guild ? "guild" : "normal") + "-" + (last ? "last" : "fresh") + "-" + tax + (stale ? "-stale" : "");
+            BaseVendor shop = Counter(role, product, Map.Lodor);
+            Check(shop.GetPriceScalar() == 100 + tax, "local");
+            PlayerMobile p = Customer(shop, skill, guild);
+            Item item = Buy(key, shop, p, product);
+            Return(key, shop, p, item, last, stale);
+            p.Delete();
+            shop.Delete();
+        }
+
+        private static void Cases()
+        {
+            Local = FactionTown.Towns.Find(delegate(FactionTown town) { return town.Definition.Region == "Montor"; });
+            Check(Local != null, "region");
+            int original = Local.Tax;
+            Region region = new Region(Local.Definition.Region, Map.Lodor, 1000, new Rectangle2D(2685, 3272, 8, 8));
+            region.Register();
+            try
+            {
+                foreach (Type product in Products)
+                {
+                    foreach (int value in new int[] { 0, 50, 99, 100 })
+                        Sale(typeof(Herbalist), product, value, false, false, 0, false);
+                    Sale(typeof(Herbalist), product, 0, true, false, 0, false);
+                    Sale(typeof(Herbalist), product, 100, false, false, -30, false);
+                }
+                foreach (int value in new int[] { 0, 50, 99, 100 })
+                    Sale(typeof(Mage), typeof(Bloodmoss), value, false, false, 0, false);
+                Sale(typeof(MageGuildmaster), typeof(Bloodmoss), 0, true, false, 0, false);
+                Sale(typeof(AssassinGuildmaster), typeof(Nightshade), 0, true, false, 0, false);
+                foreach (int tax in new int[] { -30, 50 })
+                {
+                    Sale(typeof(Mage), typeof(Bloodmoss), 100, false, false, tax, false);
+                    if (tax > 0)
+                        Sale(typeof(Herbalist), typeof(Garlic), 100, false, false, tax, false);
+                }
+                // Rounding near half a gold and a late loss of spread. No changes to actual tax controls.
+                foreach (int tax in new int[] { -16, -17, -50, -51 })
+                    Sale(typeof(Herbalist), typeof(Garlic), 100, false, false, tax, false);
+                Sale(typeof(Herbalist), typeof(Garlic), 100, false, false, 0, true);
+                foreach (Type role in new Type[] { typeof(Tinker), typeof(Tailor), typeof(Bowyer) })
+                {
+                    Type product = role == typeof(Bowyer) ? typeof(FletcherTools) : typeof(SewingKit);
+                    Sale(role, product, 0, false, false, 0, false);
+                    Sale(role, product, 100, false, true, 0, false);
+                    Sale(role, product, 0, true, false, -30, false);
+                }
+                Sale(typeof(TinkerGuildmaster), typeof(SewingKit), 0, true, false, 0, false);
+                Sale(typeof(TailorGuildmaster), typeof(SewingKit), 0, true, false, 0, false);
+            }
+            finally
+            {
+                Local.Tax = original;
+                region.Unregister();
+            }
+            Add("restored", original, Local.Tax);
+        }
+
+        private static void Snapshot(string cut)
+        {
+            GenericBuyInfo kit = Shelf(Saved, typeof(SewingKit));
+            Check(kit != null && Terms(Saved, typeof(SewingKit)).HasBid(typeof(SewingKit), 1), "saved-line");
+            Item held = Shopper.Backpack.FindItemByType(typeof(SewingKit));
+            Add("held", cut, Saved.Serial.Value, Shopper.Serial.Value, Shopper.Backpack.Serial.Value,
+                Saved.LastRestock.Ticks, kit.BasePrice, kit.PriceScalar, kit.Amount, kit.MaxAmount,
+                held == null ? 0 : held.Serial.Value, Uses(held), Cash(Shopper));
+            if (cut == "pulse")
+                return;
+            int i = 0;
+            foreach (GenericBuyInfo row in Saved.GetBuyInfo())
+                Add("shelf", cut, i++, row.Type.Name, row.BasePrice, row.PriceScalar, row.ItemID, row.Hue,
+                    row.Amount, row.MaxAmount);
+            i = 0;
+            foreach (GenericSellInfo book in Saved.GetSellInfo())
+            {
+                ++i;
+                foreach (Type type in book.Types)
+                    Add("interest", cut, i, type.Name, book.PlainWorkshopQuote(type, 0), book.PlainWorkshopQuote(type, 100));
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && ResidentRegistry.Healthy &&
+                ResidentRegistry.Count == 0 && !DialogueProvider.Available && NetState.Instances.Count == 0 &&
+                Accounts.Count == 0 && System.Threading.Thread.CurrentThread == Core.Thread, "empty");
+            int index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (cut == "started")
+            {
+                if (index > 0)
+                {
+                    foreach (Mobile m in World.Mobiles.Values)
+                    {
+                        if (m is Tinker)
+                            Saved = (Tinker)m;
+                        if (m is PlayerMobile)
+                            Shopper = (PlayerMobile)m;
+                    }
+                    Check(Saved != null && Shopper != null, "restore");
+                    Snapshot("entry");
+                }
+                if (index < 2)
+                    Cases();
+                if (index == 0)
+                {
+                    Saved = (Tinker)Counter(typeof(Tinker), typeof(SewingKit), Map.Sosaria);
+                    Saved.Home = Saved.Location;
+                    Saved.RangeHome = 1;
+                    Shopper = Customer(Saved, 100, false);
+                    Buy("legacy", Saved, Shopper, typeof(SewingKit));
+                }
+                if (index == 1)
+                {
+                    Return("legacy", Saved, Shopper, Shopper.Backpack.FindItemByType(typeof(SewingKit)), false, false);
+                    Buy("current", Saved, Shopper, typeof(SewingKit));
+                }
+            }
+            Snapshot(cut);
+            Flush();
+        }
+    }
+}
