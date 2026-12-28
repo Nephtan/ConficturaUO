@@ -2165,3 +2165,7 @@ Accepted [lw343](evidence/lw343.json.gz) on `718175c0` at the stated scope. [M2-
 ## 2026-12-28 20:15 UTC · M2-M11 · Which repeat orders could earnings cover
 
 Reconciled all eleven four-profession Umbra prefixes without reopening any worlds. All 264 retail iron units went into charged training. Of 100 later units after a refill in that shop clock, 0–82 could have come from miner stock. The M1 pair instead shows three direct repeat orders covered by prior earned net. 25 of the 26 ingots entered four paid goods. All three orders depend arithmetically on prior full-shelf sales. Closing smith net −27 and +31g before sample recovery. Keep prior stops and unsold goods. [Details](ECONOMY.md#m2-m11--which-repeat-orders-could-earnings-cover).
+
+## 2026-12-28 20:29 UTC · M2-M12 · Which paths the community actually used
+
+[Community evidence and build check](ECONOMY.md#m2-m12--which-paths-the-community-actually-used). The smith held iron at 10/12 direct checkouts, covering 89/109 units and all three earned orders. Both miners bought their first shovels through the longer trip. The ordinary M1 result is for that staged candidate. Added a compilation-only check of the choices with the current tool and medical code. Switched the observer to its existing InputRank path and verified Git line endings without changing source. 120 core, 6,773 script inputs, no server or gameplay. No general adoption or pressure changes.

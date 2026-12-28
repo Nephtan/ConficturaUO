@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [M2-M11](ECONOMY.md#m2-m11--which-repeat-orders-could-earnings-cover) The smith could cover three repeat iron orders out of prior earnings and used 25 of 26 units in sold goods. All three depended on NPC payments into full shelves. Long-term performance remains open.
+**Current checkpoint · 28 December 2026.** [M2-M12](ECONOMY.md#m2-m12--which-paths-the-community-actually-used) Ten of twelve paid orders used the experimental held-material decision. The tested options compile with tool and medical code. Preserve their separate scope pending integration review.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

@@ -8,6 +8,13 @@ from urllib.parse import unquote
 from xml.etree import ElementTree
 import lab
 
+community = '--community-compile' in sys.argv
+if community:
+    lab.require(sys.argv[1:] == ['--community-compile'], 'Compile only, no run or other mode')
+    sys.argv[1:] = ['Session', 'Town', 'Slots', 'WorkCost', '--chain', '--cycle', '--continuity',
+                    '--journey', '--trade-audit', '--ore-banks', '--iron-ask', '--tool-access',
+                    '--fixed-smelt', '--defer-sale', '--prepared-window', '--pilot-town']
+
 lab.preflight()
 suite = None
 audit_timer = "--queue-audit" in sys.argv
@@ -112,16 +119,21 @@ with lab.exclusive():
                     shutil.copyfile(lab.root / bandage, lab.stage / bandage)
                     request_gate.install(lab, {})
                     files = [lab.stage / bandage if f == lab.root / bandage else f for f in files]
-                chain.install(lab, {}, "--cycle" in sys.argv)
+                # Select the tool stock anchors without a town, actor, clock or run registration.
+                meta = {"probes": {}}
+                if community:
+                    from check_community_paths import archive_residents
+                    archive_residents(lab)
+                    meta["toolTown"] = {"compileOnly": True}
+                chain.install(lab, meta if community else {}, "--cycle" in sys.argv)
                 if "--continuity" in sys.argv or "--trade-audit" in sys.argv:
                     import market_window
                     if "--continuity" in sys.argv:
                         sys.argv.remove("--continuity")
-                    market_window.install(lab, {})
+                    market_window.install(lab, meta if community else {})
                 if "--journey" in sys.argv or "--trade-audit" in sys.argv:
                     lab.require("Town" in sys.argv and "--cycle" in sys.argv, "Missing Town probes")
                     sys.argv.remove("Town")
-                    meta = {"probes": {}}
                     lab.install(meta, "Town")
                     district = None
                     if "--district" in sys.argv:
@@ -193,7 +205,7 @@ with lab.exclusive():
                 if "--tool-access" in sys.argv:
                     import tool_access
                     sys.argv.remove("--tool-access")
-                    tool_access.install(lab, {})
+                    tool_access.install(lab, meta if community else {}, followup=community)
                     if "--defer-sale" in sys.argv:
                         import delivery
                         sys.argv.remove("--defer-sale")
@@ -228,7 +240,7 @@ with lab.exclusive():
                     sys.argv.remove("--cycle")
                 if "WorkCost" in sys.argv:
                     import work_cost
-                    work_cost.install(lab, {})
+                    work_cost.install(lab, meta if community else {})
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]
@@ -353,6 +365,10 @@ with lab.exclusive():
                 dest = lab.stage / (probe + ".cs")
                 dest.write_bytes((lab.here / (probe + ".cs.txt")).read_bytes())
                 files.append(dest)
+            if community:
+                lab.require(suite is None and len(files)==len(set(files)), "Ambiguous compile inputs")
+                from check_community_paths import check_sources
+                check_sources(lab, meta, files)
             args = ["/target:library", "/out:Scripts.dll", "/define:Framework_2_0"]
         lines = ["/nologo", "/unsafe", "/optimize+", "/warn:2"] + args
         lines.extend('/reference:"' + ref + '"' for ref in refs)
