@@ -88,7 +88,10 @@ def claims(src):
 
 def install(lab, meta, env):
     original = reference()
-    if "livelihood" in meta:
+    if "toolTown" in meta:
+        import tool_town as umbra_life
+        umbra_life.verify_inputs(meta, original)
+    elif "livelihood" in meta:
         import umbra_life
         umbra_life.verify_inputs(meta, original)
     else:
@@ -126,7 +129,10 @@ def install(lab, meta, env):
         import work_boundary
         work_boundary.install(lab, meta)
     if "workshop" in meta:
-        import workshop_trial
+        if "toolTown" in meta:
+            import tool_town as workshop_trial
+        else:
+            import workshop_trial
         workshop_trial.observe(lab, meta)
     env["LW_OWNER"] = "1"
 
@@ -135,7 +141,11 @@ def pin(meta, event, env, seconds):
     index = event["index"]
     last = 2
     if "livelihood" in meta:
-        import umbra_life
+        if "toolTown" in meta:
+            import tool_town as umbra_life
+            umbra_life.pin(meta, event, env)
+        else:
+            import umbra_life
         last = umbra_life.limit(meta)
         if "marketCycle" in meta:
             import market_cycle
@@ -143,7 +153,7 @@ def pin(meta, event, env, seconds):
         event["openingSkills"] = True
     if "timerDelay" in meta:
         import workshop_trial
-        allowed = (3, 5) if workshop_trial.combined(meta) else (2,)
+        allowed = (3, 5) if workshop_trial.combined(meta) and "toolTown" not in meta else (2,)
         require(last in allowed and env.get("LW_DELAY") == "1", "Unregistered timer window")
         event["timed"] = True
     require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
@@ -307,9 +317,15 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
     return args, meta
 
 
-def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, cycle=False):
+def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, cycle=False, community=None):
     lab.preflight()
-    args, meta = enrollment(lab, life, timing, bounded, sale, native, cycle)
+    if community is not None:
+        import tool_town
+        require(life is tool_town and timing and bounded and sale and native and not cycle, "Ordinary market only")
+        life.authorize(lab, community)
+        args, meta = life.enrollment(lab, community)
+    else:
+        args, meta = enrollment(lab, life, timing, bounded, sale, native, cycle)
     original, study = reference(), meta["umbra"]
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
@@ -365,6 +381,8 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
                     orders = iron_orders(boot, orders)["close"]
                     if life:
                         life.check_skills(boot, meta["boots"][index-1] if index else None)
+                    if community is not None:
+                        life.custody(lab, meta, boot)
                     if index < last:
                         mining_generation(meta, boot)
                         replay(meta["boots"])
@@ -396,7 +414,7 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
                             require(study["finalHashes"] == sorted(image.values()), "Changed cold image")
                         if "deadlineObserver" in meta:
                             import workshop_trial
-                            study["coldBook"] = workshop_trial.cold_book(meta["boots"])
+                            study["coldBook"] = workshop_trial.cold_book(meta["boots"], community is not None)
                     index += 1
                 meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
             except Exception as ex:

@@ -2007,3 +2007,7 @@ Both Iron-80 independent reviews pass as a component. Corrected the commercial s
 ## 2026-12-28 16:00 UTC · Iron-82 · Native custody of a partly filled tool order
 
 lw323 passed native persistence of a prepared partial target and paid lot. Five cuts matched across the 43-file paired save. No natural commerce or production claim.
+
+## 2026-12-28 16:09 UTC · Iron-83 · Two separate ordinary markets for tool supply
+
+Two ordinary locations registered from the all-town census. Source-only preflight checked both locations and refused mutated options before compiling without launch. No prior mine or client replay.

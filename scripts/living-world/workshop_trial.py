@@ -48,6 +48,9 @@ def registration(meta):
 
 
 def combined(meta):
+    if "toolTown" in meta:
+        import tool_town
+        return tool_town.combined(meta)
     if "workshop" not in meta:
         require(not {"marketCycle", "rollingReader", "deadlineObserver", "replicationOf"}.intersection(meta),
                 "Unbound market return")
@@ -91,11 +94,11 @@ def check_reader(lab, meta):
                 all(b["book"]["reader"] == READER for b in meta["boots"]), "Ledger reader drift")
 
 
-def cold_book(boots):
+def cold_book(boots, community=False):
     """Match the published live suffix in order. Archived money stays in the saved history."""
     import work_window
     cold = boots[-1]
-    require(__debug__ and len(boots) in (4,6) and not cold["save"] and not cold["writeReturned"]
+    require(__debug__ and len(boots) in ((3,) if community else (4,6)) and not cold["save"] and not cold["writeReturned"]
             and cold["workSeconds"] == 8 and cold["index"] == len(boots)-1,
             "Not a read-only work closure")
     tickets = work_window.replay(boots[:-1])

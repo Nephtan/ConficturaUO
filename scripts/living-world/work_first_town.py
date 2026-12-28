@@ -62,6 +62,8 @@ def materialize(lab, meta):
     # gives its price. A current listing's terms failure is already recorded separately.
     veto = []
     for kind, test in (("tool", "1) > lot.Cost"), ("material", "item.Amount) > 0")):
+        if kind == "tool" and "toolTown" in meta:
+            test = "1) > lot.AskingCost"
         site = "TownTrade.Offer(shop, body, item, " + test + ")\n                    return 0;"
         veto.append((site, site.replace("return 0;", 'return LW.Town.ShopVeto(body, shop, item, "' + kind + '");')))
     witness("Custom/Shardfolk/MarketStop", "veto", veto)

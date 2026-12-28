@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-82](ECONOMY.md#iron-82--native-custody-of-a-partly-filled-tool-order) A partially filled tinker goal and paid inputs survived a real restart. Next observe supply and voluntary demand in the selected markets.
+**Current checkpoint · 28 December 2026.** [Iron-83](ECONOMY.md#iron-83--two-separate-ordinary-markets-for-tool-supply) Kuldara then Britain are registered as separate public markets. Keep hard stops and follow one voluntary tool chain.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

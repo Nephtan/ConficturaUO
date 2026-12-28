@@ -440,7 +440,10 @@ def prepare(meta, args, predecessor=None):
                 cold_gap.install(sys.modules[__name__], meta, None, bind=True)
                 env["LW_RETURN_CUT"] = "0"
                 if args.work_first:
-                    if "livelihood" in meta:
+                    if "toolTown" in meta:
+                        import tool_town
+                        tool_town.priced_work(sys.modules[__name__], meta, env)
+                    elif "livelihood" in meta:
                         import umbra_life
                         umbra_life.priced_work(sys.modules[__name__], meta, env)
                     else:
@@ -1377,6 +1380,10 @@ def follow_production(meta):
 
 
 def main():
+    if sys.argv[1:] in (["lw324", "--kuldara"], ["lw325", "--britain"]):
+        import tool_town, umbra
+        return umbra.run(sys.modules[__name__], tool_town, timing=True, bounded=True, sale=True,
+                         native=True, community=sys.argv[1])
     if sys.argv[1:] == ["lw300", "--umbra"]:
         import umbra
         return umbra.run(sys.modules[__name__])

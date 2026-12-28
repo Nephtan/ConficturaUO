@@ -1,0 +1,258 @@
+"""Two independent local market observations, no sale injection or elapsed-state changes."""
+import argparse
+from functools import lru_cache
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
+from xml.etree import ElementTree as XML
+
+import seller_trial
+import timer_delay
+import umbra
+import umbra_life as life
+import work_boundary
+import work_first_town
+import workshop_trial
+from umbra import require, one
+from umbra_life import check_skills
+
+TREE = "0d28f3b2c747e919a4facf8b558b2a77a74ad907"
+SURVEY = "9db2e909bf0a2c2eb925b7d3d9006742f1ca9779f97d388b1953ee83663a3d32"
+PLACES = {"lw324": ("Kuldara", 17, 7, 6786, 1697, 17), "lw325": ("Britain", 14, 21, 3026, 1008, 5)}
+STUDY = "Iron-83"
+# Bound by a source-only preflight before either admission.
+PILOT = "dcf0077c50b648bd20f3b7bd734f46d07692fc52e046187c8776ddf119c505fe"
+COMPAT = "971b55052974e32d880068ab373cd0cc50e98fd330e1b279e7f7faf82cff9b36"
+
+
+@lru_cache(maxsize=2)
+def expected(label):
+    return dict(life.options(umbra.reference(), True, True, True, True), periods=1, label=label)
+
+
+def enrollment(lab, label):
+    require(__debug__ and label in PLACES, "Unknown market")
+    name, number, population, x, y, z = PLACES[label]
+    towns = [s.split("|") for s in (lab.root / "Data/Shardfolk/Settlements.cfg").read_text(
+        "utf-8-sig").splitlines() if s.startswith("town|")]
+    require(len(towns) == 34 and towns[number-1][1:3] == ["1", "the City of " + name], "Town changed")
+    raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw127.json.gz").read_bytes())
+    require(sha256(raw).hexdigest() == SURVEY, "Origin survey")
+    match = [s.split("\t") for s in json.loads(raw)["boots"][0]["districts"] if
+             s.startswith(str(number) + "\tsurvey\t")]
+    require(len(match) == 1 and match[0][2:8] == list(map(str, (number,population,"blacksmith",x,y,z))),
+            "Public service changed")
+    args = argparse.Namespace(**json.loads(json.dumps(expected(label))))
+    meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
+                boots=[], success=False, umbra=dict(driver=lab.sha(Path(umbra.__file__)), starts=1),
+                toolTown=dict(name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=STUDY),
+                livelihood=dict(driver=lab.sha(Path(__file__)), authorized="team-"+STUDY),
+                workshop=dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__))),
+                timerDelay=dict(study=STUDY,attempt=1), workBoundary=dict(study=STUDY,attempt=1,seconds=480),
+                nativeTown=seller_trial.SKILL_INPUT, deadlineObserver=lab.sha(lab.here / "deadline_evidence.py"),
+                saleWatch=dict(driver=lab.sha(Path(seller_trial.__file__)), input=seller_trial.PIN))
+    return args, meta
+
+
+def combined(meta):
+    label = meta["args"]["label"]
+    name, number, _, x, y, z = PLACES[label]
+    require(__debug__ and meta["args"] == expected(label) and meta["toolTown"] == dict(
+        name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=STUDY)
+        and not {"nativeGate","window","workPair","marketCycle","rollingReader","replicationOf"}.intersection(meta)
+        and all(meta[k]["study"] == STUDY and meta[k]["attempt"] == 1 for k in ("workBoundary","timerDelay"))
+        and meta["workBoundary"]["seconds"] == 480 and meta["nativeTown"] == seller_trial.SKILL_INPUT
+        and meta["saleWatch"]["input"] == seller_trial.PIN and meta["workshop"]["input"] == workshop_trial.PIN
+        and meta["deadlineObserver"] == workshop_trial.OBSERVER and meta["livelihood"]["authorized"] == "team-"+STUDY,
+        "Market registration")
+    return True
+
+
+def priced_work(lab, meta, env):
+    require(combined(meta) and meta["head"] == meta["source"] and meta["dataTree"] == TREE and not meta["edits"]
+            and meta["tinkerCatalog"] == meta["armorerCatalog"] == life.CATALOG[0]
+            and meta["tradeAudit"]["ShopCatalog"] == life.CATALOG, "Changed tool or purchase terms")
+    baseline = json.loads((lab.root/"docs/living-world/evidence/seller-inputs.json").read_bytes())
+    prices = seller_trial.prices(baseline, life.PRICE)
+    for file, digest in prices.items():
+        source = lab.root / lab.SCRIPT / "Mobiles/Base" / file
+        require(sha256(source.read_bytes().replace(b"\r\n",b"\n")).hexdigest() == digest, "Unapproved base price")
+    meta["livelihood"]["prices"] = prices
+    work_first_town.materialize(lab, meta)
+    env["LW_WORK_FIRST"] = "1"
+    env["LW_MARKET"] = meta["toolTown"]["name"]
+
+
+def verify_inputs(meta, original):
+    require(combined(meta) and meta["source"] == meta["head"] and meta["dataTree"] == TREE and not meta["edits"]
+            and meta["manualWriter"] == 1 and meta["addressLimit"] == original["addressLimit"]
+            and meta["coreInputs"]["Timer.cs"] == work_boundary.pins_for(meta)["Timer"]
+            and meta["choices"]["policy"] == "access" and meta["workFirst"]["termsHeld"] == 9,
+            "Unexpected market inputs")
+
+
+def skills(lab, meta):
+    # Both towns use the same script files. A guarded staff origin is chosen before creation.
+    require(lab.sha(lab.stage / lab.SCRIPT / "LWTown.cs") == umbra.STAGED["LWTown"], "Town witness changed")
+    meta["livelihood"]["reference"] = life.SKILLS
+    for key, value in life.inputs(lab, lab.stage).items():
+        if key == "DailyLife.cs":
+            raw = seller_trial.seller_edges(value.read_text("utf-8-sig")).encode()
+            lab.atomic(value, raw)
+            meta["saleWatch"]["recorded"] = lab.sha(value)
+    path = lab.safe(lab.stage / lab.SCRIPT / "LWTown.cs")
+    text = life.witness(path.read_text("utf-8-sig"))
+    require(sha256(text.encode()).hexdigest() == life.WITNESS, "Different skill witness")
+    start = text.index("                        Point3D p = i < 4 ?")
+    stop = text.index("                        bool admitted = ResidentRegistry.Create(", start)
+    staff = """                        string town = Environment.GetEnvironmentVariable("LW_MARKET");
+                        if (expected != 4 || (town != "Kuldara" && town != "Britain"))
+                            throw new InvalidOperationException("Market admission");
+                        staff.MoveToWorld(town == "Kuldara" ? new Point3D(6786, 1697, 17) :
+                            new Point3D(3026, 1008, 5), Map.Maps[1]);
+"""
+    text = text[:start] + staff + text[stop:]
+    marker = '                Decisions.TryGetValue(id, out decisions);'
+    value = (lab.here / "ToolWitness.cs.txt").read_text("utf-8-sig").rstrip()
+    text = one(text, marker, marker + '\n                if (kind == "opening" || kind == "end")\n' +
+               '                    ToolAssets(body, person, kind);')
+    key = "        private static void LastState(string kind)"
+    text = one(text, key, value + "\n\n" + key)
+    lab.atomic(path, text.encode())
+    meta["probes"]["Town"] = meta["livelihood"]["witness"] = lab.sha(path)
+
+
+def observe(lab, meta):
+    root = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
+    path = lab.safe(root / "WorkshopOrders.cs")
+    require(lab.sha(path) == meta["workFirst"]["terms"][1], "Different order selection")
+    lab.atomic(path, workshop_trial.witness(path.read_text("utf-8-sig")).encode())
+    meta["workshop"]["recorded"] = lab.sha(path)
+    # Existing facts only. No extra visit, stock scan, RNG call, demand, or delay.
+    for name, spot, record in (
+        ("Neighborhood", "chat.First.WantedUntil = utc.AddMinutes(5);",
+         'LW.Town.Requested(chat.First, body, request, utc.Ticks);'),
+        ("ToolStock", "plan.Inventory = lot;",
+         'LW.Town.Funded(body, plan, lot);')):
+        source = lab.safe(root / (name+".cs"))
+        raw = source.read_text("utf-8-sig")
+        indent = "                    " if name == "Neighborhood" else "            "
+        lab.atomic(source, one(raw, indent + spot + "\n", indent + spot + "\n" + indent + record + "\n").encode())
+    meta["toolsObserved"] = {f.name:lab.sha(f) for f in (
+        root/"DailyLife.cs", root/"ToolStock.cs", root/"WorkshopOrders.cs", root/"Neighborhood.cs")}
+    meta["livelihood"]["drivers"] = {"work_window.py": lab.sha(lab.here/"work_window.py")}
+
+
+def pilot(meta):
+    fields = umbra.LOCK + ("nativeTown","deadlineObserver","toolsObserved")
+    values = {k:meta[k] for k in fields}
+    return sha256(json.dumps(values,sort_keys=True).encode("ascii")).hexdigest()
+
+
+def authorize(lab, label):
+    require(not lab.git("status","--porcelain") and lab.git("rev-parse","HEAD:Data") == TREE,
+            "Dirty stage or changed candidate")
+    if label == "lw325":
+        # A stop in the first market holds the second. No implicit retry.
+        path = lab.root / "docs/living-world/evidence/lw324.json.gz"
+        first = json.loads(gzip.decompress(path.read_bytes()))
+        require(first["success"] and first["args"] == expected("lw324") and pilot(first) == PILOT and
+                first["registryProof"]["inputs"] == COMPAT and len(first["boots"]) == 3 and
+                first["umbra"]["workClean"] and first["umbra"]["coldFiles"] == 66 and
+                first["umbra"]["coldBook"]["total"] >= 0 and not first["umbra"].get("suspect") and
+                all(b["verified"] and not list(umbra.alarms(b)) for b in first["boots"]),
+                "Unverified first market")
+
+
+def limit(meta):
+    require(combined(meta), "Missing study")
+    return 2
+
+
+def pin(meta, event, env):
+    require(env.get("LW_MARKET") == meta["toolTown"]["name"], "Unexpected town")
+    event["toolTown"] = meta["toolTown"]["name"]
+
+
+def ready(lab, meta, index, last):
+    workshop_trial.check_reader(lab, meta)
+    require(limit(meta) == last and index == len(meta["boots"]) <= last and
+            all(b.get("verified") and b["pair"]["sequence"] == b["index"] + 1 and b.get("timingProof") and
+                ("beforeDequeue" in b["timingProof"]) == (b["workSeconds"] == 480) and
+                work_boundary.verify(b) == b["workProof"] for b in meta["boots"]), "Incomplete history")
+    pins = work_boundary.pins_for(meta)
+    require(meta["workBoundary"]["pins"] == pins and meta["coreInputs"]["Timer.cs"] == pins["Timer"]
+            and meta["timerDelay"]["pins"] == dict(timer_delay.PINS, Timer=pins["Timer"])
+            and meta["livelihood"]["drivers"]["work_window.py"] == workshop_trial.READER,
+            "Timing or reader changed")
+    import register
+    require(pilot(meta) == PILOT and meta["registryProof"]["files"] == 6775 and
+            register.proof(lab)["inputs"] == meta["registryProof"]["inputs"] == COMPAT,
+            "Unrecognized staged sources")
+    root = lab.stage / lab.SCRIPT
+    for file, digest in (("LWSession",pins["Session"]),("LWUmbraGuard",umbra.GUARD),
+                         ("LWTown",meta["livelihood"]["witness"])):
+        require(lab.sha(root / (file+".cs")) == digest, "Changed observer")
+
+
+def closed(meta, image):
+    require(len(meta["boots"]) == 2, "No continuation")
+    life.closed(meta, image)
+
+def stock_xml(root):
+    """Limit the paired comparison to the four synthetic records and nonprivate tool fields."""
+    require(root.tag == "ResidentState", "Wrong profile store")
+    people = list(root.find("People"))
+    require(sorted(p.findtext("Request") for p in people) == ["lw-0","lw-1","lw-2","lw-3"], "Different market")
+    result = []
+    for p in people:
+        stock = p.find("Tools")
+        if stock is None:
+            continue
+        require(p.findtext("Request") == "lw-3" and p.findtext("Trade") == "Tinkering", "Non-maker inventory")
+        actor = p.findtext("Serial")
+        goals, bank = list(stock.find("Goals")), list(stock.find("Banked"))
+        result.append((actor,"tools","/".join([stock.findtext("LastAttempt") or "-", str(len(goals)), str(len(bank))])))
+        for goal in goals:
+            result.append((actor,"tool-goal","/".join(goal.findtext(k) for k in
+                           ("Product","Target","Sales","OfferedUntil"))))
+        for key, group in (("active",list(p.find("Lots"))),("stored",bank)):
+            for lot in group:
+                funding = lot.find("Funding")
+                if funding is None:
+                    continue
+                terms = [lot.findtext(k) for k in ("Serial","Type","Source","Units","Cost","MadeUtc")]
+                terms += [funding.findtext(k) for k in ("Item","Quantity","Gold","Low","High","PaidUtc","Kind")]
+                terms.append(funding.findtext("Shown").capitalize())
+                result.append((actor,"tool-share","/".join([key]+terms)))
+    return result
+
+
+def custody(lab, meta, boot):
+    resident = next(k for k,v in boot["verified"]["people"].items() if v == "lw-3")
+    store = {"opening": [], "end": []}
+    for row in umbra.rows(boot):
+        if row[1] == "reason" and row[3] in ("tools","tool-goal","tool-share"):
+            mark, value = row[4].split("/",1)
+            require(row[2] == resident and mark in store, "Changed shopkeeper")
+            store[mark].append((resident,row[3],value))
+    index = boot["index"]
+    if index:
+        require(meta["boots"][index-1]["toolSeal"] == digest(store["opening"]), "Changed cold workshop")
+    else:
+        require(not store["opening"] and not store["end"], "Prepared workshop")
+    folder = lab.safe(lab.stage/"ShardfolkState")
+    key, manifest = lab.safe(folder/"HEAD").read_text("utf-8-sig").split()
+    pair = lab.verify_pair()
+    require(pair["sequence"] == min(index + 1,2) and pair["manifest"] == manifest, "Wrong generation")
+    record = XML.parse(lab.safe(folder/key/"profiles.xml")).getroot()
+    require(int(record.findtext("Sequence")) == pair["sequence"] and
+            store["end"] == stock_xml(record), "Workshop save mismatch")
+    if not boot["save"]:
+        require(store["opening"] == store["end"], "Workshop changed during cold read")
+    boot["toolSeal"] = digest(store["end"])
+
+
+def digest(items):
+    return sha256(json.dumps(items,sort_keys=True).encode("ascii")).hexdigest()

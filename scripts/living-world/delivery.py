@@ -102,6 +102,17 @@ def install(lab, meta, recorded=False):
                 int retail = material ? MerchantWork.Ask(item.GetType()) : WorkshopOrders.ToolReference(item.GetType());
                 int price = material ? SupplyPrice(body, person, item, retail) : ToolPrice(body, person, item, retail);"""
     choose = "                int chosen = IronAsk.Choose(body, person, item, price, retail, now);"
+    keep = []
+    if "toolTown" in meta:
+        # Keep the tinker guard ahead of the price lookup. The deferral
+        # alternative is restricted to gathering trades.
+        check = """                if (!material && person.Tools != null && person.Lots.Exists(l => l.Serial == item.Serial &&
+                    l.Funding != null && l.Funding.Shown))
+                    return false;"""
+        material = "                bool material = SupplyName(item.GetType()) != null;"
+        keep = [(material + "\n" + check, check.replace("!material", "SupplyName(item.GetType()) == null") +
+                 "\n" + material), ("if (!material)\n                    ToolStock.Displayed",
+                                  "if (SupplyName(item.GetType()) == null)\n                    ToolStock.Displayed")]
     edit("MarketStop",
          (head + "\n                if (item == null || (!WorkshopOrders.WorkTool(item.GetType()) && SupplyName(item.GetType()) == null))",
           head + """
@@ -114,6 +125,7 @@ def install(lab, meta, recorded=False):
                     return true;
                 if ((!producer || !DeferredSale.Enabled) && !WorkshopOrders.WorkTool(item.GetType()) &&
                     SupplyName(item.GetType()) == null)"""),
+         *keep,
          (price, """                int retail, price;
                 if (producer && DeferredSale.Enabled)
                 {

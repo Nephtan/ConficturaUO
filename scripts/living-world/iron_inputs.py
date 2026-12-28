@@ -136,8 +136,9 @@ def install(lab, meta, recorded=False):
                         chance, replacement, usesLeft);
                 if (profit <= gain ||""")]
     first = "            return Margin(body, person, order, offer.Price, buyers);"
+    declaration = "internal static partial class WorkshopOrders"
     edit("WorkshopOrders",
-         ("internal static class WorkshopOrders", "internal static partial class WorkshopOrders"),
+         (declaration if "toolTown" in meta else "internal static class WorkshopOrders", declaration),
          ("            SettlementRecord paid = person.Transactions.FindLast(r => r.Item == stock.Serial);",
           """            return ListedInput(lot, stock, person.Transactions.FindLast(r => r.Item == stock.Serial));
         }

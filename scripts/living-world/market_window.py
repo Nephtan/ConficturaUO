@@ -33,6 +33,8 @@ def install(lab, meta):
     a = "            Order plan = ForParcel(body, person, product, units, price, buyers);"
     b = "            if (order == null || order.Short <= 0)\n                return null;\n" \
         "            return BestBatch(body, person, order, buyers, product, units, price, true);"
+    if "toolTown" in meta:
+        b = "            if (person.Tools != null && order != null && order.Tools == Tinker && order.Short > 0)"
     # BestBatch and Lesson both test this quantity. Only the former immediately prices tool replacement.
     c = "            if (InPack(body.Backpack, material) != (owned ? available : 0))\n" \
         "                return null;\n            int replacement = WorkGear.Replacement(person, basic.Tool);"

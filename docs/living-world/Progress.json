@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T16:00:30Z",
-  "resume": "Use the supported equipment, price and stock candidate in ordinary Kuldara and Britain observations. Separate supply, lead, exposure, payment and use. No new mining series or wait for a replenishment date.",
+  "updated": "2026-12-28T16:09:30Z",
+  "resume": "Run only lw324 in Kuldara. If clean, independently verify its receipt, then test Britain once. Stop the sequence at any safety or custody failure. Keep unexposed and unfinished work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Use the supported equipment, price and stock candidate in ordinary Kuldara and Britain observations. Separate supply, lead, exposure, payment and use. No new mining series or wait for a replenishment date.",
+      "next": "Run only lw324 in Kuldara. If clean, independently verify its receipt, then test Britain once. Stop the sequence at any safety or custody failure. Keep unexposed and unfinished work.",
       "reports": [
         "E1",
         "E2",
@@ -456,7 +456,8 @@
         "Iron-79",
         "Iron-80",
         "Iron-81",
-        "Iron-82"
+        "Iron-82",
+        "Iron-83"
       ]
     },
     {
@@ -905,7 +906,8 @@
         "Iron-79",
         "Iron-80",
         "Iron-81",
-        "Iron-82"
+        "Iron-82",
+        "Iron-83"
       ]
     },
     "earnedPrivateHomes": {
@@ -1448,7 +1450,8 @@
         "Iron-79",
         "Iron-80",
         "Iron-81",
-        "Iron-82"
+        "Iron-82",
+        "Iron-83"
       ]
     },
     "residentExchange": {
@@ -1591,7 +1594,8 @@
         "Iron-79",
         "Iron-80",
         "Iron-81",
-        "Iron-82"
+        "Iron-82",
+        "Iron-83"
       ]
     },
     "residentHomeVendors": {
@@ -2593,7 +2597,8 @@
           "Iron-79",
           "Iron-80",
           "Iron-81",
-          "Iron-82"
+          "Iron-82",
+          "Iron-83"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2625,7 +2630,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Use the supported equipment, price and stock candidate in ordinary Kuldara and Britain observations. Separate supply, lead, exposure, payment and use. No new mining series or wait for a replenishment date.",
+          "nextEnrollment": "Run only lw324 in Kuldara. If clean, independently verify its receipt, then test Britain once. Stop the sequence at any safety or custody failure. Keep unexposed and unfinished work.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2979,7 +2984,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Use the supported equipment, price and stock candidate in ordinary Kuldara and Britain observations. Separate supply, lead, exposure, payment and use. No new mining series or wait for a replenishment date.",
+      "next": "Run only lw324 in Kuldara. If clean, independently verify its receipt, then test Britain once. Stop the sequence at any safety or custody failure. Keep unexposed and unfinished work.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12101,6 +12106,37 @@
       "coldFiles": 43,
       "prepared": true,
       "ordinary": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-83": {
+      "utc": "2026-12-28T16:09:30Z",
+      "summary": "Two separate ordinary markets for tool supply",
+      "receipts": [],
+      "candidate": "e8de0e91",
+      "pilot": "dcf0077c50b648bd20f3b7bd734f46d07692fc52e046187c8776ddf119c505fe",
+      "inputs": "971b55052974e32d880068ab373cd0cc50e98fd330e1b279e7f7faf82cff9b36",
+      "files": 6775,
+      "driver": "0dc236250b02c3485e33a62c8f5a6637065819917381599b171cd7cb517026d7",
+      "observed": {
+        "DailyLife.cs": "a912d17134ef25d86b49be0e6a20fd42725c164a7ec03de7ab524a0bbbbbdc09",
+        "ToolStock.cs": "39b252501f95e502d545bf68a0082c687e82fd35c640007f6e36a20a89eee792",
+        "WorkshopOrders.cs": "17d91a8aa487265f31fe0a0c7bd00b4b3072fb3731df91d19ce541e3ee926b94",
+        "Neighborhood.cs": "1ba4e9512fd3c67236d701f128a51c748af36614cd113060a6fd2b1e33ab2a7c"
+      },
+      "labels": [
+        "lw324",
+        "lw325"
+      ],
+      "places": [
+        "Kuldara",
+        "Britain"
+      ],
+      "peoplePerTown": 4,
+      "workSeconds": 480,
+      "coldSeconds": 8,
+      "independent": true,
+      "starts": 0,
       "live": false,
       "release": false
     }

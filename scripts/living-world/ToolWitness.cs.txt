@@ -1,0 +1,38 @@
+        // Synthetic residents only. Read existing facts without asking the planner,
+        // resolving a buyer, enumerating extra sites or changing the stock goal.
+        internal static void Requested(ResidentMobile maker, ResidentMobile other, Type product, long ticks)
+        {
+            if (Synthetic(maker) && Synthetic(other))
+                Add("reason", maker.Serial.Value, "tool-request", other.Serial.Value + "/" + product.Name + "/" + ticks);
+        }
+
+        internal static void Funded(ResidentMobile maker, WorkshopOrders.Order plan, WorkLot lot)
+        {
+            if (Synthetic(maker))
+                Add("reason", maker.Serial.Value, "tool-funded", lot.Serial + "/" + plan.Recipe.ItemType.Name +
+                    "/" + plan.StockUnits + "/" + plan.Outlay + "/" + lot.Funding.PaidUtc);
+        }
+
+        private static void ToolAssets(ResidentMobile body, ResidentRecord p, string kind)
+        {
+            if (p.Tools == null)
+                return;
+            if (!ToolStock.Maker(p))
+                throw new InvalidOperationException("Tool owner");
+            int id = body.Serial.Value;
+            Add("reason", id, "tools", kind + "/" + (p.Tools.LastAttempt ?? "-") + "/" + p.Tools.Goals.Count +
+                "/" + p.Tools.Banked.Count);
+            foreach (ToolGoal goal in p.Tools.Goals)
+                Add("reason", id, "tool-goal", kind + "/" + goal.Product + "/" + goal.Target +
+                    "/" + goal.Sales + "/" + goal.OfferedUntil);
+            foreach (List<WorkLot> lots in new List<WorkLot>[] { p.Lots, p.Tools.Banked })
+                foreach (WorkLot lot in lots)
+                {
+                    ToolShare f = lot.Funding;
+                    if (f != null)
+                        Add("reason", id, "tool-share", kind + "/" + (lots == p.Lots ? "active" : "stored") +
+                            "/" + lot.Serial + "/" + lot.Type + "/" + lot.Source + "/" + lot.Units +
+                            "/" + lot.Cost + "/" + lot.MadeUtc + "/" + f.Item + "/" + f.Quantity + "/" + f.Gold +
+                            "/" + f.Low + "/" + f.High + "/" + f.PaidUtc + "/" + f.Kind + "/" + f.Shown);
+                }
+        }

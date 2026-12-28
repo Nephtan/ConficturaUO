@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-82](ECONOMY.md#iron-82--native-custody-of-a-partly-filled-tool-order) A partially filled tinker goal and paid inputs survived a real restart. Next observe supply and voluntary demand in the selected markets.
+**Current checkpoint · 28 December 2026.** [Iron-83](ECONOMY.md#iron-83--two-separate-ordinary-markets-for-tool-supply) Kuldara then Britain are registered as separate public markets. Keep hard stops and follow one voluntary tool chain.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
