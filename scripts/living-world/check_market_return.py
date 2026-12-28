@@ -40,7 +40,12 @@ def market_inputs(d):
     assert trace["origin"] == umbra.REFERENCE and trace["roster"] == umbra.JOBS and trace["starts"] == 1
     assert d["input"] == ref["input"] and not d["input"]["originalAccounts"]
     assert d["registryProof"]["files"] == 6774 and len(d["coreInputs"]) == 123
-    assert d["registryProof"]["inputs"] == "06faa2b3e13e86447471aa0aa7fae6feffdf6e3a98fa214a157eacaa9d47e57f"
+    inputs = "06faa2b3e13e86447471aa0aa7fae6feffdf6e3a98fa214a157eacaa9d47e57f"
+    if "deadlineObserver" in d:
+        assert d["args"]["label"] == workshop_trial.EVIDENCE_LABEL
+        inputs = "19e258902e7c7fb44b799dcfc565074e78dbeccdcb118321ef61c73df8b0306a"
+        assert d["register"] == "525148683f364b66711bd6753dd1e5290e12c67c30d822c24de73c1d2b5a553b"
+    assert d["registryProof"]["inputs"] == inputs
     assert d["livelihood"]["reference"] == life.SKILLS
     assert d["livelihood"]["prices"] == dict(life.PRICE, **{"StoreSalesList.cs":
         "890119c3cda0d912eea27bfc980b44fcf395914a3368a0007801e04a4e4bf451"})

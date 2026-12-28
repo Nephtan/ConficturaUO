@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T10:36:16Z",
-  "resume": "Check the lw319 receipt and exclusive lab before doing anything. Only if unspent, one registered cold-ledger observation under Iron-75. Retain all stops. Close this series and submit the full outcome for independent review.",
+  "updated": "2026-12-28T13:02:42Z",
+  "resume": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Check the lw319 receipt and exclusive lab before doing anything. Only if unspent, one registered cold-ledger observation under Iron-75. Retain all stops. Close this series and submit the full outcome for independent review.",
+      "next": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
       "reports": [
         "E1",
         "E2",
@@ -449,7 +449,8 @@
         "Iron-72",
         "Iron-73",
         "Iron-74",
-        "Iron-75"
+        "Iron-75",
+        "Iron-76"
       ]
     },
     {
@@ -891,7 +892,8 @@
         "Iron-72",
         "Iron-73",
         "Iron-74",
-        "Iron-75"
+        "Iron-75",
+        "Iron-76"
       ]
     },
     "earnedPrivateHomes": {
@@ -1427,7 +1429,8 @@
         "Iron-72",
         "Iron-73",
         "Iron-74",
-        "Iron-75"
+        "Iron-75",
+        "Iron-76"
       ]
     },
     "residentExchange": {
@@ -1563,7 +1566,8 @@
         "Iron-72",
         "Iron-73",
         "Iron-74",
-        "Iron-75"
+        "Iron-75",
+        "Iron-76"
       ]
     },
     "residentHomeVendors": {
@@ -2558,7 +2562,8 @@
           "Iron-72",
           "Iron-73",
           "Iron-74",
-          "Iron-75"
+          "Iron-75",
+          "Iron-76"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2590,7 +2595,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Check the lw319 receipt and exclusive lab before doing anything. Only if unspent, one registered cold-ledger observation under Iron-75. Retain all stops. Close this series and submit the full outcome for independent review.",
+          "nextEnrollment": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2944,7 +2949,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Check the lw319 receipt and exclusive lab before doing anything. Only if unspent, one registered cold-ledger observation under Iron-75. Retain all stops. Close this series and submit the full outcome for independent review.",
+      "next": "Iron-76 closed lw319 with one earned renewal and six paid and consumed peer lots. Seek both independent verdicts and a distinct same-candidate replication decision. No new start under this registration, pooling, pressure exception or adoption. Preserve the prior stops and all other gates.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11748,6 +11753,94 @@
         "history": 13
       },
       "nativeWorkRequested": true,
+      "live": false,
+      "release": false
+    },
+    "Iron-76": {
+      "utc": "2026-12-28T13:02:42Z",
+      "summary": "One earned mining renewal through cold custody",
+      "receipts": [
+        "lw319.json.gz"
+      ],
+      "parent": "d1775e87d83a2e78037c99a0c35543b6823a11ce",
+      "label": "lw319",
+      "rawSHA256": "b4e09914ded0652c21dd6a97aa7b578d43902f44aee37ca10cf75a78a3ffa82d",
+      "gzipSHA256": "9f61df2f755d703e3bd9eeb527a1fd465513b01e3769d8ce9497e4436630a3b9",
+      "scope": "one ordinary life, disposable features enabled, no client",
+      "cohort": [
+        521,
+        530,
+        542,
+        547
+      ],
+      "priorStops": [
+        "lw317",
+        "lw318"
+      ],
+      "enrollmentClosed": true,
+      "guardWindows": [
+        1816,
+        1656
+      ],
+      "workSeconds": [
+        480,
+        480,
+        480,
+        480
+      ],
+      "manualCuts": 5,
+      "gapMs": 7201002,
+      "cold": {
+        "files": 66,
+        "assets": 56,
+        "lots": 21,
+        "live": 61,
+        "archived": 43
+      },
+      "net": [
+        50,
+        -12,
+        -121,
+        -127
+      ],
+      "miner": {
+        "first": 1073757386,
+        "broke": [
+          3,
+          336589
+        ],
+        "before": 56,
+        "replacement": 1073756281,
+        "cost": 22,
+        "remaining": 35,
+        "mixed": {
+          "units": 10,
+          "priorHalfUnits": 1,
+          "freshHalfUnits": 19,
+          "gold": 10,
+          "newUnitProceeds": null
+        },
+        "fresh": {
+          "units": 6,
+          "gold": 6
+        },
+        "shop": {
+          "fill": 30,
+          "surplus": 8
+        }
+      },
+      "smith": {
+        "purchases": 6,
+        "spent": 46,
+        "received": 49,
+        "used": 49,
+        "inSoldProducts": 48,
+        "heldOutput": 1
+      },
+      "witnesses": 1,
+      "required": 2,
+      "verdict": "provisional pending team review",
+      "adopted": false,
       "live": false,
       "release": false
     }

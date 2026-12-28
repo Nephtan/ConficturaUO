@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-75](ECONOMY.md#iron-75--cold-verification-of-a-rolling-trade-ledger) One fresh four-person observation under the original stops. Verify each live bill on cold opening, reconstruct expired history separately and trace the replacement tool to paid production. No replay.
+**Current checkpoint · 28 December 2026.** [Iron-76](ECONOMY.md#iron-76--one-earned-mining-renewal-through-cold-custody) One ordinary miner funded, used and sold output from his replacement. Six peer purchases reached production. One witness pending review. Series closed. No new start or adoption.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

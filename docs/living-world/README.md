@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-75](ECONOMY.md#iron-75--cold-verification-of-a-rolling-trade-ledger) One fresh four-person observation under the original stops. Verify each live bill on cold opening, reconstruct expired history separately and trace the replacement tool to paid production. No replay.
+**Current checkpoint · 28 December 2026.** [Iron-76](ECONOMY.md#iron-76--one-earned-mining-renewal-through-cold-custody) One ordinary miner funded, used and sold output from his replacement. Six peer purchases reached production. One witness pending review. Series closed. No new start or adoption.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
