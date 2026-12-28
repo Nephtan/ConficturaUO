@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T10:15:19Z",
-  "resume": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
+  "updated": "2026-12-28T10:28:20Z",
+  "resume": "Review the isolated terminal evidence and the smallest way to reach ordinary paid replacement output with admitted cold custody. Keep prior stops and clock limits. No reopening or automatic retry.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
+      "next": "Review the isolated terminal evidence and the smallest way to reach ordinary paid replacement output with admitted cold custody. Keep prior stops and clock limits. No reopening or automatic retry.",
       "reports": [
         "E1",
         "E2",
@@ -447,7 +447,8 @@
         "Iron-70",
         "Iron-71",
         "Iron-72",
-        "Iron-73"
+        "Iron-73",
+        "Iron-74"
       ]
     },
     {
@@ -887,7 +888,8 @@
         "Iron-70",
         "Iron-71",
         "Iron-72",
-        "Iron-73"
+        "Iron-73",
+        "Iron-74"
       ]
     },
     "earnedPrivateHomes": {
@@ -1421,7 +1423,8 @@
         "Iron-70",
         "Iron-71",
         "Iron-72",
-        "Iron-73"
+        "Iron-73",
+        "Iron-74"
       ]
     },
     "residentExchange": {
@@ -1555,7 +1558,8 @@
         "Iron-70",
         "Iron-71",
         "Iron-72",
-        "Iron-73"
+        "Iron-73",
+        "Iron-74"
       ]
     },
     "residentHomeVendors": {
@@ -2548,7 +2552,8 @@
           "Iron-70",
           "Iron-71",
           "Iron-72",
-          "Iron-73"
+          "Iron-73",
+          "Iron-74"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2580,7 +2585,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
+          "nextEnrollment": "Review the isolated terminal evidence and the smallest way to reach ordinary paid replacement output with admitted cold custody. Keep prior stops and clock limits. No reopening or automatic retry.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2934,7 +2939,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
+      "next": "Review the isolated terminal evidence and the smallest way to reach ordinary paid replacement output with admitted cold custody. Keep prior stops and clock limits. No reopening or automatic retry.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11685,6 +11690,26 @@
       "repeat": false,
       "adoption": false,
       "autoRetry": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-74": {
+      "utc": "2026-12-28T10:28:20Z",
+      "summary": "Identify a refused work deadline",
+      "receipts": [],
+      "reviewed": "0dee76a3",
+      "preflight": "check_deadline_evidence.py",
+      "refusals": 6,
+      "stubWrites": 1,
+      "corruptions": 8,
+      "clockControls": 5,
+      "dualClockPayments": [
+        4,
+        5,
+        1
+      ],
+      "nativeInstalled": false,
+      "admission": false,
       "live": false,
       "release": false
     }

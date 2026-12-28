@@ -1971,3 +1971,7 @@ Both reviewers support a single fresh life on unchanged gameplay with the correc
 ## 2026-12-28 10:15 UTC · Iron-73 · A paid shield before an early cutoff
 
 lw318 closed. All 43 G1 hashes unchanged. The last callback matches the native shutdown deadline about 63 ms early by the monotone clock after a ~1.525s wall divergence. No work save or further enrollment. Observed paid 10g peer parcel, six used in a 21g shield. No repeat or renewal.
+
+## 2026-12-28 10:28 UTC · Iron-74 · Identify a refused work deadline
+
+Offline only. Both reviewers uphold lw318. Six vetoes kept zero writes even when the recorder failed. One normal limit reached the stub, eight corruptions rejected. All ten historical paid miner asks passed UTC and elapsed priority. No new enrollment.

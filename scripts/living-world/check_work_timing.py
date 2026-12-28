@@ -46,6 +46,7 @@ def assembly():
             events = [src.index(t) for t in terms]
             assert events == sorted(events)
         print('Source order only', *(hashlib.sha256(v.encode()).hexdigest() for v in (body, script)))
+        return body, script
 
 
 def encode(sample, heads, rows):

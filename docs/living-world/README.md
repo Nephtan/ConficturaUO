@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-73](ECONOMY.md#iron-73--a-paid-shield-before-an-early-cutoff) lw318 stopped before its first work save. The smith paid for iron and sold a shield. A clock discrepancy fits an early shutdown veto. No renewal or persistence credit, no restart.
+**Current checkpoint · 28 December 2026.** [Iron-74](ECONOMY.md#iron-74--identify-a-refused-work-deadline) The offline recorder identifies a refused deadline and preserves the stop even if recording fails. Ten paid miner offers passed both clocks. Ordinary renewal with final cold custody remains open.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
