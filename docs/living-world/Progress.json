@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:25:36Z",
-  "resume": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
+  "updated": "2026-12-28T17:29:06Z",
+  "resume": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
+      "next": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
       "reports": [
         "E1",
         "E2",
@@ -466,7 +466,8 @@
         "Iron-89",
         "Iron-90",
         "Iron-91",
-        "Iron-92"
+        "Iron-92",
+        "Iron-93"
       ]
     },
     {
@@ -925,7 +926,8 @@
         "Iron-89",
         "Iron-90",
         "Iron-91",
-        "Iron-92"
+        "Iron-92",
+        "Iron-93"
       ]
     },
     "earnedPrivateHomes": {
@@ -1478,7 +1480,8 @@
         "Iron-89",
         "Iron-90",
         "Iron-91",
-        "Iron-92"
+        "Iron-92",
+        "Iron-93"
       ]
     },
     "residentExchange": {
@@ -1631,7 +1634,8 @@
         "Iron-89",
         "Iron-90",
         "Iron-91",
-        "Iron-92"
+        "Iron-92",
+        "Iron-93"
       ]
     },
     "residentHomeVendors": {
@@ -2649,7 +2653,8 @@
           "Iron-89",
           "Iron-90",
           "Iron-91",
-          "Iron-92"
+          "Iron-92",
+          "Iron-93"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2681,7 +2686,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
+          "nextEnrollment": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3035,7 +3040,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
+      "next": "M2. Obtain two independent assessments of the Iron-93 admission reader correction and the technical start. Keep lw332 closed. Qualify one clean, prospectively registered unchanged gameplay candidate only for still-unobserved workshop activity. No automatic retry or pressure exception.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12446,7 +12451,7 @@
         1010,
         5
       ],
-      "starts": 0,
+      "starts": 1,
       "crew": [
         "carpenter",
         "blacksmith",
@@ -12459,6 +12464,32 @@
       "cold": 8,
       "admission": 6,
       "automaticRetry": false,
+      "live": false,
+      "release": false,
+      "closed": true,
+      "workPeriods": 0,
+      "failed": "Iron-93"
+    },
+    "Iron-93": {
+      "utc": "2026-12-28T17:29:06Z",
+      "summary": "Stop at the workshop observation reader",
+      "receipts": [
+        "lw332.json.gz"
+      ],
+      "parent": "62ed135c",
+      "attempts": 1,
+      "work": 0,
+      "consumers": 0,
+      "admission": "unverified write",
+      "cause": "opening-skills wire shape",
+      "reader": [
+        434,
+        19039,
+        531
+      ],
+      "reroll": false,
+      "startedWork": false,
+      "cold": false,
       "live": false,
       "release": false
     }

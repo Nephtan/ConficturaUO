@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-92](ECONOMY.md#iron-92--four-competing-workshops-at-the-registered-centre) One independent four-trade workshop observation with real shop competition. Preserve the previous towns, M1 and all original guards.
+**Current checkpoint · 28 December 2026.** [Iron-93](ECONOMY.md#iron-93--stop-at-the-workshop-observation-reader) A host reader rejected the admission before work. Retain the unverified write without continuation. Three offline row shapes now pass the full reader.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-92](ECONOMY.md#iron-92--four-competing-workshops-at-the-registered-centre) One independent four-trade workshop observation with real shop competition. Preserve the previous towns, M1 and all original guards.
+**Current checkpoint · 28 December 2026.** [Iron-93](ECONOMY.md#iron-93--stop-at-the-workshop-observation-reader) A host reader rejected the admission before work. Retain the unverified write without continuation. Three offline row shapes now pass the full reader.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

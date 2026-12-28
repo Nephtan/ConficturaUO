@@ -667,12 +667,16 @@ def town_observations(event, folder, data=None, ticks=None):
     if data is not None or people.exists():
         if data is None:
             data = people.read_text().splitlines()
+        skill_line = r"\d+\topening-skills\t\d+\t(opening|end)\t1\t\d+\t\d+"
+        if event.get("workshops") is True:
+            require(event.get("toolTown") == "Britain" and event.get("openingSkills") is True,
+                    "Unexpected workshop skill scope")
+            skill_line += r"\t\d+"  # The carpenter roster also records Carpentry at both cuts.
         require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein|ironorder)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     (event.get("observer", {}).get("active") and
                      re.fullmatch(r"\d+\towner\t\d+\tlw-[0-3]\t\d+\tTrue", row)) or
-                    (event.get("openingSkills") and
-                     re.fullmatch(r"\d+\topening-skills\t\d+\t(opening|end)\t1\t\d+\t\d+", row)) or
+                    (event.get("openingSkills") and re.fullmatch(skill_line, row)) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or

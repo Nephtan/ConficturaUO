@@ -2047,3 +2047,7 @@ Iron-91 corrected the eligible tool comparison. lw331 matched 16/16 prices, one 
 ## 2026-12-28 17:25 UTC · Iron-92 · Four competing workshops at the registered centre
 
 Iron-92 locks one separate workplace observation in Britain at the ordinary settlement centre with four simultaneous craftsmen. Source-only preflight, no G1 yet. No third mining case, prepared buyers, commercial promise, client or repeat authorization.
+
+## 2026-12-28 17:29 UTC · Iron-93 · Stop at the workshop observation reader
+
+lw332 failed on admission in the outer parser. The additional measured skill column had passed a semantic fixture that skipped the allow-list. One write marker, no confirmed G1, no work. No recovery or continuation of that image. Host correction checked over three historical and three projected streams.

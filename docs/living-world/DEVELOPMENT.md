@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-92](ECONOMY.md#iron-92--four-competing-workshops-at-the-registered-centre) One independent four-trade workshop observation with real shop competition. Preserve the previous towns, M1 and all original guards.
+**Current checkpoint · 28 December 2026.** [Iron-93](ECONOMY.md#iron-93--stop-at-the-workshop-observation-reader) A host reader rejected the admission before work. Retain the unverified write without continuation. Three offline row shapes now pass the full reader.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
