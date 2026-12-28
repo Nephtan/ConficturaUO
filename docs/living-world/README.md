@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-84](ECONOMY.md#iron-84--kuldara-purchases-and-unfinished-work) Kuldara cold custody passed. Only two NPC tools sold, with no use. Run the single predeclared Britain market on the same candidate.
+**Current checkpoint · 28 December 2026.** [Iron-85](ECONOMY.md#iron-85--britain-production-and-missing-tinker-supplies) Both ordinary markets closed. The tailor sold two practice outputs at a loss. Neither resident tinker funded a batch. Check the price-step preference and same-counter sourcing.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

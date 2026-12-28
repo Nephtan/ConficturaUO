@@ -2015,3 +2015,7 @@ Two ordinary locations registered from the all-town census. Source-only prefligh
 ## 2026-12-28 16:21 UTC · Iron-84 · Kuldara purchases and unfinished work
 
 lw324 passed its single guarded work interval and read-only return. The hammer and kit remained unused. The tinker found no usable tool route across six searches. No request, material funding, production or public offer. Preserve the unexposed case and both working tool purchases.
+
+## 2026-12-28 16:34 UTC · Iron-85 · Britain production and missing tinker supplies
+
+Two markets closed. Britain had three real work tool purchases, two smith attempts and two paid training recoveries by the tailor. No public tool offer or use of the resident tinker's toolkit. Kuldara at checkout had a visible nearby material opportunity, without proof it was eligible. Preserve both trials.

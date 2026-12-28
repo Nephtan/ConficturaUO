@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T16:21:56Z",
-  "resume": "Run only lw325 in Britain on the unchanged Iron-83 candidate. Keep every result and hold on any stop. Follow paid stock, alternatives, protection and use. Then address the price step in reserve ranking independently of market availability.",
+  "updated": "2026-12-28T16:34:22Z",
+  "resume": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run only lw325 in Britain on the unchanged Iron-83 candidate. Keep every result and hold on any stop. Follow paid stock, alternatives, protection and use. Then address the price step in reserve ranking independently of market availability.",
+      "next": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
       "reports": [
         "E1",
         "E2",
@@ -458,7 +458,8 @@
         "Iron-81",
         "Iron-82",
         "Iron-83",
-        "Iron-84"
+        "Iron-84",
+        "Iron-85"
       ]
     },
     {
@@ -909,7 +910,8 @@
         "Iron-81",
         "Iron-82",
         "Iron-83",
-        "Iron-84"
+        "Iron-84",
+        "Iron-85"
       ]
     },
     "earnedPrivateHomes": {
@@ -1454,7 +1456,8 @@
         "Iron-81",
         "Iron-82",
         "Iron-83",
-        "Iron-84"
+        "Iron-84",
+        "Iron-85"
       ]
     },
     "residentExchange": {
@@ -1599,7 +1602,8 @@
         "Iron-81",
         "Iron-82",
         "Iron-83",
-        "Iron-84"
+        "Iron-84",
+        "Iron-85"
       ]
     },
     "residentHomeVendors": {
@@ -2603,7 +2607,8 @@
           "Iron-81",
           "Iron-82",
           "Iron-83",
-          "Iron-84"
+          "Iron-84",
+          "Iron-85"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2635,7 +2640,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Run only lw325 in Britain on the unchanged Iron-83 candidate. Keep every result and hold on any stop. Follow paid stock, alternatives, protection and use. Then address the price step in reserve ranking independently of market availability.",
+          "nextEnrollment": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2989,7 +2994,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run only lw325 in Britain on the unchanged Iron-83 candidate. Keep every result and hold on any stop. Follow paid stock, alternatives, protection and use. Then address the price step in reserve ranking independently of market availability.",
+      "next": "Close the price-step preference for the same iron offer using the existing isolated selector. Check one productive continuation after a real distant working-tool purchase on the same counter. Preserve alternatives, safe return, true costs, missed uses and ordinary refusal. No new world or general route adoption.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12176,6 +12181,49 @@
       "eligibleDemand": "unexposed",
       "startup": "pass",
       "lab": "released",
+      "live": false,
+      "release": false
+    },
+    "Iron-85": {
+      "utc": "2026-12-28T16:34:22Z",
+      "summary": "Britain production and missing tinker supplies",
+      "receipts": [
+        "lw325.json.gz"
+      ],
+      "candidate": "efc2b2c8",
+      "market": "Britain",
+      "pair": [
+        "lw324",
+        "lw325"
+      ],
+      "seconds": 480,
+      "pressureClear": 868,
+      "drops": 0,
+      "bills": 15,
+      "grants": 4000,
+      "paid": 135,
+      "trainingRecovery": 30,
+      "net": -105,
+      "liquid": [
+        1000,
+        929,
+        973,
+        993
+      ],
+      "uses": [
+        0,
+        2,
+        2,
+        0
+      ],
+      "tinkerGoalCount": 20,
+      "perGoal": 5,
+      "settledToolOffers": 0,
+      "coldAssets": 26,
+      "coldDigests": 66,
+      "eligibleDemand": "unexposed",
+      "stage": "released",
+      "registration": "closed",
       "live": false,
       "release": false
     }
