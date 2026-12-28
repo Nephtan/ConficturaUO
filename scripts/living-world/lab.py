@@ -1381,6 +1381,10 @@ def main():
     if sys.argv[1:] == ["lw314", "--training-renewal"]:
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True)
+    if sys.argv[1:] == ["lw317", "--market-cycle"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True,
+                         cycle=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

@@ -1955,3 +1955,7 @@ lw315 stopped 5/5 on a combined counter precondition before the question was rea
 ## 2026-12-28 07:20 UTC · Iron-69 · One due sale leaves a second stock constraint
 
 lw316 scored 3/5 complete. Due shop paid 10g from discretionary capacity. Remaining eight still prevent both route choice and field admission. Protected 10+8 and a nearby 2g payment passed. Two other field starts hit the existing release limit. No charge or output credited. No policy change.
+
+## 2026-12-28 07:32 UTC · Iron-70 · Observe work reopening in stages
+
+Both reviews support a returning market. Register one unchanged candidate at a different timing exposure. Anchor to verified G1 so ordinary work slots age out individually, only after a clean productive G3. Original time, custody, pressure and failure limits apply. No reuse of closed worlds.

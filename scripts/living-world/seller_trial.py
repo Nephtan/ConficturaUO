@@ -24,7 +24,8 @@ def registration(meta):
     label, tree, study = ('lw312', NATIVE, 'Iron-62') if native else ('lw311', TREE, 'Iron-58')
     workshop = workshop_trial.combined(meta)
     if workshop:
-        label, tree, study = workshop_trial.LABEL, workshop_trial.TREE, workshop_trial.STUDY
+        label, study = workshop_trial.registration(meta)
+        tree = workshop_trial.TREE
     require(mark['input'] == PIN == sha256(raw).hexdigest() and meta['args']['label'] == label
             and meta['dataTree'] == tree and meta['workBoundary']['study'] == study
             and meta['workBoundary']['attempt'] == 1 and meta['workBoundary']['seconds'] == 480

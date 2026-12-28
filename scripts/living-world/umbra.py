@@ -137,6 +137,9 @@ def pin(meta, event, env, seconds):
     if "livelihood" in meta:
         import umbra_life
         last = umbra_life.limit(meta)
+        if "marketCycle" in meta:
+            import market_cycle
+            market_cycle.gate(meta, index, last)
         event["openingSkills"] = True
     if "timerDelay" in meta:
         import workshop_trial
@@ -255,31 +258,37 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=False):
+def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=False, cycle=False):
     import workshop_trial
     require(__debug__, "Assertions required")
     workshop = timing and bounded
+    require(not cycle or (life and workshop), "Unregistered return")
     require(not workshop or (native and sale), "Specific workshop observation only")
     require(not sale or (life and bounded), "Seller observation requires the strict cutoff")
     require(not native or sale, "Native skill observation requires the seller cutoff")
     original = reference()
-    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded, sale, native)))
+    args = argparse.Namespace(**(options(original) if life is None else
+                                  life.options(original, timing, bounded, sale, native, cycle)))
     meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
     if life:
         meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="99ed3fa7" if timing else "109c1af1")
     if workshop:
+        if cycle:
+            import market_cycle
+            meta["marketCycle"] = dict(plan=market_cycle.plan())
+        workshop_label, workshop_study = workshop_trial.registration(meta)
         meta["workshop"] = dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__)))
-        meta["timerDelay"] = dict(study=workshop_trial.STUDY, attempt=1)
+        meta["timerDelay"] = dict(study=workshop_study, attempt=1)
     elif timing:
         require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
         meta["timerDelay"] = dict(study="P13-B", attempt=1)
     if bounded:
-        label = workshop_trial.LABEL if workshop else "lw312" if native else "lw311" if sale else "lw307"
+        label = workshop_label if workshop else "lw312" if native else "lw311" if sale else "lw307"
         require(life and args.label == label
                 and args.periods == 2,
                 "Unregistered work")
-        study = workshop_trial.STUDY if workshop else "Iron-62" if native else "Iron-58" if sale else "Iron-50"
+        study = workshop_study if workshop else "Iron-62" if native else "Iron-58" if sale else "Iron-50"
         meta["livelihood"]["authorized"] = "team-" + study
         meta["workBoundary"] = dict(study=study, attempt=1, seconds=480)
         if sale:
@@ -290,9 +299,9 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
     return args, meta
 
 
-def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
+def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, cycle=False):
     lab.preflight()
-    args, meta = enrollment(lab, life, timing, bounded, sale, native)
+    args, meta = enrollment(lab, life, timing, bounded, sale, native, cycle)
     original, study = reference(), meta["umbra"]
     out = lab.scratch / (args.label + ".json")
     require(not list(lab.scratch.glob(args.label + ".*")) and
@@ -319,6 +328,9 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
                             require(study.get("workClean") and len(image) == 66, "No cold authority")
                     if life:
                         life.ready(lab, meta, index, last)
+                    if cycle:
+                        import market_cycle
+                        market_cycle.gate(meta, index, last)
                     if bounded and index:
                         study.setdefault("beforeLoad", []).append(sorted(image.values()))
                     lab.launch(meta, args, env, index, index < last)
@@ -326,6 +338,8 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
                     boot["verified"] = evidence(lab, boot)
                     require(boot["locked"] == original["locked"], "Unexpected synthetic slots")
                     opening, end = frames(boot)
+                    if cycle and index == 3 and last == 5:
+                        market_cycle.opened(meta, opening["utc"])
                     if index:
                         boot["previous"] = lab.verify_pair(previous=True)
                         delta = boot["coldDelta"] = difference(close, opening)
@@ -350,6 +364,8 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
                             parent = Parent(lab, previous)
                             study["admission"] = seal(parent)
                             image = parent.hashes
+                            if cycle:
+                                market_cycle.anchor(lab, meta)
                         else:
                             image = stage_files(lab)
                             require(len(image) == 66, "Work image incomplete")
@@ -358,6 +374,8 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
                                 if index == 2:
                                     last = life.limit(meta)
                             study["workClean"] = True
+                            if cycle and index == 2 and last == 5:
+                                market_cycle.wait(lab, meta, used, parent, image)
                     else:
                         require(lab.verify_pair() == previous and stage_files(lab) == image,
                                 "Cold verification wrote data")

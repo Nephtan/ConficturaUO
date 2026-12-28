@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T07:20:18Z",
-  "resume": "Review the stock and real return exposure with both reviewers. Keep lw314 and lw315/316 closed. No unchanged enrollment or forced field work. Preserve original budget, timing, custody and pressure limits.",
+  "updated": "2026-12-28T07:32:00Z",
+  "resume": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Review the stock and real return exposure with both reviewers. Keep lw314 and lw315/316 closed. No unchanged enrollment or forced field work. Preserve original budget, timing, custody and pressure limits.",
+      "next": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
       "reports": [
         "E1",
         "E2",
@@ -443,7 +443,8 @@
         "Iron-66",
         "Iron-67",
         "Iron-68",
-        "Iron-69"
+        "Iron-69",
+        "Iron-70"
       ]
     },
     {
@@ -879,7 +880,8 @@
         "Iron-66",
         "Iron-67",
         "Iron-68",
-        "Iron-69"
+        "Iron-69",
+        "Iron-70"
       ]
     },
     "earnedPrivateHomes": {
@@ -1409,7 +1411,8 @@
         "Iron-66",
         "Iron-67",
         "Iron-68",
-        "Iron-69"
+        "Iron-69",
+        "Iron-70"
       ]
     },
     "residentExchange": {
@@ -1539,7 +1542,8 @@
         "Iron-66",
         "Iron-67",
         "Iron-68",
-        "Iron-69"
+        "Iron-69",
+        "Iron-70"
       ]
     },
     "residentHomeVendors": {
@@ -2528,7 +2532,8 @@
           "Iron-66",
           "Iron-67",
           "Iron-68",
-          "Iron-69"
+          "Iron-69",
+          "Iron-70"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2560,7 +2565,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Review the stock and real return exposure with both reviewers. Keep lw314 and lw315/316 closed. No unchanged enrollment or forced field work. Preserve original budget, timing, custody and pressure limits.",
+          "nextEnrollment": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2914,7 +2919,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Review the stock and real return exposure with both reviewers. Keep lw314 and lw315/316 closed. No unchanged enrollment or forced field work. Preserve original budget, timing, custody and pressure limits.",
+      "next": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11505,6 +11510,26 @@
       "timerCompletionUnresolved": 2,
       "renewal": false,
       "admission": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-70": {
+      "utc": "2026-12-28T07:32:00Z",
+      "summary": "Observe work reopening in stages",
+      "receipts": [],
+      "registration": "lw317",
+      "source": "8e4230d1",
+      "tree": "b885751c3b8ede47cfc11b472c7b621e27d63dd7",
+      "originalStops": true,
+      "oneStart": true,
+      "advanceSeconds": 0,
+      "realReturnAfterG3Only": true,
+      "anchor": "after G1",
+      "targetMilliseconds": 7201000,
+      "maximumActiveSeconds": 1920,
+      "readOnlySeconds": 8,
+      "autoRetry": false,
+      "preflight": "check_market_cycle.py",
       "live": false,
       "release": false
     }

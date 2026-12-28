@@ -9,19 +9,31 @@ from umbra import require
 TREE = "b885751c3b8ede47cfc11b472c7b621e27d63dd7"
 LABEL = "lw314"
 STUDY = "Iron-65"
+RETURN_LABEL = "lw317"
+RETURN_STUDY = "Iron-70"
 PIN = "ad0f77a1f3d4a32c18f1cc50dc6a3f5658040bfccaea0751561f58450c219187"
 ORDERS = "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs"
 
 
+def registration(meta):
+    if "marketCycle" in meta:
+        import market_cycle
+        require(meta["marketCycle"]["plan"] == market_cycle.plan(), "Different market return")
+        return RETURN_LABEL, RETURN_STUDY
+    return LABEL, STUDY
+
+
 def combined(meta):
     if "workshop" not in meta:
+        require("marketCycle" not in meta, "Unbound market return")
         require("timerDelay" not in meta or "workBoundary" not in meta, "Unregistered combined observer")
         return False
-    require("timerDelay" in meta and "workBoundary" in meta and meta["args"]["label"] == LABEL
+    label, study = registration(meta)
+    require("timerDelay" in meta and "workBoundary" in meta and meta["args"]["label"] == label
             and meta["workshop"].get("input") == PIN
-            and meta["livelihood"]["authorized"] == "team-" + STUDY
+            and meta["livelihood"]["authorized"] == "team-" + study
             and "saleWatch" in meta and "nativeTown" in meta and meta["workBoundary"].get("seconds") == 480
-            and all(meta[k].get("study") == STUDY and meta[k].get("attempt") == 1 for k in ("workBoundary","timerDelay")),
+            and all(meta[k].get("study") == study and meta[k].get("attempt") == 1 for k in ("workBoundary","timerDelay")),
             "Unregistered combined observer")
     return True
 
@@ -30,7 +42,7 @@ def manifest(meta):
     path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence/workshop-inputs.json"
     raw = path.read_bytes().replace(b"\r\n", b"\n")
     require(meta["workshop"]["input"] == PIN == hashlib.sha256(raw).hexdigest()
-            and meta["timerDelay"]["study"] == STUDY and meta["timerDelay"]["attempt"] == 1,
+            and meta["timerDelay"]["study"] == registration(meta)[1] and meta["timerDelay"]["attempt"] == 1,
             "Missing workshop registration")
     return json.loads(raw)
 

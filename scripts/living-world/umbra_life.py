@@ -24,10 +24,13 @@ COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cf
 WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
-def options(ref, timing=False, bounded=False, sale=False, native=False):
+def options(ref, timing=False, bounded=False, sale=False, native=False, cycle=False):
     require((not (timing and bounded) or native) and (not sale or bounded) and (not native or sale), 'Different observations')
     label = 'lw312' if native else 'lw311' if sale else 'lw307' if bounded else 'lw306' if timing else 'lw305'
-    return dict(umbra.options(ref), label=workshop_trial.LABEL if timing and bounded else label,
+    require(not cycle or (timing and bounded and native), 'Unbound return')
+    if timing and bounded:
+        label = workshop_trial.RETURN_LABEL if cycle else workshop_trial.LABEL
+    return dict(umbra.options(ref), label=label,
                 periods=1 if timing and not bounded else 2,
                 visit_choices=False, visit_supplies=False)
 
@@ -60,7 +63,7 @@ def registered_options(meta, ref):
         require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
                 and meta['dataTree'] == TREE, 'Unregistered strict work')
     require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None,
-                                    'nativeTown' in meta),
+                                    'nativeTown' in meta, 'marketCycle' in meta),
             'Unregistered livelihood options')
     return trace
 
