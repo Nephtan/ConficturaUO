@@ -99,10 +99,20 @@ def clocks():
     edge["timingProof"] = timer_delay.verify(edge, True, before_dequeue=True)
     rejects(timer_delay.verify, edge, True)
     assert edge["timingProof"]["returned"] == edge["workProof"]["returned"] == 2
-    return edge
+    # Read only the old admission/cold timer evidence. These reports were inside
+    # callbacks. Never substitute either mode for an ordinary strict work stop.
+    raw = gzip.decompress((evidence/"lw306.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "0e8ac2dec8fe4bd8ef64d4ca346030464eed8ff04b0ed9d534b69eb00c801546"
+    vectors = {480: edge}
+    for event in json.loads(raw)["boots"][::2]:
+        seconds = event["workSeconds"]
+        assert seconds in (6,8) and timer_delay.verify(event, True) == event["timingProof"]
+        rejects(lambda: timer_delay.verify(event, True, before_dequeue=True))
+        vectors[seconds] = dict(rows=event["rows"], timingProof=event["timingProof"], workProof=work_boundary.verify(event))
+    return vectors
 
 
-def history(meta, env, edge):
+def history(meta, env, vectors):
     # Only structural vectors for the already verified edges. No world images or saved outcomes.
     env = dict(env, LW_ARCH="x86")
     for last in (3, 5):
@@ -126,10 +136,7 @@ def history(meta, env, edge):
             rejects(umbra.pin, case, dict(event), env, seconds+1)
             rejects(umbra.pin, case, dict(event), dict(env,LW_DELAY="0"), seconds)
             umbra.pin(case, event, env, seconds)
-            if seconds == 480:
-                event.update(edge)
-            else:
-                event.update(workProof=None,timingProof=dict(unreturned=["end"]))
+            event.update(vectors[seconds])
             event.update(verified=True,pair=dict(sequence=index+1))
             case["boots"].append(event)
             if index == 1:
@@ -142,7 +149,7 @@ def history(meta, env, edge):
 def check():
     assert __debug__
     lab.preflight()
-    edge = clocks()
+    vectors = clocks()
     args, meta = umbra.enrollment(lab, life, timing=True, bounded=True, sale=True, native=True)
     assert args.label == "lw314" and args.people == 4 and args.roster == "umbra"
     assert (args.periods,args.seconds) == (2,480) and not any((args.return_window,args.pair_work,args.prepared_window))
@@ -185,7 +192,7 @@ def check():
             source = path.read_text("utf-8-sig")
             assert all(source.count(t) == 1 for t in terms)
             assert [source.index(t) for t in terms] == sorted(source.index(t) for t in terms)
-        history(meta, env, edge)
+        history(meta, env, vectors)
         result.update(rejectedInputs=len(paths)+8,registry=meta["registryProof"],pins=meta["workBoundary"]["pins"],
                       witness=meta["workshop"]["recorded"])
         raise StopSource
