@@ -72,6 +72,16 @@ def script_text(source, fragment):
             }''')
 
 
+def pins_for(meta):
+    import workshop_trial
+    if not workshop_trial.combined(meta):
+        return PINS
+    if 'deadlineObserver' in meta:
+        import deadline_evidence
+        return deadline_evidence.PINS
+    return TIMED
+
+
 def core(lab, meta):
     import timer_delay
     import workshop_trial
@@ -80,8 +90,12 @@ def core(lab, meta):
     path = lab.safe(lab.stage / 'Data/System/Source/Timer.cs')
     require(lab.sha(path) == original and not meta['args']['queue_audit'],
             'Unexpected timer composition')
-    lab.atomic(path, core_text(path.read_text('utf-8-sig')).encode())
-    require(lab.sha(path) == (TIMED if timed else PINS)['Timer'], 'Work boundary changed')
+    code = core_text(path.read_text('utf-8-sig'))
+    if 'deadlineObserver' in meta:
+        import deadline_evidence
+        code = deadline_evidence.core(code)
+    lab.atomic(path, code.encode())
+    require(lab.sha(path) == pins_for(meta)['Timer'], 'Work boundary changed')
     meta['workBoundary'].update(source=lab.sha(Path(__file__)), original=original)
 
 
@@ -90,14 +104,18 @@ def install(lab, meta):
     import timer_delay
     import workshop_trial
     timed = workshop_trial.combined(meta)
-    pins = TIMED if timed else PINS
+    pins = pins_for(meta)
     session = timer_delay.PINS['Session'] if timed else umbra.STAGED['LWSession']
     path = lab.safe(lab.stage / lab.SCRIPT / 'LWSession.cs')
     fragment = lab.here / 'WorkBoundary.cs.txt'
     require(lab.sha(path) == meta['probes']['Session'] == session
             and meta['coreInputs']['Timer.cs'] == pins['Timer']
             and meta['probes']['UmbraGuard'] == umbra.GUARD, 'Missing original safeguards')
-    lab.atomic(path, script_text(path.read_text('utf-8-sig'),fragment.read_text('utf-8-sig')).encode())
+    code = script_text(path.read_text('utf-8-sig'),fragment.read_text('utf-8-sig'))
+    if 'deadlineObserver' in meta:
+        import deadline_evidence
+        code = deadline_evidence.script(code)
+    lab.atomic(path, code.encode())
     require(lab.sha(path) == pins['Session'], 'Unexpected work clock')
     meta['probes']['Session'] = lab.sha(path)
     meta['workBoundary'].update(pins=pins, fragment=lab.sha(fragment))

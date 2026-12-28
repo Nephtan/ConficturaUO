@@ -1975,3 +1975,7 @@ lw318 closed. All 43 G1 hashes unchanged. The last callback matches the native s
 ## 2026-12-28 10:28 UTC · Iron-74 · Identify a refused work deadline
 
 Offline only. Both reviewers uphold lw318. Six vetoes kept zero writes even when the recorder failed. One normal limit reached the stub, eight corruptions rejected. All ten historical paid miner asks passed UTC and elapsed priority. No new enrollment.
+
+## 2026-12-28 10:36 UTC · Iron-75 · Cold verification of a rolling trade ledger
+
+Both reviews applied. Ten invalid refusal records and six equal-count substitutions rejected. Exact G1–G5 and cold gates with observer pins. One team-owned, final bounded staggered observation, no gameplay changes, replay or waiver.

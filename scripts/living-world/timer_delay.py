@@ -118,7 +118,7 @@ def install(lab, meta, env):
         import work_boundary
         import workshop_trial
         require(workshop_trial.combined(meta), 'Unregistered timer and strict cutoff')
-        expected = dict(PINS, Timer=work_boundary.TIMED['Timer'])
+        expected = dict(PINS, Timer=work_boundary.pins_for(meta)['Timer'])
     require(observed == expected, 'Probe changed')
     meta['timerDelay']['pins'] = observed
     env['LW_DELAY'] = '1'

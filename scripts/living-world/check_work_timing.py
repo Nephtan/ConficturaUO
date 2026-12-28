@@ -10,7 +10,7 @@ from check_life_cut import rejects
 from timer_delay import HEADER, RECORD, OFFSET, verify
 
 
-def assembly():
+def assembly(enrolled=None):
     """Combine the exact two disposable sources in memory without changing registration."""
     import lab
     import timer_delay
@@ -26,18 +26,30 @@ def assembly():
             shutil.copyfile(lab.root / name, target)
         path = lab.stage / 'Data/System/Source/Timer.cs'
         session = lab.stage / lab.SCRIPT / 'LWSession.cs'
-        meta = dict(probes={},timerDelay={},args={'queue_audit':False})
+        if enrolled is None:
+            meta = dict(probes={},timerDelay={},args={'queue_audit':False})
+        else:
+            meta = enrolled
+            meta['probes'] = {}
         lab.install(meta,'Session')
         lab.install(meta,'UmbraGuard')
         lab.atomic(session,umbra.session(session.read_text('utf-8-sig')).encode())
         meta['probes']['Session'] = lab.sha(session)
         timer_delay.core(lab,meta)
+        if enrolled is not None:
+            work_boundary.core(lab,meta)
         meta['coreInputs'] = {'Timer.cs':lab.sha(path)}
         timer_delay.install(lab,meta,{})
-        assert meta['probes']['UmbraGuard']==umbra.GUARD and meta['timerDelay']['pins']==timer_delay.PINS
-        body = work_boundary.core_text(path.read_text('utf-8-sig'))
-        script = work_boundary.script_text(session.read_text('utf-8-sig'),
-                                          (lab.here/'WorkBoundary.cs.txt').read_text('utf-8-sig'))
+        assert meta['probes']['UmbraGuard']==umbra.GUARD
+        if enrolled is None:
+            assert meta['timerDelay']['pins']==timer_delay.PINS
+            body = work_boundary.core_text(path.read_text('utf-8-sig'))
+            script = work_boundary.script_text(session.read_text('utf-8-sig'),
+                                              (lab.here/'WorkBoundary.cs.txt').read_text('utf-8-sig'))
+        else:
+            work_boundary.install(lab,meta)
+            body = path.read_text('utf-8-sig')
+            script = session.read_text('utf-8-sig')
         for src, terms in ((body, ('boundary(index,', 'm_Queue.Dequeue()', 'int slot = LWCount++',
                                   't.OnTick();', 'boundary(index + 1,', 'LWDispatch[slot, 8]')),
                            (script, ('QueueAudit.Begin(', 'Timer.LWReport(', 'UmbraGuard.Record(',

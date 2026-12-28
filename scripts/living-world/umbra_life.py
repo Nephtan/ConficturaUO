@@ -30,8 +30,8 @@ def options(ref, timing=False, bounded=False, sale=False, native=False, cycle=Fa
     require(not cycle or (timing and bounded and native), 'Unbound return')
     if timing and bounded:
         label = workshop_trial.RETURN_LABEL if cycle else workshop_trial.LABEL
-        if cycle == workshop_trial.COLD_LABEL:
-            label = workshop_trial.COLD_LABEL
+        if cycle in (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL):
+            label = cycle
     return dict(umbra.options(ref), label=label,
                 periods=1 if timing and not bounded else 2,
                 visit_choices=False, visit_supplies=False)
@@ -64,7 +64,7 @@ def registered_options(meta, ref):
     if 'workBoundary' in meta and trace is None:
         require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
                 and meta['dataTree'] == TREE, 'Unregistered strict work')
-    cycle = workshop_trial.COLD_LABEL if 'rollingReader' in meta else 'marketCycle' in meta
+    cycle = workshop_trial.registration(meta)[0] if 'rollingReader' in meta else 'marketCycle' in meta
     require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None,
                                     'nativeTown' in meta, cycle),
             'Unregistered livelihood options')
@@ -91,7 +91,7 @@ def verify_inputs(meta, ref):
         if k == 'coreInputs' and 'workBoundary' in meta:
             import work_boundary
             require(value['Timer.cs'] == meta['workBoundary']['original'], 'Unknown source clock')
-            pins = work_boundary.TIMED if workshop_trial.combined(meta) else work_boundary.PINS
+            pins = work_boundary.pins_for(meta)
             value = {**value,'Timer.cs':pins['Timer']}
         require(json.loads(json.dumps(meta[k])) == seller_trial.expected(trace, k, value), 'Changed pilot ' + k)
 
@@ -183,11 +183,11 @@ def ready(lab, meta, index, last):
         import timer_delay
         import work_boundary
         session, files = timer_delay.PINS['Session'], 6774
-        timed = dict(timer_delay.PINS, Timer=work_boundary.TIMED['Timer']) if workshop else timer_delay.PINS
+        timed = dict(timer_delay.PINS, Timer=work_boundary.pins_for(meta)['Timer']) if workshop else timer_delay.PINS
         require(meta['timerDelay']['pins'] == timed, 'Missing timer witness')
     if 'workBoundary' in meta:
         import work_boundary
-        pins = work_boundary.TIMED if workshop else work_boundary.PINS
+        pins = work_boundary.pins_for(meta)
         session = pins['Session']
         require(meta['workBoundary']['pins'] == pins and meta['coreInputs']['Timer.cs'] == pins['Timer']
                 and all(work_boundary.verify(b) == b['workProof'] for b in meta['boots']),

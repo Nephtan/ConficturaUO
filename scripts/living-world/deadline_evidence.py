@@ -85,13 +85,20 @@ def refusal(b):
     require(0<record[14]<=record[7]<=at and record[13]==active and
             all(not r[7] and not r[14] for r in RECORD.iter_unpack(data[active*RECORD.size:])),
             "Wrong last dispatch")
+    # The one-shot End cannot return into WorkEdge or precede another
+    # callback. Validate its selection even if another timer was active.
+    if deadline:
+        scheduled = RECORD.unpack_from(data,(deadline-1)*RECORD.size)
+        require(scheduled[13]==deadline and scheduled[9]==6 and 0<scheduled[0]<scheduled[1]
+                and (deadline>active or (site==1 and deadline==active)), "Inconsistent End selection")
     if site in (1,3):
         require(seq==record[15] and not record[8] and not record[17], "No unreturned start")
     else:
         require(seq>=record[15] and record[7]<=record[8]<=record[17]<=at, "No prior return")
     if site==1 and active==deadline:
-        require(record[9]==6 and 0<record[0]<record[1], "Not the scheduled timer")
         return "scheduled End veto"
+    if site==1 and not deadline:
+        return "End veto without a witnessed selection"
     return {1:"other End veto", 2:"pre-dispatch veto", 3:"return veto"}[site]
 
 

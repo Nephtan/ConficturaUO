@@ -20,22 +20,30 @@ def utc(seconds):
     return 50*WINDOW + seconds*TICKS
 
 
-def stage():
-    args, d = umbra.enrollment(lab, life, True, True, True, True, "lw318")
-    assert args.label == "lw318" and not (args.prepared_window or args.return_window or args.pair_work)
+def stage(label):
+    args, d = umbra.enrollment(lab, life, True, True, True, True, label)
+    assert args.label == label and not (args.prepared_window or args.return_window or args.pair_work)
     d.update(dataTree=study.TREE, ironInputs=dict(termsHeld="synthetic"), registryProof=dict(files=6774))
     seller = life.registered_options(d, umbra.reference())
     d["workshop"]["recorded"] = seller["workshop"]["observed"]
     d["saleWatch"]["recorded"] = seller["recorded"]
-    d["timerDelay"]["pins"] = dict(timer_delay.PINS, Timer=work_boundary.TIMED["Timer"])
-    d["workBoundary"]["pins"] = work_boundary.TIMED
-    d["coreInputs"] = {"Timer.cs":work_boundary.TIMED["Timer"]}
-    # Only the reader pin comes from the actual file. Other stage contents and
-    # timer witnesses are inputs for branch checks, never measurements.
+    if label == study.EVIDENCE_LABEL:
+        import deadline_evidence
+        from check_work_timing import assembly
+        assembly(d)
+        pins = deadline_evidence.PINS
+        assert d["timerDelay"]["pins"] == dict(timer_delay.PINS, Timer=pins["Timer"])
+        assert d["workBoundary"]["pins"] == pins and d["coreInputs"]["Timer.cs"] == pins["Timer"]
+    else:
+        pins = work_boundary.TIMED
+        d["timerDelay"]["pins"] = dict(timer_delay.PINS, Timer=pins["Timer"])
+        d["workBoundary"]["pins"] = pins
+        d["coreInputs"] = {"Timer.cs":pins["Timer"]}
+    # The stage is synthetic. No simulated boot proves dispatch or world custody.
     root = Path("synthetic")
     hashes = {root/study.ORDERS: seller["workshop"]["observed"]}
     for k, v in (("LWTown.cs", life.WITNESS), ("LWUmbraGuard.cs", umbra.GUARD),
-                 ("LWSession.cs", work_boundary.TIMED["Session"]), ("Mobiles/Base/ShopCatalog.cs", life.CATALOG[1])):
+                 ("LWSession.cs", pins["Session"]), ("Mobiles/Base/ShopCatalog.cs", life.CATALOG[1])):
         hashes[root/lab.SCRIPT/k] = v
     after = {name: name for name in life.names}
     after["DailyLife.cs"] = seller["recorded"]
@@ -43,7 +51,7 @@ def stage():
         hashes[path] = after[k]
     d["livelihood"].update(after=after, drivers={"work_window.py": study.READER})
     def digest(path):
-        return lab.sha(path) if path == lab.here/"work_window.py" else hashes[path]
+        return lab.sha(path) if path in (lab.here/"work_window.py",lab.here/"deadline_evidence.py") else hashes[path]
     return d, SimpleNamespace(stage=root, SCRIPT=lab.SCRIPT, sha=digest, safe=lambda p:p, here=lab.here)
 
 
@@ -92,8 +100,41 @@ def saved(i, seconds, old, new):
     return b
 
 
-def preflight():
-    d, fs = stage()
+def close_book():
+    # One complete prefix with six paid tickets, three of them folded.
+    prefix = []
+    old = (0,0)
+    for i,(t,new) in enumerate(((-7,(0,0)), (10,(2,0)), (520,(3,0)), (7250,(5,2)), (7770,(6,3)))):
+        prefix.append(saved(i,t,old,new))
+        old = new
+    cold = dict(index=5,save=False,writeReturned=False,workSeconds=8,
+                town=saved(5,8260,old,old)["town"])
+    assert study.cold_book(prefix+[cold]) == dict(live=7,archived=3,total=10)
+    rows = cold["town"]
+    a,b = [i for i,x in enumerate(rows) if x.startswith(("0\tbill\t1\t1\t","0\tbill\t1\t2\t"))]
+    stale = next(x for x in prefix[3]["town"] if x.startswith("0\tbill\t1\t1\t"))
+    assert stale != rows[a]
+    for kind in ("stale","swap","late","wrong actor","duplicate","reordered"):
+        bad = list(rows)
+        if kind=="stale":
+            bad[a] = stale
+        if kind=="swap":
+            bad[a],bad[b] = (bad[b].replace("bill\t1\t2","bill\t1\t1"),
+                             bad[a].replace("bill\t1\t1","bill\t1\t2"))
+        if kind=="late":
+            bad.append(bad.pop(a))
+        if kind=="wrong actor":
+            bad[a] = bad[a].replace("bill\t1\t","bill\t2\t")
+        if kind=="duplicate":
+            bad[b] = bad[a]
+        if kind=="reordered":
+            bad[a],bad[b] = bad[b],bad[a]
+        rejects(study.cold_book, prefix+[dict(cold,town=bad)])
+    print("Ordered cold opening, seven live and three archived. Six equal-count faults blocked.")
+
+
+def preflight(label="lw318"):
+    d, fs = stage(label)
     clock = d["marketCycle"]
     def stamp(t):
         return [utc(t), t*1000, t*1000]
@@ -136,10 +177,17 @@ def preflight():
         bad["boots"][index]["verified"] = False
         rejects(life.ready, fs, bad, 5, 5)
     print("Synthetic G1-G5, two partial folds, fourth work and 8s read-only registration. Nine refusals.")
+    if label == study.EVIDENCE_LABEL:
+        rejects(life.ready, fs, dict(d, deadlineObserver="other"), 5, 5)
+        rejects(life.ready, fs, {k:v for k,v in d.items() if k!="deadlineObserver"}, 5, 5)
+        rejects(life.ready, fs, dict(d, workBoundary=dict(d["workBoundary"],pins=work_boundary.TIMED)), 5, 5)
+        rejects(life.ready, fs, dict(d, args=dict(d["args"], label="lw318")), 5, 5)
+        print("Wrong or absent observer, prior pins and spent label refused.")
 
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Assertions required")
     second_boot()
-    preflight()
+    preflight(study.EVIDENCE_LABEL)
+    close_book()

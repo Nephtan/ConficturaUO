@@ -13,17 +13,25 @@ RETURN_LABEL = "lw317"
 RETURN_STUDY = "Iron-70"
 COLD_LABEL = "lw318"
 COLD_STUDY = "Iron-72"
+EVIDENCE_LABEL = "lw319"
+EVIDENCE_STUDY = "Iron-75"
+OBSERVER = "8935bfab3b9629e02cfe840366aae85ef3c98f33bcaaed89e63c774ecb0deb58"
 READER = "6e9b224a968b3c66a8b4556f301e020b1e67ce45df81163b42c30ed54dcafc93"
 PIN = "ad0f77a1f3d4a32c18f1cc50dc6a3f5658040bfccaea0751561f58450c219187"
 ORDERS = "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs"
 
 
 def registration(meta):
+    if "deadlineObserver" in meta:
+        require("rollingReader" in meta and meta["deadlineObserver"] == OBSERVER,
+                "Unregistered deadline observer")
     if "rollingReader" in meta:
         require("marketCycle" in meta and meta["rollingReader"] == READER, "Unregistered ledger reader")
     if "marketCycle" in meta:
         import market_cycle
         require(meta["marketCycle"]["plan"] == market_cycle.plan(), "Different market return")
+        if "deadlineObserver" in meta:
+            return EVIDENCE_LABEL, EVIDENCE_STUDY
         if "rollingReader" in meta:
             return COLD_LABEL, COLD_STUDY
         return RETURN_LABEL, RETURN_STUDY
@@ -32,7 +40,7 @@ def registration(meta):
 
 def combined(meta):
     if "workshop" not in meta:
-        require("marketCycle" not in meta and "rollingReader" not in meta, "Unbound market return")
+        require(not {"marketCycle", "rollingReader", "deadlineObserver"}.intersection(meta), "Unbound market return")
         require("timerDelay" not in meta or "workBoundary" not in meta, "Unregistered combined observer")
         return False
     label, study = registration(meta)
@@ -46,10 +54,51 @@ def combined(meta):
 
 
 def check_reader(lab, meta):
+    if "deadlineObserver" in meta:
+        require(lab.sha(lab.here / "deadline_evidence.py") == OBSERVER, "Observer drift")
     if "rollingReader" in meta:
         require(combined(meta) and lab.sha(lab.here / "work_window.py") == READER ==
                 meta["livelihood"]["drivers"]["work_window.py"] and
                 all(b["book"]["reader"] == READER for b in meta["boots"]), "Ledger reader drift")
+
+
+def cold_book(boots):
+    """Match the published live suffix in order. Archived money stays in the saved history."""
+    import work_window
+    cold = boots[-1]
+    require(__debug__ and len(boots) in (4,6) and not cold["save"] and not cold["writeReturned"]
+            and cold["workSeconds"] == 8 and cold["index"] == len(boots)-1,
+            "Not a read-only work closure")
+    tickets = work_window.replay(boots[:-1])
+    people = boots[-2]["book"]["people"]
+    live, archived = 0, 0
+    for actor,p in people.items():
+        old = sum(t[0] for t in p["total"].values())
+        order = sorted(i for k,i in tickets.items() if k[0]==actor)
+        require(order == list(range(1,1+old+len(p["live"]))), "Missing settled ticket")
+        live += len(p["live"])
+        archived += old
+    require(live+archived==len(tickets), "Unassigned trade history")
+    # Town emits an active position only once per process. Never let a
+    # later pulse supply a row missing from the original cold census.
+    owner = mark = None
+    actual = {}
+    for v in umbra.rows(cold):
+        if v[1]=="stamp":
+            require((mark is None)==(v[2]=="opening"), "Wrong cold opening")
+            mark, owner = v[2], None
+        elif v[1]=="state" and mark=="opening":
+            owner = v[2]
+            require(v[3]==mark and owner in people and owner not in actual
+                    and v[4]==people[owner]["request"] and int(v[-2])==len(people[owner]["live"]),
+                    "Different cold owner or balance")
+            actual[owner] = []
+        elif v[1]=="bill":
+            require(mark=="opening" and v[2]==owner and owner in actual, "Unexpected cold bill")
+            actual[owner].append((int(v[3]), *v[4:]))
+    expected = {a:sorted(work_window.fingerprints(p["live"])) for a,p in people.items()}
+    require(mark=="end" and actual==expected, "Changed cold ticket or position")
+    return dict(live=live, archived=archived, total=len(tickets))
 
 
 def manifest(meta):

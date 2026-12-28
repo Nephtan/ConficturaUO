@@ -45,11 +45,12 @@ def market_inputs(d):
     assert d["livelihood"]["prices"] == dict(life.PRICE, **{"StoreSalesList.cs":
         "890119c3cda0d912eea27bfc980b44fcf395914a3368a0007801e04a4e4bf451"})
     assert d["timerSite"]["original"] == timer_delay.ORIGINAL and d["pullSite"]["observed"] == timer_delay.PINS["pull"]
-    assert d["timerDelay"]["pins"] == dict(timer_delay.PINS, Timer = work_boundary.TIMED["Timer"])
+    pins = work_boundary.pins_for(d)
+    assert d["timerDelay"]["pins"] == dict(timer_delay.PINS, Timer = pins["Timer"])
     assert d["timerSite"]["instrumented"] == d["workBoundary"]["original"] == timer_delay.PINS["Timer"]
-    assert d["workBoundary"]["pins"] == work_boundary.TIMED
-    assert d["coreInputs"]["Timer.cs"] == work_boundary.TIMED["Timer"]
-    assert d["probes"]["Session"] == work_boundary.TIMED["Session"] and d["probes"]["Town"] == life.WITNESS
+    assert d["workBoundary"]["pins"] == pins
+    assert d["coreInputs"]["Timer.cs"] == pins["Timer"]
+    assert d["probes"]["Session"] == pins["Session"] and d["probes"]["Town"] == life.WITNESS
     probes = d["probes"].copy()
     assert probes.pop("UmbraGuard") == umbra.GUARD
     assert probes.pop("QueueAudit") == d["pullSite"]["recorder"] == timer_delay.PINS["QueueAudit"]

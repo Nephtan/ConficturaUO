@@ -262,7 +262,8 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
     import workshop_trial
     require(__debug__, "Assertions required")
     workshop = timing and bounded
-    require(cycle is False or ((cycle is True or cycle == workshop_trial.COLD_LABEL) and life and workshop),
+    readers = (workshop_trial.COLD_LABEL, workshop_trial.EVIDENCE_LABEL)
+    require(cycle is False or ((cycle is True or cycle in readers) and life and workshop),
             "Unregistered return")
     require(not workshop or (native and sale), "Specific workshop observation only")
     require(not sale or (life and bounded), "Seller observation requires the strict cutoff")
@@ -278,8 +279,10 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
         if cycle:
             import market_cycle
             meta["marketCycle"] = dict(plan=market_cycle.plan())
-            if cycle == workshop_trial.COLD_LABEL:
+            if cycle in readers:
                 meta["rollingReader"] = lab.sha(lab.here / "work_window.py")
+            if cycle == workshop_trial.EVIDENCE_LABEL:
+                meta["deadlineObserver"] = lab.sha(lab.here / "deadline_evidence.py")
         workshop_label, workshop_study = workshop_trial.registration(meta)
         meta["workshop"] = dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__)))
         meta["timerDelay"] = dict(study=workshop_study, attempt=1)
@@ -386,6 +389,9 @@ def run(lab, life=None, timing=False, bounded=False, sale=False, native=False, c
                         if bounded:
                             study["finalHashes"] = sorted(stage_files(lab).values())
                             require(study["finalHashes"] == sorted(image.values()), "Changed cold image")
+                        if "deadlineObserver" in meta:
+                            import workshop_trial
+                            study["coldBook"] = workshop_trial.cold_book(meta["boots"])
                     index += 1
                 meta.update(success=True, endMiB=round(lab.usage([lab.stage])/lab.MiB, 1))
             except Exception as ex:

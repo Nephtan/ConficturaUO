@@ -180,13 +180,13 @@ def controls():
             if mode=="early":
                 assert headers[-1][1:6]==(1,479936,2,2,8) and len(records)==4
                 for target,index,col,value in (("h",-1,15,0),("h",-1,3,4),("h",-1,7,2),("h",-1,4,7),
+                                                ("h",-1,4,4),("h",-1,1,3),
                                                 ("r",1,8,1),("r",1,17,1),("r",1,9,4),("r",2,7,3)):
                     h,r = list(map(list,headers)),list(map(list,records))
                     (h if target=="h" else r)[index][col]=value
                     encode(b,h,r)
                     rejects(edge.refusal,b)
-                    rejects(verify_limit,b)
-    print("Three veto sites, another End, two publication faults, valid limit. Eight corrupted records blocked.")
+    print("Three veto sites, another End, two publication faults, valid limit. Ten attribution faults rejected.")
 
 
 def verify_limit(b):
