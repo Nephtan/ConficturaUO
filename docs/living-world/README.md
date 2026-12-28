@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-65](ECONOMY.md#iron-65--one-ordinary-life-with-a-training-budget-check) registers one ordinary four-person workshop observation on the reviewed training-budget correction. Keep all guards, original conditional limits and every earlier stop. Never retry the identifier.
+**Current checkpoint · 28 December 2026.** [Iron-66](ECONOMY.md#iron-66--repeat-orders-and-an-unused-replacement) Four protected orders from the same customer, 39 of 40 units used and 51 bills matched cold. Earned replacement unused. M1 remains open. Preserve this one world and the original stops. Review the failed return and independent outlet constraints before further work.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-65](ECONOMY.md#iron-65--one-ordinary-life-with-a-training-budget-check) registers one ordinary four-person workshop observation on the reviewed training-budget correction. Keep all guards, original conditional limits and every earlier stop. Never retry the identifier.
+**Current checkpoint · 28 December 2026.** [Iron-66](ECONOMY.md#iron-66--repeat-orders-and-an-unused-replacement) Four protected orders from the same customer, 39 of 40 units used and 51 bills matched cold. Earned replacement unused. M1 remains open. Preserve this one world and the original stops. Review the failed return and independent outlet constraints before further work.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

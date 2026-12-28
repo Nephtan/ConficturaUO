@@ -1939,3 +1939,7 @@ Joined six closed worlds. 64 successful training purchases, 32 independently una
 ## 2026-12-28 06:17 UTC · Iron-65 · One ordinary life with a training budget check
 
 Both reviewers accepted the narrow workshop check. Registered only lw314, using unchanged Iron-62 ordinary limits, no prepared branch and no pressure exception. Source and fixture checks at 6ede01d1 closed the commissioning issues including an incomplete synthetic admission vector. Stop after the one life and count actual protected and work-eligible customer exposure. See ECONOMY.md Iron-65.
+
+## 2026-12-28 06:57 UTC · Iron-66 · Repeat orders and an unused replacement
+
+lw314 closed once, candidate 49a8ad8a. Four ordinary periods under the original stops, 3,462 clear windows, 51 bills, generation 5 with 51 assets and 20 lots cold. Four protected paid ten-unit handoffs from 521 to 530, 39/40 used, five products paid 78g. +49g before real 12g replacement, +37g after, unused 50/50 with retained ten and eight. First paid work on that shovel still missing. One occupied return and six failed approaches, a later lawful 47-step trip. No new order capacity for the last three listings. Two training budget checks, no secondary exposure. Honest M1 miss. Keep closed. See ECONOMY.md and check_workshop_results.py.

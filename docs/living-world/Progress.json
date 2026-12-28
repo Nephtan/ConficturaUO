@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T06:17:29Z",
-  "resume": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
+  "updated": "2026-12-28T06:57:32Z",
+  "resume": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
+      "next": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
       "reports": [
         "E1",
         "E2",
@@ -439,7 +439,8 @@
         "Iron-63",
         "P13-E",
         "Iron-64",
-        "Iron-65"
+        "Iron-65",
+        "Iron-66"
       ]
     },
     {
@@ -871,7 +872,8 @@
         "Iron-62",
         "Iron-63",
         "Iron-64",
-        "Iron-65"
+        "Iron-65",
+        "Iron-66"
       ]
     },
     "earnedPrivateHomes": {
@@ -1397,7 +1399,8 @@
         "Iron-63",
         "P13-E",
         "Iron-64",
-        "Iron-65"
+        "Iron-65",
+        "Iron-66"
       ]
     },
     "residentExchange": {
@@ -1523,7 +1526,8 @@
         "Iron-57",
         "Iron-58",
         "Iron-59",
-        "Iron-60"
+        "Iron-60",
+        "Iron-66"
       ]
     },
     "residentHomeVendors": {
@@ -1794,7 +1798,8 @@
         "P13-D",
         "Iron-51",
         "Iron-52",
-        "P13-E"
+        "P13-E",
+        "Iron-66"
       ]
     },
     "restoreRollback": {
@@ -2507,7 +2512,8 @@
           "Iron-63",
           "P13-E",
           "Iron-64",
-          "Iron-65"
+          "Iron-65",
+          "Iron-66"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2539,7 +2545,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
+          "nextEnrollment": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2893,7 +2899,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-65. Spend lw314 exactly once after a clean isolated preflight. If the identifier exists, inspect its running or closed state only. Keep original P13/P14, strict cutoff, conditional productive G3 gate, no replay. Preserve any failure and request both independent verdicts.",
+      "next": "Iron-66. lw314 closed at 32 ordinary minutes plus cold read. Same-customer repeated paid use proven here. Earned replacement unused with 18 retained, no renewal credit. Obtain both read-only reviews. Compare the failed tool return, later shop visit and true stock and customer constraints from retained evidence. No replay, clock treatment, pressure exception or automatic new enrollment.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11270,6 +11276,155 @@
       "prepared": false,
       "customerTest": "first paid and used, second distinct protected transfer to same customer and further use",
       "ownerScope": "Jeremy via Scout 2026-12-27 20:37 CT bounded engineering",
+      "live": false,
+      "release": false
+    },
+    "Iron-66": {
+      "utc": "2026-12-28T06:57:32Z",
+      "summary": "Repeat orders and an unused replacement",
+      "receipts": [
+        "lw314.json.gz"
+      ],
+      "test": "lw314",
+      "registered": "Iron-65",
+      "closed": true,
+      "candidate": "49a8ad8a1648b20fa47d9ba2b9c57b9309f505c3",
+      "raw": "c9faf9c7a16da01f2174d1e4b2e8243a9527983fe59b9de84fa26bcf31eb2f63",
+      "gzip": "e7883f905f037ef413eee6aa727c7cae345ce873c62b32de6e6e02996a94cbe2",
+      "starts": 1,
+      "measurements": [
+        6,
+        480,
+        480,
+        480,
+        480,
+        8
+      ],
+      "clock": "unchanged",
+      "g3": {
+        "paid": true,
+        "charges": 40,
+        "ore": 40,
+        "sales": 6,
+        "continue": true
+      },
+      "safety": {
+        "p13": true,
+        "p14": true,
+        "windows": [
+          1811,
+          1651
+        ],
+        "alarms": 0,
+        "drops": 0,
+        "sampledOwners": 539,
+        "lateOrders": 0,
+        "queuedAtEnd": [
+          1,
+          1,
+          1,
+          847
+        ],
+        "additionalWaitingAtSaved": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "slices": 33422,
+        "workReturns": 693308,
+        "workSelected": 694162,
+        "overheadIsolated": false
+      },
+      "cold": {
+        "generation": 5,
+        "files": 66,
+        "assets": 51,
+        "lots": 20,
+        "bills": 51
+      },
+      "resident": [
+        {
+          "id": 521,
+          "net": 37,
+          "initialTool": 1073756987,
+          "charges": 50,
+          "miss": 66,
+          "ingots": 79,
+          "paidRefill": 21,
+          "paidPeer": 40,
+          "priorNet": 49,
+          "earnedReplacement": 1073758422,
+          "cost": 12,
+          "remaining": 50,
+          "retained": [
+            10,
+            8
+          ],
+          "fragment": true,
+          "unavailable": 6,
+          "secondTripSteps": 47
+        },
+        {
+          "id": 530,
+          "net": -27,
+          "starts": 12,
+          "spentTraining": 50,
+          "spentTools": 25,
+          "listing": 40,
+          "recovery": 10,
+          "sales": 78,
+          "held": 1
+        },
+        {
+          "id": 542,
+          "net": 0,
+          "farSearches": 32,
+          "kit": false
+        },
+        {
+          "id": 547,
+          "net": -67,
+          "starts": 12,
+          "spentTraining": 60,
+          "spentTools": 7,
+          "samples": 4
+        }
+      ],
+      "customer": {
+        "from": 521,
+        "to": 530,
+        "lots": [
+          1073769964,
+          1073770504,
+          1073756634,
+          1073756647
+        ],
+        "used": [
+          10,
+          10,
+          10,
+          9
+        ],
+        "paidProductReceipts": [
+          21,
+          6,
+          21,
+          15,
+          15
+        ],
+        "repeat": true,
+        "playerClient": false,
+        "finalStockListings": 3,
+        "finalOverlap": 0
+      },
+      "trainingOver": 2,
+      "trainingSecondary": 0,
+      "renewals": 0,
+      "firstGap": "No charged use or paid new output after funded replacement",
+      "verifier": "scripts/living-world/check_workshop_results.py",
+      "replay": false,
+      "autoRetry": false,
       "live": false,
       "release": false
     }
