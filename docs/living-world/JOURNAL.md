@@ -1889,3 +1889,7 @@ The exact v3 ordinary Tailor prefix now preserves kit supply without adding it t
 ## 2026-12-28 04:09 UTC · Iron-54 · One returning shop and one visitor
 
 Both reviews accept the narrow offline repair. Register only lw308 for the changed shop. One natural placement, no reroll, pre-purchase save, one ClassicUO customer, cold custody if clean. No population or timing study.
+
+## 2026-12-28 04:16 UTC · Iron-55 · An offline shop save stopped before login
+
+lw308 stopped on my offline login assertion after a returned write. No pair verified. Thirteen kits and 100g before login. No client, reopen or purchase. Repaired the narrow reader and server exit predicate offline. Twenty-four negative controls. No world or price change, no retry.

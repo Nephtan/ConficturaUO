@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T04:09:30Z",
-  "resume": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
+  "updated": "2026-12-28T04:16:12Z",
+  "resume": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
+      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
       "reports": [
         "E1",
         "E2",
@@ -427,7 +427,8 @@
         "Iron-51",
         "Iron-52",
         "Iron-53",
-        "Iron-54"
+        "Iron-54",
+        "Iron-55"
       ]
     },
     {
@@ -521,7 +522,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
+      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
       "reports": [
         "E3",
         "E5",
@@ -544,7 +545,8 @@
         "Iron-45",
         "Iron-46",
         "Iron-47",
-        "Iron-54"
+        "Iron-54",
+        "Iron-55"
       ]
     },
     {
@@ -1365,7 +1367,8 @@
         "Iron-51",
         "Iron-52",
         "Iron-53",
-        "Iron-54"
+        "Iron-54",
+        "Iron-55"
       ]
     },
     "residentExchange": {
@@ -1596,7 +1599,8 @@
         "Iron-45",
         "Iron-46",
         "Iron-47",
-        "Iron-54"
+        "Iron-54",
+        "Iron-55"
       ]
     },
     "regressionSuites": {
@@ -2456,7 +2460,8 @@
           "Iron-51",
           "Iron-52",
           "Iron-53",
-          "Iron-54"
+          "Iron-54",
+          "Iron-55"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2488,7 +2493,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
+          "nextEnrollment": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2842,7 +2847,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-54. Only registered lw308 if unattempted. If any receipt, active process or stage exists, preserve the result and do not launch. Reconcile first failure or paid tool and cold custody with both reviewers. No ordinary enrollment, pressure change or retry.",
+      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10769,6 +10774,35 @@
       "retries": 0,
       "clocks": false,
       "stopChanges": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-55": {
+      "utc": "2026-12-28T04:16:12Z",
+      "summary": "An offline shop save stopped before login",
+      "receipts": [
+        "lw308.json.gz"
+      ],
+      "receipt": "lw308",
+      "registered": "0179d917838d551e4f8bbc44ce22bf431185e7fd",
+      "outcome": "stopped on first offline write attribution",
+      "failure": "Unattributed client visit save",
+      "returned": true,
+      "pair": false,
+      "population": 0,
+      "clients": 0,
+      "opensAfterSave": 0,
+      "kits": [
+        13,
+        13
+      ],
+      "basePrice": 9,
+      "customerCash": 100,
+      "nativeExposure": false,
+      "offlineRejected": 24,
+      "pressureWindows": 0,
+      "retries": 0,
+      "review": "pending",
       "live": false,
       "release": false
     }

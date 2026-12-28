@@ -165,14 +165,30 @@ def snapshots(event):
     return history
 
 
+def session(event, i):
+    # Session.End uses Core.Kill(false) on Windows. Exit alone never proves shutdown.
+    assert i in (0, 1, 2) and event['index'] == i and event['audited'] > 0
+    assert not event.get('forced') and event['exit'] == 0xffffffff
+    assert event['save'] == event['writeReturned'] == (i < 2)
+    assert ('client' in event) == (i == 1)
+    visits = [r.split('\t') for r in event['visit']]
+    reports = [r[0] for r in visits if r[0] in ('started', 'pulse', 'end', 'saved')]
+    assert reports == [r['kind'] for r in event['rows']]
+    assert all(int(r[1]) <= int(s[1]) for r, s in zip(visits, visits[1:]))
+    names = [r[0] for r in visits if r[0] != 'pulse']
+    if i == 1:
+        assert event['client']['established'] and not event['client'].get('watchdog')
+        normal = ['started', 'connect', 'login', 'disconnect']
+        assert names[:-2] in (normal, normal + ['logout']) and names[-2:] == ['end', 'saved']
+    else:
+        assert names == ['started', 'end'] + ['saved'] * int(i == 0)
+        assert all(r[2:4] == ['1', '0'] for r in visits)
+    pressure(event)
+
+
 def capture(lab, meta, i, image):
     from check_machine import published
     event = meta['boots'][i]
-    assert not event.get('forced') and event['exit'] == 0 and event['save'] == (i != 2)
-    assert ('client' in event) == (i == 1)
-    pressure(event)
-    if i == 1:
-        assert event['client']['established'] and not event['client'].get('watchdog')
     observed = snapshots(event)
     assert observed and observed[0]['stage'] == ('arrival' if i == 0 else 'loaded')
     assert observed[-1]['stage'] == ('saved' if i < 2 else 'end')
@@ -181,7 +197,6 @@ def capture(lab, meta, i, image):
         prior = snapshots(meta['boots'][i-1])[-1]
         assert all(v == observed[0][k] for k, v in prior.items() if k not in ('age', 'stage'))
     assert len({(r['id'], r['person'], r['ticks'], r['bag']) for r in observed}) == 1
-    assert event['writeReturned'] == (i < 2)
     files = stage_files(lab)
     if i < 2:
         assert published(event) and event['pair'] == lab.verify_pair()

@@ -1016,7 +1016,7 @@ def launch(meta, args, env, index, write):
     require((folder / "runtime.tsv").is_file(), "Runtime did not reach startup")
     settings.collect(sys.modules[__name__], meta, event, folder)
     if args.probe == "Visit":
-        viewer.seal(sys.modules[__name__], event, index)
+        viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False))
     machine.verify(sys.modules[__name__], event, meta)
     if client:
         require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))

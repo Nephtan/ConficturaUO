@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-54](ECONOMY.md#iron-54--one-returning-shop-and-one-visitor) Verify one naturally drawn Tailor and one returning customer on the corrected reader. No resident enrollment, clock change, retry or pressure exception.
+**Current checkpoint · 27 December 2026.** [Iron-55](ECONOMY.md#iron-55--an-offline-shop-save-stopped-before-login) lw308 stopped on my offline save validation before the client. The harness correction has offline checks only. Keep the lab clear and use retained records to examine repeat demand.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -285,7 +285,13 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index):
+def seal(lab, event, index, *, tailor=False):
+    logged_in = "True"
+    if tailor:
+        import visit_tailor
+        visit_tailor.session(event, index)
+        if index == 0:
+            logged_in = "False"
     if "origin" in event or "party" in event:
         if index == 0:
             lab.require(any(x.startswith("admitted\t") for x in event.get("party", [])),
@@ -297,7 +303,7 @@ def seal(lab, event, index):
                 not rows[0]["saves"] and all(not x["saves"] for x in rows if x["clients"]),
                 "Unexpected visit write count")
     if prior:
-        lab.require(event["save"] and saves[0][2:] == ["False", "False", "1", "True", "True"] and
+        lab.require(event["save"] and saves[0][2:] == ["False", "False", "1", logged_in, "True"] and
                     rows[-2]["kind"] == "end" and not rows[-2]["saves"] and rows[-1]["kind"] == "saved",
                     "Unattributed client visit save")
         event["nativeLogout"] = False
