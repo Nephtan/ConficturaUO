@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M15](ECONOMY.md#m2-m15--the-unfunded-dagger-fallback) Retain lw344. Verify the corrected test expectation for the unmet dagger fallback, then the paid stock through restart.
+**Current checkpoint · 28 December 2026.** [M2-M16](ECONOMY.md#m2-m16--check-listener-visibility-before-staging) lw345 stopped on a hidden listener. Require a visible audited host before the remaining cold custody check. M1 stays closed.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

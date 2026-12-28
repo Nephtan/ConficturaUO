@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T22:02:36Z",
-  "resume": "M2-M15. Run the corrected lw345 only for an actual purchase through cold receipt recovery. Then hand back the exact evidence for design and independent checks. Preserve lw344 and M1.",
+  "updated": "2026-12-28T22:07:58Z",
+  "resume": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2-M15. Run the corrected lw345 only for an actual purchase through cold receipt recovery. Then hand back the exact evidence for design and independent checks. Preserve lw344 and M1.",
+      "next": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
       "reports": [
         "E1",
         "E2",
@@ -487,7 +487,8 @@
         "M2-M12",
         "M2-M13",
         "M2-M14",
-        "M2-M15"
+        "M2-M15",
+        "M2-M16"
       ]
     },
     {
@@ -1236,7 +1237,8 @@
         "M2-M11",
         "M2-M12",
         "M2-M13",
-        "M2-M14"
+        "M2-M14",
+        "M2-M16"
       ]
     },
     "professionLivelihoods": {
@@ -1530,7 +1532,8 @@
         "M2-M11",
         "M2-M12",
         "M2-M13",
-        "M2-M14"
+        "M2-M14",
+        "M2-M16"
       ]
     },
     "residentExchange": {
@@ -1703,7 +1706,8 @@
         "M2-M12",
         "M2-M13",
         "M2-M14",
-        "M2-M15"
+        "M2-M15",
+        "M2-M16"
       ]
     },
     "residentHomeVendors": {
@@ -1714,7 +1718,8 @@
         "E25",
         "M2-M13",
         "M2-M14",
-        "M2-M15"
+        "M2-M15",
+        "M2-M16"
       ]
     },
     "combatAndConsent": {
@@ -2755,7 +2760,8 @@
           "M2-M12",
           "M2-M13",
           "M2-M14",
-          "M2-M15"
+          "M2-M15",
+          "M2-M16"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2787,7 +2793,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2-M15. Run the corrected lw345 only for an actual purchase through cold receipt recovery. Then hand back the exact evidence for design and independent checks. Preserve lw344 and M1.",
+          "nextEnrollment": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3141,7 +3147,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2-M15. Run the corrected lw345 only for an actual purchase through cold receipt recovery. Then hand back the exact evidence for design and independent checks. Preserve lw344 and M1.",
+      "next": "Only lw346 SmithCarry after host visibility preflight. Complete the single paid custody check then two independent reviews before Britain. Preserve both stops.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13349,6 +13355,24 @@
       "checkout": false,
       "saveCredit": false,
       "gameplayChange": false,
+      "live": false,
+      "release": false
+    },
+    "M2-M16": {
+      "utc": "2026-12-28T22:07:58Z",
+      "summary": "Check listener visibility before staging",
+      "receipts": [
+        "lw345.json.gz"
+      ],
+      "parent": "793afb8e",
+      "stopped": "lw345",
+      "retained": 0,
+      "observedOnly": {
+        "payment": 10,
+        "units": 8
+      },
+      "next": "lw346",
+      "guardChange": false,
       "live": false,
       "release": false
     }

@@ -2181,3 +2181,7 @@ Resumed M2 on Jeremy’s direction via Scout. Prior independent reviews accepted
 ## 2026-12-28 22:02 UTC · M2-M15 · The unfunded dagger fallback
 
 Closed lw344 before checkout. [M2-M15](ECONOMY.md#m2-m15--the-unfunded-dagger-fallback) fixes the expected unpayable seven score in the test. A prepared fallback dagger with no bid still costs the whole purchase and wear. One corrected cold check, unchanged six sources, clocks and safeguards.
+
+## 2026-12-28 22:07 UTC · M2-M16 · Check listener visibility before staging
+
+lw345 stopped on first listener check with one unsaved eight-unit payment. Isolated loopback audit failure reproduced, visible host checked one listener and release. Preflight required without changing the guard.
