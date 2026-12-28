@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-72](ECONOMY.md#iron-72--cold-custody-after-a-second-ledger-rotation) One fresh four-role life targets final custody and a second partial rotation on unchanged gameplay. Conditional native elapsed return only. Preserve every stop. The observed sale in lw317 still lacks final custody.
+**Current checkpoint · 28 December 2026.** [Iron-73](ECONOMY.md#iron-73--a-paid-shield-before-an-early-cutoff) lw318 stopped before its first work save. The smith paid for iron and sold a shield. A clock discrepancy fits an early shutdown veto. No renewal or persistence credit, no restart.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

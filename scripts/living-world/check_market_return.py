@@ -27,9 +27,14 @@ SHOP = 65610
 
 
 def contract(d):
-    ref = umbra.reference()
     assert d["head"] == d["source"] == SOURCE and not d["edits"]
-    assert d["args"]["label"] == "lw317" and d["marketCycle"]["plan"] == market_cycle.plan()
+    assert d["args"]["label"] == "lw317"
+    return market_inputs(d)
+
+
+def market_inputs(d):
+    ref = umbra.reference()
+    assert d["marketCycle"]["plan"] == market_cycle.plan()
     assert workshop_trial.combined(d) and d["workshop"]["recorded"] == workshop_trial.manifest(d)["observed"]
     trace = d["umbra"]
     assert trace["origin"] == umbra.REFERENCE and trace["roster"] == umbra.JOBS and trace["starts"] == 1

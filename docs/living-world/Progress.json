@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T09:59:06Z",
-  "resume": "One registered lw318 under Iron-72 only. Check for an existing process, stage or receipt first. Never launch twice. Preserve the first stop, verify recurrence and cold custody separately from earned renewal and customer use, then seek both independent reviews. No replay of lw317 or other spent worlds. No changes to gameplay, pressure or elapsed clocks.",
+  "updated": "2026-12-28T10:15:19Z",
+  "resume": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "One registered lw318 under Iron-72 only. Check for an existing process, stage or receipt first. Never launch twice. Preserve the first stop, verify recurrence and cold custody separately from earned renewal and customer use, then seek both independent reviews. No replay of lw317 or other spent worlds. No changes to gameplay, pressure or elapsed clocks.",
+      "next": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
       "reports": [
         "E1",
         "E2",
@@ -446,7 +446,8 @@
         "Iron-69",
         "Iron-70",
         "Iron-71",
-        "Iron-72"
+        "Iron-72",
+        "Iron-73"
       ]
     },
     {
@@ -885,7 +886,8 @@
         "Iron-69",
         "Iron-70",
         "Iron-71",
-        "Iron-72"
+        "Iron-72",
+        "Iron-73"
       ]
     },
     "earnedPrivateHomes": {
@@ -1418,7 +1420,8 @@
         "Iron-69",
         "Iron-70",
         "Iron-71",
-        "Iron-72"
+        "Iron-72",
+        "Iron-73"
       ]
     },
     "residentExchange": {
@@ -1551,7 +1554,8 @@
         "Iron-69",
         "Iron-70",
         "Iron-71",
-        "Iron-72"
+        "Iron-72",
+        "Iron-73"
       ]
     },
     "residentHomeVendors": {
@@ -2543,7 +2547,8 @@
           "Iron-69",
           "Iron-70",
           "Iron-71",
-          "Iron-72"
+          "Iron-72",
+          "Iron-73"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2575,7 +2580,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "One registered lw318 under Iron-72 only. Check for an existing process, stage or receipt first. Never launch twice. Preserve the first stop, verify recurrence and cold custody separately from earned renewal and customer use, then seek both independent reviews. No replay of lw317 or other spent worlds. No changes to gameplay, pressure or elapsed clocks.",
+          "nextEnrollment": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2929,7 +2934,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "One registered lw318 under Iron-72 only. Check for an existing process, stage or receipt first. Never launch twice. Preserve the first stop, verify recurrence and cold custody separately from earned renewal and customer use, then seek both independent reviews. No replay of lw317 or other spent worlds. No changes to gameplay, pressure or elapsed clocks.",
+      "next": "Keep lw318 closed after its missing cutoff, no restart or override. Seek both reviews of the observed trade, clock divergence and safe next milestone. Preserve the native early-End veto and original guards. Cold ledger succession and the first fully verified ordinary renewal on this candidate remain open.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11635,6 +11640,51 @@
         "design",
         "independent"
       ],
+      "live": false,
+      "release": false
+    },
+    "Iron-73": {
+      "utc": "2026-12-28T10:15:19Z",
+      "summary": "A paid shield before an early cutoff",
+      "receipts": [
+        "lw318.json.gz"
+      ],
+      "source": "417e4b7eaab98c1db8c4b4dc83802965ad416f87",
+      "rawSHA256": "c17a66e83887fbf4ed12bd72ea58611f8bac0514e463136324e793da5128782c",
+      "study": "team-Iron-72",
+      "status": "Stopped before G2, intact G1 only",
+      "success": false,
+      "stop": "Missing strict work cutoff",
+      "earlyNativeEnd": "strong inference only",
+      "armedReader": true,
+      "rollingExposure": false,
+      "clockDivergenceMs": 1524.878,
+      "selection": 174492,
+      "returned": 174491,
+      "unstarted": 231,
+      "pressureWindows": 854,
+      "alarms": [],
+      "originalFiles": 43,
+      "newWorkWrites": 0,
+      "net": [
+        15,
+        -54,
+        0,
+        -67
+      ],
+      "bills": 35,
+      "paidPeerUnits": 10,
+      "peerConsumed": 6,
+      "soldShield": 21,
+      "gathered": 30,
+      "shovelUsesLeft": 20,
+      "refill": 17,
+      "surplus": 0,
+      "custodyCredit": false,
+      "renewalCredit": false,
+      "repeat": false,
+      "adoption": false,
+      "autoRetry": false,
       "live": false,
       "release": false
     }

@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-72](ECONOMY.md#iron-72--cold-custody-after-a-second-ledger-rotation) One fresh four-role life targets final custody and a second partial rotation on unchanged gameplay. Conditional native elapsed return only. Preserve every stop. The observed sale in lw317 still lacks final custody.
+**Current checkpoint · 28 December 2026.** [Iron-73](ECONOMY.md#iron-73--a-paid-shield-before-an-early-cutoff) lw318 stopped before its first work save. The smith paid for iron and sold a shield. A clock discrepancy fits an early shutdown veto. No renewal or persistence credit, no restart.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

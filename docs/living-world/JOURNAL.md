@@ -1967,3 +1967,7 @@ lw317 at 5320d70d reached 24 active minutes, genuine staggered deadlines and 5 p
 ## 2026-12-28 09:59 UTC · Iron-72 · Cold custody after a second ledger rotation
 
 Both reviewers support a single fresh life on unchanged gameplay with the corrected reader. Synthetic second rotation, a reused position and fourth-work/cold registration passed. No restored stopped save. Retain any failure.
+
+## 2026-12-28 10:15 UTC · Iron-73 · A paid shield before an early cutoff
+
+lw318 closed. All 43 G1 hashes unchanged. The last callback matches the native shutdown deadline about 63 ms early by the monotone clock after a ~1.525s wall divergence. No work save or further enrollment. Observed paid 10g peer parcel, six used in a 21g shield. No repeat or renewal.
