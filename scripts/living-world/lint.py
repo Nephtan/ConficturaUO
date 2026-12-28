@@ -55,7 +55,7 @@ with lab.exclusive():
                     "--workshop", "--h28", "--work-options", "--work-trial", "--work-flow", "--dialogue",
                     "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls", "--training-room", "--lesson-return",
                     "--tool-stock", "--tool-quotes", "--counter-supply", "--counter-use", "--tool-market", "--tool-choice",
-                    "--tool-reorder"):
+                    "--tool-reorder", "--tool-label"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
                 suite = components.materialize(lab, sys.argv[2], files, sys.argv[1] == "--h28",
@@ -68,7 +68,7 @@ with lab.exclusive():
                                                training_room=sys.argv[1] if sys.argv[1] in ("--training-room", "--lesson-return") else False,
                                                tool_stock=sys.argv[1] == "--tool-stock",
                                                tool_quotes=sys.argv[1] == "--tool-quotes",
-                                               tool_market=sys.argv[1] if sys.argv[1] in ("--tool-market", "--tool-choice", "--tool-reorder") else False,
+                                               tool_market=sys.argv[1] if sys.argv[1] in ("--tool-market", "--tool-choice", "--tool-reorder", "--tool-label") else False,
                                                counter_supply=sys.argv[1] if sys.argv[1].startswith("--counter-") else False)
                 del sys.argv[1:]
             if "--turns" in sys.argv:

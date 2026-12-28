@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-99](ECONOMY.md#iron-99--a-public-quote-before-the-handle-stop) ClassicUO reached Buy. P13 stopped the client after the server quote. Only G1 accepted. Check condition information before further player verification.
+**Current checkpoint · 28 December 2026.** [Iron-100](ECONOMY.md#iron-100--condition-on-a-resident-tool-offer) The 23 server confirmations and isolated startup passed. ClassicUO confirmation and custody remain open after the lw335 P13 stop.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

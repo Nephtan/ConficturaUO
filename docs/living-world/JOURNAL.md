@@ -2075,3 +2075,7 @@ lw334 passed independent review within its limits. Register one guarded syntheti
 ## 2026-12-28 18:18 UTC · Iron-99 · A public quote before the handle stop
 
 lw335 stopped at P13 on the first client visit. G1, native paid production and the server quote were observed. No confirmation response or G2. Historical count growth did not clear it. Lab and port released. Keep lw335 closed.
+
+## 2026-12-28 18:26 UTC · Iron-100 · Condition on a resident tool offer
+
+Added remaining and maximum durability to the existing resident tool confirmation and stale-item check. lw336 checked all 23 real product types in memory. lw337 passed isolated x86 startup with the same source. Prior lw335 P13 stop retained. No connected reply, payment or custody credit.

@@ -25,7 +25,18 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             string label = System.Text.RegularExpressions.Regex.Replace(item.GetType().Name, "([a-z])([A-Z])", "$1 $2");
             IUsesRemaining tool = item as IUsesRemaining;
-            return tool == null ? label : label + " (" + tool.UsesRemaining + " uses left)";
+            BaseWeapon weapon = item as BaseWeapon;
+            if (tool == null && weapon == null)
+                return label;
+
+            // Timber axes wear through durability. A pickaxe also has mining charges.
+            // The same description is compared again before accepting the purchase.
+            string condition = "";
+            if (tool != null)
+                condition = tool.UsesRemaining + (tool.UsesRemaining == 1 ? " use left" : " uses left");
+            if (weapon != null)
+                condition += (tool == null ? "" : ", ") + weapon.HitPoints + "/" + weapon.MaxHitPoints + " durability";
+            return label + " (" + condition + ")";
         }
 
         private static string StackLabel(StreetOffer offer)

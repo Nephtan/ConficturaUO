@@ -1,0 +1,124 @@
+// Inspect a genuine confirmation and its item check without manufacturing a login,
+// registering an offer or sending a response. Connection and proximity remain untested here.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Server;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class WorkshopOrders
+    {
+        internal static Type[] InspectionTools()
+        {
+            return Products.ToArray();
+        }
+    }
+
+    internal static partial class ResidentEconomy
+    {
+        private static void Inspect(bool allowed, string check)
+        {
+            if (!allowed)
+                throw new InvalidOperationException(check);
+        }
+
+        internal static void CheckToolDescription(ResidentMobile maker, PlayerMobile shopper, Item piece)
+        {
+            string name = piece.GetType().Name;
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            StreetOffer offer = new StreetOffer(maker, p, null, piece, 1, 6, 13, DateTime.UtcNow);
+            Reply reply = new Reply(shopper, offer);
+            MethodInfo test = typeof(Reply).GetMethod("Eligible", BindingFlags.NonPublic | BindingFlags.Instance);
+            Func<bool> accepted = delegate { return (bool)test.Invoke(reply, new object[] { piece }); };
+            Inspect(accepted(), name + " initial item");
+            Type confirm = typeof(Reply).GetNestedType("Confirm", BindingFlags.NonPublic);
+            Gump panel = (Gump)Activator.CreateInstance(confirm, BindingFlags.NonPublic | BindingFlags.Instance,
+                null, new object[] { reply }, null);
+            int buttons = 0;
+            List<string> labels = new List<string>();
+            foreach (GumpEntry entry in panel.Entries)
+            {
+                GumpLabel text = entry as GumpLabel;
+                GumpButton button = entry as GumpButton;
+                if (text != null)
+                    labels.Add(text.Text);
+                if (button != null && button.Type == GumpButtonType.Reply && button.ButtonID <= 1)
+                    buttons |= 1 << button.ButtonID;
+            }
+            Inspect(buttons == 3 && labels.Count == 9 && labels[1] == ToolLabel(piece) &&
+                labels[2] == "Tool " + piece.Serial.ToString() &&
+                labels[3] == "Pay 6 backpack gold in total." && labels[7] == "Buy" && labels[8] == "Decline",
+                name + " panel");
+            IUsesRemaining counted = piece as IUsesRemaining;
+            BaseWeapon blade = piece as BaseWeapon;
+            string prior = System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+            if (counted != null)
+            {
+                int charges = counted.UsesRemaining;
+                prior += " (" + charges + " uses left)";
+                Inspect(charges > 1 && labels[1].Contains(charges + " uses left"), name + " original uses");
+                counted.UsesRemaining = 1;
+                Inspect(BandageDelivery.Plain(maker, piece) && !accepted() && ToolLabel(piece).Contains("1 use left"),
+                    name + " stale charge");
+                counted.UsesRemaining = 0;
+                Inspect(!accepted() && !BandageDelivery.Plain(maker, piece), name + " empty");
+                counted.UsesRemaining = charges;
+                Inspect(accepted(), name + " restored uses");
+            }
+            if (blade != null)
+            {
+                int hits = blade.HitPoints, limit = blade.MaxHitPoints;
+                Inspect(hits > 1 && labels[1].Contains(hits + "/" + limit + " durability") &&
+                    (counted != null || !labels[1].Contains("use")), name + " condition");
+                blade.HitPoints = hits - 1;
+                Inspect(BandageDelivery.Plain(maker, piece) && !accepted(), name + " stale condition");
+                blade.HitPoints = hits;
+                blade.MaxHitPoints = limit + 1;
+                Inspect(BandageDelivery.Plain(maker, piece) && !accepted(), name + " stale maximum");
+                blade.MaxHitPoints = limit;
+                Inspect(accepted(), name + " restored condition");
+                blade.HitPoints = 0;
+                Inspect(!accepted() && !BandageDelivery.Plain(maker, piece), name + " broken");
+                blade.HitPoints = hits;
+            }
+            Inspect(accepted() && (blade != null || labels[1] == prior), name + " unchanged");
+            Console.WriteLine("label {0} {1} {2} {3} {4} {5} |{6}|{7}", name, piece.Serial.Value,
+                p.Tools.Find(piece.GetType()) != null, counted == null ? -1 : counted.UsesRemaining,
+                blade == null ? -1 : blade.HitPoints, blade == null ? -1 : blade.MaxHitPoints, prior, labels[1]);
+        }
+    }
+}
+
+namespace ConficturaLab
+{
+    public static class ToolInspection { public static void Rules() { BasketCases.ToolLabels(); } }
+
+    public static partial class BasketCases
+    {
+        public static void ToolLabels()
+        {
+            ResidentMobile maker = StockMaker();
+            PlayerMobile buyer = Customer();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            WorkshopOrders.PrepareTools(maker, p);
+            List<Type> kinds = new List<Type>();
+            foreach (Type type in WorkshopOrders.InspectionTools())
+            {
+                Check(!kinds.Contains(type), "duplicate tool");
+                kinds.Add(type);
+                Item piece = (Item)Activator.CreateInstance(type);
+                maker.Backpack.DropItem(piece);
+                ResidentEconomy.CheckToolDescription(maker, buyer, piece);
+                Check(piece.Parent == maker.Backpack && p.Transactions.Count == 1 && p.WorkStarts.Count == 0,
+                    "unexpected transfer or work");
+            }
+            Check(kinds.Count == 23 && p.Tools.Goals.Count == 20, "tool registry drift");
+            Console.WriteLine("ToolInspection checked");
+        }
+    }
+}

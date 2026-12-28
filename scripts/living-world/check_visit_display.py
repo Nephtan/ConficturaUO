@@ -98,8 +98,8 @@ def history():
     from collections import Counter
     evidence = Path(__file__).resolve().parents[2] / 'docs/living-world/evidence'
     connected = 0
-    first = Counter()
-    longer = []
+    first, early = Counter(), Counter()
+    longer, deltas, titles = [], [], set()
     for n in (80, 81, 86, 90, 105, 109, 110, 129, 130, 132, 147, 202, 203, 204, 247,
               248, 257, 260, 263, 295, 303, 304, 308):
         data = json.loads(gzip.decompress((evidence / f'lw{n}.json.gz').read_bytes()))
@@ -115,12 +115,19 @@ def history():
                 continue
             # Apply today's two cadences only as a retrospective sensitivity check.
             alarms = [e for e in display.umbra.alarms(dict(rows=rows, queues=[])) if e['metric'] == 'handles']
-            first[min((e['end'] for e in alarms), default=-1)] += 1
+            crossing = min((e['end'] for e in alarms), default=-1)
+            first[crossing] += 1
+            if len(rows) >= 14:
+                early[crossing if crossing <= 13 else -1] += 1
             if rows[-1]['ms'] >= 300000:
+                deltas.append(rows[-1]['handles'] - rows[0]['handles'])
+                titles.add(n)
                 longer.append((rows[-1]['handles'] < max(r['handles'] for r in rows),
                                rows[-1]['gc2'] > rows[0]['gc2']))
     assert connected == 39 and sum(first.values()) == 33 and first[-1] == 2 and first[12] == 21
     assert len(longer) == 13 and all(fell and collected for fell, collected in longer)
+    assert early == {12: 17, 13: 2, -1: 9}
+    assert len(titles) == 7 and min(deltas) == 12 and max(deltas) == 101
     print('Historical visits, first handle crossings', dict(first), 'longer windows', len(longer))
 
 

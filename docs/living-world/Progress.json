@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T18:18:14Z",
-  "resume": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
+  "updated": "2026-12-28T18:26:40Z",
+  "resume": "M2. Keep lw335 closed. Review client pressure from retained evidence and isolate the next missing player purchase and custody link under unchanged safeguards. Preserve accepted repeat mining, tool discovery and the prepared paid replenishment transition.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
+      "next": "M2. Keep lw335 closed. Review client pressure from retained evidence and isolate the next missing player purchase and custody link under unchanged safeguards. Preserve accepted repeat mining, tool discovery and the prepared paid replenishment transition.",
       "reports": [
         "E1",
         "E2",
@@ -473,7 +473,8 @@
         "Iron-96",
         "Iron-97",
         "Iron-98",
-        "Iron-99"
+        "Iron-99",
+        "Iron-100"
       ]
     },
     {
@@ -939,7 +940,8 @@
         "Iron-96",
         "Iron-97",
         "Iron-98",
-        "Iron-99"
+        "Iron-99",
+        "Iron-100"
       ]
     },
     "earnedPrivateHomes": {
@@ -1658,7 +1660,8 @@
         "Iron-96",
         "Iron-97",
         "Iron-98",
-        "Iron-99"
+        "Iron-99",
+        "Iron-100"
       ]
     },
     "residentHomeVendors": {
@@ -1770,7 +1773,8 @@
         "Iron-47",
         "Iron-54",
         "Iron-55",
-        "Iron-99"
+        "Iron-99",
+        "Iron-100"
       ]
     },
     "regressionSuites": {
@@ -2684,7 +2688,8 @@
           "Iron-96",
           "Iron-97",
           "Iron-98",
-          "Iron-99"
+          "Iron-99",
+          "Iron-100"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2716,7 +2721,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
+          "nextEnrollment": "M2. Keep lw335 closed. Review client pressure from retained evidence and isolate the next missing player purchase and custody link under unchanged safeguards. Preserve accepted repeat mining, tool discovery and the prepared paid replenishment transition.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3070,7 +3075,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-99. Hold lw335 and all historical stops. Check the player tool description and revalidation against the actual wear mechanism across supported products. Preserve normal prices, native use and delivery. No reroll, full M2 or release credit.",
+      "next": "M2. Keep lw335 closed. Review client pressure from retained evidence and isolate the next missing player purchase and custody link under unchanged safeguards. Preserve accepted repeat mining, tool discovery and the prepared paid replenishment transition.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12733,6 +12738,27 @@
       "payment": false,
       "menuVisual": "Buy context only",
       "releaseReady": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-100": {
+      "utc": "2026-12-28T18:26:40Z",
+      "summary": "Condition on a resident tool offer",
+      "receipts": [
+        "lw336.json.gz",
+        "lw337.json.gz"
+      ],
+      "starts": 0,
+      "component": 336,
+      "smoke": 337,
+      "toolTypes": 23,
+      "durability": [
+        "Pickaxe",
+        "Hatchet",
+        "Axe"
+      ],
+      "client": false,
+      "receiptAfterSale": false,
       "live": false,
       "release": false
     }
