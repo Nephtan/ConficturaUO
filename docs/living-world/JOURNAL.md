@@ -2043,3 +2043,7 @@ A paid ten and two real starts led to a voluntary shovel advertisement. Tailor b
 ## 2026-12-28 17:14 UTC · Iron-91 · Choosing and using a funded kit
 
 Iron-91 corrected the eligible tool comparison. lw331 matched 16/16 prices, one ordinary shop checkout and a controlled sequence from paid public iron through a posted kit, payment and useful charge. No forced answer, natural livelihood or town replay. See ECONOMY.md for setup, ledger and limits.
+
+## 2026-12-28 17:25 UTC · Iron-92 · Four competing workshops at the registered centre
+
+Iron-92 locks one separate workplace observation in Britain at the ordinary settlement centre with four simultaneous craftsmen. Source-only preflight, no G1 yet. No third mining case, prepared buyers, commercial promise, client or repeat authorization.

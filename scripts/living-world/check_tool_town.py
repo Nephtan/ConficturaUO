@@ -1,6 +1,7 @@
-"""Compile and check the two registrations before any server launch, fixture restore or save."""
+"""Compile and check the registered market before any server launch, fixture restore or save."""
 import gzip
 import json
+import sys
 from copy import deepcopy
 from pathlib import Path
 from hashlib import sha256
@@ -53,13 +54,14 @@ def refused(f, *args):
     raise AssertionError(f)
 
 
-def check():
+def check(workshops=False):
     assert __debug__
     lab.preflight()
     ref = umbra.reference()
     install = umbra.install
     left = {}
-    for label in town.PLACES:
+    places = {town.ARTISANS: town.CENTRE} if workshops else town.PLACES
+    for label in places:
         args, meta = town.enrollment(lab, label)
         assert town.combined(meta) and town.limit(meta) == 2 and meta["boots"] == []
         assert vars(args) == dict(umbra.options(ref),label=label,visit_choices=False,visit_supplies=False)
@@ -72,8 +74,9 @@ def check():
         for k in ("workBoundary","timerDelay","workshop","saleWatch","deadlineObserver","nativeTown"):
             refused(town.combined,{i:v for i,v in meta.items() if i != k})
         left[label] = meta
-    assert set(diff(left["lw324"]["args"],left["lw325"]["args"])) == {"label"}
-    args, meta = town.enrollment(lab, "lw324")
+    if not workshops:
+        assert set(diff(left["lw324"]["args"],left["lw325"]["args"])) == {"label"}
+    args, meta = town.enrollment(lab, next(iter(places)))
 
     def stop(lab, meta, env):
         meta["addressLimit"] = ref["addressLimit"]
@@ -81,13 +84,23 @@ def check():
         meta["registryProof"] = register.proof(lab)
         result = dict(pilot=town.pilot(meta), **meta["registryProof"],observed=meta["toolsObserved"])
         print(json.dumps(result), file=__import__("sys").stderr, flush=True)
-        assert env["LW_MARKET"] == "Kuldara" and env["LW_DELAY"] == "1" and env["LW_RETURN_CUT"] == "0"
+        assert env["LW_MARKET"] == ("Britain" if workshops else "Kuldara")
+        assert env["LW_DELAY"] == "1" and env["LW_RETURN_CUT"] == "0"
         script = (lab.stage/lab.SCRIPT/"LWSession.cs").read_text("utf-8-sig")
         gate = ("QueueAudit.Begin(", "Timer.LWReport(", "UmbraGuard.Record(", "UmbraGuard.BeforeWrite(", "World.Save(")
         assert all(script.count(k)==1 for k in gate)
         assert sorted(script.index(k) for k in gate)==[script.index(k) for k in gate]
         source = (lab.stage/lab.SCRIPT/"LWTown.cs").read_text("utf-8-sig")
-        for label, (_,_,_,x,y,z) in town.PLACES.items():
+        if workshops:
+            assert '"carpenter", "blacksmith", "tailor", "tinker",' in source
+            assert "body.Skills[SkillName.Carpentry].BaseFixedPoint" in source
+            assert meta["umbra"]["roster"] == umbra.ARTISAN_JOBS
+            assert meta["choices"]["policy"] == "access+inputs"
+            assert 'Notice(body, "tool-inputs", "compare")' in (
+                lab.stage/lab.SCRIPT/"Custom/Shardfolk/DailyLife.cs").read_text("utf-8-sig")
+            refused(town.combined,dict(meta,toolTown=town.enrollment(lab, "lw325")[1]["toolTown"]))
+            refused(town.verify_inputs,dict(meta,choices=dict(meta["choices"],policy="access")),ref)
+        for label, (_,_,_,x,y,z) in places.items():
             assert source.count(f"new Point3D({x}, {y}, {z})") == 1
             shadow = dict(meta, args=left[label]["args"],toolTown=left[label]["toolTown"])
             trial_env = dict(env, LW_MARKET=shadow["toolTown"]["name"], LW_ARCH="x86")
@@ -97,6 +110,9 @@ def check():
                 current = dict(shadow,boots=[None]*i)
                 umbra.pin(current,event,trial_env,duration)
                 assert event["toolTown"] == shadow["toolTown"]["name"] and not event["prepared"]
+                if workshops:
+                    assert event["workshops"] is True
+                    refused(umbra.pin,dict(current,umbra=dict(current["umbra"],roster=umbra.JOBS)),event,trial_env,duration)
                 refused(umbra.pin,current,event,trial_env,duration+1)
                 refused(umbra.pin,current,event,dict(trial_env,LW_MARKET="Unknown"),duration)
             refused(umbra.pin,dict(shadow,boots=[None]*3),dict(index=3,save=False,batchSurplus=10),trial_env,8)
@@ -107,4 +123,5 @@ def check():
 
 
 if __name__ == "__main__":
-    check()
+    assert sys.argv[1:] in ([], ["--workshops"])
+    check(bool(sys.argv[1:]))

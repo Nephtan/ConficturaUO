@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-91](ECONOMY.md#iron-91--choosing-and-using-a-funded-kit) A trained tinker sold a kit and the tailor used it in a prepared market. Ordinary stock and customer overlap remains open. M1 stays closed.
+**Current checkpoint · 28 December 2026.** [Iron-92](ECONOMY.md#iron-92--four-competing-workshops-at-the-registered-centre) One independent four-trade workshop observation with real shop competition. Preserve the previous towns, M1 and all original guards.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

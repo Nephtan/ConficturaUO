@@ -226,8 +226,10 @@ def check_skills(boot, prior):
                 continue
             actor = int(r[2])
             skill = s['skills'][actor]
+            if boot.get('workshops'):
+                require(len(r) == 8, 'Unwitnessed carpentry skill')
             values[s['people'][actor]['request']] = [skill[k] for k in ('mining','smith','tailor','timber','tinker')] + [
-                int(r[5]), int(r[6])]
+                int(r[5]), int(r[6])] + ([int(r[7])] if boot.get('workshops') else [])
         require(len(values) == 4, 'Invalid skill ownership')
         result[s['mark']] = values
     if prior:
@@ -235,6 +237,9 @@ def check_skills(boot, prior):
     else:
         expected = {'lw-0': [500,500,0,0,0,0,1000], 'lw-1': [500,500,0,0,0,0,1000],
                     'lw-2': [0,0,500,0,0,500,1000], 'lw-3': [500,0,0,0,500,0,1000]}
+        if boot.get('workshops'):
+            expected = {key: vector + [0] for key, vector in expected.items()}
+            expected['lw-0'] = [0,0,0,500,0,0,1000,500]
         require(result['opening'] == result['end'] == expected, 'Incorrect skill baseline')
     boot['skillCuts'] = result
 

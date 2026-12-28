@@ -464,7 +464,12 @@ def mining_generation(data, boot):
         reconstruct(boot, True)
     if data["args"].get("tool_access"):
         from tool_access import pin
-        assert data["choices"]["reference"] == pin and data["choices"]["policy"] == "access"
+        policy = "access"
+        if data.get("toolTown", {}).get("study") == "Iron-92":
+            import tool_town
+            assert tool_town.combined(data) and tool_town.workshop(data) and boot["workshops"] is True
+            policy = "access+inputs"
+        assert data["choices"]["reference"] == pin and data["choices"]["policy"] == policy
         assert boot["access"] and not data["tradeAudit"]["pair"] and "workPair" not in data
     assert boot["audited"] and boot["forceCompile"] and boot["strategies"] == ["dual"]
     assert data["manualWriter"] == 1 and published(boot)

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:14:47Z",
-  "resume": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
+  "updated": "2026-12-28T17:25:36Z",
+  "resume": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
+      "next": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
       "reports": [
         "E1",
         "E2",
@@ -465,7 +465,8 @@
         "Iron-88",
         "Iron-89",
         "Iron-90",
-        "Iron-91"
+        "Iron-91",
+        "Iron-92"
       ]
     },
     {
@@ -923,7 +924,8 @@
         "Iron-88",
         "Iron-89",
         "Iron-90",
-        "Iron-91"
+        "Iron-91",
+        "Iron-92"
       ]
     },
     "earnedPrivateHomes": {
@@ -1475,7 +1477,8 @@
         "Iron-88",
         "Iron-89",
         "Iron-90",
-        "Iron-91"
+        "Iron-91",
+        "Iron-92"
       ]
     },
     "residentExchange": {
@@ -1627,7 +1630,8 @@
         "Iron-88",
         "Iron-89",
         "Iron-90",
-        "Iron-91"
+        "Iron-91",
+        "Iron-92"
       ]
     },
     "residentHomeVendors": {
@@ -2644,7 +2648,8 @@
           "Iron-88",
           "Iron-89",
           "Iron-90",
-          "Iron-91"
+          "Iron-91",
+          "Iron-92"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2676,7 +2681,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
+          "nextEnrollment": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3030,7 +3035,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2. Review lw331 and identify a genuine overlap of commercially funded tool stock and independent customer need. Start with retained market records and source. Keep the two town observations closed, the original guards binding and M1 closed.",
+      "next": "Check for an existing lw332 receipt, PID and stage. If unspent, run the single registered workshop observation and account for all four trades. On any stop preserve the receipt and close the registration, never reuse it.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12416,6 +12421,44 @@
       "shopLeft": 3,
       "cold": false,
       "ordinary": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-92": {
+      "utc": "2026-12-28T17:25:36Z",
+      "summary": "Four competing workshops at the registered centre",
+      "receipts": [],
+      "candidate": "499f287c",
+      "pilot": "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d",
+      "inputs": "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520f",
+      "files": 6775,
+      "driver": "0dc236250b02c3485e33a62c8f5a6637065819917381599b171cd7cb517026d7",
+      "observed": {
+        "DailyLife.cs": "097e5feca08f0fff52100036043afbcb1e381f1bc9918ab46a093d7b629edd96",
+        "ToolStock.cs": "cb62a1f6d686184b74343ddd84a0b7638922431c9de2561620630912b63a6bc5",
+        "WorkshopOrders.cs": "6971422fb24e40656bbff913c73d4d0654b9e3c55ce8a7c9948cbeee9be015f2",
+        "Neighborhood.cs": "1ba4e9512fd3c67236d701f128a51c748af36614cd113060a6fd2b1e33ab2a7c"
+      },
+      "label": "lw332",
+      "place": [
+        1,
+        3010,
+        1010,
+        5
+      ],
+      "starts": 0,
+      "crew": [
+        "carpenter",
+        "blacksmith",
+        "tailor",
+        "tinker"
+      ],
+      "work": [
+        480
+      ],
+      "cold": 8,
+      "admission": 6,
+      "automaticRetry": false,
       "live": false,
       "release": false
     }

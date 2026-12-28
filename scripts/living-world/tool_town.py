@@ -1,4 +1,4 @@
-"""Two independent local market observations, no sale injection or elapsed-state changes."""
+"""Registered local markets with ordinary competing counters and independent schedules."""
 import argparse
 from functools import lru_cache
 import gzip
@@ -24,6 +24,19 @@ STUDY = "Iron-83"
 # Bound by a source-only preflight before either admission.
 PILOT = "dcf0077c50b648bd20f3b7bd734f46d07692fc52e046187c8776ddf119c505fe"
 COMPAT = "971b55052974e32d880068ab373cd0cc50e98fd330e1b279e7f7faf82cff9b36"
+ARTISANS = "lw332"
+CENTRE = ("Britain", 14, 21, 3010, 1010, 5)
+CENTRE_TREE = "0b22e18f8b1cd31c65af30201bf3a7c2f34cfed4"
+CENTRE_PILOT = "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d"
+CENTRE_COMPAT = "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520f"
+
+
+def workshop(meta):
+    return meta["args"]["label"] == ARTISANS
+
+
+def place(label):
+    return (CENTRE, "Iron-92") if label == ARTISANS else (PLACES[label], STUDY)
 
 
 @lru_cache(maxsize=2)
@@ -32,24 +45,29 @@ def expected(label):
 
 
 def enrollment(lab, label):
-    require(__debug__ and label in PLACES, "Unknown market")
-    name, number, population, x, y, z = PLACES[label]
+    require(__debug__ and (label in PLACES or label == ARTISANS), "Unknown market")
+    (name, number, population, x, y, z), study = place(label)
     towns = [s.split("|") for s in (lab.root / "Data/Shardfolk/Settlements.cfg").read_text(
         "utf-8-sig").splitlines() if s.startswith("town|")]
     require(len(towns) == 34 and towns[number-1][1:3] == ["1", "the City of " + name], "Town changed")
     raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw127.json.gz").read_bytes())
     require(sha256(raw).hexdigest() == SURVEY, "Origin survey")
+    start = label == ARTISANS
     match = [s.split("\t") for s in json.loads(raw)["boots"][0]["districts"] if
-             s.startswith(str(number) + "\tsurvey\t")]
-    require(len(match) == 1 and match[0][2:8] == list(map(str, (number,population,"blacksmith",x,y,z))),
-            "Public service changed")
+             s.startswith(str(number) + ("\tstart\t" if start else "\tsurvey\t"))]
+    if start:
+        require(len(match) == 1 and match[0][2:6] == list(map(str,(1,x,y,z))) and
+                towns[number-1][3:] == match[0][3:6], "Changed registered centre")
+    else:
+        require(len(match) == 1 and match[0][2:8] == list(map(str, (number,population,"blacksmith",x,y,z))),
+                "Public service changed")
     args = argparse.Namespace(**json.loads(json.dumps(expected(label))))
     meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(umbra.__file__)), starts=1),
-                toolTown=dict(name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=STUDY),
-                livelihood=dict(driver=lab.sha(Path(__file__)), authorized="team-"+STUDY),
+                toolTown=dict(name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=study),
+                livelihood=dict(driver=lab.sha(Path(__file__)), authorized="team-"+study),
                 workshop=dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__))),
-                timerDelay=dict(study=STUDY,attempt=1), workBoundary=dict(study=STUDY,attempt=1,seconds=480),
+                timerDelay=dict(study=study,attempt=1), workBoundary=dict(study=study,attempt=1,seconds=480),
                 nativeTown=seller_trial.SKILL_INPUT, deadlineObserver=lab.sha(lab.here / "deadline_evidence.py"),
                 saleWatch=dict(driver=lab.sha(Path(seller_trial.__file__)), input=seller_trial.PIN))
     return args, meta
@@ -57,20 +75,21 @@ def enrollment(lab, label):
 
 def combined(meta):
     label = meta["args"]["label"]
-    name, number, _, x, y, z = PLACES[label]
+    (name, number, _, x, y, z), study = place(label)
     require(__debug__ and meta["args"] == expected(label) and meta["toolTown"] == dict(
-        name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=STUDY)
+        name=name, district=number, staff=[1,x,y,z], survey=SURVEY, study=study)
         and not {"nativeGate","window","workPair","marketCycle","rollingReader","replicationOf"}.intersection(meta)
-        and all(meta[k]["study"] == STUDY and meta[k]["attempt"] == 1 for k in ("workBoundary","timerDelay"))
+        and all(meta[k]["study"] == study and meta[k]["attempt"] == 1 for k in ("workBoundary","timerDelay"))
         and meta["workBoundary"]["seconds"] == 480 and meta["nativeTown"] == seller_trial.SKILL_INPUT
         and meta["saleWatch"]["input"] == seller_trial.PIN and meta["workshop"]["input"] == workshop_trial.PIN
-        and meta["deadlineObserver"] == workshop_trial.OBSERVER and meta["livelihood"]["authorized"] == "team-"+STUDY,
+        and meta["deadlineObserver"] == workshop_trial.OBSERVER and meta["livelihood"]["authorized"] == "team-"+study,
         "Market registration")
     return True
 
 
 def priced_work(lab, meta, env):
-    require(combined(meta) and meta["head"] == meta["source"] and meta["dataTree"] == TREE and not meta["edits"]
+    tree = CENTRE_TREE if workshop(meta) else TREE
+    require(combined(meta) and meta["head"] == meta["source"] and meta["dataTree"] == tree and not meta["edits"]
             and meta["tinkerCatalog"] == meta["armorerCatalog"] == life.CATALOG[0]
             and meta["tradeAudit"]["ShopCatalog"] == life.CATALOG, "Changed tool or purchase terms")
     baseline = json.loads((lab.root/"docs/living-world/evidence/seller-inputs.json").read_bytes())
@@ -85,10 +104,12 @@ def priced_work(lab, meta, env):
 
 
 def verify_inputs(meta, original):
-    require(combined(meta) and meta["source"] == meta["head"] and meta["dataTree"] == TREE and not meta["edits"]
+    tree = CENTRE_TREE if workshop(meta) else TREE
+    policy = "access+inputs" if workshop(meta) else "access"
+    require(combined(meta) and meta["source"] == meta["head"] and meta["dataTree"] == tree and not meta["edits"]
             and meta["manualWriter"] == 1 and meta["addressLimit"] == original["addressLimit"]
             and meta["coreInputs"]["Timer.cs"] == work_boundary.pins_for(meta)["Timer"]
-            and meta["choices"]["policy"] == "access" and meta["workFirst"]["termsHeld"] == 9,
+            and meta["choices"]["policy"] == policy and meta["workFirst"]["termsHeld"] == 9,
             "Unexpected market inputs")
 
 
@@ -112,7 +133,20 @@ def skills(lab, meta):
                         staff.MoveToWorld(town == "Kuldara" ? new Point3D(6786, 1697, 17) :
                             new Point3D(3026, 1008, 5), Map.Maps[1]);
 """
+    if workshop(meta):
+        staff = """                        if (expected != 4 || Environment.GetEnvironmentVariable("LW_MARKET") != "Britain")
+                            throw new InvalidOperationException("Workshop admission");
+                        staff.MoveToWorld(new Point3D(3010, 1010, 5), Map.Maps[1]);
+"""
     text = text[:start] + staff + text[stop:]
+    if workshop(meta):
+        meta["umbra"]["roster"] = umbra.ARTISAN_JOBS
+        text = one(text, '"Miner", "blacksmith", "tailor", "tinker",',
+                   '"carpenter", "blacksmith", "tailor", "tinker",')
+        text = one(text, 'body.Skills.GetBaseTotal());',
+                   'body.Skills.GetBaseTotal(), body.Skills[SkillName.Carpentry].BaseFixedPoint);')
+        text = one(text, 'if (tag == "tool-search" ||',
+                   'if (tag == "tool-inputs" || tag == "tool-search" ||')
     marker = '                Decisions.TryGetValue(id, out decisions);'
     value = (lab.here / "ToolWitness.cs.txt").read_text("utf-8-sig").rstrip()
     text = one(text, marker, marker + '\n                if (kind == "opening" || kind == "end")\n' +
@@ -151,7 +185,8 @@ def pilot(meta):
 
 
 def authorize(lab, label):
-    require(not lab.git("status","--porcelain") and lab.git("rev-parse","HEAD:Data") == TREE,
+    tree = CENTRE_TREE if label == ARTISANS else TREE
+    require(not lab.git("status","--porcelain") and lab.git("rev-parse","HEAD:Data") == tree,
             "Dirty stage or changed candidate")
     if label == "lw325":
         # A stop in the first market holds the second. No implicit retry.
@@ -173,6 +208,9 @@ def limit(meta):
 def pin(meta, event, env):
     require(env.get("LW_MARKET") == meta["toolTown"]["name"], "Unexpected town")
     event["toolTown"] = meta["toolTown"]["name"]
+    if workshop(meta):
+        require(meta["umbra"]["roster"] == umbra.ARTISAN_JOBS, "Different workshop crew")
+        event["workshops"] = True
 
 
 def ready(lab, meta, index, last):
@@ -187,8 +225,9 @@ def ready(lab, meta, index, last):
             and meta["livelihood"]["drivers"]["work_window.py"] == workshop_trial.READER,
             "Timing or reader changed")
     import register
-    require(pilot(meta) == PILOT and meta["registryProof"]["files"] == 6775 and
-            register.proof(lab)["inputs"] == meta["registryProof"]["inputs"] == COMPAT,
+    plan, inputs = (CENTRE_PILOT, CENTRE_COMPAT) if workshop(meta) else (PILOT, COMPAT)
+    require(pilot(meta) == plan and meta["registryProof"]["files"] == 6775 and
+            register.proof(lab)["inputs"] == meta["registryProof"]["inputs"] == inputs,
             "Unrecognized staged sources")
     root = lab.stage / lab.SCRIPT
     for file, digest in (("LWSession",pins["Session"]),("LWUmbraGuard",umbra.GUARD),

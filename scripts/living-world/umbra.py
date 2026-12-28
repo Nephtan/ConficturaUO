@@ -22,6 +22,8 @@ STAGED = {"LWSession": "c73ec00997f27d5d7ebebfbe0e035dca8ea67458bbb78eec70e068cb
 GUARD = "36cb508dc67622e586d5bc958e0da4c065bac78780cc31d8c609e79f1b31639b"
 JOBS = ["Miner", "blacksmith", "tailor", "tinker"]
 CREW = [("Miner", "-"), ("Crafter", "Blacksmith"), ("Crafter", "Tailoring"), ("Crafter", "Tinkering")]
+ARTISAN_JOBS = ["carpenter"] + JOBS[1:]
+ARTISAN_CREW = [("Crafter", "Carpentry")] + CREW[1:]
 MODES = ("ACCESS", "ASK", "DEFER", "REMNANT", "PAID_UNIT", "WORK_FIRST")
 LOCK = ("dataTree", "probes", "tradeAudit", "flow", "coreInputs", "ironAsk", "ironInputs",
         "deferSale", "coldGap", "journey", "choices", "oreBanks", "continuity", "workCost",
@@ -199,6 +201,7 @@ def alarms(boot):
 
 
 def evidence(lab, boot, clean=True):
+    jobs, roster = (ARTISAN_JOBS, ARTISAN_CREW) if boot.get("workshops") else (JOBS, CREW)
     index, counters = boot["index"], boot["queues"]
     stream = rows(boot)
     guard = [s.split("\t") for s in boot["guard"]]
@@ -235,7 +238,7 @@ def evidence(lab, boot, clean=True):
             current = {s[2]: s[4] for s in actors}
             require(len(actors) == len(current) == 4 and (not crew or current == crew) and
                     sorted((s[4], s[5], s[6]) for s in actors) ==
-                    [("lw-"+str(i), *role) for i, role in enumerate(CREW)], "Changed roster")
+                    [("lw-"+str(i), *role) for i, role in enumerate(roster)], "Changed roster")
             crew = current
         held = [i for i, s in enumerate(block) if s[1] == "spot" and s[3] == "held"]
         require(len(held) == len({block[i][2] for i in held}) == h == sum(s[1] == "owner" for s in block),
@@ -252,7 +255,7 @@ def evidence(lab, boot, clean=True):
     require(at == len(stream) and seen == len(counters) and tick == len(boot["ticks"]),
             "Unaccounted observation")
     require([s[2:] for s in stream if s[1] == "admission"] ==
-            ([[str(i), job, "True"] for i, job in enumerate(JOBS)] if not index else []),
+            ([[str(i), job, "True"] for i, job in enumerate(jobs)] if not index else []),
             "Unverified admission")
     if clean:
         require(boot["save"] == boot["writeReturned"] and not list(alarms(boot)) and
