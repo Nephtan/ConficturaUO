@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [P13-H3](ECONOMY.md#p13-h3--why-a-handle-total-cannot-certify-cleanup) Keep both pressure stops. The offline ownership check distinguished identical totals with different overdue resources. Continue M2.
+**Current checkpoint · 28 December 2026.** [M2-M2](ECONOMY.md#m2-m2--care-creates-a-smaller-order) The adventurer used one of ten paid bandages and requested one more. Preserve original cloth identity through a partial cut.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

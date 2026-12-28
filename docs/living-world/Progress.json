@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:18:42Z",
-  "resume": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
+  "updated": "2026-12-28T19:24:33Z",
+  "resume": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
+      "next": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
       "reports": [
         "E1",
         "E2",
@@ -478,7 +478,8 @@
         "Iron-101",
         "Iron-102",
         "P13-H2",
-        "P13-H3"
+        "P13-H3",
+        "M2-M2"
       ]
     },
     {
@@ -947,7 +948,8 @@
         "Iron-99",
         "Iron-100",
         "Iron-101",
-        "Iron-102"
+        "Iron-102",
+        "M2-M2"
       ]
     },
     "earnedPrivateHomes": {
@@ -1506,7 +1508,8 @@
         "Iron-95",
         "Iron-96",
         "Iron-97",
-        "Iron-98"
+        "Iron-98",
+        "M2-M2"
       ]
     },
     "residentExchange": {
@@ -1670,7 +1673,8 @@
         "Iron-100",
         "Iron-101",
         "Iron-102",
-        "M2-M1"
+        "M2-M1",
+        "M2-M2"
       ]
     },
     "residentHomeVendors": {
@@ -2707,7 +2711,8 @@
           "Iron-101",
           "Iron-102",
           "P13-H2",
-          "P13-H3"
+          "P13-H3",
+          "M2-M2"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2739,7 +2744,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
+          "nextEnrollment": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3093,7 +3098,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
+      "next": "M2 medical. Preserve the identity of gathered cloth through a partial scissors cut. Inspect the next ordinary decision once on the changed path with own material, garment, unrelated cloth and exact custody controls. Keep all prior results closed.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12910,6 +12915,44 @@
       "healingOutcome": "unobserved",
       "gameChange": false,
       "retry": false
+    },
+    "M2-M2": {
+      "utc": "2026-12-28T19:24:33Z",
+      "summary": "Care creates a smaller order",
+      "receipts": [
+        "lw339.json.gz"
+      ],
+      "head": "88a2fb21",
+      "prepared": true,
+      "postingAdvanceMs": 60021,
+      "paid": [
+        10,
+        11
+      ],
+      "used": 1,
+      "hp": [
+        128,
+        140
+      ],
+      "bid": [
+        1,
+        2
+      ],
+      "laterPaid": 0,
+      "liquid": [
+        991,
+        989
+      ],
+      "remainder": [
+        1073741844,
+        1073741846,
+        38
+      ],
+      "timestampSource": "inferred",
+      "persistence": false,
+      "ordinary": false,
+      "live": false,
+      "release": false
     }
   }
 }
