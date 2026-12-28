@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-77](ECONOMY.md#iron-77--independent-confirmation-on-the-frozen-candidate) Both independent reviews accept one ordinary renewal. Only one new independent registration on the same frozen behavior. No reroll or policy change.
+**Current checkpoint · 28 December 2026.** [Iron-78](ECONOMY.md#iron-78--second-ordinary-mining-renewal) Both ordinary miners earned replacements, used them and sold fresh material through cold verification. Close the frozen pair and move to useful tools for the community. No adoption or release.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

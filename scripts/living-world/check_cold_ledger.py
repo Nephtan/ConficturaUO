@@ -27,9 +27,9 @@ SOURCE = "d1775e87d83a2e78037c99a0c35543b6823a11ce"
 RAW = "b4e09914ded0652c21dd6a97aa7b578d43902f44aee37ca10cf75a78a3ffa82d"
 
 
-def stage(d):
-    assert d["head"] == d["source"] == SOURCE and not d["edits"]
-    assert d["deadlineObserver"] == trial.OBSERVER and d["args"]["label"]=="lw319"
+def stage(d, source=SOURCE, label="lw319"):
+    assert d["head"] == d["source"] == source and not d["edits"]
+    assert d["deadlineObserver"] == trial.OBSERVER and d["args"]["label"] == label
     trace = market_inputs(d)
     assert d["rollingReader"] == trial.READER == d["livelihood"]["drivers"]["work_window.py"]
     assert d["success"] and not trace.get("suspect") and trace["workClean"]
@@ -90,11 +90,11 @@ def ledger(boots, seen):
         print("Tickets",actor,folded,"archived",len(p["live"]),"active",dict(totals))
     assert len(issued) == len(active)+retired
     print("Bills",len(issued),"live",len(active),"folded",retired)
-    assert (len(issued), len(active), retired) == (104, 61, 43)
+    return len(issued), len(active), retired
 
 
-def audit(d):
-    boots = stage(d)
+def custody(d, source, label):
+    boots = stage(d, source, label)
     seen, clocks, counts = set(), {}, Counter()
     previous, market = None, None
     for i,b in enumerate(boots):
@@ -135,8 +135,15 @@ def audit(d):
             print("Tool searches",Counter(r[2] for r in stream if r[1]=="reason" and r[3]=="tool-search"))
             field(stream,"521")
             sales(b, boots[i-1]["book"])
-    ledger(boots,seen)
+    bills = ledger(boots,seen)
     print("Windows",dict(counts))
+    return bills, counts
+
+
+def audit(d):
+    bills, counts = custody(d, SOURCE, "lw319")
+    boots = d["boots"]
+    assert bills == (104, 61, 43)
     assert counts == {1:1816, 3:1656}
     m = mining(d)
     assert not m["gaps"]
@@ -178,7 +185,7 @@ def shop(b, evidence, visits):
 
 
 
-def customer(d, report):
+def purchased_iron(d, report):
     terms = {}
     purchases = []
     for b in d["boots"][:-1]:
@@ -197,6 +204,11 @@ def customer(d, report):
     assert len(terms)==len(purchases)
     deals, products = use_chain(dict(boots=d["boots"][:-1]), terms)
     assert [(x["at"][0],x["item"]) for x in deals] == [r[:2] for r in purchases]
+    return terms, purchases, deals, products
+
+
+def customer(d, report):
+    terms, purchases, deals, products = purchased_iron(d, report)
     assert len(deals) == 6 and all(x["at"] < x["uses"][0][:2] for x in deals)
     assert all(x["uses"][0][:2] < y["at"] for x,y in zip(deals,deals[1:]))
     assert all(sum(row[3] for row in x["uses"]) == terms[x["item"]][0] for x in deals)

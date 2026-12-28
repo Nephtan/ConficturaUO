@@ -1987,3 +1987,7 @@ Closed [lw319](ECONOMY.md#iron-76--one-earned-mining-renewal-through-cold-custod
 ## 2026-12-28 13:10 UTC · Iron-77 · Independent confirmation on the frozen candidate
 
 Both reviewers accept lw319 as one ordinary witness, [Iron-77](ECONOMY.md#iron-77--independent-confirmation-on-the-frozen-candidate). Distinct replication only on identical composed inputs, cohort and clocks. Preserve all prior stops and unsuccessful starts. One attempt with no extension or retry. Offline registration, changed input and history controls passed.
+
+## 2026-12-28 15:33 UTC · Iron-78 · Second ordinary mining renewal
+
+lw320 closes the independent pair on the same staged behavior with lw319. 521 depleted the 12g shovel, earned 40g before the 22g pick, sold 29 new ingots, retained two ores, 34 charges and +57g through cold. 530 paid six times and used each lot. 542 lacked a kit, 547 banked ten training hammers. 89 tickets and 56 assets reconciled. 3,472 clear windows. Both miners relied on some NPC orders. No claim of town sustainability, adoption or client verification.
