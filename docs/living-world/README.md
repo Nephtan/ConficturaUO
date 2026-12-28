@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-48](ECONOMY.md#iron-48--one-ordinary-opportunity-to-renew) Jeremy authorized one four-profession ordinary Umbra life. Check lw305 before any action. Preserve the first stop, no retry or clock change.
+**Current checkpoint · 27 December 2026.** [Iron-49](ECONOMY.md#iron-49--two-paid-lots-before-the-timer-stop) records the only lw305 enrollment. P13 stopped the first work boot at 191.620 s. G1 intact, no work save. No rerun. Existing timer evidence review only.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

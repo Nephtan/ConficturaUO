@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-48](ECONOMY.md#iron-48--one-ordinary-opportunity-to-renew) Jeremy authorized one four-profession ordinary Umbra life. Check lw305 before any action. Preserve the first stop, no retry or clock change.
+**Current checkpoint · 27 December 2026.** [Iron-49](ECONOMY.md#iron-49--two-paid-lots-before-the-timer-stop) records the only lw305 enrollment. P13 stopped the first work boot at 191.620 s. G1 intact, no work save. No rerun. Existing timer evidence review only.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

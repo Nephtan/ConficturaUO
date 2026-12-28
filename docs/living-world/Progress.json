@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T02:06:06Z",
-  "resume": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
+  "updated": "2026-12-28T02:18:52Z",
+  "resume": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
+      "next": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
       "reports": [
         "E1",
         "E2",
@@ -417,7 +417,8 @@
         "Iron-45",
         "Iron-46",
         "Iron-47",
-        "Iron-48"
+        "Iron-48",
+        "Iron-49"
       ]
     },
     {
@@ -830,7 +831,8 @@
         "Iron-45",
         "Iron-46",
         "Iron-47",
-        "Iron-48"
+        "Iron-48",
+        "Iron-49"
       ]
     },
     "earnedPrivateHomes": {
@@ -1333,7 +1335,8 @@
         "Iron-45",
         "Iron-46",
         "Iron-47",
-        "Iron-48"
+        "Iron-48",
+        "Iron-49"
       ]
     },
     "residentExchange": {
@@ -2407,7 +2410,8 @@
           "Iron-45",
           "Iron-46",
           "Iron-47",
-          "Iron-48"
+          "Iron-48",
+          "Iron-49"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2439,7 +2443,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Only lw305 once, Iron-48 at the proposed checkpoint 109c1af1. Hold every other enrollment.",
+          "nextEnrollment": "None. Iron-48 spent once in Iron-49. Preserve the P13 stop and both original guards.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2480,7 +2484,7 @@
           "proposal": {
             "decision": "Jeremy via Scout 2026-12-27 19:57 CT",
             "authorized": true,
-            "enrolled": 0,
+            "enrolled": 1,
             "town": "Umbra",
             "starts": 1,
             "residents": [
@@ -2509,7 +2513,14 @@
             "repeatDemand": "Real buyer consumes a paid input, then buys more for further work. Account for training separately.",
             "study": "Iron-48",
             "reserved": "lw305",
-            "approvedBuild": "separate disposable composition only"
+            "approvedBuild": "separate disposable composition only",
+            "closed": true,
+            "receipt": "lw305.json.gz",
+            "result": "Iron-49",
+            "workSaved": 0,
+            "cold": false,
+            "stopped": "P13 191.620 s",
+            "remaining": 0
           }
         },
         "customer": {
@@ -2780,7 +2791,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Check whether lw305 is running or spent before any action. One fresh ordinary Umbra enrollment only under Iron-48. Save-first G1, two 480s work boots, G3 continuation decision, at most one more pair, clean read-only close. Preserve any stop and send even partial results to both reviewers. No second start.",
+      "next": "lw305 closed on P13. No rerun, admission, continuation, lab or safeguard change. One read-only review of retained timer traces with both reviewers for Scout, then report one bounded recommendation.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10323,6 +10334,58 @@
       "prepared": false,
       "retry": false,
       "guardChanges": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-49": {
+      "utc": "2026-12-28T02:18:52Z",
+      "summary": "Two paid lots before the timer stop",
+      "receipts": [
+        "lw305.json.gz"
+      ],
+      "label": "lw305",
+      "registration": "Iron-48",
+      "head": "d274a3a286941da97aedba93a0003a9826ce81e0",
+      "attempts": 1,
+      "admission": 1,
+      "workSaved": 0,
+      "closed": true,
+      "stop": "P13 queue",
+      "ms": 191620,
+      "lastFlush": 191606,
+      "values": [
+        832,
+        833,
+        835,
+        858,
+        870
+      ],
+      "windows": [
+        167,
+        127
+      ],
+      "drops": 0,
+      "cold": false,
+      "grants": 4000,
+      "liquid": 3849,
+      "net": {
+        "521": 7,
+        "530": -62,
+        "542": -69,
+        "547": -27
+      },
+      "charges": 14,
+      "remaining": 36,
+      "merchandise": {
+        "refill": 10,
+        "peer": 9,
+        "consumedPeer": 0
+      },
+      "trainingPurchasesConsumed": 8,
+      "commercialRepeat": false,
+      "renewal": false,
+      "verdict": "Censored. Both independent two-pass reviews uphold the stop and unsaved observation only.",
+      "lab": "released",
       "live": false,
       "release": false
     }
