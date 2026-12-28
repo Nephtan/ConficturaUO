@@ -139,6 +139,10 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             if tool_market == "--tool-choice":
                 inputs["ToolChoice"] = (lab.here / "ToolChoice.cs.txt").read_bytes()
                 meta["cases"] = ["ToolComparison", "ToolCustomer"]
+            if tool_market == "--tool-reorder":
+                lab.require(label == "lw334", "Single tool replenishment transition")
+                inputs["ToolReorder"] = (lab.here / "ToolReorder.cs.txt").read_bytes()
+                meta["cases"] = ["ToolReorder"]
         if counter_supply:
             import tool_access
             lab.require(not tool_stock and not tool_quotes, "Separate counter checks")

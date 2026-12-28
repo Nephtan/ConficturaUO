@@ -2059,3 +2059,7 @@ The Iron-93 technical start and loss of the rejected rows remain. Both reviews s
 ## 2026-12-28 17:46 UTC · Iron-95 · A funded hammer in Britain
 
 lw333 closed clean. Carpenter 521 bought and used 3g Nails. Tinker 547 bought iron twice, advertised one 45-use Hammer for 6g and retained it through natural expiry and cold custody. No unmet compatible need observed. All 25 bills, 33 assets, five work lots, 66 file comparisons and 868 pressure windows reconcile. 3,795g remaining. The first admission failure stands. Functional local trade accepted on cumulative evidence. Scope and findings in ECONOMY Iron-95.
+
+## 2026-12-28 17:54 UTC · Iron-96 · A sale across the reorder point
+
+Independent verdict at a1bdfd2e accepted Britain and localized the five-unit zero yield to 1073777125. One missing link in prior exchange records. Register lw334 as a prepared two-unit inventory and actual voluntary sale through a subsequent stock decision. Keep the ordinary world closed, no scripted outcome. See ECONOMY Iron-96.

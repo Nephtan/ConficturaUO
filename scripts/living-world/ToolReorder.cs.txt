@@ -1,0 +1,243 @@
+// Prepared two-unit shelf. After the opening cut only the two schedules and
+// the tested public minute advance. No offer, route, order or customer hook.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class ToolReorder { public static void Rules() { BasketCases.ReorderCase(); } }
+
+    public static partial class BasketCases
+    {
+        private sealed class SmithSupplies : SBInfo
+        {
+            private readonly List<GenericBuyInfo> stock = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return stock; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+
+            public SmithSupplies()
+            {
+                stock.Add(new GenericBuyInfo(typeof(TinkersTools), 7, 3, 0x1EBC, 0));
+                stock.Add(new GenericBuyInfo(typeof(Tongs), 13, 8, 0xFBB, 0));
+                stock.Add(new GenericBuyInfo(typeof(IronIngot), 5, 24, 0x1BF2, 0));
+            }
+        }
+
+        private sealed class ReorderCounter : BaseVendor
+        {
+            private readonly List<SBInfo> lists = new List<SBInfo>();
+            protected override List<SBInfo> SBInfos { get { return lists; } }
+            public override void InitSBInfo() { lists.Add(new SmithSupplies()); }
+            public override int GetPriceScalar() { return 100; }
+            public ReorderCounter() : base(Serial.NewMobile)
+            {
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+            public ReorderCounter(Serial s) : base(s) {}
+        }
+
+        private static int FreeTongs(ResidentMobile maker, ResidentRecord p)
+        {
+            int count = 0;
+            foreach (List<WorkLot> lots in new List<WorkLot>[] { p.Lots, p.Tools.Banked })
+                foreach (WorkLot lot in lots)
+                    if (lot.Type == typeof(Tongs).FullName && ToolStock.OnHand(maker, p, lot))
+                    {
+                        ToolShare f = lot.Funding;
+                        Check(f != null && f.Valid(lot) && f.Gold == 5 && f.High == 1 && f.Low == 0 &&
+                            p.Transactions.FindAll(r => r.Kind == "Practice" && r.State == "Settled" &&
+                            r.CreatedUtc == f.PaidUtc && r.Item == f.Item && r.Quantity == 1 && r.Gold == 5).Count == 1,
+                            "source payment");
+                        ++count;
+                    }
+            return count;
+        }
+
+        private static void ReorderCut(string cut, ResidentMobile maker, BaseTool personal, GenericBuyInfo iron)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            ResidentRecord copy = SavedProfile(p);
+            int n = FreeTongs(maker, p);
+            ToolGoal g = p.Tools.Find(typeof(Tongs)), saved = copy.Tools.Find(typeof(Tongs));
+            Check(saved.Target == g.Target && saved.Sales == g.Sales && g.OfferedUntil == saved.OfferedUntil &&
+                p.Tools.Banked.Count == copy.Tools.Banked.Count && copy.Transactions.Count == p.Transactions.Count &&
+                copy.WorkStarts.Count == p.WorkStarts.Count && n == FreeTongs(maker, copy), "XML snapshot");
+            Console.WriteLine("cut {0} n={1} banked={2} target={3} sales={4} uses={5} iron={6} starts={7} bills={8}",
+                cut, n, p.Tools.Banked.Count, g.Target, g.Sales, personal.UsesRemaining, iron.Amount,
+                p.WorkStarts.Count, p.Transactions.Count);
+            foreach (List<WorkLot> lots in new List<WorkLot>[] { copy.Lots, copy.Tools.Banked })
+                foreach (WorkLot lot in lots)
+                    if (lot.Funding != null)
+                        Console.WriteLine("link {0} {1} {2} {3} {4} {5} {6}", cut, lot.Serial, lot.Source,
+                            lot.Funding.Item, lot.Funding.PaidUtc, lot.Cost, lot.Funding.Shown);
+        }
+
+        private static void ReorderLedger(ResidentMobile actor)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+            long purse = 0, vault = 0;
+            foreach (SettlementRecord bill in p.Transactions)
+            {
+                Check(bill.State == "Settled", "unfinished settlement");
+                switch (bill.Kind)
+                {
+                    case "Grant": case "Sale": case "Recovery": purse += bill.Gold; break;
+                    case "Deposit": purse -= bill.Gold; vault += bill.Gold; break;
+                    case "Withdrawal": purse += bill.Gold; vault -= bill.Gold; break;
+                    case "Training": case "Practice": case "Purchase": case "Listing": purse -= bill.Gold; break;
+                    default: throw new Exception("other settlement");
+                }
+                Console.WriteLine("invoice {0} {1} {2} {3} {4} {5} {6}", actor.Serial.Value, bill.Kind,
+                    bill.Counterparty, bill.Item, bill.Quantity, bill.Gold, bill.CreatedUtc);
+            }
+            Check(actor.Backpack.GetAmount(typeof(Gold)) == purse &&
+                actor.BankBox.GetAmount(typeof(Gold)) == vault && purse >= TradeBook.Reserve(p), "custody and reserve");
+            Console.WriteLine("money {0} {1} {2} reserve={3}", actor.Serial.Value, purse, vault, TradeBook.Reserve(p));
+        }
+
+        public static void ReorderCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            maker.Skills.Tinkering.Base = 85;
+            PlayerMobile staff = Customer();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile smith = Hire(staff, "blacksmith");
+            staff.Internalize();
+            smith.Hunger = smith.Thirst = 20;
+            ResidentRecord customer = ResidentRegistry.ActiveProfile(smith);
+            Step(smith, delegate(ResidentRecord r) { Check(ResidentEconomy.Establish(smith, r), "initial money"); });
+            ReorderCounter shop = Counter(new ReorderCounter(), 3002, 972);
+            BankChest bank = new BankChest();
+            bank.MoveToWorld(new Point3D(3002, 974, 0), maker.Map);
+            Waypoint site = Waypoint.For(shop), store = Waypoint.For(bank);
+            Waypoint bench = new Waypoint(SiteUse.Residence, maker.Map, maker.Location, 2, 0, false);
+            GenericBuyInfo iron = TownTrade.Find(shop, typeof(IronIngot)), retail = TownTrade.Find(shop, typeof(Tongs));
+            Check(iron.Amount == 24 && iron.Price == 5 && retail.Amount == 8 && retail.Price == 13 &&
+                maker.InRange(smith, 2) && smith.Skills.Blacksmith.Base >= 50, "opening terms");
+            Console.WriteLine("site {0} iron={1}@{2} tongs={3}@{4} maker={5} smith={6}", shop.Serial.Value,
+                iron.Amount, iron.Price, retail.Amount, retail.Price, maker.Location, smith.Location);
+
+            // Establish paid inventory through the ordinary purchase and production paths.
+            // This setup is not credited as a discovery, sale or replenishment.
+            Step(maker, delegate(ResidentRecord r)
+            {
+                Check(TownTrade.Browse(maker, r, site) == shop && WorkshopOrders.Buy(maker, r, site, shop) != null &&
+                    TownTrade.Balance(maker) == 993, "personal working tool");
+            });
+            BaseTool own = WorkshopOrders.Select(maker, p).Tool;
+            Check(own is TinkersTools, "working kit");
+            int uses = own.UsesRemaining;
+            for (int i = 0; i < 2; ++i)
+            {
+                Step(maker, delegate(ResidentRecord r)
+                {
+                    Check(TownTrade.Browse(maker, r, site) == shop &&
+                        WorkshopOrders.Buy(maker, r, site, shop) != null, "opening purchase");
+                });
+                Check(iron.Amount == 23 - i && TownTrade.Balance(maker) == 988 - i * 5, "opening debit");
+                Make(maker, p, bench, false);
+                Check(FreeTongs(maker, p) == i + 1 && own.UsesRemaining == uses - i - 1, "manufactured stock");
+                if (i == 0)
+                    Step(maker, delegate(ResidentRecord r)
+                    {
+                        Check(TownTrade.StoreOutput(maker, r, store), "store one");
+                    });
+            }
+            // Model the quiet interval between batches, not a history of earlier sales.
+            // Both real products, their costs, counted starts and wear stay in place.
+            ToolGoal goal = p.Tools.Find(typeof(Tongs));
+            Check(goal.Target == 5 && goal.Sales == 0 && p.Tools.Banked.Count == 1 && p.WorkStarts.Count == 2,
+                "prepared shelf");
+            goal.Target = 0;
+            WorkshopOrders.PrepareTools(maker, p);
+            Check(goal.Target == 0 && FreeTongs(maker, p) == 2 && customer.WorkStarts.Count == 0 &&
+                WorkGear.Tool(smith, typeof(SmithHammer), typeof(Tongs), typeof(SledgeHammer)) == null,
+                "inactive and unequipped");
+            new SmallForgeAddon().MoveToWorld(new Point3D(3003, 971, 0), maker.Map);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(3004, 971, 0), maker.Map);
+            ReorderCut("opening", maker, own, iron);
+
+            ResidentEconomy.StreetOffer first = null;
+            int atOffer = 0;
+            DailyLife.Observed += delegate(ResidentMobile actor, string tag, string value)
+            {
+                if (tag == "market" || tag == "bound" || tag == "finish")
+                    Console.WriteLine("choice {0} {1} {2}", actor.Serial.Value, tag, value);
+            };
+            ResidentEconomy.ObservedOffer += delegate(ResidentMobile actor, string reason, ResidentEconomy.StreetOffer ask)
+            {
+                Console.WriteLine("public {0} {1} {2} {3} {4}", actor.Serial.Value, reason, ask.Notice.Product.Name,
+                    ask.Parcel == null ? 0 : ask.Parcel.Serial.Value, ask.Price);
+                if (reason == "posted" && actor == maker && first == null)
+                {
+                    first = ask;
+                    atOffer = ((BaseTool)ask.Parcel).UsesRemaining;
+                }
+            };
+
+            bool aged = false, purchased = false, triggered = false;
+            int turns = 0, afterSale = 0;
+            // A customer arrives during a market visit. ActorRoutine chooses each action.
+            // End on the first replacement attempt, other purchase or fixed decision budget.
+            for (int i = 1; i <= 64; ++i)
+            {
+                turns = i;
+                if (p.WorkStarts.Count == 2)
+                    MarketTurn(maker, i);
+                if (goal.Target != 0 && !triggered)
+                {
+                    Check(purchased && goal.Sales == 1 && goal.Target == 6 && i > afterSale, "new goal after sale");
+                    triggered = true;
+                    ReorderCut("trigger", maker, own, iron);
+                }
+                if (first != null && customer.WorkStarts.Count == 0)
+                    MarketTurn(smith, i);
+                if (!aged && DailyLife.WaitingFor(smith, first))
+                {
+                    MarketCheck(smith, first, new ResidentMobile[] { maker, smith });
+                    aged = true;
+                }
+                if (goal.Sales > 0 && !purchased)
+                {
+                    MarketExchange(first, smith);
+                    Check(aged && goal.Sales == 1 && goal.Target == 0 && FreeTongs(maker, p) == 1 &&
+                        first.Parcel.Parent == smith.Backpack && retail.Amount == 8, "sale crossing");
+                    purchased = true;
+                    afterSale = i;
+                    ReorderCut("paid", maker, own, iron);
+                }
+                if (retail.Amount != 8 || (p.WorkStarts.Count > 2 && customer.WorkStarts.Count > 0))
+                    break;
+            }
+            ReorderCut("closing", maker, own, iron);
+            ReorderLedger(maker);
+            ReorderLedger(smith);
+            int left = first == null ? 0 : ((BaseTool)first.Parcel).UsesRemaining;
+            Console.WriteLine("result turns={0} paid={1} triggered={2} stock={3} remainingRetail={4} uses={5}->{6} starts={7}",
+                turns, purchased, triggered, FreeTongs(maker, p), retail.Amount, atOffer, left, customer.WorkStarts.Count);
+            if (purchased)
+            {
+                Check(goal.Sales == 1 && (goal.Target == 0 || goal.Target == 6) &&
+                    own.UsesRemaining == uses - p.WorkStarts.Count && WorkGear.Tool(smith, typeof(Tongs)) == first.Parcel &&
+                    atOffer - left == customer.WorkStarts.Count, "consumption and attempts");
+                if (p.WorkStarts.Count > 2)
+                {
+                    Check(triggered && p.WorkStarts.Count == 3 && goal.Target == 6, "one new start");
+                    int count = p.Transactions.FindAll(r => r.Kind == "Practice" && r.Counterparty == shop.Serial &&
+                        r.Quantity == 1 && r.Gold == 5).Count;
+                    Check(count == 3, "one funded attempt");
+                }
+            }
+            Console.WriteLine("ToolReorder checked");
+        }
+    }
+}

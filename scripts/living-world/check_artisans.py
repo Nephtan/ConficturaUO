@@ -200,8 +200,17 @@ def market():
     assert wood==[10,1,11,2,12,3]
     milling = [r for r in stream if r[1:4]==["notice","521","continue-mill"]]
     assert len(milling)==4
-    # Between actions 1 and 2, 15 logs left custody but boards increased by 10.
-    # Infer the five-unit loss across the mill visits, never a particular roll.
+    # Match both sides of each mill call to the birth. The event identifies
+    # a zero yield independently of the interval balances, never the dice roll.
+    cuts = [r for r in stream if r[1:4]==["use","521","mill"]]
+    assert len(cuts)==14 and {r[5] for r in cuts[::2]}==logs.keys()
+    for before,after in zip(cuts[::2],cuts[1::2]):
+        assert before[4]=="before" and after[4]=="after" and before[5:7]==after[5:7]
+        assert before[6:8]==["Log","5"] and after[7]=="0"
+        if before[5]=="1073777125":
+            assert before[9]==after[9]=="6"
+        else:
+            assert int(after[9])-int(before[9])==5
     timber = []
     for r in stream:
         if r[1:3]==["recipe","521"] and r[4]=="Stool":
