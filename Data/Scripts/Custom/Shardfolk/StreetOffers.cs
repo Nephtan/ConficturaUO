@@ -326,10 +326,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     Leave(ask.Body);
                     ResidentStats.Add(ResidentEvent.DirectEarned, price);
-                    if (ask.Person.Transactions[ask.Person.Transactions.Count - 1].Kind == "Recovery")
+                    SettlementRecord credit = ask.Person.Transactions[ask.Person.Transactions.Count - 1];
+                    if (credit.Kind == "Recovery")
                         ResidentStats.Add(ResidentEvent.Recovery, price);
                     else
                     {
+                        if (credit.Kind == "Sale" && credit.State == "Settled" && credit.Id == ask.Ticket &&
+                            SupplyName(parcel.GetType()) != null)
+                            DailyLife.SoldStock(ask.Body, ask.Notice);
                         HomeShop.Purchased(ask.Body, buyer, parcel, price);
                         if (ask.Person.Job == "Crafter")
                             ResidentStats.Craft(ask.Person, CraftEvent.Income, price);

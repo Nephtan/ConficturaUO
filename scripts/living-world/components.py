@@ -196,7 +196,7 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             meta["paidUnit"] = {"TermsChecks": True}
         if inputs_check == "stalls":
             meta["cases"] = ["StallControl", "StallBeside", "CityBeside", "RebuildBeside"]
-        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first")
+        demand_suites = ("local-demand", "local-compat", "whole-debit", "market-return", "work-first", "seller-return")
         if inputs_check in ("delivery", "replacement", "work-return", "work-rest", "cold-service",
                             "mixed-return", "mixed-work") + demand_suites:
             import delivery
@@ -224,6 +224,31 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             if inputs_check == "work-first":
                 import work_first
                 meta["cases"] = work_first.controls(lab, meta, files, inputs)
+            if inputs_check == "seller-return":
+                import work_first
+                work_first.install(lab, meta)
+                files.append(lab.stage / lab.SCRIPT / "LWWorkFirst.cs")
+                meta["cases"] = ["SellerPrior", "SellerPaid", "SellerRest", "SellerInterrupt", "SellerExpiry",
+                                 "SellerWithdraw", "SellerEmpty", "SellerPlayer", "SellerTimber", "SellerShort"]
+                meta["workFirst"]["enabled"] = {case: True for case in meta["cases"]}
+                # Withhold only the new acknowledgement for the historical comparison.
+                # No substitution in the inventory, decision, skill roll or payment path.
+                street = lab.safe(folder / "StreetOffers.cs")
+                text = street.read_bytes()
+                signal = b"DailyLife.SoldStock(ask.Body, ask.Notice);"
+                lab.require(text.count(signal) == 1, "Unexpected seller receipt")
+                meta["sellerReturn"] = {"before": lab.sha(street)}
+                lab.atomic(street, text.replace(signal, b"if (!ConficturaLab.BasketCases.PriorVisit) " + signal))
+                meta["sellerReturn"]["after"] = lab.sha(street)
+                text = (lab.here / "SellerChecks.cs.txt").read_bytes()
+                stub = b"    // Seller cases"
+                lab.require(text.count(stub) == 1, "Missing seller controls")
+                inputs["SellerChecks"] = text.replace(stub, b"\n".join(
+                    ('    public static class ' + c + ' { public static void Rules() { BasketCases.SellerTest("' +
+                     c + '"); } }').encode() for c in meta["cases"]))
+                meta["sellerReturn"]["inputs"] = {n: lab.sha(lab.root / root / (n + ".cs"))
+                                                   for n in ("DailyLife", "StreetOffers", "MarketStop")}
+                meta["sellerReturn"]["fixture"] = lab.sha(lab.here / "SellerChecks.cs.txt")
             if inputs_check in demand_suites:
                 meta["paidUnit"] = {name: name != "DemandControl" for name in meta["cases"]}
         for case in meta["cases"]:

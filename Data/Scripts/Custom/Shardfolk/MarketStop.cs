@@ -214,6 +214,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 current = new StreetOffer(body, person, stop, item, item.Amount, price, retail, now);
                 current.Publish(item.GetType());
                 posted = true;
+                if (SupplyName(item.GetType()) != null)
+                    DailyLife.ListedStock(body, current.Notice);
                 MarketEvent(body, "posted", current);
             }
             DailyLife.Wait(person, now, 5);

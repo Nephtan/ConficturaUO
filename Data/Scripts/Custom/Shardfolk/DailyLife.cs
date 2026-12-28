@@ -111,6 +111,8 @@ namespace Server.Custom.Confictura.Shardfolk
             internal TextileWork.Supply Textiles;
             internal SupplySearch Materials;
             internal bool AskedAboutDressings, VisitedAdventurer, OfferedBow, HeardBow, OfferedStock;
+            internal ResidentEconomy.PublicOffer StockListing;
+            internal long? PaidStockEpoch;
 
             internal void Passed(Waypoint site)
             {
@@ -321,6 +323,26 @@ namespace Server.Custom.Confictura.Shardfolk
             if (body != null && body.OnBreak)
                 return profile.House != 0 || Trait(profile, 11, 2) == 0 ? Shift.Night : Shift.Lunch;
             return ((period + Trait(profile, 1, 2)) & 1) == 0 ? Shift.Early : Shift.Late;
+        }
+
+        internal static void ListedStock(ResidentMobile body, ResidentEconomy.PublicOffer listing)
+        {
+            Outing trip;
+            if (Days.TryGetValue(body, out trip) && trip.Period == body.OutingNumber && trip.Choice >= 2)
+                trip.StockListing = listing;
+        }
+
+        // Payment runs on the customer's turn. Only acknowledge that exact public
+        // listing here. The seller keeps the normal wait, priority and rest rules.
+        internal static void SoldStock(ResidentMobile body, ResidentEconomy.PublicOffer listing)
+        {
+            Outing trip;
+            if (listing != null && Days.TryGetValue(body, out trip) && trip.OfferedStock &&
+                trip.Period == body.OutingNumber && trip.StockListing == listing)
+            {
+                trip.StockListing = null;
+                trip.PaidStockEpoch = trip.Epoch;
+            }
         }
 
         internal static void FinishOuting(ResidentMobile body, ResidentRecord profile, string reason)
@@ -1584,6 +1606,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Field = null;
             if (trip.Epoch != profile.IntentEpoch)
             {
+                trip.PaidStockEpoch = null;
+                trip.StockListing = null;
                 if (trip.Appointment != null)
                 {
                     trip.Appointment = null;
@@ -1623,6 +1647,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             bool market = shift == Shift.Early || shift == Shift.Late;
+            if (trip.PaidStockEpoch.HasValue)
+            {
+                bool sameTask = trip.PaidStockEpoch == trip.Epoch && trip.Choice >= 2 && trip.Appointment == null;
+                trip.PaidStockEpoch = null;
+                if (market && sameTask)
+                {
+                    FinishOuting(body, profile, "delivered");
+                    return true;
+                }
+            }
             if (market && trip.Target == null && trip.Scan == null && trip.Appointment == null)
                 WorkLots.Consolidate(body, profile, now);
             // Do not advertise the same parcel on the street while buying
