@@ -50,6 +50,8 @@ namespace ConficturaLab
     public static class CounterMoved { public static void Rules() { BasketCases.CounterCase("Moved"); } }
     public static class CounterBudget { public static void Rules() { BasketCases.CounterCase("Budget"); } }
     public static class CounterInterrupted { public static void Rules() { BasketCases.CounterCase("Interrupted"); } }
+    public static class CounterUse { public static void Rules() { BasketCases.CounterCase("Use"); } }
+    public static class CounterPeer { public static void Rules() { BasketCases.CounterPeerCase(); } }
 
     public static partial class BasketCases
     {
@@ -155,7 +157,7 @@ namespace ConficturaLab
                 Check(returns == 0 && !ResidentTravel.Busy(body), "separate eligible turn");
                 Step(body, delegate(ResidentRecord p) { DailyLife.AtToolShop(body, p); });
             }
-            bool bought = mode == "Cloth";
+            bool bought = mode == "Cloth" || mode == "Use";
             Console.WriteLine("result kit={0} uses={1} returns={2} checks={3} cut={4} uncut={5}->{6}",
                 kit.Serial.Value, uses, returns, checks, cut.Amount, stock, roll.Amount);
             Check(returns == 1 && ResidentTravel.Busy(body) && pending <= 1 && checks <= 1 &&
@@ -173,9 +175,112 @@ namespace ConficturaLab
                 Console.WriteLine("input {0} type={1} qty={2} gold={3} recipe={4}",
                     receipt.Item, cloth.GetType().Name, receipt.Quantity, receipt.Gold,
                     WorkshopOrders.Select(body, person).Recipe.ItemType.Name);
+                if (mode == "Use")
+                {
+                    FollowCounterWork(body, person, street, kit, cloth);
+                    Check(person.Transactions.Count == opening + 2 && TownTrade.Balance(body) == 961 &&
+                        returns == 1 && pending == 1 && checks == 1, "no repeated purchase");
+                }
             }
             SavedProfile(person);
             Console.WriteLine("Counter{0} checked", mode);
+        }
+
+        private static void FollowCounterWork(ResidentMobile body, ResidentRecord p, Point3D street, BaseTool tool,
+            Item supplies)
+        {
+            int started = p.WorkStarts.Count, units = supplies.Amount, uses = tool.UsesRemaining;
+            int steps = Steps;
+            Drive(body, delegate { return !ResidentTravel.Busy(body); });
+            Console.WriteLine("return {0} steps={1} arrived={2}", body.Location, Steps - steps,
+                body.Location == street);
+            Check(body.Location == street && Steps > steps && tool.UsesRemaining == uses && supplies.Amount == units,
+                "physical return intact");
+            // Drive clears only inter-decision waits. It never chooses a new purpose,
+            // supplies a recipe or resolves the crafting roll.
+            Drive(body, delegate { return p.WorkStarts.Count != started; });
+            int left = supplies.Deleted ? 0 : supplies.Amount;
+            Console.WriteLine("work at={0} starts={1} tool={2} charges={3}->{4} input={5} consumed={6} left={7}",
+                body.Location, p.WorkStarts.Count - started, tool.Serial, uses, tool.UsesRemaining,
+                supplies.Serial, units - left, left);
+            foreach (WorkLot lot in p.Lots)
+                Console.WriteLine("held {0} {1} {2} {3} cost={4}", lot.Serial, lot.Type, lot.Source, lot.Units, lot.Cost);
+            Check(p.WorkStarts.Count == started + 1 && !CraftWork.Busy(body) && tool.UsesRemaining == uses - 1 &&
+                tool.Parent == body.Backpack && left < units && (left == 0 || supplies.Parent == body.Backpack),
+                "charged native attempt with real consumption");
+        }
+
+        public static void CounterPeerCase()
+        {
+            ResidentMobile maker = StockMaker();
+            ResidentRecord p = ResidentRegistry.ActiveProfile(maker);
+            PlayerMobile manager = Customer();
+            manager.AccessLevel = AccessLevel.Administrator;
+            manager.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile miner = Hire(manager, "miner");
+            manager.Internalize();
+            miner.Hunger = miner.Thirst = 20;
+            ResidentRecord seller = ResidentRegistry.ActiveProfile(miner);
+            ToolCounter shop = Counter(new ToolCounter(), 3002, 972);
+            foreach (GenericBuyInfo row in shop.GetBuyInfo())
+                if (row.Type == typeof(IronIngot))
+                    row.Amount = 3;
+            GenericBuyInfo shelf = TownTrade.Find(shop, typeof(IronIngot));
+            Waypoint site = Waypoint.For(shop);
+            Point3D street = new Point3D(3005, 972, 0);
+            LW.Town.Followup = true;
+            DailyLife.Observed += delegate(ResidentMobile actor, string stage, string detail)
+            {
+                Console.WriteLine("event {0} {1} {2}", actor.Serial, stage, detail);
+            };
+            IronIngot supply = new IronIngot(10);
+            Step(miner, delegate(ResidentRecord r)
+            {
+                Check(ResidentEconomy.Establish(miner, r) && TownTrade.Browse(miner, r, site) == shop &&
+                    TownTrade.Buy(miner, r, site, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) != null,
+                    "paid seller gear");
+                // Prepared processed load, exactly as in the stock controls.
+                miner.Backpack.DropItem(supply);
+                WorkLots.Record(miner, r, supply, "Smelt", 0);
+            });
+            DailyLife.ReachedToolShop(maker, p, site, street);
+            Step(maker, delegate(ResidentRecord r) { DailyLife.AtToolShop(maker, r); });
+            BaseTool kit = WorkshopOrders.Select(maker, p).Tool;
+            Check(kit is TinkersTools && kit.Parent == maker.Backpack && p.Transactions.Count == 2 &&
+                p.Transactions[1].Item == kit.Serial && TownTrade.Balance(maker) == 993 &&
+                !ResidentTravel.Busy(maker), "working tool before competition");
+            Step(miner, delegate(ResidentRecord r)
+            {
+                bool posted = false;
+                Check(ResidentEconomy.OfferStock(miner, r, DateTime.UtcNow, ref posted) && posted, "posted iron");
+            });
+            ResidentEconomy.StreetOffer offer = ResidentEconomy.OpenOffer(miner, DateTime.UtcNow);
+            Check(offer != null && offer.Parcel == supply && offer.Units == 10 && !offer.Mature(DateTime.UtcNow),
+                "exact new parcel");
+            Console.WriteLine("iron {0} x{1} ask={2} local={3}@{4} kit={5}", supply.Serial, offer.Units, offer.Price,
+                shelf.Amount, shelf.Price, kit.Serial);
+            Step(maker, delegate(ResidentRecord r) { DailyLife.AtToolShop(maker, r); });
+            Check(!ResidentTravel.Busy(maker) && supply.Parent == miner.Backpack && p.Transactions.Count == 2 &&
+                seller.Transactions.Count == 2 && TownTrade.Balance(miner) == 988 && TownTrade.Balance(maker) == 993 &&
+                offer.Current(DateTime.UtcNow) && shelf.Amount == 3, "protected opportunity");
+            StockDeadline(offer, new ResidentMobile[] { miner, maker });
+            Step(maker, delegate(ResidentRecord r) { DailyLife.AtToolShop(maker, r); });
+            Check(p.Transactions.Count == 3 && seller.Transactions.Count == 3 &&
+                p.Transactions[2].Kind == "Listing" && seller.Transactions[2].Kind == "Sale" &&
+                p.Transactions[2].Item == supply.Serial && seller.Transactions[2].Item == supply.Serial &&
+                p.Transactions[2].Gold == offer.Price && seller.Transactions[2].Gold == offer.Price &&
+                supply.Parent == maker.Backpack && supply.Amount == 10 &&
+                TownTrade.Balance(miner) == 988 + offer.Price && TownTrade.Balance(maker) == 993 - offer.Price &&
+                !offer.Notice.Listed(DateTime.UtcNow), "maker chose and actually bought public stock");
+            Console.WriteLine("paid +60021ms prepared seller={0} buyer={1} qty={2} receipt={3}",
+                TownTrade.Balance(miner), TownTrade.Balance(maker), supply.Amount, offer.Price);
+            Step(maker, delegate(ResidentRecord r) { DailyLife.AtToolShop(maker, r); });
+            Check(ResidentTravel.Busy(maker) && shelf.Amount == 3, "return after comparison");
+            FollowCounterWork(maker, p, street, kit, supply);
+            Check(shelf.Amount == 3 && p.Transactions.Count == 3 && seller.Transactions.Count == 3, "no double spend");
+            SavedProfile(p);
+            SavedProfile(seller);
+            Console.WriteLine("CounterPeer checked");
         }
     }
 }

@@ -147,6 +147,8 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
             inputs["CounterSupplyCases"] = (lab.here / "CounterSupplyCases.cs.txt").read_bytes()
             meta["cases"] = ["CounterControl", "CounterCloth", "CounterEmpty", "CounterMoved",
                              "CounterBudget", "CounterInterrupted"]
+            if counter_supply == "--counter-use":
+                meta["cases"] = ["CounterUse", "CounterPeer"]
         meta["stockInputs"] = {k: v for k, v in manifest.items() if "/Custom/Shardfolk/" in k}
         for case in meta["cases"]:
             expected[case] = case + " checked"

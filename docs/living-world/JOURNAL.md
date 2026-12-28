@@ -2027,3 +2027,7 @@ Corrected a price-step incentive for otherwise equivalent tinker inputs. The act
 ## 2026-12-28 16:47 UTC · Iron-87 · Check the counter after a distant tool purchase
 
 Prepared six reached-counter cases passed in lw327. A second ordinary action paid for ten cloth for Skirt. One initial tool purchase and return start per case. Keep the distant-shop change opt-in. Town evidence stays closed.
+
+## 2026-12-28 16:51 UTC · Iron-88 · Return with supplies and use the paid tool
+
+lw328 two prepared returns with actual charges. Tailor consumed paid cloth with no product recorded. Tinker chose the public ten for 2g after protection, used two and made a kit. Both cash paths, custody and remaining costs reconcile. No customer or earnings credit.
