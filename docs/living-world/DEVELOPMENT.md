@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [Iron-70](ECONOMY.md#iron-70--observe-work-reopening-in-stages) One registered ordinary life with a conditional cold interval. Check lw317 for an existing receipt or process first. No clock change, retry or reopening of earlier worlds.
+**Current checkpoint · 28 December 2026.** [Iron-71](ECONOMY.md#iron-71--paid-output-before-a-ledger-stop) Miner 521 funded and used a replacement pick and sold one new ingot. The old checker rejected intermediate receipt positions after the third work save. Final cold custody and M1 remain open. Keep lw317 closed.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

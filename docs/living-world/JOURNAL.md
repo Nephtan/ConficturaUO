@@ -1959,3 +1959,7 @@ lw316 scored 3/5 complete. Due shop paid 10g from discretionary capacity. Remain
 ## 2026-12-28 07:32 UTC · Iron-70 · Observe work reopening in stages
 
 Both reviews support a returning market. Register one unchanged candidate at a different timing exposure. Anchor to verified G1 so ordinary work slots age out individually, only after a clean productive G3. Original time, custody, pressure and failure limits apply. No reuse of closed worlds.
+
+## 2026-12-28 09:49 UTC · Iron-71 · Paid output before a ledger stop
+
+lw317 at 5320d70d reached 24 active minutes, genuine staggered deadlines and 5 paid peer lots consumed. Miner +38g, pick bought for 22g from +50g, 13 charges, one new ingot sold. G4 saved then quarantined on 214 intermediate bill positions beyond the expected endpoint set. Corrected offline replay conserves 78 tickets and every debit. All 2,604 pressure windows clear. No fourth period, final cold, M1 or release credit. No rule changes. See ECONOMY Iron-71 for the exact receipt and checks.

@@ -138,7 +138,7 @@ def opportunities(b, last):
 
 
 
-def use_chain(world):
+def use_chain(world, terms=None):
     # Only this confirmed pair. Index successive births, retire the serial at depletion.
     live, deals, products = {}, [], {}
     for b in world["boots"]:
@@ -150,13 +150,15 @@ def use_chain(world):
         for j,r in enumerate(stream):
             if r[1:4] == ["direct","530","521"] and r[8]=="paid":
                 item = int(r[4])
-                assert r[5:8]==["IronIngot","10","10"] and item not in live
+                units, price = terms[item] if terms is not None else (10, 10)
+                assert units > 0 and price > 0
+                assert r[5:8]==["IronIngot",str(units),str(price)] and item not in live
                 before = max(q for q in range(j) if stream[q][1]=="direct")
                 assert stream[before][2:9] == r[2:8]+["before"]
                 assert [v[1:9] for v in stream[before:j] if v[1]=="made"] == [
-                    ["made","530",r[4],"IronIngot","10","7154","Listing","10"]]
+                    ["made","530",r[4],"IronIngot",str(units),"7154","Listing",str(price)]]
                 deals.append(dict(at=(b["index"],int(r[0])),item=item,uses=[]))
-                live[item] = 10
+                live[item] = units
             if r[1:4]!=["recipe","530","end"]:
                 continue
             lo = max(k for k in range(j) if stream[k][1:4]==["recipe","530","try"])

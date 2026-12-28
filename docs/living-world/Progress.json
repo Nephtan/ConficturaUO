@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T07:32:00Z",
-  "resume": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
+  "updated": "2026-12-28T09:49:40Z",
+  "resume": "Keep lw317 closed and G4 quarantined. Obtain two independent reviews of the receipt repair and the observed ordinary replacement, sale and demand. Choose the smallest independently justified cold-custody verification under existing safeguards. No restart of a rejected image, unchanged retry, deployment, price or guard change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
+      "next": "Keep lw317 closed and G4 quarantined. Obtain two independent reviews of the receipt repair and the observed ordinary replacement, sale and demand. Choose the smallest independently justified cold-custody verification under existing safeguards. No restart of a rejected image, unchanged retry, deployment, price or guard change.",
       "reports": [
         "E1",
         "E2",
@@ -444,7 +444,8 @@
         "Iron-67",
         "Iron-68",
         "Iron-69",
-        "Iron-70"
+        "Iron-70",
+        "Iron-71"
       ]
     },
     {
@@ -881,7 +882,8 @@
         "Iron-67",
         "Iron-68",
         "Iron-69",
-        "Iron-70"
+        "Iron-70",
+        "Iron-71"
       ]
     },
     "earnedPrivateHomes": {
@@ -1412,7 +1414,8 @@
         "Iron-67",
         "Iron-68",
         "Iron-69",
-        "Iron-70"
+        "Iron-70",
+        "Iron-71"
       ]
     },
     "residentExchange": {
@@ -1543,7 +1546,8 @@
         "Iron-67",
         "Iron-68",
         "Iron-69",
-        "Iron-70"
+        "Iron-70",
+        "Iron-71"
       ]
     },
     "residentHomeVendors": {
@@ -2533,7 +2537,8 @@
           "Iron-67",
           "Iron-68",
           "Iron-69",
-          "Iron-70"
+          "Iron-70",
+          "Iron-71"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2565,7 +2570,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
+          "nextEnrollment": "Keep lw317 closed and G4 quarantined. Obtain two independent reviews of the receipt repair and the observed ordinary replacement, sale and demand. Choose the smallest independently justified cold-custody verification under existing safeguards. No restart of a rejected image, unchanged retry, deployment, price or guard change.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2919,7 +2924,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Run lw317 --market-cycle once only if no spent receipt or active lab. If already running, do not launch. If closed or interrupted, preserve the stop, reconcile and seek two-pass review, no retry. Cap at 32 active minutes. One real interval anchored to G1 only on verified G3.",
+      "next": "Keep lw317 closed and G4 quarantined. Obtain two independent reviews of the receipt repair and the observed ordinary replacement, sale and demand. Choose the smallest independently justified cold-custody verification under existing safeguards. No restart of a rejected image, unchanged retry, deployment, price or guard change.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11530,6 +11535,75 @@
       "readOnlySeconds": 8,
       "autoRetry": false,
       "preflight": "check_market_cycle.py",
+      "live": false,
+      "release": false
+    },
+    "Iron-71": {
+      "utc": "2026-12-28T09:49:40Z",
+      "summary": "Paid output before a ledger stop",
+      "receipts": [
+        "lw317.json.gz"
+      ],
+      "source": "5320d70d09a0711d7a004e2705ef2ba2a097ed00",
+      "rawSHA256": "1c2739bcf728820e0f43ca3a71b3d75f42041c844d06a6bdc743fb754f2f11f3",
+      "study": "team-Iron-70",
+      "success": false,
+      "status": "quarantined after G4 write",
+      "failure": "work_window.replay: Incomplete ledger image",
+      "periods": 3,
+      "elapsed": {
+        "clocks": 3,
+        "fromAdmissionMs": 7201001,
+        "samples": 621,
+        "g3SaveToOpeningSeconds": 6268.5088166
+      },
+      "bills": {
+        "unique": 78,
+        "archived": 35,
+        "active": 43,
+        "expectedFromEndpoints": 83,
+        "missing": 0,
+        "extraPositions": [
+          48,
+          92,
+          0,
+          74
+        ],
+        "offlineVerified": true,
+        "negativeControls": 11
+      },
+      "paidPeerLots": 5,
+      "peerConsumed": 48,
+      "paidProductsUsingPeerIron": 7,
+      "downstreamReceipts": 109,
+      "liquidDeltas": [
+        38,
+        9,
+        0,
+        -127
+      ],
+      "shop": {
+        "withdrawn": 34,
+        "shelfAddedOnService": 6,
+        "refilled": 21,
+        "surplus": 10
+      },
+      "earnedBefore": 50,
+      "replacement": 22,
+      "chargesAfter": 13,
+      "newPaidUnits": 1,
+      "lastPaid": 1073759915,
+      "workImagesReopened": [
+        1,
+        2,
+        3
+      ],
+      "lastCold": false,
+      "finalWorkIdentity": false,
+      "pressureWindows": 2604,
+      "alarms": [],
+      "renewalCredit": false,
+      "adoption": false,
       "live": false,
       "release": false
     }

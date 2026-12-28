@@ -147,6 +147,68 @@ def retained_starts(rows, actor, before, after, opening, end, smith, cut=0):
     assert not remaining and acknowledged <= len(new)
 
 
+def rotation(rows, prior, people, history):
+    """Rebuild each observed list, including intermediate positions during natural folds."""
+    cuts = []
+    for r in rows:
+        if r[1] == "stamp":
+            cuts.append((int(r[3]), r[2], {}))
+        elif r[1] == "state":
+            assert r[2] in history and cuts and r[3] == cuts[-1][1] and r[2] not in cuts[-1][2]
+            cuts[-1][2][r[2]] = (int(r[-2]), [])
+        elif r[1] == "bill":
+            assert r[2] in history and cuts and r[2] in cuts[-1][2]
+            cuts[-1][2][r[2]][1].append((int(r[3]), *r[4:]))
+    assert len(cuts) >= 2 and cuts[0][1] == "opening" and cuts[-1][1] == "end"
+    seen = {actor: set() for actor in history}
+    removed = {actor: sum(v[0] for v in p["total"].values()) for actor, p in prior.items()}
+    issued = {actor: removed[actor] + len(p["live"]) for actor, p in prior.items()}
+    last = earliest = 0
+    for j, (utc, _, census) in enumerate(cuts):
+        assert utc >= last and census.keys() == history.keys()
+        latest = utc - WINDOW
+        for actor, entries in history.items():
+            count, observed = census[actor]
+            n = issued[actor]
+            assert n and entries[0][1] == "Grant" and count > 0
+            # New tickets remain live throughout this short boot. At equal
+            # clock readings, distinguish them by their first actual report.
+            while n < len(entries):
+                line = entries[n]
+                if line[-1] > utc:
+                    break
+                if line[-1] == utc and not any(r[1:] == (line[1], "Settled", *map(str, line[2:]))
+                                              for r in observed):
+                    break
+                n += 1
+            folded = n - count
+            assert removed[actor] <= folded < n, "Invalid archived count"
+            if n > issued[actor]:
+                earliest = max(earliest, entries[n - 1][-1] - WINDOW)
+            if folded:
+                earliest = max(earliest, entries[folded][-1])
+            if folded > removed[actor]:
+                earliest = max(earliest, last - WINDOW)
+            if folded + 1 < n:
+                latest = min(latest, entries[folded + 1][-1] - 1)
+            current = entries[:1] + entries[1 + folded:n]
+            if not j:
+                assert current == prior[actor]["live"]
+            if j == len(cuts) - 1:
+                assert current == people[actor]["live"] and n == len(entries)
+            # LastState emits each exact actor / index / receipt only once.
+            expected = fingerprints(current)
+            assert sorted(expected - seen[actor]) == observed, "Incomplete ledger image"
+            seen[actor].update(expected)
+            removed[actor], issued[actor] = folded, n
+        # TradeBook.Allows folds every nonempty profile at the same cutoff.
+        # Eligibility alone need not remove a row until such a call occurs.
+        assert earliest <= latest, "No common retention cutoff"
+        last = utc
+    return {a: len(s - (fingerprints(prior[a]["live"]) | fingerprints(people[a]["live"])))
+            for a, s in seen.items()}
+
+
 def replay(path):
     """Verify every saved prefix, including grants and earlier payments that left the active list."""
     from work_pair import frames
@@ -171,6 +233,7 @@ def replay(path):
             assert start > path[i-1]["book"]["saved"] and cut["reader"] == path[i-1]["book"]["reader"]
         rows = [r.split("\t") for r in boot["town"]]
         assert len(cut["people"]) == 4 and set(cut["people"]) == set(map(str, first["people"]))
+        rolling = False
         for actor, p in cut["people"].items():
             old = prior[actor] if i else dict(live=[], total={}, starts=[])
             a, b = first["people"][int(actor)], last["people"][int(actor)]
@@ -186,9 +249,14 @@ def replay(path):
                 key = (actor, line[1], "Settled", *map(str, line[2:]))
                 assert key not in numbers, "Ambiguous receipt"
                 numbers[key] = line[0]
-            # LastState emits a new bill when a retained receipt changes index.
+            # Only a natural fold can have successive intermediate positions.
+            if i and not gap and old["total"] != p["total"]:
+                rolling = True
+                continue
             actual = Counter((int(v[3]), *v[4:]) for v in rows if v[1:3] == ["bill", actor])
             assert actual == Counter(fingerprints(old["live"]) | fingerprints(p["live"])), "Incomplete ledger image"
+        if rolling:
+            rotation(rows, prior, cut["people"], history)
         prior = cut["people"]
     return numbers
 
