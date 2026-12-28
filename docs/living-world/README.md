@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-97](ECONOMY.md#iron-97--a-paid-sale-starts-replenishment) The smith chose and used 6g tongs. The maker bought material and restored stock to two with a target of six. Proceed to the player-facing trade path.
+**Current checkpoint · 28 December 2026.** [Iron-98](ECONOMY.md#iron-98--a-player-visits-a-working-tinker) One isolated tinker display for an ordinary ClassicUO shopper. Keep earlier discovery and replenishment closed.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

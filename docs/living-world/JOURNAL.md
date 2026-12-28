@@ -2067,3 +2067,7 @@ Independent verdict at a1bdfd2e accepted Britain and localized the five-unit zer
 ## 2026-12-28 17:58 UTC · Iron-97 · A paid sale starts replenishment
 
 lw334 first guard refused scratch reserve before staging. After verified duplicate removal one sterile sequence passed. One 6g tool sale reduced usable tongs 2→1 with banked survivor. Independent next purchase and native replacement returned to two with six still targeted. Smith charged the purchased pair. 10 bills and 4 XML cuts, 7 contradictions rejected. No native cold claim. Local functional discovery and triggered replenishment closed within scope. Continue player-facing M2.
+
+## 2026-12-28 18:11 UTC · Iron-98 · A player visits a working tinker
+
+lw334 passed independent review within its limits. Register one guarded synthetic ClassicUO display check, one ordinary maker and competing tongs. No town trial or new gameplay rule.

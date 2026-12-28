@@ -1,0 +1,216 @@
+// Sterile Britain shop. The player operates ClassicUO and the maker runs its own decisions.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Offer = Server.Custom.Confictura.Shardfolk.ResidentEconomy.StreetOffer;
+
+namespace LW
+{
+    public static partial class CatalogCases
+    {
+        internal static void DisplayShelf(Blacksmith shop)
+        {
+            List<SBInfo> books = new List<SBInfo> { new RSIngotsMain(), new SBTinker(), new SBBlacksmith() };
+            foreach (SBInfo book in books)
+            {
+                book.BuyInfo.Clear();
+                ((GenericSellInfo)book.SellInfo).ReadCatalog(null, 0);
+            }
+            books[0].BuyInfo.Add(new GenericBuyInfo(typeof(IronIngot), 5, 24, 0x1BF2, 0));
+            books[1].BuyInfo.Add(new GenericBuyInfo(typeof(TinkersTools), 7, 3, 0x1EBC, 0));
+            books[2].BuyInfo.Add(new GenericBuyInfo(typeof(Tongs), 13, 8, 0xFBB, 0));
+            Restore(shop, Encode(delegate(BinaryFileWriter writer)
+            {
+                writer.Write(4);
+                ShopShortages.Write(writer, books, null, DateTime.Now);
+                ShopCatalog.Write(writer, books);
+            }));
+            ReadOrder(shop, 0, null, true);
+        }
+    }
+
+    internal static class VisitDisplay
+    {
+        private static int Index;
+        private static PlayerMobile Player;
+        private static ResidentMobile Maker;
+        private static Blacksmith Shop;
+        private const string Log = "_lw/display.tsv";
+
+        private static void Check(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Isolated tool display");
+        }
+
+        private static void Write(params object[] words)
+        {
+            File.AppendAllText(Log, String.Join("\t", words) + Environment.NewLine);
+        }
+
+        private static void SetUp(Server.Accounting.Account account)
+        {
+            Check(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0);
+            Player = new PlayerMobile();
+            account[0] = Player;
+            using (new Server.Misc.RegenRates.RatePreview(Player))
+                Player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Player);
+            Player.Name = "Alric";
+            Player.Race = Race.Human;
+            Player.Body = 400;
+            Player.Hunger = Player.Thirst = 20;
+            Player.InitStats(60, 10, 10);
+            Player.AddItem(new Shirt());
+            Player.AddItem(new LongPants());
+            Player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Player.AddItem(pack);
+            pack.DropItem(new Gold(100));
+            pack.DropItem(new IronIngot(5));
+            Player.Skills[SkillName.Blacksmith].Base = 50;
+            Player.Skills[SkillName.Mining].Base = 50;
+            Player.LogoutMap = Map.Sosaria;
+            Player.LogoutLocation = new Point3D(3003, 973, 0);
+            Check(Player.Map == Map.Internal && Player.LogoutMap.CanFit(Player.LogoutLocation, 16, true, true));
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Check(ResidentRegistry.Create(staff, "tinker", "display-maker").StartsWith("Created."));
+                ResidentRegistry.Pause(true);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Maker = ResidentRegistry.DirectoryBodies()[0];
+            Maker.Hunger = Maker.Thirst = 20;
+            Maker.Skills.Tinkering.Base = 85;
+
+            Point3D counter = new Point3D(3002, 972, 0);
+            Check(Map.Sosaria.CanFit(counter, 16, true, true) && RoadGraph.PublicFloor(Map.Sosaria, counter));
+            Shop = new Blacksmith();
+            Shop.Home = counter;
+            Shop.RangeHome = 0;
+            Shop.MoveToWorld(counter, Map.Sosaria);
+            CatalogCases.DisplayShelf(Shop);
+            new SmallForgeAddon().MoveToWorld(new Point3D(3003, 971, 0), Map.Sosaria);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(3004, 971, 0), Map.Sosaria);
+        }
+
+        internal static void Start(Server.Accounting.Account account)
+        {
+            Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Index >= 0 && Index <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available);
+            if (Index == 0)
+                SetUp(account);
+            else
+            {
+                Player = (PlayerMobile)account[0];
+                Maker = ResidentRegistry.DirectoryBodies()[0];
+                foreach (Mobile m in World.Mobiles.Values)
+                    if (m.GetType() == typeof(Blacksmith))
+                    {
+                        Check(Shop == null);
+                        Shop = (Blacksmith)m;
+                    }
+            }
+            Check(account.Count == 1 && Player.Account == account && Player.AccessLevel == AccessLevel.Player &&
+                Player.NetState == null && Player.Player && !Player.Blessed && Shop != null &&
+                ResidentRegistry.Count == 1 && ResidentRegistry.Paused);
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Maker);
+            Check(p.Request == "display-maker" && ToolStock.Maker(p) && Maker.Account == null &&
+                Maker.NetState == null && Maker.Alive && !Maker.Player);
+            Snapshot(Index == 0 ? "prepared" : "loaded");
+            ResidentEconomy.ObservedOffer += Market;
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Check(Index == 1 && Player == e.Mobile && NetState.Instances.Count == 1 &&
+                    Player.Alive && Player.Location == new Point3D(3003, 973, 0) && Player.Map == Map.Sosaria);
+                Snapshot("login");
+                ResidentRegistry.Pause(false);
+                Check(!ResidentRegistry.Paused);
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Check(Index == 1 && Player == e.Mobile);
+                Snapshot("disconnect");
+                ResidentRegistry.Pause(true);
+                Check(ResidentRegistry.Paused);
+            };
+            Session.Observed += delegate(string kind)
+            {
+                if (kind == "end" || kind == "saved")
+                {
+                    Check(ResidentRegistry.Paused);
+                    Snapshot(kind);
+                }
+                else if (kind == "pulse")
+                    Write("stand", DateTime.UtcNow.Ticks, Player.X, Player.Y, Maker.X, Maker.Y,
+                        Maker.Backpack.GetAmount(typeof(Gold)), p.WorkStarts.Count, ResidentRegistry.Paused);
+            };
+        }
+
+        internal static void Menu(string action, Mobile from, Offer ask, int button)
+        {
+            Check(Index == 1 && from == Player && ask.Body == Maker && ask.Parcel != null);
+            Write(action, DateTime.UtcNow.Ticks, from.Serial.Value, Maker.Serial.Value, ask.Opened.Ticks,
+                ask.Parcel.Serial.Value, ask.Parcel.GetType().Name, WorkGear.Uses(ask.Parcel), ask.Price, button,
+                from.X, from.Y, Maker.X, Maker.Y);
+            if (button == 1)
+                Snapshot("accept");
+        }
+
+        private static void Market(ResidentMobile body, string reason, Offer ask)
+        {
+            Check(body == Maker && Index == 1);
+            Item piece = ask == null ? null : ask.Parcel;
+            Write("public", reason, DateTime.UtcNow.Ticks, Maker.Serial.Value, ask == null ? 0 : ask.Opened.Ticks,
+                piece == null ? 0 : piece.Serial.Value, piece == null ? "-" : piece.GetType().Name,
+                piece == null ? 0 : WorkGear.Uses(piece), ask == null ? 0 : ask.Price);
+            if (reason == "posted" || reason == "human-bought")
+                Snapshot(reason);
+        }
+
+        private static void Snapshot(string tag)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Maker);
+            Write("cut", tag, DateTime.UtcNow.Ticks, Player.Serial.Value, Maker.Serial.Value,
+                Player.Backpack.Serial.Value, Maker.Backpack.Serial.Value, Player.Backpack.GetAmount(typeof(Gold)),
+                Maker.Backpack.GetAmount(typeof(Gold)), p.Transactions.Count, p.WorkStarts.Count,
+                Shop.Serial.Value, Shop.LastRestock.Ticks, ResidentRegistry.Paused);
+            foreach (Mobile owner in new Mobile[] { Player, Maker })
+                foreach (Item item in owner.Backpack.Items)
+                {
+                    WorkLot lot = p.Lots.Find(l => l.Serial == item.Serial.Value);
+                    ToolShare f = lot == null ? null : lot.Funding;
+                    Write("bag", tag, owner.Serial.Value, item.Serial.Value, item.GetType().Name, item.Amount,
+                        item.Parent == owner.Backpack, item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : -1,
+                        lot == null ? "-" : lot.Source, lot == null ? -1 : lot.Cost, f == null ? 0 : f.Item,
+                        f == null ? 0 : f.PaidUtc, f == null ? 0 : f.Gold);
+                }
+            if (p.Tools != null)
+                foreach (ToolGoal goal in p.Tools.Goals)
+                    if (goal.Sales > 0 || goal.OfferedUntil != 0)
+                        Write("goal", tag, goal.Product.Substring(goal.Product.LastIndexOf('.') + 1),
+                            goal.Target, goal.Sales, goal.OfferedUntil);
+            foreach (SettlementRecord bill in p.Transactions)
+                Write("bill", tag, bill.Kind, bill.State, bill.Counterparty, bill.Item,
+                    bill.Quantity, bill.Gold, bill.Tax, bill.CreatedUtc);
+            foreach (GenericBuyInfo line in Shop.GetBuyInfo())
+                Write("slot", tag, line.Type.Name, line.Amount, line.Price);
+        }
+    }
+}

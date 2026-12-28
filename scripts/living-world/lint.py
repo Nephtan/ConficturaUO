@@ -250,6 +250,21 @@ with lab.exclusive():
                     files[files.index(lab.root / src)] = dst
                 iron_inputs.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
+            if "VisitDisplay" in sys.argv:
+                import visit_display
+                lab.require(sys.argv[1:] == ["VisitDisplay"], "Dedicated display compile only")
+                meta = {"probes": {}, "edits": []}
+                for name in ("StreetTradeMenu", "StandingSpots"):
+                    src = Path(lab.SCRIPT) / "Custom/Shardfolk" / (name + ".cs")
+                    dst = lab.stage / src
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(lab.root / src, dst)
+                    files[files.index(lab.root / src)] = dst
+                for name in ("Visit", "BankWitness", "Session"):
+                    lab.install(meta, name)
+                visit_display.install(lab, meta)
+                files.extend(lab.stage / lab.SCRIPT / ("LW" + name + ".cs") for name in meta["probes"])
+                del sys.argv[1:]
             if "VisitStreet" in sys.argv:
                 import visit_street
                 lab.require(set(sys.argv[1:]) == {"Session", "VisitStreet", "Visit", "BankWitness"},

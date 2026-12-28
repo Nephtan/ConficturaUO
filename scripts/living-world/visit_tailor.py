@@ -165,7 +165,7 @@ def snapshots(event):
     return history
 
 
-def session(event, i):
+def session(event, i, guard=pressure):
     # Session.End uses Core.Kill(false) on Windows. Exit alone never proves shutdown.
     assert i in (0, 1, 2) and event['index'] == i and event['audited'] > 0
     assert not event.get('forced') and event['exit'] == 0xffffffff
@@ -183,7 +183,7 @@ def session(event, i):
     else:
         assert names == ['started', 'end'] + ['saved'] * int(i == 0)
         assert all(r[2:4] == ['1', '0'] for r in visits)
-    pressure(event)
+    guard(event)
 
 
 def capture(lab, meta, i, image):

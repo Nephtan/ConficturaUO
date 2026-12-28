@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T17:58:19Z",
-  "resume": "Keep lw334 closed. Check existing ClassicUO material and tool receipts for exact player purchase, charge, post-sale custody and competition. Target the smallest missing player-visible path under original safety and market rules, no new towns or mining. M2 economic health open.",
+  "updated": "2026-12-28T18:11:05Z",
+  "resume": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Keep lw334 closed. Check existing ClassicUO material and tool receipts for exact player purchase, charge, post-sale custody and competition. Target the smallest missing player-visible path under original safety and market rules, no new towns or mining. M2 economic health open.",
+      "next": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
       "reports": [
         "E1",
         "E2",
@@ -471,7 +471,8 @@
         "Iron-94",
         "Iron-95",
         "Iron-96",
-        "Iron-97"
+        "Iron-97",
+        "Iron-98"
       ]
     },
     {
@@ -935,7 +936,8 @@
         "Iron-94",
         "Iron-95",
         "Iron-96",
-        "Iron-97"
+        "Iron-97",
+        "Iron-98"
       ]
     },
     "earnedPrivateHomes": {
@@ -1493,7 +1495,8 @@
         "Iron-94",
         "Iron-95",
         "Iron-96",
-        "Iron-97"
+        "Iron-97",
+        "Iron-98"
       ]
     },
     "residentExchange": {
@@ -1651,7 +1654,8 @@
         "Iron-94",
         "Iron-95",
         "Iron-96",
-        "Iron-97"
+        "Iron-97",
+        "Iron-98"
       ]
     },
     "residentHomeVendors": {
@@ -2674,7 +2678,8 @@
           "Iron-94",
           "Iron-95",
           "Iron-96",
-          "Iron-97"
+          "Iron-97",
+          "Iron-98"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2706,7 +2711,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Keep lw334 closed. Check existing ClassicUO material and tool receipts for exact player purchase, charge, post-sale custody and competition. Target the smallest missing player-visible path under original safety and market rules, no new towns or mining. M2 economic health open.",
+          "nextEnrollment": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3060,7 +3065,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Keep lw334 closed. Check existing ClassicUO material and tool receipts for exact player purchase, charge, post-sale custody and competition. Target the smallest missing player-visible path under original safety and market rules, no new towns or mining. M2 economic health open.",
+      "next": "Iron-98. Check and retain lw335 once if unopened. Do not retry or reroll. Distinguish exact human tool menu, payment, charge and both cold cuts. Keep economic frequency, M2 and release separate.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12678,6 +12683,20 @@
       "fullNativeCold": false,
       "client": false,
       "closed": true,
+      "live": false,
+      "release": false
+    },
+    "Iron-98": {
+      "utc": "2026-12-28T18:11:05Z",
+      "summary": "A player visits a working tinker",
+      "receipts": [],
+      "run": 335,
+      "starts": 0,
+      "ordinaryTown": false,
+      "world": "empty",
+      "cli": "lab.py lw335 --world empty --probe Visit --cold --seconds 480 --cpu six --arch x86 --visit-display",
+      "clientVisits": 1,
+      "gameplay": false,
       "live": false,
       "release": false
     }

@@ -21,6 +21,9 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_display"):
+        import visit_display
+        visit_display.install(lab, meta)
     if meta["args"].get("visit_street"):
         import visit_street
         visit_street.install(lab, meta)
@@ -266,6 +269,7 @@ class Client:
 
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
+                                 ("display", "cut|bag|entry|quote|reply|public|bill|stand|goal|slot", 2600),
                                  ("street", "mode|guide|shelf|place|actors|gear|post|order|menu|review|reply|"
                                   "market|snapshot|bill|stock|stop", 400),
                                  ("lift", "cursor|drop|return|inside", 1800),
@@ -285,11 +289,15 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index, *, tailor=False):
+def seal(lab, event, index, *, tailor=False, display=False):
     logged_in = "True"
-    if tailor:
+    if tailor or display:
         import visit_tailor
-        visit_tailor.session(event, index)
+        if display:
+            import visit_display
+            visit_tailor.session(event, index, guard=visit_display.pressure)
+        else:
+            visit_tailor.session(event, index)
         if index == 0:
             logged_in = "False"
     if "origin" in event or "party" in event:
@@ -318,20 +326,25 @@ def series(lab, args, meta, env):
     if args.visit_supplies:
         import visit_supplies
     tailor = getattr(args, "visit_tailor", False)
-    if tailor:
-        import visit_tailor
+    display = getattr(args, "visit_display", False)
+    if display or tailor:
+        from matched import stage_files
         parent_files = {}
     for i in (0, 1, 2):
         if i:
-            if tailor:
-                lab.require(visit_tailor.stage_files(lab) == parent_files, "Tailor parent changed")
+            if display or tailor:
+                lab.require(stage_files(lab) == parent_files, "Single-client parent changed")
             parent = meta["boots"][-1]["pair"]
             lab.require(lab.verify_pair() == parent, "Child source drift")
         lab.launch(meta, args, env, i, i < 2)
         if args.visit_supplies:
             visit_supplies.capture(lab, args, meta, env, i)
         if tailor:
+            import visit_tailor
             visit_tailor.capture(lab, meta, i, parent_files)
+        if display:
+            import visit_display
+            visit_display.capture(lab, meta, i, parent_files)
         if args.visit_choices:
             events = meta["boots"][i].get("market", [])
             for tag, expected in (("choice\tarrival", i == 0), ("choice\tloaded", i > 0),
