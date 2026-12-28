@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [M2-M5](ECONOMY.md#m2-m5--a-paid-refill-from-the-same-cloth) The tailor supplied a paid refill of one from the original cloth. Keep this prepared result separate from ordinary demand.
+**Current checkpoint · 28 December 2026.** [M2-M8](ECONOMY.md#m2-m8--admission-observer-stopped-before-the-visit) The admission stopped before any client or save. Correct the fixture only and retain the failed receipt.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

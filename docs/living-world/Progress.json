@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:48:03Z",
-  "resume": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
+  "updated": "2026-12-28T19:53:06Z",
+  "resume": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
+      "next": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
       "reports": [
         "E1",
         "E2",
@@ -480,7 +480,8 @@
         "P13-H2",
         "P13-H3",
         "M2-M2",
-        "M2-M5"
+        "M2-M5",
+        "M2-M8"
       ]
     },
     {
@@ -854,7 +855,8 @@
         "P13",
         "P14",
         "V9",
-        "V11"
+        "V11",
+        "M2-M8"
       ]
     },
     "socialiteActivities": {
@@ -1678,7 +1680,8 @@
         "Iron-102",
         "M2-M1",
         "M2-M2",
-        "M2-M5"
+        "M2-M5",
+        "M2-M8"
       ]
     },
     "residentHomeVendors": {
@@ -1793,7 +1796,8 @@
         "Iron-99",
         "Iron-100",
         "Iron-101",
-        "Iron-102"
+        "Iron-102",
+        "M2-M8"
       ]
     },
     "regressionSuites": {
@@ -2717,7 +2721,8 @@
           "P13-H2",
           "P13-H3",
           "M2-M2",
-          "M2-M5"
+          "M2-M5",
+          "M2-M8"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2749,7 +2754,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
+          "nextEnrollment": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3103,7 +3108,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
+      "next": "Keep lw342 failed. Fix the observation of an early public listing on the admission boot offline, retaining every custody, client and pressure condition. No replay or economic adjustment. M2 needs the first genuine player intervention and later customer consequence in this medical market.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13062,6 +13067,27 @@
       "ordinary": false,
       "intervention": "one synthetic client",
       "live": false
+    },
+    "M2-M8": {
+      "utc": "2026-12-28T19:53:06Z",
+      "summary": "Admission observer stopped before the visit",
+      "receipts": [
+        "lw342.json.gz"
+      ],
+      "head": "1e8661e3",
+      "stopped": "Visit.Record during setup, Settings missing cut",
+      "pressureRows": 1,
+      "pressureVerdict": null,
+      "connection": false,
+      "profileRows": [
+        4,
+        0
+      ],
+      "cause": "admission observer throws on early listing by source, event unrecorded",
+      "images": 0,
+      "retry": false,
+      "live": false,
+      "release": false
     }
   }
 }
