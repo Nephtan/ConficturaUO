@@ -1,0 +1,340 @@
+{
+  "label": "lw315",
+  "started": "2026-12-28T07:13:52.122797+00:00",
+  "head": "e5854aa097dacfb8d8c67d83ab234631c2c113e1",
+  "driver": "85e3110f6c4dca6e409573306a84ffb55ed9b8292d0b36b802400e47e563257a",
+  "compiler": "ea0f102a66b6036cfb8cd6072b28e5c8ba29044c39aa97683bc61d65dd772fb6",
+  "controls": "a1fdd5d01c1ce3c05852e0b2bfdbf95e111ad657c96c5ac8f151b198b2b7ab03",
+  "data": "b885751c3b8ede47cfc11b472c7b621e27d63dd7",
+  "dirty": [],
+  "sources": "7e203430cea5232bd33b2e0301ef899a1d702f32632694705829e95ff7a67326",
+  "stages": {
+    "Data/Files/Cliloc.enu": "56d9f127fc05f92f7296da4926d735855000aad87779def6ee13a25d0b21ac5d",
+    "Data/Files/map0.mul": "c11b9fc96e6c3b7dfa8040ad728e41c91088b9273a8753f0d10c0c384360a4fa",
+    "Data/Files/map1.mul": "1d973d6948f8c75319f7af9407964885ab54413ab399ddc389183bf7ff13506d",
+    "Data/Files/map2.mul": "991e98be5a831ccb54b94a36fcf633e0e9103457c382217dc5b152fa525fb5b9",
+    "Data/Files/map3.mul": "84ecb894d2fdac0e95df6738b609be1d3e218c510c9fb86a198646d3d1c542fb",
+    "Data/Files/map4.mul": "89c536625b949b473b180316d7338f1eac1376c2ce02f13c4a885c2e5fb363d9",
+    "Data/Files/map5.mul": "2ab67cbc4cebea058b30a5e7101ca1f731f383d00de8ea407d0e52feb62e85ad",
+    "Data/Files/multi.idx": "69ee23a2042363d7d26f9d1a0794ff40818986e9b563096d26a0441656870444",
+    "Data/Files/multi.mul": "a3b1f36b30815beaa8dd003142d9f25ed351e9f86e46e8e2de3fdf3ec67d5960",
+    "Data/Files/staidx0.mul": "291559b80a38f7347e2e23b43d2b8f059c943d9d3b81f1bcb905df73ce5abd27",
+    "Data/Files/staidx1.mul": "48d3fdb6bfc86fde59123c2e0419bb1022ee3b534a9c1771782aa1883541905f",
+    "Data/Files/staidx2.mul": "dcf40a1823c27471ef0b071586d62fa2182538e4368d39a1dcc416a771a07e5c",
+    "Data/Files/staidx3.mul": "f784d111472f49d36739dc81287a3f96235fdd3962f6d4e690676815406e515f",
+    "Data/Files/staidx4.mul": "8d52704c069b453e7c494dff3e188319ca717c866d7d14fc6e3671b0e02f6686",
+    "Data/Files/staidx5.mul": "56e55fee44522a653755dfe3bcc288ec64846d9ce641fff21f64047bc9365fb9",
+    "Data/Files/statics0.mul": "6b95f810254f99c9488af9ed6ce0040b8d23374de65a3f064e66647c904d9722",
+    "Data/Files/statics1.mul": "68fa4de546c51da94a88434d64aa6e109f6c9af17b1f38d16feaa45f6c756da3",
+    "Data/Files/statics2.mul": "1d44f4230b51d38aae780c06507abc84c66a33e7f5e00caea8700b0febea6d87",
+    "Data/Files/statics3.mul": "99a6440d590bb3d2053ab707729f5af5fc076563890a112ce722bdbcd774704a",
+    "Data/Files/statics4.mul": "30bb7e62cd80c9ba869a7b05ffc708da1f7ba41a9ffc8f48025609c9540739ca",
+    "Data/Files/statics5.mul": "c6b80799d27da849e80e71dcf50ccda277ae375e7096766955d65e81f4e13e5e",
+    "Data/Files/tiledata.mul": "8d01df7c38aad95d1edc8e813560e491371153d418e5c4f523381b7d263d8389",
+    "Data/Shardfolk/Bends.cfg": "ec15ca26a808c015882e63ff9277b806c476dfeee34addaedcca93614b05a486",
+    "Data/Shardfolk/BuilderPlots.cfg": "a19567c38428b90274d889d2a5271fb62189a8e79ba0bbbe3d2d134498384b31",
+    "Data/Shardfolk/Commerce.cfg": "7e3483692b326fc0cfd2ddcab0d470a61a01f0e4cad100f1c85d18de28a2215c",
+    "Data/Shardfolk/Crafters.cfg": "5d6c539909a3a8651886fb92b78e83ef0b6d63d7bbdf2c86679167486808f4b3",
+    "Data/Shardfolk/HomeQuotas.cfg": "44950fb49cc31dc230ee94a1ce754cce33c57d5c9f2746a782ced12b0b8900ab",
+    "Data/Shardfolk/Places.cfg": "06853d4ce5b2bf498dbaecbd7551a95f3a5e483d443d5ee37a9b97479f32b907",
+    "Data/Shardfolk/Population.cfg": "22154f0969aed4ed804cd7dad5c7c1764e9641ce698b82d572cb058546a9c2b5",
+    "Data/Shardfolk/Routines.cfg": "2903a9ada41fa1fb7cb3627b30bc57e53be3fb2b9c9161652da13c2bb0c1b40d",
+    "Data/Shardfolk/Settlements.cfg": "35cc214664ba891c7004934e5fac76f94fce1b372801461c2dc1b64779de1960",
+    "Data/Bounds.bin": "9f45861049856291bff6831bf53f4e26c5da0cfc701c4fb0e539e5c2acfd6f41",
+    "Data/System/CFG/body.cfg": "1739190a051074c4799725e4d78f238ccec3189f151f0a37f86d7939425dc7cf",
+    "Data/System/XML/names.xml": "07767592268e534b5d988fda64dea4226023295d8f22526db8fdc41c0ba81fb4",
+    "OrbServerSDK.dll": "29479933a39b8394c17a3e8f5b27dd0343382997dbf1503fb9eb9c638520b009",
+    "UOArchitectInterface.dll": "9e23c4f2ddd639f1529dba4615059e0997021aef88fbf96722464d1a954d30e0",
+    "BasketCases.cs": "897fedc5f8edb421c5c85dc4b8cf319e6b5ed2b65a51d44e2f5f8b95555286c9",
+    "WorkCases.cs": "82ff70baf74da0106872fa0cf488470bf3a42085b6707224c927ad65caa604c2",
+    "CraftCases.cs": "bd50ed17098f267a7a279c411a6bd2fd017ab42d7391fe028201ec1be9d7b34f",
+    "ShelfCases.cs": "ccc99ebee40ec883a51d48a8137449afdf276e6b3157f6f0b1aada9534157b8e",
+    "ProvisionCases.cs": "2985ce523759fd567bf07210b03ed81f3352fe6fb7bad90553c2228e2023d024",
+    "JourneyCases.cs": "a9da8ae16a98854ceb8d76c1425edb9ed3c9ee634aaf939540deff56797b1d78",
+    "TaxCases.cs": "2814ca3c925502fc13a058b5ffa609443b3cf4319814798ea494e2680fefbb1f",
+    "RouteCases.cs": "2bbfac220bcecaed42938d941f8601bd923fc5c22b390d2f3105821c73d19c91",
+    "StallCases.cs": "952e61974f46dff838f1b5083440e42b1a54180a9653f6fa0115f22fbb037d93",
+    "TrainingLimit.cs": "c09487f38bcbaab7e4e2b4601342762dd09094666c21e6888462c8cbf4bfc156",
+    "TrainingCounter.cs": "8ccf7d954f00ad82472ca17af6402815e2ea5c98160c9cbb616c6bf60582448e",
+    "TrainingCases.cs": "7a076beb153af4e35a3dbc72353ccf6d348a2e4cb3568ff62ef77f92d2e23188",
+    "TrainingColdBow.cs": "21870f2544f8fda010c75484581646619d17e4cd39d98e5d83dab689ce248dd7",
+    "AllowanceCases.cs": "4c450cb2180fc6d410e3a499b279ed116abeaa7ebd7c3ca34798afd1db43e219",
+    "BudgetCases.cs": "6d48f965be8ae3ec95f9af9f95fa99afe1f319879fbd4868f4ebfed4d8678d8d",
+    "WorkOptions.cs": "555050760140ce712086ba879e5f84813abf87d2b67e74490f101bf0dd791a2b",
+    "InputChecks.cs": "aaa6a274a8cf62f6212711a10b0fcba4ca3d8cabf6ecfd3c06daefca65e67b41",
+    "DeliveryChecks.cs": "2057cef63e052e43a01a8a9768155247a08b8aded7218381a8c4522cc38fcb6b",
+    "ColdChecks.cs": "b1592870f5d97d2273330caee6b3d72f024b7dca8ada7246f7b5b061eb41d967",
+    "StockReturn.cs": "c3d53e477100f3ddba8139896e6bf51a83a7b9cf480a466ee2764b73032acc60"
+  },
+  "attempts": {
+    "StockRetained": {
+      "exit": 1,
+      "accepted": false,
+      "output": [
+        "Game: Loading...",
+        "Shardfolk restored 0 active, 0 held.",
+        "System.Exception: not due",
+        "at ConficturaLab.BasketCases.Step(ResidentMobile body, Action`1 task)",
+        "at ConficturaLab.BasketCases.ReturnStock(String name)",
+        "at ConficturaLab.StockRetained.Rules()",
+        "at Checks.Main(String[] a)"
+      ]
+    },
+    "StockOffer": {
+      "exit": 1,
+      "accepted": false,
+      "output": [
+        "Game: Loading...",
+        "Shardfolk restored 0 active, 0 held.",
+        "System.Exception: not due",
+        "at ConficturaLab.BasketCases.Step(ResidentMobile body, Action`1 task)",
+        "at ConficturaLab.BasketCases.ReturnStock(String name)",
+        "at ConficturaLab.StockOffer.Rules()",
+        "at Checks.Main(String[] a)"
+      ]
+    },
+    "StockBuyer": {
+      "exit": 1,
+      "accepted": false,
+      "output": [
+        "Game: Loading...",
+        "Shardfolk restored 0 active, 0 held.",
+        "System.Exception: not due",
+        "at ConficturaLab.BasketCases.Step(ResidentMobile body, Action`1 task)",
+        "at ConficturaLab.BasketCases.ReturnStock(String name)",
+        "at ConficturaLab.StockBuyer.Rules()",
+        "at Checks.Main(String[] a)"
+      ]
+    },
+    "StockSmall": {
+      "exit": 1,
+      "accepted": false,
+      "output": [
+        "Game: Loading...",
+        "Shardfolk restored 0 active, 0 held.",
+        "System.Exception: not due",
+        "at ConficturaLab.BasketCases.Step(ResidentMobile body, Action`1 task)",
+        "at ConficturaLab.BasketCases.ReturnStock(String name)",
+        "at ConficturaLab.StockSmall.Rules()",
+        "at Checks.Main(String[] a)"
+      ]
+    },
+    "StockClear": {
+      "exit": 1,
+      "accepted": false,
+      "output": [
+        "Game: Loading...",
+        "Shardfolk restored 0 active, 0 held.",
+        "System.Exception: not due",
+        "at ConficturaLab.BasketCases.Step(ResidentMobile body, Action`1 task)",
+        "at ConficturaLab.BasketCases.ReturnStock(String name)",
+        "at ConficturaLab.StockClear.Rules()",
+        "at Checks.Main(String[] a)"
+      ]
+    }
+  },
+  "success": false,
+  "cases": [
+    "StockRetained",
+    "StockOffer",
+    "StockBuyer",
+    "StockSmall",
+    "StockClear"
+  ],
+  "probes": {
+    "IronAsk": "77d901e5be48b2d248cfab273400dd2f693183db74a0222c3185464c721d1c0c",
+    "OreBanks": "818af6f43470363b4ff2a216820ed9e1faddbafa5c4bd4e80ab3d5ad048a5e90",
+    "IronInputs": "c1037ac8f8a22435533c911cbb9aa3accf94dbcd5d008cdf4b73dd13ab2d87c4",
+    "DeferredSale": "61c793d4c1d1afc1492ba3d68c3fc05d132bf4db1207925074569072968167c6",
+    "ColdGap": "1e07d05a673c86c340d4930f3ad4ce2eb85aac6b4615cd9b6ec6cd2691c0d8e5",
+    "WorkFirst": "8ec12e84d80b549987baead2d3699e1f9b523789d8eb94ad09c6b2399cb6260e"
+  },
+  "choices": {
+    "driver": "5b635de24312d32d55278bd2b5507d7568b1737e377a9724f0fd242302b9fb9f",
+    "reference": "08808fbd86c31a2d0e6756355931a281cbde82486c5da1392f0fcaeeaa815463",
+    "policy": "access",
+    "BuilderWork": [
+      "6086b2b6fee58df155304e5f7cc97cfdebe42a3913d8397c5bec9297b6e0a290",
+      "34cb243caa24f40cf14f1a847bcae6ffc1f5ac0691dd782ad5ca279df4e01149"
+    ],
+    "DailyLife": [
+      "5b44f0be6a2ca51cb708af7f88dd2a5bbdd49d18d7ec29865704215e4bfd17e9",
+      "4aa07b51d508216bfbdfb9c814f243cff29ebcc3d16be083ca8a2d3f1ffe3cfd"
+    ],
+    "ResidentTravel": [
+      "746ca79173eb82c451b1fc31cc16aa47f47dece1beb34575bab68290a7e3b016",
+      "3b0223c4d4a881a7d510cd1cdf005a826129afc38183b9d3eb34594c63198774"
+    ],
+    "RoadGraph": [
+      "a81464d25b87e60dfd0af61e40277a414fe5efb4295918e737775269df779d3f",
+      "17226a098088f96c7fd224a0a89e1688158caf265322ec22ee5842ca89f7f6c0"
+    ],
+    "BankVisit": [
+      "937d4351ba932602d1e244dfe2ce79ca1234c7a2894a14795989d1d6cdea9fdc",
+      "97a80696ad25f2adf573ff595d6fc35cac4ae14d77a1f665e0043de3c9a1fbbb"
+    ]
+  },
+  "ironAsk": {
+    "driver": "5d75842b061131b0fed641994f9a60dc3e58d1c9ddf33920cfcfd00a23ef3da3",
+    "methods": "77d901e5be48b2d248cfab273400dd2f693183db74a0222c3185464c721d1c0c",
+    "Acquaintance": [
+      "22cc75560835620bb7f96609f9f89d2fe082732c447bee5f6a7dc9b91c04accb",
+      "e20f9d0224b207cffc4f414428a8e98b079e4bcdb75215ea65b8b97b9087e061"
+    ],
+    "WorkRoute": [
+      "3cf86831ac6dc424d7cc36c74a766afdc00219b30168028dd3b7f0c6971b3f37",
+      "334940ec92a4daecf624eeef140eefd99575c4ccf6df39149b14bbd1b6ac9693"
+    ],
+    "StreetOffers": [
+      "ab95d49240c964c49c7e62a804bdca8624176ca6b33745a17b19f225c87d5c12",
+      "68ffd344e7a8bc2f2b74faf8cea9122f0dbf5b393c582f5dcd79367e9c59ef51"
+    ],
+    "MarketStop": [
+      "8e5b1fca1aaf0bdfc93e07d8da9494790ff5b9be9396b2e189a0ba40ddad516a",
+      "d483358f135ea7cac6dc6eaf3337ce98a51b3c58210708cfa8b0c6eca2107d8a"
+    ]
+  },
+  "oreBanks": {
+    "driver": "2e9401f3450d03ba8c831ea3d9a924d854987cc517d7dcc9c9f3a0028059ed54",
+    "cut": "818af6f43470363b4ff2a216820ed9e1faddbafa5c4bd4e80ab3d5ad048a5e90",
+    "ResidentStore": [
+      "9ed4b58def4105cad3873f91d91a19a3619f3a0284d3c13a73809c5b729446b3",
+      "5ba8a9fd11553bf0454beca84108d53f629f26dc705c7c8d8d6114ffea257e9c"
+    ],
+    "ResidentRegistry": [
+      "30772cc99968976a90fd82e8b49d856a72dde910fc0be66fdfde7f2698f8d3c2",
+      "39d2f28f5c003251c41fccb1c7c2e6e229d5c5e1f79c0cadd07374930b176b69"
+    ],
+    "HarvestBank": [
+      "39dfaaa3128bdd2b58bc92384e1b568a1045d9a06fd924b6dd97a3b6f483c6a0",
+      "33cb8d52350cdffcea315b5d05ec1ca4d287ff8894f81ad2ad7322f706eef1d8"
+    ]
+  },
+  "ironInputs": {
+    "driver": "b170addfa2f4e56d2b0f4c57abfff3312dec1de79a70d76fceac409edf4bc31c",
+    "logic": "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+    "WorkLots": [
+      "661d6b114ee72046b4ca058a5af06a2e5aefeef1c7b1d51aa2405a2054197699",
+      "5640837840006da75164fd07737e5d1d0f1cc12a8fe3e34ed30519a6b13bb056"
+    ],
+    "WorkshopOrders": [
+      "38a64a94e3ff60cdcb08ab643a54cdfd80d11537ed844aaa71ea174f3a9e4c0d",
+      "87e30bdffb70e5daabd4ccc8db3156c7e72a9f1820294ecae57be614ac03ea4f"
+    ],
+    "CraftWork": [
+      "ca2ebf95c45b852d1f7355bb67820bc5862f73b270ef0a1e028f69ffcbe258b0",
+      "04af3dd206bd3976ddb9a2eace46502152c2b56b0262ca33b1580edd3aa38474"
+    ]
+  },
+  "deferSale": {
+    "driver": "19cbb248c19b01af138e3f831abf263abe67fda29dd83acb0ba363dbf60372cb",
+    "logic": "61c793d4c1d1afc1492ba3d68c3fc05d132bf4db1207925074569072968167c6",
+    "Acquaintance": [
+      "e20f9d0224b207cffc4f414428a8e98b079e4bcdb75215ea65b8b97b9087e061",
+      "4c0674fce407eed939bf0c8730f83198b3cf93c37812f5222a9a17fb96f8edc9"
+    ],
+    "FieldWork": [
+      "4b362a8591b7f6700be2f59342b1441a84c006f7b275e4aaa21a43f0569be66f",
+      "e00cba9ed05e3c018aad75703142d3e2a1215f2138817c0ab3ec52f667adb06d"
+    ],
+    "StreetOffers": [
+      "68ffd344e7a8bc2f2b74faf8cea9122f0dbf5b393c582f5dcd79367e9c59ef51",
+      "9e45b246190e097cc94af703a8e9d2fabbef8bc1bb491449329cdfa43fd37446"
+    ],
+    "MarketStop": [
+      "d483358f135ea7cac6dc6eaf3337ce98a51b3c58210708cfa8b0c6eca2107d8a",
+      "f60f99c9df661c06239c914b0b7075571120c160191d79e00906949d7f4bac35"
+    ],
+    "WorkRoute": [
+      "334940ec92a4daecf624eeef140eefd99575c4ccf6df39149b14bbd1b6ac9693",
+      "80e41ac52e2646dc7f6e820ef8764173ab6cad24206d675af57cc509ee439619"
+    ],
+    "DailyLife": [
+      "4aa07b51d508216bfbdfb9c814f243cff29ebcc3d16be083ca8a2d3f1ffe3cfd",
+      "ee99e909ea9ef6fafb2c2d64286806abae1f847aba0cb50adf77ad546103b122"
+    ]
+  },
+  "coldGap": {
+    "driver": "5503f0b83d7a76e09ca1d13ae17c9cd6416abfe8cea10cede70bd5e9213a0645",
+    "logic": "1e07d05a673c86c340d4930f3ad4ce2eb85aac6b4615cd9b6ec6cd2691c0d8e5",
+    "TradeBook": [
+      "65f19c14db391041460e919d212578608c7824d096b02203ccf4835c90a703f8",
+      "8b54e40e187c608039c21292281a057b874a65d6cda2519494e2f08dcda35d65"
+    ],
+    "LWIronInputs": [
+      "637f543e566aedb8a5e18967328826234ddada2762740c405d6d83a5ea8044bc",
+      "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8"
+    ],
+    "MerchantWork": [
+      "adac6ddc3b76c361f4cb17839e0ff5384f087f59b103b4354440e0fe17fcdc03",
+      "5f6f041667d5676b76df2084fad25ceed01247a911c5a9dee74bfa540e7d1b7d"
+    ],
+    "CraftWork": [
+      "04af3dd206bd3976ddb9a2eace46502152c2b56b0262ca33b1580edd3aa38474",
+      "d2ba90997c104a8364c4a1f5f2abc3ff162563ed34ddb512dd33f7bffeb6690c"
+    ],
+    "GatheredCloth": [
+      "3456b6373f0b6f169bd801012d054f99444847a6f6899117c8dd6e34449b5037",
+      "6fe2da11f9e118766fc5c74e692df3dd91c9467f1a967e205b40092cdd6fa62e"
+    ],
+    "Errands": [
+      "997b541366c19e54314b31998dff2f84c0cf730588b934e04878e407acb455c4",
+      "bfc90351c8d309d2cd4da241cf5e6572a337b6831d5e42f81c7599ceae0b5825"
+    ],
+    "BaseVendor": [
+      "22a08202328bdc20642689d8db0bc84a51b6a31236aa32f91bc6fc70565fccb0",
+      "4b1a54d71c10aa23fe2e5b875fcf5264a3bf91f73d14e9783ab6af2c416cc568"
+    ],
+    "HarvestBank": [
+      "33cb8d52350cdffcea315b5d05ec1ca4d287ff8894f81ad2ad7322f706eef1d8",
+      "a6676a6f42333e5f9be34cb2a9676e09dd4bb8cd271ae69c3e06c39c6f1ca35e"
+    ],
+    "ResidentRegistry": [
+      "39d2f28f5c003251c41fccb1c7c2e6e229d5c5e1f79c0cadd07374930b176b69",
+      "5a2ead8abe4d0d6515536d985a972d8145c19bf3724f2b2d22a2163e8c818bfc"
+    ]
+  },
+  "workFirst": {
+    "driver": "abb3769e1b084bfd341a370d70711b7f6b475be69a94360544a86a752f80bdc9",
+    "logic": "8ec12e84d80b549987baead2d3699e1f9b523789d8eb94ad09c6b2399cb6260e",
+    "DailyLife": [
+      "ee99e909ea9ef6fafb2c2d64286806abae1f847aba0cb50adf77ad546103b122",
+      "dc29ca489f673e49369ddecce52503cae8b10bb175acb33ecf289bb153c28a7f"
+    ],
+    "WorkshopOrders": [
+      "87e30bdffb70e5daabd4ccc8db3156c7e72a9f1820294ecae57be614ac03ea4f",
+      "9ea60c0e8bfd0326c87b53ef3a687a6a31864c25c41d22e996d863a1d076be13"
+    ],
+    "LWIronInputs": [
+      "5f3bb71ef66794d96f93a0510bec72dc8541e082714b8cd0428880d6089d77a8",
+      "c1037ac8f8a22435533c911cbb9aa3accf94dbcd5d008cdf4b73dd13ab2d87c4"
+    ],
+    "enabled": {
+      "StockRetained": true,
+      "StockOffer": true,
+      "StockBuyer": true,
+      "StockSmall": true,
+      "StockClear": true
+    }
+  },
+  "stockReturn": {
+    "WorkRoute": "3cf86831ac6dc424d7cc36c74a766afdc00219b30168028dd3b7f0c6971b3f37",
+    "FieldWork": "4b362a8591b7f6700be2f59342b1441a84c006f7b275e4aaa21a43f0569be66f",
+    "WorkGear": "8dc0813c0eb84134aa300cd4ad2d2acee8f324cf856ef16739f12a9772271a8f",
+    "TownTrade": "9bc75ea9d8bd2afc1b4e8c72bd1fb3482c95b398b29742ea086422f18ace0373"
+  },
+  "paidUnit": {
+    "StockRetained": true,
+    "StockOffer": true,
+    "StockBuyer": true,
+    "StockSmall": true,
+    "StockClear": true
+  },
+  "artifacts": {
+    "Core.exe": "9546811bcff97e054759450dcd9ff3cdb0651b56a688252c541d69046cccc677",
+    "Scripts.dll": "e95fe1bf48a1282fa2f89fa10e9ae4bee0630dade52bd90e740ddebac2c5431c",
+    "Checks.exe": "8db03f71c0e4b43b6197e567c723d30474cbd0ff7df30b0c913713c69af1dc52",
+    "Checks.cs": "1878d9a7338e8e73c50d41cfdaaaef16f424b5ef34c7a7cb4710be86309b0734"
+  },
+  "end": "2026-12-28T07:14:07.397107+00:00"
+}

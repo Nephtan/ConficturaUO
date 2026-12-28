@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-67](ECONOMY.md#iron-67--separate-market-age-and-retained-stock) Both reviews accepted repeat demand and earned replacement. Seven histories had zero due smith service. Only the five stock components are registered.
+**Current checkpoint · 28 December 2026.** [Iron-68](ECONOMY.md#iron-68--counter-precondition-stopped-five-cases) lw315 exposed no stock decisions. Isolate the shop precondition in lw316 with unchanged acceptance criteria.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

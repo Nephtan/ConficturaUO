@@ -1488,3 +1488,9 @@ Stopped or quarantined records retain their original status. The sums 130 out an
 * With just two and no bid, or with no finished stock, check a legitimate field start and record the actual charge and yield, including misses. No guaranteed success.
 
 A failed assertion or ambiguous trace withholds that conclusion. A refusal on large unsold stock alone does not justify speculative extraction. No pressure, price, role, market, route or inventory rule change. Keep all previous worlds closed.
+
+## Iron-68 · Counter precondition stopped five cases
+
+[lw315](evidence/lw315.json) at e5854aa0 compiled 120 core and 6,788 script inputs in the component harness. All five synthetic cases passed the seam and 12g tool debit and stopped at the combined second-shop assertion. Zero route, sale or field conclusions. The message alone cannot separate access, clock, room or terms. No player, resident world or native save. Before staging, the scratch check prevented any launch. The same reserve was respected by releasing only ignored expanded duplicates for lw54/55/138/139/236 after matching each SHA-256 to both compressed copies and verifying the committed archive. Both copies retained.
+
+**Correction before execution.** In lw316 use the same typed deficit and ordinary Blacksmith for both the tool and iron, at the already reached gear location. The typed shovel shelf follows DeliveryChecks.MixedCounter. Separate initial and after-purchase customer, clock, book and stock evidence. Expose due, valuation and custody intermediate values. Keep the five untested decisions and all Iron-67 acceptance checks. Refuse setup failures. No appointment, forced success, changed gameplay or repeat of a passed result.

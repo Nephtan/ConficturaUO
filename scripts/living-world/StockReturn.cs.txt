@@ -25,12 +25,13 @@ namespace ConficturaLab
         {
             Blacksmith shop = new Blacksmith();
             shop.CantWalk = true;
-            shop.MoveToWorld(new Point3D(2688, 3275, 0), Map.Sosaria);
+            shop.MoveToWorld(new Point3D(2690, 3275, 0), Map.Sosaria);
             RSIngotsMain book = new RSIngotsMain();
             book.BuyInfo.Clear();
             GenericBuyInfo row = new GenericBuyInfo(typeof(IronIngot), 5, 65, 0x1BF2, 0);
             row.Amount = 64;
             book.BuyInfo.Add(row);
+            book.BuyInfo.Add(new GenericBuyInfo(typeof(Shovel), 12, 2, 0xF39, 0));
             BinaryFileReader empty = new BinaryFileReader(new BinaryReader(new MemoryStream()));
             ((GenericSellInfo)book.SellInfo).ReadCatalog(empty, 0);
             empty.Close();
@@ -54,12 +55,32 @@ namespace ConficturaLab
             return shop;
         }
 
+        private static Waypoint StockCounter(ResidentMobile miner, ResidentRecord p, Blacksmith shop, string phase)
+        {
+            Waypoint site = Waypoint.For(shop);
+            Check(site != null && site.Purpose == SiteUse.Shop, phase + " site");
+            Console.WriteLine("access {0} tx={1} ready={2} present={3} eligible={4} customer={5} room={6} standing={7}",
+                phase, p.Transactions.Count, ResidentEconomy.Ready(miner, p), TownTrade.Present(miner, site),
+                DailyLife.Eligible(miner, site), TownTrade.Customer(miner, site, true), shop.IronOrder.Room,
+                shop.IronOrder.Standing);
+            DateTime before = shop.LastRestock;
+            Check(TownTrade.Browse(miner, p, site) == shop, phase + " browse");
+            Check(shop.LastRestock == before, phase + " clock");
+            Check(shop.IronOrder.Room == 1 && shop.IronOrder.Shelf.Amount == 64, phase + " room");
+            Check(!shop.IronOrder.Standing && shop.IronOrder.Remaining == 0, phase + " terms");
+            return site;
+        }
+
         private static void StockDecision(ResidentMobile miner, ResidentRecord p, Waypoint seam, Shovel tool,
             Blacksmith shop, string phase, int total, bool deliver)
         {
             int before = p.Transactions.Count;
             long cash = TownTrade.Balance(miner);
             Item parcel = WorkRoute.SaleItem(miner, p);
+            Console.WriteLine("pre {0} item={1} held={2} loaded={3} ore={4} tool={5} ask={6} reference={7} reserve={8} uses={9}",
+                phase, parcel == null ? 0 : parcel.Amount, miner.Backpack.GetAmount(typeof(IronIngot)),
+                FieldWork.Loaded(miner, p), FieldWork.Ore(miner, p) != null, FieldWork.Tool(miner, true) == tool,
+                MerchantWork.Ask(typeof(IronIngot)), WorkGear.Replacement(p, tool), TradeBook.Reserve(p), tool.UsesRemaining);
             Check((parcel == null) == (total == 0) && miner.Backpack.GetAmount(typeof(IronIngot)) == total &&
                 !FieldWork.Loaded(miner, p) && FieldWork.Ore(miner, p) == null && FieldWork.Tool(miner, true) == tool &&
                 MerchantWork.Ask(typeof(IronIngot)) == 5 && WorkGear.Replacement(p, tool) == 12 &&
@@ -99,9 +120,6 @@ namespace ConficturaLab
             // As in PriceCases the actor starts at a public counter within range of a
             // real seam. These are fixtures. No journey or return is inferred.
             miner.MoveToWorld(new Point3D(2689, 3275, 0), Map.Sosaria);
-            OreShop gear = new OreShop("OreNoLead");
-            gear.CantWalk = true;
-            gear.MoveToWorld(new Point3D(2690, 3275, 0), Map.Sosaria);
             Blacksmith shop = DeficitCounter();
             Waypoint seam = null;
             foreach (Waypoint w in Waypoint.Terrain(miner.Map, 2689, 3276))
@@ -118,9 +136,8 @@ namespace ConficturaLab
             Step(miner, delegate(ResidentRecord p)
             {
                 Check(ResidentEconomy.Establish(miner, p), "opening");
-                Waypoint seller = Waypoint.For(gear);
-                Check(TownTrade.Browse(miner, p, seller) == gear, "ordinary gear shop");
-                tool = TownTrade.Buy(miner, p, seller, TownTrade.Find(gear, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
+                Waypoint seller = StockCounter(miner, p, shop, "opening");
+                tool = TownTrade.Buy(miner, p, seller, TownTrade.Find(shop, typeof(Shovel)), 1, Deal.Purchase) as Shovel;
                 Check(tool != null && tool.UsesRemaining == 50 && TownTrade.Balance(miner) == 988, "actual tool debit");
                 if (first != null)
                     Own(miner, p, first, "Smelt");
@@ -130,10 +147,7 @@ namespace ConficturaLab
             });
             Step(miner, delegate(ResidentRecord p)
             {
-                Waypoint counter = Waypoint.For(shop);
-                DateTime initial = shop.LastRestock;
-                Check(TownTrade.Browse(miner, p, counter) == shop && shop.LastRestock == initial &&
-                    shop.IronOrder.Room == 1 && !shop.IronOrder.Standing, "not due");
+                Waypoint counter = StockCounter(miner, p, shop, "after purchase");
                 bool change = name == "StockBuyer" || name == "StockRetained";
                 if (total == 18)
                     StockDecision(miner, p, seam, tool, shop, "full", total, true);
@@ -160,14 +174,20 @@ namespace ConficturaLab
                 Check(TownTrade.Offer(shop, miner, first, first.Amount) == 0 && shop.LastRestock == prior &&
                     shop.IronOrder.Room == 1 && WorkRoute.Deliver(miner, p, counter) == null &&
                     shop.LastRestock == prior, "quote and no-line preselection do not refresh");
-                Check(TownTrade.Browse(miner, p, counter) == shop && shop.LastRestock > prior &&
-                    shop.IronOrder.Standing && shop.IronOrder.Shelf.Amount == 65 &&
-                    shop.IronOrder.Remaining == 10 && shop.IronOrder.Room == 10, "in-person due service");
+                Check(TownTrade.Browse(miner, p, counter) == shop, "due browse");
+                Console.WriteLine("due advanced={0} standing={1} shelf={2}/{3} remaining={4} room={5}",
+                    shop.LastRestock > prior, shop.IronOrder.Standing, shop.IronOrder.Shelf.Amount,
+                    shop.IronOrder.Shelf.MaxAmount, shop.IronOrder.Remaining, shop.IronOrder.Room);
+                Check(shop.LastRestock > prior && shop.IronOrder.Standing, "due renewal");
+                Check(shop.IronOrder.Shelf.Amount == 65 && shop.IronOrder.Remaining == 10 &&
+                    shop.IronOrder.Room == 10, "due room");
                 DateTime restored = shop.LastRestock;
                 StockDecision(miner, p, seam, tool, shop, total == 2 ? "buyer" : "due", total, true);
                 int amount = first.Amount;
                 int quote = TownTrade.Offer(shop, miner, first, amount);
                 string sold = WorkRoute.Deliver(miner, p, counter);
+                Console.WriteLine("settle units={0} quote={1} deleted={2} cash={3} receipts={4} room={5}",
+                    amount, quote, first.Deleted, TownTrade.Balance(miner), p.Transactions.Count, shop.IronOrder.Room);
                 Check(first.Deleted && sold != null && TownTrade.Balance(miner) == 988 + quote &&
                     p.Transactions.Count == 3 && shop.LastRestock == restored &&
                     shop.IronOrder.Remaining == 10 - amount && shop.IronOrder.Shelf.Amount == 65, "settlement");

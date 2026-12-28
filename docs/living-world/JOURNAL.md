@@ -1947,3 +1947,7 @@ lw314 closed once, candidate 49a8ad8a. Four ordinary periods under the original 
 ## 2026-12-28 07:12 UTC · Iron-67 · Separate market age and retained stock
 
 Both reviews accept repeat demand and the earned purchase in lw314. Rechecked 197 in-person calls on 65610 in seven worlds, zero due. Both 10 and 8 still block in source. Register one disposable route, payment and field comparison. Prior saves remain closed.
+
+## 2026-12-28 07:17 UTC · Iron-68 · Counter precondition stopped five cases
+
+lw315 stopped 5/5 on a combined counter precondition before the question was reached. Isolate that precondition with one typed shop, under the same limits.
