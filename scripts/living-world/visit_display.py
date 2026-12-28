@@ -11,8 +11,11 @@ args = ['lw338', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', 
 
 def observe_core(lab, meta):
     # No event subscription or background reader. Only this disposable image takes counts.
-    lab.require(meta['args']['label'] == args[0] and not meta['edits'] and
-                lab.git('rev-parse', '5d168e16:Data') == meta['dataTree'], 'Changed display build')
+    import visit_care
+    care = meta['args'].get('visit_care', False)
+    base = 'd0de97d8' if care else '5d168e16'
+    lab.require(meta['args']['label'] == (visit_care.args if care else args)[0] and not meta['edits'] and
+                lab.git('rev-parse', base + ':Data') == meta['dataTree'], 'Changed display build')
     code = lab.here / 'VisitEdges.cs.txt'
     sites = {}
     meta['visitEdges'] = dict(source=lab.sha(code), sites=sites)
@@ -31,12 +34,16 @@ def observe_core(lab, meta):
             text += '\n' + code.read_text('utf-8-sig')
         lab.atomic(path, text.encode('utf-8-sig'))
         sites[file] = [original, lab.sha(path)]
+    if care:
+        visit_care.owners(lab, meta)
 
 
 def install(lab, meta):
     trace = meta['display'] = dict(driver=lab.sha(Path(__file__)), sources={}, images=[])
     require = lab.require
-    require(lab.git('rev-parse', '5d168e16:Data') == lab.git('rev-parse', 'HEAD:Data')
+    care = meta['args'].get('visit_care', False)
+    base = 'd0de97d8' if care else '5d168e16'
+    require(lab.git('rev-parse', base + ':Data') == lab.git('rev-parse', 'HEAD:Data')
             and all(meta['coreInputs'][name] == hashes[1] for name, hashes in meta['visitEdges']['sites'].items())
             and not meta['edits'], 'Unexpected display candidate')
 
@@ -51,10 +58,14 @@ def install(lab, meta):
         if name.startswith('LW'):
             meta['probes'][target.stem[2:]] = lab.sha(target)
 
-    for probe in ('VisitDisplay', 'CatalogCases', 'UmbraGuard'):
+    if care:
+        import visit_care
+        trace['careDriver'] = lab.sha(Path(visit_care.__file__))
+    for probe in (('VisitCare', 'UmbraGuard') if care else ('VisitDisplay', 'CatalogCases', 'UmbraGuard')):
         lab.install(meta, probe)
     require(meta['probes']['UmbraGuard'] == umbra.GUARD, 'Guard source')
-    edit('LWCatalogCases.cs', ('public static void Initialize()', 'private static void Unused()'))
+    if not care:
+        edit('LWCatalogCases.cs', ('public static void Initialize()', 'private static void Unused()'))
     start = '            RegenRateHandler mana = Mobile.ManaRegenRateHandler;'
     edit('LWVisit.cs', (start, '            VisitDisplay.Start(Account);\n' + start))
     entry = '                entries.Add(new StreetEntry(from, offer));'
@@ -67,15 +78,18 @@ def install(lab, meta):
          (reply, '                    LW.VisitDisplay.Menu("reply", reply.Viewer, reply.Offer, '
           'info == null ? -1 : info.ButtonID);\n' + reply))
 
-    # No Town population driver. Recount the single actual participant and all three queues
+    # No Town population driver. Recount the actual participants and all three queues
     # at the same publication point and preserve the unmodified growth and pre-write logic.
     site = '        internal static int Count { get { return Claims.Count; } }'
-    edit('Custom/Shardfolk/StandingSpots.cs', (site, site + '''
+    claims = '''
         internal static void DisplayClaims(ResidentMobile maker)
         {
             foreach (ResidentMobile actor in Claims.Keys)
                 LW.UmbraGuard.Owner(actor == maker && ResidentRegistry.ActiveProfile(actor) != null);
-        }'''))
+        }'''
+    if care:
+        claims = claims.replace('actor == maker', 'LW.VisitDisplay.Participant(actor)')
+    edit('Custom/Shardfolk/StandingSpots.cs', (site, site + claims))
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     census = r'''            bool customer = Environment.GetEnvironmentVariable("LW_INDEX") == "1";
             invalid |= (int)line[8] != 1 || (int)line[9] != 1 ||
@@ -98,6 +112,12 @@ def install(lab, meta):
                     leases + Environment.NewLine);
             }
 '''
+    if care:
+        census = umbra.one(census, 'line[8] != 1 || (int)line[9] != 1', 'line[8] != 2 || (int)line[9] != 2')
+        a, b = census.index('                invalid |= actors.Count'), census.index('                Census(w')
+        census = census[:a] + '''                invalid |= !VisitDisplay.Pair(actors) || leases > 2;
+                StandingSpots.DisplayClaims(null);
+''' + census[b:]
     town = (lab.here/'Town.cs.txt').read_text('utf-8-sig')
     size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
     site = '        internal static void Record(object[] line)'
@@ -110,11 +130,16 @@ def install(lab, meta):
     finish = '            loops = batchPeak = carried = 0;'
     observed = umbra.one(observed, enter, '            VisitEdges.Edge("report", null);\n' + enter)
     observed = umbra.one(observed, finish, '            VisitEdges.Flush(kind);\n' + finish)
+    if care:
+        observed = umbra.one(observed, finish, '            VisitOwnership.Flush(kind);\n' + finish)
+        drain = '            World.WaitForWriteCompletion();'
+        observed = umbra.one(observed, drain, drain + '\n            VisitOwnership.Record("drained", null, null);')
     edit('LWSession.cs', (session, observed))
 
 
-def pressure(event):
+def pressure(event, people=1):
     import lab
+    assert people in (1, 2)
     assert event['index'] in (0, 1, 2) and not event.get('incomplete')
     rows = event['rows']
     assert event['closedCounts'] == ['\t'.join(str(row[k]) for k in lab.fields) for row in rows]
@@ -126,9 +151,9 @@ def pressure(event):
                                           row['queue'], row['handles'])))
         poll = row['kind'] in ('pulse', 'end')
         n = int(mark[8])
-        assert mark[9:] == [str(n), str(int(poll)), str(row['loops'] if poll else 0), '0', '-']
-        assert row['residents'] == row['bodies'] == row['accounts'] == 1 and not row['carry']
-        assert row['clients'] <= int(row['kind'] == 'pulse' and event['index'] == 1) and n <= 1
+        assert mark[9:] == [str(n), str(people if poll else 0), str(row['loops'] if poll else 0), '0', '-']
+        assert row['residents'] == row['bodies'] == people and row['accounts'] == 1 and not row['carry']
+        assert row['clients'] <= int(row['kind'] == 'pulse' and event['index'] == 1) and n <= people
         if poll:
             queues.append([row['ms'], *map(int, mark[6:9])])
         else:

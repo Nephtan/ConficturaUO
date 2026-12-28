@@ -1035,7 +1035,7 @@ def launch(meta, args, env, index, write):
     settings.collect(sys.modules[__name__], meta, event, folder)
     if args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False),
-                    display=getattr(args, "visit_display", False))
+                    display=getattr(args, "visit_display", False), care=getattr(args, "visit_care", False))
     machine.verify(sys.modules[__name__], event, meta)
     if client:
         require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))
@@ -1476,6 +1476,7 @@ def main():
     parser.add_argument("--visit-supplies", action="store_true")
     parser.add_argument("--visit-tailor", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-display", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-street", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--deficit-only", action="store_true")
@@ -1559,7 +1560,11 @@ def main():
             "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies, viewer_once(args)))
-    if getattr(args, "visit_display", False):
+    if getattr(args, "visit_care", False):
+        import visit_care
+        require(__debug__ and sys.argv[1:] == visit_care.args and getattr(args, "visit_display", False),
+                "Only the registered sterile medical visit")
+    elif getattr(args, "visit_display", False):
         require(__debug__ and sys.argv[1:] == ["lw338", "--world", "empty", "--probe", "Visit", "--cold",
                 "--seconds", "480", "--cpu", "six", "--arch", "x86", "--visit-display"],
                 "One sterile tinker and one ordinary visitor only")

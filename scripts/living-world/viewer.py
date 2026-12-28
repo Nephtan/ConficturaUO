@@ -270,6 +270,8 @@ class Client:
 def collect(lab, event):
     for name, allowed, count in (("visit", "started|connect|login|disconnect|logout|pulse|end|saved", 200),
                                  ("display", "cut|bag|entry|quote|reply|public|bill|stand|goal|slot", 2600),
+                                 ("care", "cut|bag|entry|quote|reply|public|bill|stand|lot|role|task|shift|slot", 2600),
+                                 ("owners", "life|owner", 380),
                                  ("edges", "edge|edgecut", 2200),
                                  ("street", "mode|guide|shelf|place|actors|gear|post|order|menu|review|reply|"
                                   "market|snapshot|bill|stock|stop", 400),
@@ -290,13 +292,13 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index, *, tailor=False, display=False):
+def seal(lab, event, index, *, tailor=False, display=False, care=False):
     logged_in = "True"
     if tailor or display:
         import visit_tailor
         if display:
             import visit_display
-            visit_tailor.session(event, index, guard=visit_display.pressure)
+            visit_tailor.session(event, index, guard=lambda e: visit_display.pressure(e, 2 if care else 1))
         else:
             visit_tailor.session(event, index)
         if index == 0:
@@ -343,7 +345,10 @@ def series(lab, args, meta, env):
         if tailor:
             import visit_tailor
             visit_tailor.capture(lab, meta, i, parent_files)
-        if display:
+        if getattr(args, "visit_care", False):
+            import visit_care
+            visit_care.capture(lab, meta, i, parent_files)
+        elif display:
             import visit_display
             visit_display.capture(lab, meta, i, parent_files)
         if args.visit_choices:

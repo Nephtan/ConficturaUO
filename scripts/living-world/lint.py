@@ -21,11 +21,13 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
-            if sys.argv[1:] == ["VisitDisplay"]:
-                import visit_display
-                display_meta = dict(probes={}, edits={}, args=dict(label=visit_display.args[0]),
+            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"]):
+                import visit_display, visit_care
+                care = sys.argv[1] == "VisitCare"
+                tag = (visit_care.args if care else visit_display.args)[0]
+                display_meta = dict(probes={}, edits={}, args=dict(label=tag, visit_care=care),
                                     dataTree=lab.git("rev-parse", "HEAD:Data"), coreInputs={})
-                for keyfile in ("Main.cs", "Network/MessagePump.cs", "Timer.cs"):
+                for keyfile in ("Main.cs", "Network/MessagePump.cs", "Timer.cs") + (visit_care.files if care else ()):
                     target = lab.stage / "Data/System/Source" / keyfile
                     target.parent.mkdir(exist_ok=True, parents=True)
                     shutil.copyfile(base / keyfile, target)
@@ -263,9 +265,9 @@ with lab.exclusive():
                     files[files.index(lab.root / src)] = dst
                 iron_inputs.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
-            if "VisitDisplay" in sys.argv:
+            if "VisitDisplay" in sys.argv or "VisitCare" in sys.argv:
                 import visit_display
-                lab.require(sys.argv[1:] == ["VisitDisplay"], "Dedicated display compile only")
+                lab.require(sys.argv[1:] in (["VisitDisplay"], ["VisitCare"]), "Dedicated display compile only")
                 meta = display_meta
                 for name in ("StreetTradeMenu", "StandingSpots"):
                     src = Path(lab.SCRIPT) / "Custom/Shardfolk" / (name + ".cs")

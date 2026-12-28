@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:30:09Z",
+  "updated": "2026-12-28T19:48:03Z",
   "resume": "M2. Keep mining, local tools and medical refill mechanics closed at their measured scope. Assess existing ordinary community outcomes and first unproven player benefit before any further bounded action. Preserve all P13/P14 stops, enrollment limits and prior failures.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -13027,6 +13027,41 @@
       "client": false,
       "live": false,
       "release": false
+    },
+    "M2-M6": {
+      "utc": "2026-12-28T19:38:07Z",
+      "summary": "The next customer after a player leaves",
+      "receipts": [],
+      "label": "lw342",
+      "scope": "prepared medical supply after a player visit",
+      "visitor": 1,
+      "activeCapSeconds": 480,
+      "world": "empty",
+      "residents": 2,
+      "pressure": "P13 and P14 unchanged, ownership shadow only",
+      "retry": false,
+      "enrollment": false,
+      "release": false,
+      "live": false
+    },
+    "M2-M7": {
+      "utc": "2026-12-28T19:48:03Z",
+      "summary": "Bounded medical visit preflight",
+      "receipts": [],
+      "registration": "M2-M6",
+      "negative": [
+        25,
+        14,
+        6
+      ],
+      "compiled": [
+        120,
+        6768
+      ],
+      "cap": 480,
+      "ordinary": false,
+      "intervention": "one synthetic client",
+      "live": false
     }
   }
 }

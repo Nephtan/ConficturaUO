@@ -1,0 +1,70 @@
+// Compiled into a disposable core only. No packet contents, endpoints or OS handle values.
+namespace Server
+{
+    public static class VisitOwnership
+    {
+        private sealed class Life
+        {
+            public int Number;
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, Life> Objects =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<object, Life>();
+        private static readonly System.Text.StringBuilder Log = new System.Text.StringBuilder(4096);
+        private static int next, rows, pulses, pid;
+        private static long birth, cost;
+
+        public static void Record(string phase, object instance, object link)
+        {
+            long entry = System.Diagnostics.Stopwatch.GetTimestamp();
+            lock (Log)
+            {
+                if (rows >= 256)
+                    return;
+                Life owner = null;
+                if (instance != null)
+                {
+                    if (link != null)
+                    {
+                        if (Objects.TryGetValue(link, out owner))
+                            Objects.Add(instance, owner);
+                    }
+                    else if (phase == "accepted" || phase == "start" || phase == "opened")
+                    {
+                        owner = new Life { Number = ++next };
+                        Objects.Add(instance, owner);
+                    }
+                    else
+                        Objects.TryGetValue(instance, out owner);
+                }
+                Log.Append("life\t").Append(++rows).Append('\t').Append(phase).Append('\t')
+                    .Append(owner == null ? 0 : owner.Number).Append('\t')
+                    .Append(System.Diagnostics.Stopwatch.GetTimestamp()).AppendLine();
+                cost += System.Diagnostics.Stopwatch.GetTimestamp() - entry;
+            }
+        }
+
+        public static void Flush(string phase)
+        {
+            if (pulses == 0)
+            {
+                using (System.Diagnostics.Process server = System.Diagnostics.Process.GetCurrentProcess())
+                {
+                    pid = server.Id;
+                    birth = server.StartTime.ToUniversalTime().Ticks;
+                }
+            }
+            string batch;
+            lock (Log)
+            {
+                Log.Append("owner\t").Append(pulses++).Append('\t').Append(phase).Append('\t')
+                    .Append(pid).Append('\t').Append(birth).Append('\t').Append(rows).Append('\t').Append(next)
+                    .Append('\t').Append(System.Diagnostics.Stopwatch.GetTimestamp()).Append('\t').Append(cost)
+                    .AppendLine();
+                batch = Log.ToString();
+                Log.Length = 0;
+            }
+            System.IO.File.AppendAllText("_lw/owners.tsv", batch);
+        }
+    }
+}
