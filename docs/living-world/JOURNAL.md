@@ -1873,3 +1873,7 @@ Both reviews accepted P13-C with the late tail excluded. Disposable deadline com
 ## 2026-12-28 03:24 UTC · Iron-50 · Does a customer buy again after using the first lot
 
 Register one team-owned cross-save observation. Separate the next purchase after actual consumption from inventory reappearance. Preserve all prior results, original stops and one ordinary life. No new timing series.
+
+## 2026-12-28 03:33 UTC · Iron-51 · The shield was still in the pack
+
+One normal 10g peer payment, eight ingots consumed for an unsold shield. Original P13 stride three at 190.768 s. Unchanged admission and no work write. No repeat order, replacement or continuation. Both timer stops stand.

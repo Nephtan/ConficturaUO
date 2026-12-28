@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T03:24:20Z",
-  "resume": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
+  "updated": "2026-12-28T03:33:33Z",
+  "resume": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
+      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
       "reports": [
         "E1",
         "E2",
@@ -423,7 +423,8 @@
         "P13-B",
         "P13-C",
         "P13-D",
-        "Iron-50"
+        "Iron-50",
+        "Iron-51"
       ]
     },
     {
@@ -553,7 +554,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
+      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
       "reports": [
         "L1",
         "E2",
@@ -590,7 +591,8 @@
         "P13-B",
         "P13-C",
         "P13-D",
-        "Iron-50"
+        "Iron-50",
+        "Iron-51"
       ]
     }
   ],
@@ -843,7 +845,8 @@
         "Iron-47",
         "Iron-48",
         "Iron-49",
-        "Iron-50"
+        "Iron-50",
+        "Iron-51"
       ]
     },
     "earnedPrivateHomes": {
@@ -1352,7 +1355,8 @@
         "P13-B",
         "P13-C",
         "P13-D",
-        "Iron-50"
+        "Iron-50",
+        "Iron-51"
       ]
     },
     "residentExchange": {
@@ -1739,7 +1743,8 @@
         "P13-A",
         "P13-B",
         "P13-C",
-        "P13-D"
+        "P13-D",
+        "Iron-51"
       ]
     },
     "restoreRollback": {
@@ -2436,7 +2441,8 @@
           "P13-B",
           "P13-C",
           "P13-D",
-          "Iron-50"
+          "Iron-50",
+          "Iron-51"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2468,7 +2474,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
+          "nextEnrollment": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2822,7 +2828,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-50 lw307 only. If started, monitor its sole runner. Once a receipt exists inspect it, never relaunch. Check both actual paid consumption and repeat, earned tool loss/replacement/reuse and cold custody. Original pressure, quality and isolation stops remain binding.",
+      "next": "Iron-51 closed. No retry, branch or new admission. Retain the unsaved supply link. Investigate the repeated timer barrier from original traces and actual source with both reviewers. Keep P13/P14 absolute and the price and skills baseline unchanged. Resolve the first supported MVP blocker only.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10630,6 +10636,53 @@
       "additionalRuns": 0,
       "live": false,
       "release": false
+    },
+    "Iron-51": {
+      "utc": "2026-12-28T03:33:33Z",
+      "summary": "The shield was still in the pack",
+      "receipts": [
+        "lw307.json.gz"
+      ],
+      "receipt": "lw307",
+      "registration": "58ce5ba2bf44a06deaec217d1c6265920bacdf6f",
+      "outcome": "P13",
+      "startCount": 1,
+      "remaining": 0,
+      "alarms": [
+        {
+          "at": 190768,
+          "stride": 3,
+          "queue": [
+            832,
+            833,
+            834,
+            838,
+            846
+          ]
+        }
+      ],
+      "coldWork": false,
+      "heldAfter": 43,
+      "verifiedAdmission": true,
+      "bills": 20,
+      "liquidDelta": [
+        8,
+        -80,
+        0,
+        -32
+      ],
+      "ironPaid": [
+        10,
+        10
+      ],
+      "paidWholeLots": 1,
+      "inputUsed": 8,
+      "finishedSold": false,
+      "secondOrder": false,
+      "replacement": false,
+      "renewal": false,
+      "release": false,
+      "live": false
     }
   }
 }
