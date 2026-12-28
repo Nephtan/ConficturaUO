@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T05:23:39Z",
-  "resume": "Iron-61. Keep every prior enrollment closed. Verify the integrated skill inputs and the smallest way to observe a renewed customer opportunity under the approved clock method. Preserve strict work cutoff, all pressure and custody gates. Separate earned renewal from repeat customer use.",
+  "updated": "2026-12-28T05:30:55Z",
+  "resume": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-61. Keep every prior enrollment closed. Verify the integrated skill inputs and the smallest way to observe a renewed customer opportunity under the approved clock method. Preserve strict work cutoff, all pressure and custody gates. Separate earned renewal from repeat customer use.",
+      "next": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
       "reports": [
         "E1",
         "E2",
@@ -434,7 +434,8 @@
         "Iron-58",
         "Iron-59",
         "Iron-60",
-        "Iron-61"
+        "Iron-61",
+        "Iron-62"
       ]
     },
     {
@@ -862,7 +863,8 @@
         "Iron-50",
         "Iron-51",
         "Iron-53",
-        "Iron-61"
+        "Iron-61",
+        "Iron-62"
       ]
     },
     "earnedPrivateHomes": {
@@ -1382,7 +1384,8 @@
         "Iron-58",
         "Iron-59",
         "Iron-60",
-        "Iron-61"
+        "Iron-61",
+        "Iron-62"
       ]
     },
     "residentExchange": {
@@ -2486,7 +2489,8 @@
           "Iron-58",
           "Iron-59",
           "Iron-60",
-          "Iron-61"
+          "Iron-61",
+          "Iron-62"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2518,7 +2522,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-61. Keep every prior enrollment closed. Verify the integrated skill inputs and the smallest way to observe a renewed customer opportunity under the approved clock method. Preserve strict work cutoff, all pressure and custody gates. Separate earned renewal from repeat customer use.",
+          "nextEnrollment": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2872,7 +2876,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-61. Keep every prior enrollment closed. Verify the integrated skill inputs and the smallest way to observe a renewed customer opportunity under the approved clock method. Preserve strict work cutoff, all pressure and custody gates. Separate earned renewal from repeat customer use.",
+      "next": "Iron-62. One fresh native-skill Umbra life, lw312 once. Maximum four ordinary work periods only on earned G3 eligibility. Preserve any failure and hand back to both reviewers. Never resume a spent identifier or run a sibling.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -11042,6 +11046,44 @@
         "inputs": "9daf1f9dd28797f257a9c10b40d6d89ddfc2eded41c5e30b1e83277f36072f55"
       },
       "enrollment": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-62": {
+      "utc": "2026-12-28T05:30:55Z",
+      "summary": "Follow earned renewal with native skill admission",
+      "receipts": [
+        "native-town.json"
+      ],
+      "test": "lw312",
+      "attempt": 1,
+      "dataTree": "3bad5f0eac5bd64d15dd3901267e38f50805a8c8",
+      "inputs": "de40d3b4",
+      "rejected": 24,
+      "core": 123,
+      "crew": [
+        "Miner",
+        "Blacksmith",
+        "Tailoring",
+        "Tinkering"
+      ],
+      "seconds": [
+        6,
+        480,
+        480
+      ],
+      "productiveG3Only": [
+        480,
+        480
+      ],
+      "cold": 8,
+      "clocks": "unaltered",
+      "p13": true,
+      "p14": true,
+      "retries": 0,
+      "prepared": false,
+      "customerTest": "same paying customer, input actually used, distinct whole second order, protected and paid, productive use",
+      "ownerScope": "Jeremy via Scout 2026-12-27 20:37 CT, bounded diagnostics",
       "live": false,
       "release": false
     }

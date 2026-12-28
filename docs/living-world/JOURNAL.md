@@ -1917,3 +1917,7 @@ Shared the exact source, boot and G3 options. Retained the stopped record unchan
 ## 2026-12-28 05:23 UTC · Iron-61 · Put the approved skill floor in the branch
 
 e8479c43 applies the exact reviewed five-file skill candidate. Version 1 persists one decision. Compile-only passed 6,762 scripts. Retained lw301 TotalCap and matching-pair rollback. Both reviews accept one real supply link and a productive seller return in closed lw311. The next customer slot exceeded the whole immediate continuation budget.
+
+## 2026-12-28 05:30 UTC · Iron-62 · Follow earned renewal with native skill admission
+
+Registered lw312 once at the native skill integration under unchanged protection, prices, original pressure limits and the productive G3 gate. Both reviews considered a matched return. Keep one linear life and assess customer availability from actual timestamps. 123 core inputs and 24 source or registration refusals checked offline.
