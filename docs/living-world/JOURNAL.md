@@ -2011,3 +2011,7 @@ lw323 passed native persistence of a prepared partial target and paid lot. Five 
 ## 2026-12-28 16:09 UTC · Iron-83 · Two separate ordinary markets for tool supply
 
 Two ordinary locations registered from the all-town census. Source-only preflight checked both locations and refused mutated options before compiling without launch. No prior mine or client replay.
+
+## 2026-12-28 16:21 UTC · Iron-84 · Kuldara purchases and unfinished work
+
+lw324 passed its single guarded work interval and read-only return. The hammer and kit remained unused. The tinker found no usable tool route across six searches. No request, material funding, production or public offer. Preserve the unexposed case and both working tool purchases.

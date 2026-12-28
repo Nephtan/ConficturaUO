@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-83](ECONOMY.md#iron-83--two-separate-ordinary-markets-for-tool-supply) Kuldara then Britain are registered as separate public markets. Keep hard stops and follow one voluntary tool chain.
+**Current checkpoint · 28 December 2026.** [Iron-84](ECONOMY.md#iron-84--kuldara-purchases-and-unfinished-work) Kuldara cold custody passed. Only two NPC tools sold, with no use. Run the single predeclared Britain market on the same candidate.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 
