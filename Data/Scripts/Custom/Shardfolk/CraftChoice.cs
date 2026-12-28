@@ -283,7 +283,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (request >= 0)
                 return Trades[request];
             int choices = Nearby(Map.Maps[person.MapIndex], new Point3D(person.X, person.Y, person.Z),
-                25 + DailyLife.Trait(person, 4, 51));
+                DailyLife.StartingSkill);
             return Trades[Pick(m_Weights, choices, DailyLife.Trait(person, 3, Int32.MaxValue))];
         }
     }

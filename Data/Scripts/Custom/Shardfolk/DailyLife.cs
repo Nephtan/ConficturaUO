@@ -243,7 +243,7 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         // The stable profile, not the order of registration or the system hash seed,
-        // determines preferences. A new character may start at a different skill level.
+        // determines preferences, including the adventurer's weapon school.
         internal static int Trait(ResidentRecord profile, int stream, int size)
         {
             uint seed = 2166136261u ^ (uint)stream;
@@ -252,45 +252,113 @@ namespace Server.Custom.Confictura.Shardfolk
             return (int)(seed % size);
         }
 
-        internal static int Prepare(ResidentMobile body, ResidentRecord profile, int craft)
+        internal const int StartingSkill = 50;
+
+        private static bool StartingPair(ResidentRecord person, bool fresh, out SkillName main, out SkillName partner)
         {
-            Role role = Roles[profile.Job];
-            SkillName skill = FieldWork.Logger(profile) ? SkillName.Lumberjacking : role.Skill;
-            if (profile.Job == "Crafter")
+            main = Roles[person.Job].Skill;
+            partner = main;
+            if (FieldWork.Logger(person))
             {
-                skill = CraftChoice.Choose(profile, craft);
-                profile.Trade = skill.ToString();
+                main = SkillName.Lumberjacking;
+                partner = SkillName.Carpentry;
+                return true;
             }
-            Utility.AssignRandomHair(body);
-            body.Skills[skill].Base = 25 + Trait(profile, 4, 51);
-            if (FieldWork.Metalworker(profile))
-                StartingSkill(body, SkillName.Mining, skill, 10);
-            if (profile.Job == "Crafter" && FieldWork.Woodworker(profile))
+            if (person.Job == "Crafter")
             {
-                body.Skills.Lumberjacking.Base = 25 + Trait(profile, 5, 36);
-                if (skill == SkillName.Bowcraft && body.Skills[skill].Base < 30)
-                    body.Skills[skill].Base = 30;
+                // Never choose a new trade for a saved identity, even if disabled for admission.
+                if (CraftChoice.Specialty(person.Trade) == null || !Enum.TryParse(person.Trade, out main))
+                    return false;
+                if (FieldWork.Metalworker(person))
+                    partner = SkillName.Mining;
+                else if (FieldWork.Woodworker(person))
+                    partner = SkillName.Lumberjacking;
+                else if (main == SkillName.Tailoring)
+                    partner = SkillName.ArmsLore;
+                else
+                    return false;
+                return true;
             }
-            if (profile.Job == "Adventurer")
-            {
-                StartingSkill(body, ExpeditionKit.Skill(profile), skill, 1);
-                StartingSkill(body, SkillName.Tactics, skill, 2);
-                StartingSkill(body, SkillName.Healing, skill, 8);
-                StartingSkill(body, SkillName.Anatomy, skill, 9);
-            }
-            else if (profile.Job == "Mage")
-                StartingSkill(body, SkillName.Meditation, skill, 4);
-            else if (profile.Job == "Socialite")
-                StartingSkill(body, SkillName.Begging, skill, 10);
-            return role.Hue;
+            if (!String.IsNullOrEmpty(person.Trade))
+                return false;
+            if (FieldWork.Miner(person) && main == SkillName.Mining)
+                partner = SkillName.Blacksmith;
+            else if (person.Job == "Merchant" && main == SkillName.Mercantile)
+                partner = SkillName.ArmsLore;
+            else if (person.Job == "Mage" && main == SkillName.Magery)
+                partner = SkillName.Meditation;
+            else if (person.Job == "Socialite" && main == SkillName.Musicianship)
+                partner = SkillName.Begging;
+            else if (person.Job == "Adventurer" && main == SkillName.Healing)
+                partner = ExpeditionKit.Skill(person);
+            else if (!fresh && person.Job == "Builder" && main == SkillName.Carpentry)
+                partner = SkillName.Lumberjacking;
+            else
+                return false;
+            return true;
         }
 
-        private static void StartingSkill(ResidentMobile body, SkillName supporting, SkillName main, int gap)
+        private static void SupplyPoints(Skills skills, Skill skill, int opening, int target, int total)
         {
-            Skill skill = body.Skills[supporting];
-            int target = Math.Min(skill.CapFixedPoint, body.Skills[main].BaseFixedPoint - gap * 10);
-            if (target > skill.BaseFixedPoint)
-                body.Skills.TryGrant(skill, target - skill.BaseFixedPoint, null);
+            if (skill.BaseFixedPoint != opening ||
+                (opening < target && !skills.TryGrant(skill, target - opening, null)) ||
+                skill.BaseFixedPoint != target || skills.GetBaseTotal() != total)
+                throw new InvalidDataException("Starting skill grant failed.");
+        }
+
+        // Only the new character can spend the optional final 20 creation points.
+        // Existing characters keep their school, earned bases and all unrelated skills.
+        private static SkillOpening OpenSkills(ResidentMobile body, ResidentRecord person, bool fresh)
+        {
+            SkillName main, partner;
+            if (!StartingPair(person, fresh, out main, out partner) || main == partner)
+                return SkillOpening.CheckTrade;
+            Skills skills = body.Skills;
+            Skill first = skills[main], second = skills[partner];
+            Skill tactics = fresh && person.Job == "Adventurer" ? skills.Tactics : null;
+            int before = skills.GetBaseTotal();
+            int a = Math.Max(StartingSkill * 10, first.BaseFixedPoint);
+            int b = Math.Max(StartingSkill * 10, second.BaseFixedPoint);
+            int left = a - first.BaseFixedPoint, right = b - second.BaseFixedPoint;
+            int after = before + left + right + (tactics == null ? 0 : 200);
+            if (after > skills.Cap)
+                return SkillOpening.TotalCap;
+            if (a > first.CapFixedPoint || b > second.CapFixedPoint || (tactics != null && tactics.CapFixedPoint < 200))
+                return SkillOpening.SkillCap;
+            if ((left > 0 && first.Lock != SkillLock.Up) || (right > 0 && second.Lock != SkillLock.Up) ||
+                (tactics != null && tactics.Lock != SkillLock.Up))
+                return SkillOpening.Locked;
+            if (after == before)
+                return SkillOpening.Qualified;
+
+            // Both deficits fit before the first grant. Any unexpected refusal or
+            // callback drift fails the whole generation through Admit/Bind quarantine.
+            SupplyPoints(skills, first, a - left, a, before + left);
+            SupplyPoints(skills, second, b - right, b, before + left + right);
+            if (tactics != null)
+                SupplyPoints(skills, tactics, 0, 200, after);
+            if (first.BaseFixedPoint != a || second.BaseFixedPoint != b)
+                throw new InvalidDataException("Starting skills changed during a grant.");
+            return fresh ? SkillOpening.Created : SkillOpening.Raised;
+        }
+
+        internal static void UpgradeSkills(ResidentMobile body, ResidentRecord person)
+        {
+            if (body.Opening == SkillOpening.Pending)
+                body.Opening = OpenSkills(body, person, false);
+        }
+
+        internal static int Prepare(ResidentMobile body, ResidentRecord profile, int craft)
+        {
+            if (body.Opening != SkillOpening.Pending || body.Skills.GetBaseTotal() != 0)
+                throw new InvalidDataException("Starting skills require a new resident.");
+            if (profile.Job == "Crafter")
+                profile.Trade = CraftChoice.Choose(profile, craft).ToString();
+            body.Opening = OpenSkills(body, profile, true);
+            if (body.Opening != SkillOpening.Created)
+                throw new InvalidDataException("Invalid starting skills.");
+            Utility.AssignRandomHair(body);
+            return Roles[profile.Job].Hue;
         }
 
         // The historical timetable is retained for comparison. Current uses completed outings.

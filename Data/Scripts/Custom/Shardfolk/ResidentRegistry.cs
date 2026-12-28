@@ -223,6 +223,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 State.Villains = null;
                 CloneOfflinePlayerCharacters.CharacterClone.ReadServices(State);
                 CompanionMemory.Restore(State);
+                // After the entire matched pair is validated, before normal activity or
+                // any independent legacy cap correction. Include retired bodies in custody.
+                foreach (ResidentMobile body in Loaded)
+                    ReviewSkills(body, Bodies[body.Serial]);
                 m_Bound = true;
                 foreach (ResidentMobile body in Loaded)
                 {
@@ -250,6 +254,15 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 Loaded.Clear();
             }
+        }
+
+        private static void ReviewSkills(ResidentMobile body, ResidentRecord person)
+        {
+            if (!Match(person, body) || !OwnsContainers(body) || (person.Retired && body.Map != Map.Internal))
+                throw new InvalidDataException("Unverified resident skill owner.");
+            DailyLife.UpgradeSkills(body, person);
+            if (body.Opening >= SkillOpening.CheckTrade)
+                Console.WriteLine("Shardfolk {0} skill adjustment held: {1}.", body.Serial, body.Opening);
         }
 
         public static bool IsResident(Mobile m)
@@ -306,7 +319,8 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (ResidentRecord record in State.People)
             {
                 ResidentMobile body = record == null ? null : World.FindMobile(record.Serial) as ResidentMobile;
-                if (record == null || !Match(record, body) || !OwnsContainers(body) || (record.House != 0 && !BuilderWork.Title(body, record)))
+                if (record == null || !Match(record, body) || body.Opening == SkillOpening.Pending ||
+                    !OwnsContainers(body) || (record.House != 0 && !BuilderWork.Title(body, record)))
                 {
                     Quarantine("Identity or inventory ownership changed. Restore a complete pair.");
                     return false;

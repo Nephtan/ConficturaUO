@@ -6,6 +6,12 @@ using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
+    internal enum SkillOpening : byte
+    {
+        Pending = 0, Created = 1, Qualified = 2, Raised = 3,
+        CheckTrade = 4, TotalCap = 5, SkillCap = 6, Locked = 7
+    }
+
     public sealed partial class ResidentMobile : PlayerMobile
     {
         // Transient planning state only. A cold start reconsiders actual inventory and commitments.
@@ -21,6 +27,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private string m_World;
         private string m_Profile;
         private string m_Incarnation;
+        internal SkillOpening Opening;
 
         internal string WorldKey { get { return m_World; } }
         internal string ProfileKey { get { return m_Profile; } }
@@ -250,22 +257,29 @@ namespace Server.Custom.Confictura.Shardfolk
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)0);
+            writer.Write((int)1);
             writer.Write(m_World);
             writer.Write(m_Profile);
             writer.Write(m_Incarnation);
+            writer.Write((byte)Opening);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (version != 0)
+            if (version != 0 && version != 1)
                 throw new InvalidOperationException("Unsupported resident body version.");
 
             m_World = reader.ReadString();
             m_Profile = reader.ReadString();
             m_Incarnation = reader.ReadString();
+            if (version == 1)
+            {
+                Opening = (SkillOpening)reader.ReadByte();
+                if (Opening == SkillOpening.Pending || Opening > SkillOpening.Locked)
+                    throw new InvalidOperationException("Invalid resident skill decision.");
+            }
             ResidentRegistry.Observe(this);
         }
     }
