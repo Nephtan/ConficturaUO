@@ -23,18 +23,17 @@ COMPOSED = {'DailyLife.cs': '7220c424ddba06705164a5897fe1094548a88cb7de9fa36e0cf
 WITNESS = 'dc523a0d68326d9d397bfc0c6fc42f00b2a0e6ced05763a7386a3d69282af11f'
 
 
-def options(ref, timing=False, bounded=False, sale=False):
-    require(not (timing and bounded) and (not sale or bounded), 'Different observations')
-    label = 'lw311' if sale else 'lw307' if bounded else 'lw306' if timing else 'lw305'
+def options(ref, timing=False, bounded=False, sale=False, native=False):
+    require(not (timing and bounded) and (not sale or bounded) and (not native or sale), 'Different observations')
+    label = 'lw312' if native else 'lw311' if sale else 'lw307' if bounded else 'lw306' if timing else 'lw305'
     return dict(umbra.options(ref), label=label, periods=1 if timing else 2,
                 visit_choices=False, visit_supplies=False)
 
 
 def priced_work(lab, meta, env):
-    trace = seller_trial.registration(meta)
-    require(meta['args'] == options(umbra.reference(), 'timerDelay' in meta, 'workBoundary' in meta, trace is not None)
-            and meta['head'] == meta['source']
-            and meta['dataTree'] == (seller_trial.TREE if trace else TREE) and not meta['edits']
+    trace = registered_options(meta, umbra.reference())
+    require(meta['head'] == meta['source']
+            and meta['dataTree'] == seller_trial.expected(trace, 'dataTree', TREE) and not meta['edits']
             and meta['tinkerCatalog'] == meta['armorerCatalog'] == CATALOG[0]
             and meta['tradeAudit']['ShopCatalog'] == CATALOG
             and not lab.git('status', '--porcelain', '--', 'Data', 'scripts/living-world'),
@@ -57,7 +56,8 @@ def registered_options(meta, ref):
     if 'workBoundary' in meta and trace is None:
         require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
                 and meta['dataTree'] == TREE, 'Unregistered strict work')
-    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None),
+    require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None,
+                                    'nativeTown' in meta),
             'Unregistered livelihood options')
     return trace
 
@@ -111,14 +111,20 @@ def skills(lab, meta):
         require(all(lab.sha(lab.safe(lab.stage / k)) == v for k, v in seller['files'].items()),
                 'Changed staged shops or seller')
     original = {k: p.read_text('utf-8-sig') for k, p in inputs(lab, lab.root).items()}
-    require(hashes(original) == seller_trial.skill(seller, 'canonical', pins['canonicalSHA256']) and
-            hashes(build(original, False)) == seller_trial.skill(seller, 'candidate', pins['candidateSHA256']),
-            'Changed opening logic')
+    target = seller_trial.skill(seller, 'candidate', pins['candidateSHA256'])
     paths = inputs(lab, lab.stage)
     before = {k: lab.safe(p).read_text('utf-8-sig') for k, p in paths.items()}
-    require(hashes(before) == {**pins['canonicalSHA256'], 'DailyLife.cs': meta['workFirst']['DailyLife'][1],
-            'ResidentRegistry.cs': meta['coldGap']['ResidentRegistry'][1]}, 'Opening precondition')
-    after = build(before, False)
+    if 'nativeTown' in meta:
+        # The branch already contains the upgrade. Only the existing witnesses are added.
+        require(hashes(original) == target and hashes(before) == seller['native']['composed'],
+                'Different native skills')
+        after = dict(before)
+    else:
+        require(hashes(original) == seller_trial.skill(seller, 'canonical', pins['canonicalSHA256']) and
+                hashes(build(original, False)) == target, 'Changed opening logic')
+        require(hashes(before) == {**pins['canonicalSHA256'], 'DailyLife.cs': meta['workFirst']['DailyLife'][1],
+                'ResidentRegistry.cs': meta['coldGap']['ResidentRegistry'][1]}, 'Opening precondition')
+        after = build(before, False)
     require(hashes(after) == seller_trial.skill(seller, 'composed', {**pins['candidateSHA256'], **COMPOSED}),
             'Unexpected combined skills')
     if seller:

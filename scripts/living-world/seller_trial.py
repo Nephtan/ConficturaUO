@@ -1,4 +1,4 @@
-"""Only the reviewed material completion and exact Tailor reads may differ in this registration."""
+"""Bind the seller observation to the exact shop, resident and skill inputs for each registration."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -8,32 +8,45 @@ from umbra import require
 
 TREE = '3b083141d480c800ce7b1dd64f8e5e90e7abbab7'
 PIN = 'fc789eed3ecc6cb1c0950e53dda4aab756b28865bc7622d83de3a93554fbb48a'
+NATIVE = '3bad5f0eac5bd64d15dd3901267e38f50805a8c8'
+SKILL_INPUT = 'ca72ed99bff09b2e9bf15c4269f45048c71bd0556448c501f7ec0d42bc61d07b'
 
 
 def registration(meta):
     if 'saleWatch' not in meta:
+        require('nativeTown' not in meta, 'Missing public sale observation')
         return None
     mark = meta['saleWatch']
-    raw = (Path(__file__).resolve().parents[2] / 'docs/living-world/evidence/seller-inputs.json').read_bytes()
-    raw = raw.replace(b'\r\n', b'\n')
-    require(mark['input'] == PIN == sha256(raw).hexdigest() and meta['args']['label'] == 'lw311'
-            and meta['dataTree'] == TREE and meta['workBoundary']['study'] == 'Iron-58'
+    folder = Path(__file__).resolve().parents[2] / 'docs/living-world/evidence'
+    raw = (folder / 'seller-inputs.json').read_bytes().replace(b'\r\n', b'\n')
+    native = 'nativeTown' in meta
+    label, tree, study = ('lw312', NATIVE, 'Iron-62') if native else ('lw311', TREE, 'Iron-58')
+    require(mark['input'] == PIN == sha256(raw).hexdigest() and meta['args']['label'] == label
+            and meta['dataTree'] == tree and meta['workBoundary']['study'] == study
             and meta['workBoundary']['attempt'] == 1 and meta['workBoundary']['seconds'] == 480
-            and meta['livelihood']['authorized'] == 'team-Iron-58' and 'timerDelay' not in meta,
+            and meta['livelihood']['authorized'] == 'team-' + study and 'timerDelay' not in meta,
             'Unknown seller registration')
-    return json.loads(raw)
+    trace = json.loads(raw)
+    if native:
+        raw = (folder / 'native-town.json').read_bytes().replace(b'\r\n', b'\n')
+        require(sha256(raw).hexdigest() == SKILL_INPUT == meta['nativeTown']
+                and not set(meta).intersection(('workPair', 'window', 'nativeGate')), 'Unknown native opening')
+        trace['native'] = json.loads(raw)
+        trace['files'] = trace['native']['files']
+    return trace
 
 
 def expected(trace, key, value):
     if trace is None:
         return value
     if key == 'dataTree':
-        return TREE
-    for field, (before, after) in trace['changes'].items():
-        if field.startswith(key + '.'):
-            site = field.split('.')[1]
-            require(value[site] == before, 'Unexpected seller baseline')
-            value = dict(value, **{site: after})
+        return NATIVE if 'native' in trace else TREE
+    for edits in (trace['changes'], trace.get('native', {}).get('changes', {})):
+        for field, (before, after) in edits.items():
+            if field.startswith(key + '.'):
+                site = field.split('.')[1]
+                require(value[site] == before, 'Unexpected seller baseline')
+                value = dict(value, **{site: after})
     return value
 
 

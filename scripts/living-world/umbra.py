@@ -250,32 +250,41 @@ def seal(parent):
                 image=hashlib.sha256(json.dumps(sorted((k.as_posix(), v) for k, v in parent.hashes.items())).encode()).hexdigest())
 
 
-def run(lab, life=None, timing=False, bounded=False, sale=False):
+def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=False):
     require(__debug__, "Assertions required")
     require(not sale or (life and bounded and not timing), "Seller observation requires the strict cutoff")
+    require(not native or sale, "Native skill observation requires the seller cutoff")
     original = reference()
-    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded, sale)))
-    lab.preflight()
-    out = lab.scratch / (args.label + ".json")
-    require(not list(lab.scratch.glob(args.label + ".*")) and
-            not (lab.root / "docs/living-world/evidence" / (args.label + ".json.gz")).exists(), "Spent admission")
+    args = argparse.Namespace(**(options(original) if life is None else life.options(original, timing, bounded, sale, native)))
     meta = dict(args=vars(args), helperPins=lab.pins, runner=lab.sha(Path(lab.__file__)), start=lab.utc(),
                 boots=[], success=False, umbra=dict(driver=lab.sha(Path(__file__)), starts=1))
-    study = meta["umbra"]
     if life:
         meta["livelihood"] = dict(driver=lab.sha(Path(life.__file__)), authorized="99ed3fa7" if timing else "109c1af1")
     if timing:
         require(life and args.label == "lw306" and args.periods == 1, "Unexpected timer registration")
         meta["timerDelay"] = dict(study="P13-B", attempt=1)
     if bounded:
-        require(life and not timing and args.label == ("lw311" if sale else "lw307") and args.periods == 2,
+        require(life and not timing and args.label == ("lw312" if native else "lw311" if sale else "lw307")
+                and args.periods == 2,
                 "Unregistered work")
-        enrollment = "Iron-58" if sale else "Iron-50"
-        meta["livelihood"]["authorized"] = "team-" + enrollment
-        meta["workBoundary"] = dict(study=enrollment, attempt=1, seconds=480)
+        study = "Iron-62" if native else "Iron-58" if sale else "Iron-50"
+        meta["livelihood"]["authorized"] = "team-" + study
+        meta["workBoundary"] = dict(study=study, attempt=1, seconds=480)
         if sale:
             import seller_trial
             meta["saleWatch"] = dict(driver=lab.sha(Path(seller_trial.__file__)), input=seller_trial.PIN)
+            if native:
+                meta["nativeTown"] = seller_trial.SKILL_INPUT
+    return args, meta
+
+
+def run(lab, life=None, timing=False, bounded=False, sale=False, native=False):
+    lab.preflight()
+    args, meta = enrollment(lab, life, timing, bounded, sale, native)
+    original, study = reference(), meta["umbra"]
+    out = lab.scratch / (args.label + ".json")
+    require(not list(lab.scratch.glob(args.label + ".*")) and
+            not (lab.root / "docs/living-world/evidence" / (args.label + ".json.gz")).exists(), "Spent admission")
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         parent = None

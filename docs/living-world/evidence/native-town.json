@@ -1,0 +1,93 @@
+{
+  "changes": {
+    "choices.DailyLife": [
+      [
+        "44b68c88a35e335b2dc9a866c9e573a815e0ef38c60975eaa4d9fc86ff674598",
+        "8610297ca5b1e08fb741006fd6d8610ec0f79c9d3794fc6836075c74fb2f10e3"
+      ],
+      [
+        "13c784c0bef7b539da4011d8f9d3436118295721d3335fc5350af7e8aebf8c8a",
+        "577626ab7ad3effe7b67c566881d93c35182eb03f02d03e79b16babf5636f3ba"
+      ]
+    ],
+    "coldGap.ResidentRegistry": [
+      [
+        "7d5491b4f2d6d2c2d04c5e8079d1419fbbb32e1fb8ec7589a7e87e6d92c9b5cf",
+        "aa83f374d0229ec8094460f846500d8929c23b5f10177a763a5f2d5e93f57322"
+      ],
+      [
+        "39d2f28f5c003251c41fccb1c7c2e6e229d5c5e1f79c0cadd07374930b176b69",
+        "eb8dc2d6359199f1feb4501eb27eefcb9bfddbab3f5443f68ef2e01a87c8c49f"
+      ]
+    ],
+    "dataTree": [
+      "3b083141d480c800ce7b1dd64f8e5e90e7abbab7",
+      "3bad5f0eac5bd64d15dd3901267e38f50805a8c8"
+    ],
+    "deferSale.DailyLife": [
+      [
+        "8610297ca5b1e08fb741006fd6d8610ec0f79c9d3794fc6836075c74fb2f10e3",
+        "3ead62a9e8ee3d568f8a4eccfda0465a6a9bc066d5c973b0e9b2211c797fa8ab"
+      ],
+      [
+        "577626ab7ad3effe7b67c566881d93c35182eb03f02d03e79b16babf5636f3ba",
+        "8206f14dd70fa62a8add9e677dcc65b3c39744472d0956a6ac5dc5a72c5c4642"
+      ]
+    ],
+    "flow.DailyLife": [
+      [
+        "b945409a375ba0a6ac8b03963c25e3d6c8f5c603a9bc87fdecab8f04535a75d1",
+        "1e6bc458816d0d651534d043529dd3a37742171e63c2fc6cc7915ab5c9bd508c"
+      ],
+      [
+        "dff5f5307619e5eeaffd52bc5f8025ba2589740d40e19bdd77deaa14bf9fb1cf",
+        "c9431b405a06be5a01f4c13c0972aca6b864fc959414462c7d94177f7bbd2ac1"
+      ]
+    ],
+    "journey.DailyLife": [
+      [
+        "1e6bc458816d0d651534d043529dd3a37742171e63c2fc6cc7915ab5c9bd508c",
+        "44b68c88a35e335b2dc9a866c9e573a815e0ef38c60975eaa4d9fc86ff674598"
+      ],
+      [
+        "c9431b405a06be5a01f4c13c0972aca6b864fc959414462c7d94177f7bbd2ac1",
+        "13c784c0bef7b539da4011d8f9d3436118295721d3335fc5350af7e8aebf8c8a"
+      ]
+    ],
+    "oreBanks.ResidentRegistry": [
+      [
+        "e8c2685610a24117d34ae26d655ab7775af2ddf262c176f7a54164eb164d3a84",
+        "7d5491b4f2d6d2c2d04c5e8079d1419fbbb32e1fb8ec7589a7e87e6d92c9b5cf"
+      ],
+      [
+        "2475e154799d7345ca3a2e663008de95689d35a6dfae930166bab7857abb2877",
+        "39d2f28f5c003251c41fccb1c7c2e6e229d5c5e1f79c0cadd07374930b176b69"
+      ]
+    ],
+    "workFirst.DailyLife": [
+      [
+        "3ead62a9e8ee3d568f8a4eccfda0465a6a9bc066d5c973b0e9b2211c797fa8ab",
+        "31dbe0f5b6c0e27cfd99c67255fef747144fe05910851955d0b8e03122c193a7"
+      ],
+      [
+        "8206f14dd70fa62a8add9e677dcc65b3c39744472d0956a6ac5dc5a72c5c4642",
+        "a96c49b516779a5654fb72388f658e65ff094330e14d3742f9bfc6a4fe1577dc"
+      ]
+    ]
+  },
+  "composed": {
+    "CraftChoice.cs": "500958f393f20908213e9d7ec6805f4486b3c3cd018eb188b906aa29a7ebc506",
+    "DailyLife.cs": "a96c49b516779a5654fb72388f658e65ff094330e14d3742f9bfc6a4fe1577dc",
+    "ResidentMobile.cs": "d17fb98db7aac429a18cc7b6faacbfcc34d11fda1a2d47494fc9be47194c598b",
+    "ResidentRegistry.cs": "eb8dc2d6359199f1feb4501eb27eefcb9bfddbab3f5443f68ef2e01a87c8c49f",
+    "Routines.cfg": "2903a9ada41fa1fb7cb3627b30bc57e53be3fb2b9c9161652da13c2bb0c1b40d"
+  },
+  "files": {
+    "Data/Scripts/Custom/Shardfolk/DailyLife.cs": "a96c49b516779a5654fb72388f658e65ff094330e14d3742f9bfc6a4fe1577dc",
+    "Data/Scripts/Custom/Shardfolk/MarketStop.cs": "67205c076636451968a320d3a24e72f52615658f88c370c971bef8bc8c8327b3",
+    "Data/Scripts/Custom/Shardfolk/StreetOffers.cs": "ce2f4fe13fed09d9b1c60f72864765e6f40faa373a210834e3b2c52754f43169",
+    "Data/Scripts/Mobiles/Base/BaseVendor.cs": "3ad51c91b637234e82bc2c72b3bbaf15cc6d3f1cbe5acab1efbbd92015c479de",
+    "Data/Scripts/Mobiles/Base/ShopShortages.cs": "0a31b6f079b977242be521e4e3eadfd2edafdc09eae7791a025eb69bcc027553",
+    "Data/Scripts/Mobiles/Base/StoreSalesList.cs": "6cba81a4a10391f6738bb4d08e7e0fc4a1e7e0649db8e17c6e0a222fb8ca7097"
+  }
+}
