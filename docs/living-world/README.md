@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [M2-M12](ECONOMY.md#m2-m12--which-paths-the-community-actually-used) Ten of twelve paid orders used the experimental held-material decision. The tested options compile with tool and medical code. Preserve their separate scope pending integration review.
+**Current checkpoint · 28 December 2026.** [M2-M13](ECONOMY.md#m2-m13--how-held-iron-affects-player-stalls) Local smith selection and input costs compile independently. A whole player-stall offer could change the decision. Review the shared path before adoption.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

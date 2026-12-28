@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 28 December 2026.** [M2-M12](ECONOMY.md#m2-m12--which-paths-the-community-actually-used) Ten of twelve paid orders used the experimental held-material decision. The tested options compile with tool and medical code. Preserve their separate scope pending integration review.
+**Current checkpoint · 28 December 2026.** [M2-M13](ECONOMY.md#m2-m13--how-held-iron-affects-player-stalls) Local smith selection and input costs compile independently. A whole player-stall offer could change the decision. Review the shared path before adoption.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

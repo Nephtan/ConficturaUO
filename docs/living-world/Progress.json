@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T20:29:04Z",
-  "resume": "M2. Preserve the demonstrated sequences. First integration boundary is the tested local smith selection paired with paid material accounting. Keep the experimental distant tool trip, ore persistence, pricing and delivery decisions separate. No automatic adoption, world replay, client rerun, population or pressure change.",
+  "updated": "2026-12-28T20:39:43Z",
+  "resume": "M2. Seek design and independent review of the local smith choice including player stalls and paid stock recovery. Preserve the approved sequences and existing holds. Separate a sufficient stall lot from a shorter public offer before adoption. No additional miner, player rerun, general travel adoption, clock or pressure change.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2. Preserve the demonstrated sequences. First integration boundary is the tested local smith selection paired with paid material accounting. Keep the experimental distant tool trip, ore persistence, pricing and delivery decisions separate. No automatic adoption, world replay, client rerun, population or pressure change.",
+      "next": "M2. Seek design and independent review of the local smith choice including player stalls and paid stock recovery. Preserve the approved sequences and existing holds. Separate a sufficient stall lot from a shorter public offer before adoption. No additional miner, player rerun, general travel adoption, clock or pressure change.",
       "reports": [
         "E1",
         "E2",
@@ -484,7 +484,8 @@
         "M2-M8",
         "M2-M10",
         "M2-M11",
-        "M2-M12"
+        "M2-M12",
+        "M2-M13"
       ]
     },
     {
@@ -1231,7 +1232,8 @@
         "Iron-47",
         "Iron-64",
         "M2-M11",
-        "M2-M12"
+        "M2-M12",
+        "M2-M13"
       ]
     },
     "professionLivelihoods": {
@@ -1523,7 +1525,8 @@
         "M2-M5",
         "M2-M10",
         "M2-M11",
-        "M2-M12"
+        "M2-M12",
+        "M2-M13"
       ]
     },
     "residentExchange": {
@@ -1693,7 +1696,8 @@
         "M2-M8",
         "M2-M10",
         "M2-M11",
-        "M2-M12"
+        "M2-M12",
+        "M2-M13"
       ]
     },
     "residentHomeVendors": {
@@ -1701,7 +1705,8 @@
       "status": "Active",
       "results": [
         "E7",
-        "E25"
+        "E25",
+        "M2-M13"
       ]
     },
     "combatAndConsent": {
@@ -2739,7 +2744,8 @@
           "M2-M8",
           "M2-M10",
           "M2-M11",
-          "M2-M12"
+          "M2-M12",
+          "M2-M13"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2771,7 +2777,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2. Preserve the demonstrated sequences. First integration boundary is the tested local smith selection paired with paid material accounting. Keep the experimental distant tool trip, ore persistence, pricing and delivery decisions separate. No automatic adoption, world replay, client rerun, population or pressure change.",
+          "nextEnrollment": "M2. Seek design and independent review of the local smith choice including player stalls and paid stock recovery. Preserve the approved sequences and existing holds. Separate a sufficient stall lot from a shorter public offer before adoption. No additional miner, player rerun, general travel adoption, clock or pressure change.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3125,7 +3131,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2. Preserve the demonstrated sequences. First integration boundary is the tested local smith selection paired with paid material accounting. Keep the experimental distant tool trip, ore persistence, pricing and delivery decisions separate. No automatic adoption, world replay, client rerun, population or pressure change.",
+      "next": "M2. Seek design and independent review of the local smith choice including player stalls and paid stock recovery. Preserve the approved sequences and existing holds. Separate a sufficient stall lot from a shorter public offer before adoption. No additional miner, player rerun, general travel adoption, clock or pressure change.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13274,6 +13280,27 @@
           24
         ]
       },
+      "adopted": false,
+      "live": false,
+      "release": false
+    },
+    "M2-M13": {
+      "utc": "2026-12-28T20:39:43Z",
+      "summary": "How held iron affects player stalls",
+      "receipts": [],
+      "dataTree": "3712450c70331c921a398b2d011ec381239a9465",
+      "compileOnly": true,
+      "world": false,
+      "driver": "scripts/living-world/smith_source.py",
+      "normalizedSources": "d3acdf25810991a12ba8cb1716a9b51bc184b8b307e4400e0fd62b46b59488bb",
+      "core": 120,
+      "scripts": 6765,
+      "filesModifiedInScratch": 4,
+      "helpers": 2,
+      "mixedCommandRefusals": 4,
+      "reference": "lw214",
+      "sourceOnlyPlayerStall": true,
+      "actualStallPurchase": false,
       "adopted": false,
       "live": false,
       "release": false

@@ -51,12 +51,16 @@ def archive_residents(lab):
     print('Line endings matched to Git in disposable files',copied)
 
 
+def workshop():
+    payload = gzip.decompress((BASE/'docs/living-world/evidence/lw333.json.gz').read_bytes())
+    if sha256(payload).hexdigest()!='5ac6aa1deccb6c860075cd71bdd2fd9d23ce741d1a5ea0c9a79e3f1e14222dfc':
+        raise ValueError('Changed workshop source reference')
+    return json.loads(payload)
+
+
 def check_sources(lab, meta, files):
     """Compile-only composition. Never register an admission, restore a fixture or enable a clock."""
-    payload = gzip.decompress((BASE/'docs/living-world/evidence/lw333.json.gz').read_bytes())
-    lab.require(sha256(payload).hexdigest()=='5ac6aa1deccb6c860075cd71bdd2fd9d23ce741d1a5ea0c9a79e3f1e14222dfc',
-                'Changed workshop source reference')
-    old = json.loads(payload)
+    old = workshop()
     lab.require(meta['toolTown']=={'compileOnly':True} and 'args' not in meta and 'boots' not in meta and
                 not lab.git('status','--porcelain','--','Data') and
                 lab.git('rev-parse','HEAD:Data')==lab.git('rev-parse',LOCAL_INPUT+':Data'),
@@ -81,7 +85,10 @@ def check_sources(lab, meta, files):
         lab.require(src in files and lab.sha(src)==old['probes'][name], 'Changed comparison source '+name)
         signed[src.name] = lab.sha(src)
     lab.require(len(signed)==122, 'Overlapping resident inputs')
-    print('Precompile resident and comparison SHA-256', sha256(json.dumps(signed,sort_keys=True).encode()).hexdigest())
+    digest = sha256(json.dumps(signed,sort_keys=True).encode()).hexdigest()
+    lab.require(digest=='0dc787f76397cca47141f45a665f306b65308a0361aae559a839eeb27b4c4cef',
+                'Community source composition changed')
+    print('Precompile resident and comparison SHA-256', digest)
 
 
 def decisions(d):
@@ -130,7 +137,23 @@ def decisions(d):
             sum(v[4]==0 for v in choices),added,tools[1])
 
 
+def whole_lot_reference():
+    # The earlier prepared comparison used CompareParcel, never a player stall.
+    # Its held-unit charge supplies a numerical check on the conservative branch.
+    payload = gzip.decompress((BASE/'docs/living-world/evidence/lw214.json.gz').read_bytes())
+    assert sha256(payload).hexdigest()=='645d5dfd0e066909901b855f98796559f97dfa3943b439303f4a8ed10115800b'
+    attempts = json.loads(payload)['attempts']
+    gain = 17 - 10 - 5 - 13/23
+    for key in ('StockControl','StockBeside'):
+        rows = attempts[key]['output']
+        choice = 'plan=- gain=0.0000' if key=='StockControl' else f'plan=WoodenKiteShield gain={gain:.4f}'
+        assert attempts[key]['accepted'] and rows.count('eight held=1 lot=8 price=10 '+choice)==1
+        assert rows.count('incomplete held=1 lot=7 price=7 plan=- gain=0.0000')==1
+    print('lw214 whole-lot reference only, no player stall checkout',format(gain,'.4f'))
+
+
 def main():
+    whole_lot_reference()
     digest = sha256()
     history = {}
     for n in (319,320,333,334,338,341,343):

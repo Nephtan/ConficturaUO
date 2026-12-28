@@ -2169,3 +2169,7 @@ Reconciled all eleven four-profession Umbra prefixes without reopening any world
 ## 2026-12-28 20:29 UTC · M2-M12 · Which paths the community actually used
 
 [Community evidence and build check](ECONOMY.md#m2-m12--which-paths-the-community-actually-used). The smith held iron at 10/12 direct checkouts, covering 89/109 units and all three earned orders. Both miners bought their first shovels through the longer trip. The ordinary M1 result is for that staged candidate. Added a compilation-only check of the choices with the current tool and medical code. Switched the observer to its existing InputRank path and verified Git line endings without changing source. 120 core, 6,773 script inputs, no server or gameplay. No general adoption or pressure changes.
+
+## 2026-12-28 20:39 UTC · M2-M13 · How held iron affects player stalls
+
+[M2-M13](ECONOMY.md#m2-m13--how-held-iron-affects-player-stalls). Isolated the two local smith decisions and material accounting from the other comparisons. The two compile checks passed at their pinned hashes. At a player stall an independently sufficient offer could pass with self-smelted stock. Shorter offers have a different rule on public notices. Rejoined the eight and seven examples in lw214 as prepared arithmetic only. No stall purchase or new play. Keep adoption and release open.

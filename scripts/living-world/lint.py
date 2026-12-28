@@ -9,6 +9,10 @@ from xml.etree import ElementTree
 import lab
 
 community = '--community-compile' in sys.argv
+smith = '--smith-compile' in sys.argv
+if smith:
+    lab.require(sys.argv[1:] == ['--smith-compile'], 'Compile only, no run or other mode')
+    del sys.argv[1:]
 if community:
     lab.require(sys.argv[1:] == ['--community-compile'], 'Compile only, no run or other mode')
     sys.argv[1:] = ['Session', 'Town', 'Slots', 'WorkCost', '--chain', '--cycle', '--continuity',
@@ -63,6 +67,9 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if smith:
+                import smith_source
+                smith_source.isolate(lab, files)
             if len(sys.argv) > 1 and sys.argv[1] in ("--stock-before", "--stock-after"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
