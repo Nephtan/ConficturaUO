@@ -1385,6 +1385,10 @@ def main():
         import umbra, umbra_life
         return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True,
                          cycle=True)
+    if sys.argv[1:] == ["lw318", "--rolling-custody"]:
+        import umbra, umbra_life
+        return umbra.run(sys.modules[__name__], umbra_life, timing=True, bounded=True, sale=True, native=True,
+                         cycle="lw318")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
     parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")

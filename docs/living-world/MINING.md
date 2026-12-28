@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 28 December 2026.** [Iron-71](ECONOMY.md#iron-71--paid-output-before-a-ledger-stop) Miner 521 funded and used a replacement pick and sold one new ingot. The old checker rejected intermediate receipt positions after the third work save. Final cold custody and M1 remain open. Keep lw317 closed.
+**Current checkpoint · 28 December 2026.** [Iron-72](ECONOMY.md#iron-72--cold-custody-after-a-second-ledger-rotation) One fresh four-role life targets final custody and a second partial rotation on unchanged gameplay. Conditional native elapsed return only. Preserve every stop. The observed sale in lw317 still lacks final custody.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

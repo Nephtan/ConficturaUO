@@ -11,21 +11,28 @@ LABEL = "lw314"
 STUDY = "Iron-65"
 RETURN_LABEL = "lw317"
 RETURN_STUDY = "Iron-70"
+COLD_LABEL = "lw318"
+COLD_STUDY = "Iron-72"
+READER = "6e9b224a968b3c66a8b4556f301e020b1e67ce45df81163b42c30ed54dcafc93"
 PIN = "ad0f77a1f3d4a32c18f1cc50dc6a3f5658040bfccaea0751561f58450c219187"
 ORDERS = "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs"
 
 
 def registration(meta):
+    if "rollingReader" in meta:
+        require("marketCycle" in meta and meta["rollingReader"] == READER, "Unregistered ledger reader")
     if "marketCycle" in meta:
         import market_cycle
         require(meta["marketCycle"]["plan"] == market_cycle.plan(), "Different market return")
+        if "rollingReader" in meta:
+            return COLD_LABEL, COLD_STUDY
         return RETURN_LABEL, RETURN_STUDY
     return LABEL, STUDY
 
 
 def combined(meta):
     if "workshop" not in meta:
-        require("marketCycle" not in meta, "Unbound market return")
+        require("marketCycle" not in meta and "rollingReader" not in meta, "Unbound market return")
         require("timerDelay" not in meta or "workBoundary" not in meta, "Unregistered combined observer")
         return False
     label, study = registration(meta)
@@ -36,6 +43,13 @@ def combined(meta):
             and all(meta[k].get("study") == study and meta[k].get("attempt") == 1 for k in ("workBoundary","timerDelay")),
             "Unregistered combined observer")
     return True
+
+
+def check_reader(lab, meta):
+    if "rollingReader" in meta:
+        require(combined(meta) and lab.sha(lab.here / "work_window.py") == READER ==
+                meta["livelihood"]["drivers"]["work_window.py"] and
+                all(b["book"]["reader"] == READER for b in meta["boots"]), "Ledger reader drift")
 
 
 def manifest(meta):

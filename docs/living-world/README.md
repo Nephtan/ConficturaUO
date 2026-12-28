@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-71](ECONOMY.md#iron-71--paid-output-before-a-ledger-stop) Miner 521 funded and used a replacement pick and sold one new ingot. The old checker rejected intermediate receipt positions after the third work save. Final cold custody and M1 remain open. Keep lw317 closed.
+**Current checkpoint · 28 December 2026.** [Iron-72](ECONOMY.md#iron-72--cold-custody-after-a-second-ledger-rotation) One fresh four-role life targets final custody and a second partial rotation on unchanged gameplay. Conditional native elapsed return only. Preserve every stop. The observed sale in lw317 still lacks final custody.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -1963,3 +1963,7 @@ Both reviews support a returning market. Register one unchanged candidate at a d
 ## 2026-12-28 09:49 UTC · Iron-71 · Paid output before a ledger stop
 
 lw317 at 5320d70d reached 24 active minutes, genuine staggered deadlines and 5 paid peer lots consumed. Miner +38g, pick bought for 22g from +50g, 13 charges, one new ingot sold. G4 saved then quarantined on 214 intermediate bill positions beyond the expected endpoint set. Corrected offline replay conserves 78 tickets and every debit. All 2,604 pressure windows clear. No fourth period, final cold, M1 or release credit. No rule changes. See ECONOMY Iron-71 for the exact receipt and checks.
+
+## 2026-12-28 09:59 UTC · Iron-72 · Cold custody after a second ledger rotation
+
+Both reviewers support a single fresh life on unchanged gameplay with the corrected reader. Synthetic second rotation, a reused position and fourth-work/cold registration passed. No restored stopped save. Retain any failure.

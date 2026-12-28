@@ -30,6 +30,8 @@ def options(ref, timing=False, bounded=False, sale=False, native=False, cycle=Fa
     require(not cycle or (timing and bounded and native), 'Unbound return')
     if timing and bounded:
         label = workshop_trial.RETURN_LABEL if cycle else workshop_trial.LABEL
+        if cycle == workshop_trial.COLD_LABEL:
+            label = workshop_trial.COLD_LABEL
     return dict(umbra.options(ref), label=label,
                 periods=1 if timing and not bounded else 2,
                 visit_choices=False, visit_supplies=False)
@@ -62,8 +64,9 @@ def registered_options(meta, ref):
     if 'workBoundary' in meta and trace is None:
         require(meta['workBoundary']['study'] == 'Iron-50' and meta['livelihood']['authorized'] == 'team-Iron-50'
                 and meta['dataTree'] == TREE, 'Unregistered strict work')
+    cycle = workshop_trial.COLD_LABEL if 'rollingReader' in meta else 'marketCycle' in meta
     require(meta['args'] == options(ref, 'timerDelay' in meta, 'workBoundary' in meta, trace is not None,
-                                    'nativeTown' in meta, 'marketCycle' in meta),
+                                    'nativeTown' in meta, cycle),
             'Unregistered livelihood options')
     return trace
 
@@ -191,6 +194,7 @@ def ready(lab, meta, index, last):
                 'Missing work cut')
     seller = registered_options(meta, umbra.reference())
     if workshop:
+        workshop_trial.check_reader(lab, meta)
         require(meta['workshop']['recorded'] == seller['workshop']['observed'] ==
                 lab.sha(lab.safe(lab.stage / workshop_trial.ORDERS)) and
                 all(b.get('timed') and b.get('timingProof') and

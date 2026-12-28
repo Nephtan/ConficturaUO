@@ -262,7 +262,8 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
     import workshop_trial
     require(__debug__, "Assertions required")
     workshop = timing and bounded
-    require(not cycle or (life and workshop), "Unregistered return")
+    require(cycle is False or ((cycle is True or cycle == workshop_trial.COLD_LABEL) and life and workshop),
+            "Unregistered return")
     require(not workshop or (native and sale), "Specific workshop observation only")
     require(not sale or (life and bounded), "Seller observation requires the strict cutoff")
     require(not native or sale, "Native skill observation requires the seller cutoff")
@@ -277,6 +278,8 @@ def enrollment(lab, life=None, timing=False, bounded=False, sale=False, native=F
         if cycle:
             import market_cycle
             meta["marketCycle"] = dict(plan=market_cycle.plan())
+            if cycle == workshop_trial.COLD_LABEL:
+                meta["rollingReader"] = lab.sha(lab.here / "work_window.py")
         workshop_label, workshop_study = workshop_trial.registration(meta)
         meta["workshop"] = dict(input=workshop_trial.PIN, driver=lab.sha(Path(workshop_trial.__file__)))
         meta["timerDelay"] = dict(study=workshop_study, attempt=1)

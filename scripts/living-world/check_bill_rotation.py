@@ -1,6 +1,6 @@
 """Synthetic list-position checks. No game data, files, clocks or live calls."""
 from copy import deepcopy
-from work_window import rotation, archive, WINDOW
+from work_window import rotation, archive, extend, WINDOW
 
 
 def fixture():
@@ -89,7 +89,47 @@ def check():
           len(cases), "negative cases rejected.")
 
 
+def second_boot():
+    # Reopen with rows already folded by a prior boot. A later payment
+    # compacts BOTH lists. The old live index can then be reused.
+    _, _, prior, history = fixture()
+    a, b = history["a"], history["b"]
+    base = a[0][-1] + 100 + WINDOW
+    b.append([4, "Training", 810, 91, 1, 5, 0, base + 111])
+    a.append([6, "Sale", 810, 65, 5, 5, 0, base + 128])
+    final = {"a": dict(live=[a[0], a[4], a[5]], total=archive(a[1:4])),
+             "b": dict(live=[b[0], b[3]], total=archive(b[1:3]))}
+    rows = []
+    for mark, tick, actors in (
+            ("opening", 110, [("a", 3, [(0, a[0]), (1, a[3]), (2, a[4])]),
+                              ("b", 2, [(0, b[0]), (1, b[2])])]),
+            ("pulse", 111, [("a", 2, [(1, a[4])]), ("b", 2, [(1, b[3])])]),
+            ("end", 135, [("a", 3, [(2, a[5])]), ("b", 2, [])])):
+        rows.append(["0", "stamp", mark, str(base + tick)])
+        for actor, count, fresh in actors:
+            rows.append(["0", "state", actor, mark, str(count), "0"])
+            for index, r in fresh:
+                rows.append(["0", "bill", actor, str(index), r[1], "Settled", *map(str, r[2:])])
+    for actor in history:
+        check = history[actor][:-1]
+        extend(check, prior[actor], base + 101)
+        extend(check, final[actor], base + 135)
+        assert check == history[actor]
+    assert rotation(rows, prior, final, history) == {"a": 0, "b": 0}
+    impostor = deepcopy(rows)
+    old = next(r for r in rows if r[1:4] == ["bill", "a", "2"])
+    impostor[-2] = old
+    try:
+        rotation(impostor, prior, final, history)
+    except AssertionError as error:
+        assert str(error) == "Incomplete ledger image"
+    else:
+        raise AssertionError("A reused live position accepted the wrong ticket")
+    print("Prior archive, new fold and reused position verified. Stale substitution rejected.")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Assertions required")
     check()
+    second_boot()
