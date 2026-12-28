@@ -1,0 +1,262 @@
+// Isolated skill vectors only. The server, map, inventory and timers are absent.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Threading;
+
+@@skill_types@@
+@@skill_value@@
+
+// Primitive byte order and presence-prefixed strings. Only the Skills block is
+// projected from the base mobile. The identity suffix uses ResidentMobile itself.
+public class GenericWriter : BinaryWriter
+{
+    public GenericWriter(Stream stream) : base(stream) {}
+    public override void Write(string value) { Write((byte)(value == null ? 0 : 1)); if (value != null) base.Write(value); }
+}
+public class GenericReader : BinaryReader
+{
+    public GenericReader(Stream stream) : base(stream) {}
+    public int ReadInt() { return ReadInt32(); }
+    public ushort ReadUShort() { return ReadUInt16(); }
+    public override string ReadString() { return ReadByte() == 0 ? null : base.ReadString(); }
+}
+public class SkillInfo
+{
+    public int SkillID;
+    public static SkillInfo[] Table = new SkillInfo[Enum.GetValues(typeof(SkillName)).Length];
+    static SkillInfo() { for (int i = 0; i < Table.Length; ++i) Table[i] = new SkillInfo { SkillID = i }; }
+}
+public class Skill
+{
+    private Skills m_Owner;
+    private SkillInfo m_Info;
+    private ushort m_Base, m_Cap;
+    private SkillLock m_Lock;
+    public SkillLock Lock { get { return m_Lock; } set { m_Lock = value; } }
+    public int CapFixedPoint { get { return m_Cap; } set { m_Cap = (ushort)value; } }
+    public int BaseFixedPoint { get { return m_Base; } set { m_Base = (ushort)value; } }
+@@skill_storage@@
+@@set_base@@
+}
+
+public static class Core { public static Thread Thread = Thread.CurrentThread; }
+public class Skills
+{
+    private readonly Mobile m_Owner;
+    public Mobile Owner { get { return m_Owner; } }
+    private int m_Cap, m_Total;
+    private Skill m_Highest;
+    private bool m_ApplyingGrant;
+    private readonly Skill[] m_Skills;
+    public int Cap { get { return m_Cap; } set { m_Cap = value; } }
+    public Skill Tactics { get { return this[SkillName.Tactics]; } }
+    public Skill Lumberjacking { get { return this[SkillName.Lumberjacking]; } }
+@@indexer@@
+@@skills_storage@@
+    public int Notifications;
+    public bool Interrupt, Drift;
+    private void NotifyGrant(Skill target, int oldBase)
+    {
+        if (oldBase >= target.BaseFixedPoint || m_Highest != null || m_Total != GetBaseTotal()) throw new Exception("grant");
+        ++Notifications;
+        if (Interrupt) this[SkillName.Blacksmith].Lock = SkillLock.Locked;
+        if (Drift) this[SkillName.Alchemy].BaseFixedPoint++;
+    }
+@@grants@@
+    public string Snapshot()
+    {
+        List<string> result = new List<string>();
+        foreach (Skill s in m_Skills)
+            if (s != null && s.BaseFixedPoint != 0)
+                result.Add(((SkillName)s.SkillID).ToString() + "=" + s.BaseFixedPoint);
+        return String.Join(",", result);
+    }
+}
+
+public class Mobile
+{
+    public bool Deleted;
+    public Skills Skills;
+    public Mobile() { Skills = new Skills(this); }
+    public virtual void Serialize(GenericWriter writer) { Skills.Serialize(writer); }
+    public virtual void Deserialize(GenericReader reader) { Skills = new Skills(this, reader); }
+}
+public class PlayerMobile : Mobile
+{
+    public int StatCap, SkillStart, SkillBoost, SkillEther;
+    public void SendMessage(string text) { throw new Exception(text); }
+}
+@@decision@@
+public sealed class ResidentMobile : PlayerMobile
+{
+    public int Hair, Serial = 517;
+    public bool Player, BadPack;
+    public object Account, NetState;
+    public AccessLevel AccessLevel;
+    public Map Map = Map.Maps[0];
+@@identity@@
+    public ResidentMobile() {}
+    public ResidentMobile(ResidentRecord r) { m_World = "sample"; m_Profile = r.Id; m_Incarnation = r.Incarnation; }
+@@storage@@
+@@legacy@@
+}
+public static class Utility { public static void AssignRandomHair(ResidentMobile body) { ++body.Hair; } }
+public static class MyServerSettings
+{
+    private static int S_SkillBoost = @@boost@@;
+@@caps@@
+}
+public static class CharacterCreation
+{
+@@apply@@
+@@valid@@
+@@set_skills@@
+    public static bool Matches(Skills actual, int slots)
+    {
+        List<SkillNameValue> choices = new List<SkillNameValue>();
+        foreach (SkillName name in Enum.GetValues(typeof(SkillName)))
+        {
+            int tenths = actual[name].BaseFixedPoint;
+            if (tenths > 0) choices.Add(new SkillNameValue(name, tenths / 10));
+        }
+        if (choices.Count > slots) return false;
+        foreach (SkillName name in Enum.GetValues(typeof(SkillName)))
+            if (choices.Count < slots && actual[name].BaseFixedPoint == 0) choices.Add(new SkillNameValue(name, 0));
+        Mobile human = new Mobile();
+        SetSkills(human, choices.ToArray(), 0);
+        return ValidSkills(choices.ToArray()) && human.Skills.Snapshot() == actual.Snapshot();
+    }
+}
+
+public class ResidentRecord
+{
+    public string Id, Job, Trade, Incarnation = "A";
+    public int X, Y, Z, MapIndex, Serial = 517, House;
+    public bool Retired;
+}
+public class Point3D { public Point3D(int x, int y, int z) {} }
+public class Map { public static Map[] Maps = new Map[] { new Map() }; public static Map Internal = new Map(); }
+public enum AccessLevel { Player, Staff }
+public static class World
+{
+    public static Mobile Current;
+    public static Mobile FindMobile(int serial) { return Current; }
+}
+public static class ResidentRegistry
+{
+    private static class State
+    {
+        public static string WorldKey = "sample";
+        public static ResidentRecord[] People;
+    }
+    private static string Reason = null;
+    private static bool m_Bound = true, Removing = false;
+    private static class ResidentEconomy { public static bool Busy = false; }
+    private static class StallOrder { public static bool Busy = false; }
+    private static class BuilderWork
+    {
+        public static bool Busy = false;
+        public static bool Title(ResidentMobile m, ResidentRecord r) { throw new Exception(); }
+    }
+    private static void Quarantine(string reason) { Reason = reason; }
+@@ready@@
+    public static int Observed;
+    public static void Observe(ResidentMobile body) { ++Observed; }
+    private static bool OwnsContainers(ResidentMobile body) { return !body.BadPack; }
+@@match@@
+@@review@@
+    internal static void Check(ResidentMobile body, ResidentRecord person)
+    {
+        State.People = new ResidentRecord[] { person };
+        Reason = null;
+        TextWriter saved = Console.Out;
+        StringWriter notice = new StringWriter();
+        try { Console.SetOut(notice); ReviewSkills(body, person); }
+        catch (InvalidDataException)
+        {
+            // Even granting all other publication conditions, a partial opening must block.
+            if (Ready()) throw new Exception("pending write");
+            throw;
+        }
+        finally { Console.SetOut(saved); }
+        if (!Ready()) throw new Exception("undecided");
+        if (notice.ToString().Contains("held") != (body.Opening >= SkillOpening.CheckTrade))
+            throw new Exception("review notice");
+    }
+}
+public static class FieldWork
+{
+@@field@@
+}
+public static class ExpeditionKit
+{
+@@schools@@
+@@school@@
+}
+public static class CraftChoice
+{
+@@trades@@
+    public static int Mask, Hint;
+    public static void Configure() { m_Weights = Parse(@@weights@@); }
+    private static int Nearby(Map map, Point3D home, int level) { Hint = level; return Mask; }
+@@pick@@
+}
+public static class DailyLife
+{
+    private class Role { public SkillName Skill; public int Hue; }
+    private static Dictionary<string, Role> Roles = new Dictionary<string, Role>();
+@@prepare@@
+    public static void Main()
+    {
+        foreach (string row in @@routines@@)
+        {
+            string[] f = row.Split('|');
+            Roles.Add(f[0], new Role { Skill = (SkillName)Enum.Parse(typeof(SkillName), f[2]), Hue = int.Parse(f[3]) });
+        }
+        CraftChoice.Configure();
+        string line;
+        while ((line = Console.ReadLine()) != null)
+        {
+            string[] input = line.Split(' ');
+            if (input[0] == "load") { Exercise.Run(input); continue; }
+            string career = input[0], condition = input[3];
+            string gathering = FieldWork.Requested(career);
+            int craft = CraftChoice.Requested(career);
+            ResidentRecord person = new ResidentRecord { Id = input[1],
+                Job = gathering != null ? "Miner" : craft >= 0 ? "Crafter" : career };
+            int mask = CraftChoice.Mask = int.Parse(input[2]);
+            CraftChoice.Hint = -1;
+            if (gathering == "Woodcutter" || (gathering == "Gatherer" && mask == 1))
+                person.Trade = FieldWork.TimberTrade;
+            ResidentMobile body = new ResidentMobile(person);
+            CharacterCreation.ApplyStartingCaps(body);
+            Skills skills = body.Skills;
+            if (skills.Cap != 10000 || body.SkillStart != 10000 || body.StatCap != 250)
+                throw new Exception("origin");
+            if (condition == "existing") skills[SkillName.Alchemy].BaseFixedPoint = 777;
+            if (condition == "lock") skills[SkillName.Mining].Lock = SkillLock.Locked;
+            if (condition == "down") skills[SkillName.Blacksmith].Lock = SkillLock.Down;
+            if (condition == "support") skills[SkillName.Blacksmith].CapFixedPoint = 499;
+            if (condition == "tactics") skills.Tactics.CapFixedPoint = 199;
+            if (condition == "short") skills.Cap = 999;
+            if (condition == "short120") skills.Cap = 1199;
+            if (condition == "exact") skills.Cap = 1000;
+            if (condition == "exact120") skills.Cap = 1200;
+            if (condition == "deleted") body.Deleted = true;
+            SkillName previous = Roles[person.Job].Skill;
+            if (condition == "wrong") Roles[person.Job].Skill = SkillName.Tracking;
+            if (condition == "wrongThread") Core.Thread = new Thread(delegate() {});
+            int hue = -1, cap = skills.Cap;
+            try { hue = Prepare(body, person, craft); }
+            catch (InvalidDataException) { }
+            finally { Roles[person.Job].Skill = previous; Core.Thread = Thread.CurrentThread; }
+            if (skills.Cap != cap || body.StatCap != 250) throw new Exception("changed cap");
+            if (hue >= 0 && body.Opening == SkillOpening.Created && condition == "cold")
+                Exercise.New(body, person);
+            Console.WriteLine("{0}|{1}|{2}|{3}|{4}|{5}|{6}|{7}", hue, person.Trade, CraftChoice.Hint,
+                skills.Snapshot(), CharacterCreation.Matches(skills, 3), CharacterCreation.Matches(skills, 4),
+                body.Hair, skills.Notifications);
+        }
+    }
+}

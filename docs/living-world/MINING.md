@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 27 December 2026.** [Iron-39](ECONOMY.md#iron-39--equal-cost-training-decisions) Offline lesson candidate checked across five crafts. Jeremy directed two primary skills at 50 or higher for future residents. Admission and gameplay remain held. Existing characters are unchanged.
+**Current checkpoint · 27 December 2026.** [Iron-40](ECONOMY.md#iron-40--two-primary-skills-per-resident) Jeremy extended the two-skill minimum to new and existing residents. All eleven careers and verified historical Builders checked offline. No gameplay adoption, admission or rate change. Native migration remains open.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

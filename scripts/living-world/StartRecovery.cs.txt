@@ -1,0 +1,135 @@
+// Each reload constructs a distinct mobile and skill array. The sidecar identity
+// is supplied separately. No map, files, timers or server callbacks are created.
+public static class Exercise
+{
+    private static byte[] Bytes(ResidentMobile body, bool old)
+    {
+        using (MemoryStream stream = new MemoryStream())
+        using (GenericWriter w = new GenericWriter(stream))
+        {
+            if (old) body.OldSerialize(w);
+            else body.Serialize(w);
+            w.Flush();
+            return stream.ToArray();
+        }
+    }
+
+    private static ResidentMobile Load(byte[] bytes, bool old, ResidentRecord r)
+    {
+        using (MemoryStream stream = new MemoryStream(bytes))
+        using (GenericReader reader = new GenericReader(stream))
+        {
+            int count = ResidentRegistry.Observed;
+            ResidentMobile body = new ResidentMobile();
+            if (old) body.OldDeserialize(reader);
+            else body.Deserialize(reader);
+            if (count + 1 != ResidentRegistry.Observed || stream.Position != bytes.Length) throw new Exception("read");
+            body.Map = r.Retired ? Map.Internal : Map.Maps[0];
+            World.Current = body;
+            return body;
+        }
+    }
+
+    private static void Reject(byte[] bytes, bool old, ResidentRecord r)
+    {
+        int count = ResidentRegistry.Observed;
+        try { Load(bytes, old, r); throw new Exception("accepted corrupt suffix"); }
+        catch (InvalidOperationException) { }
+        catch (EndOfStreamException) { }
+        if (count != ResidentRegistry.Observed) throw new Exception("indexed a failed load");
+    }
+
+    private static void Keep(byte[] bytes, ResidentRecord r)
+    {
+        ResidentMobile body = Load(bytes, false, r);
+        ResidentRegistry.Check(body, r);
+        if (body.Skills.Notifications != 0 || !Equal(bytes, Bytes(body, false))) throw new Exception("regrant");
+    }
+
+    private static bool Equal(byte[] a, byte[] b) { return Convert.ToBase64String(a) == Convert.ToBase64String(b); }
+
+    public static void New(ResidentMobile body, ResidentRecord r)
+    {
+        byte[] bytes = Bytes(body, false);
+        Keep(bytes, r);
+        ResidentMobile later = Load(bytes, false, r);
+        foreach (SkillName name in Enum.GetValues(typeof(SkillName)))
+            if (later.Skills[name].BaseFixedPoint == 500) --later.Skills[name].BaseFixedPoint;
+        Keep(Bytes(later, false), r);
+    }
+
+    // load key job trade status retired cap Name:base:cap:lock[,...]
+    public static void Run(string[] input)
+    {
+        ResidentRecord r = new ResidentRecord { Id = input[1], Job = input[2], Trade = input[3] == "-" ? null : input[3],
+            Retired = input[5] == "1" };
+        string test = input[4];
+        ResidentMobile parent = new ResidentMobile(r);
+        parent.Skills.Cap = int.Parse(input[6]);
+        foreach (string line in input[7].Split(','))
+        {
+            string[] field = line.Split(':');
+            Skill s = parent.Skills[(SkillName)Enum.Parse(typeof(SkillName), field[0])];
+            s.BaseFixedPoint = int.Parse(field[1]);
+            s.CapFixedPoint = int.Parse(field[2]);
+            s.Lock = (SkillLock)int.Parse(field[3]);
+        }
+        byte[] v0 = Bytes(parent, true);
+        ResidentMobile body = Load(v0, false, r);
+        if (body.Opening != SkillOpening.Pending) throw new Exception("legacy state");
+        if (test == "player") body.Player = true;
+        if (test == "account") body.Account = new object();
+        if (test == "connected") body.NetState = new object();
+        if (test == "staff") body.AccessLevel = AccessLevel.Staff;
+        if (test == "deleted") body.Deleted = true;
+        if (test == "packing") body.BadPack = true;
+        if (test == "identity") r.Id = "other";
+        if (test == "incarnation") r.Incarnation = "other";
+        if (test == "serial") r.Serial++;
+        if (test == "custody") body.Map = Map.Maps[0];
+        if (test == "reused") World.Current = new ResidentMobile();
+        if (test == "interrupt") body.Skills.Interrupt = true;
+        if (test == "drift") body.Skills.Drift = true;
+        try { ResidentRegistry.Check(body, r); }
+        catch (InvalidDataException)
+        {
+            if (body.Opening != SkillOpening.Pending) throw new Exception("partial publication");
+            if (!Equal(v0, Bytes(Load(v0, true, r), true))) throw new Exception("recovery");
+            Console.WriteLine("blocked|{0}", body.Skills.Notifications);
+            return;
+        }
+        if (r.Id != input[1] || r.Job != input[2] || (r.Trade ?? "-") != input[3] || r.Retired != (input[5] == "1"))
+            throw new Exception("profile");
+        int notifications = body.Skills.Notifications;
+        byte[] v1 = Bytes(body, false);
+        ResidentRegistry.Check(body, r);
+        if (!Equal(v1, Bytes(body, false)) || notifications != body.Skills.Notifications) throw new Exception("retry");
+        Keep(v1, r);
+        ResidentMobile later = Load(v1, false, r);
+        // Changed inputs after the saved decision, including newly free headroom.
+        later.Skills.Cap = 10000;
+        foreach (SkillName name in Enum.GetValues(typeof(SkillName)))
+        {
+            Skill s = later.Skills[name];
+            if (s.BaseFixedPoint >= 500) s.BaseFixedPoint = 499;
+            s.Lock = SkillLock.Up;
+            s.CapFixedPoint = 1200;
+        }
+        Keep(Bytes(later, false), r);
+        if (test == "malformed")
+        {
+            Reject(v1, true, r);
+            foreach (byte value in new byte[] { 0, 8, 255 })
+            {
+                byte[] bad = (byte[])v1.Clone();
+                bad[bad.Length-1] = value;
+                Reject(bad, false, r);
+            }
+            byte[] shortRow = (byte[])v1.Clone();
+            Array.Resize(ref shortRow, shortRow.Length-1);
+            Reject(shortRow, false, r);
+        }
+        if (!Equal(v0, Bytes(Load(v0, true, r), true))) throw new Exception("rollback");
+        Console.WriteLine("{0}|{1}|{2}|{3}", body.Opening, notifications, Convert.ToBase64String(v0), Convert.ToBase64String(v1));
+    }
+}

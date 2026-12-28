@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T00:13:32Z",
-  "resume": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
+  "updated": "2026-12-28T00:35:49Z",
+  "resume": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -183,7 +183,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
+      "next": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
       "reports": [
         "E1",
         "E2",
@@ -403,7 +403,8 @@
         "P14-P",
         "Iron-37",
         "Iron-38",
-        "Iron-39"
+        "Iron-39",
+        "Iron-40"
       ]
     },
     {
@@ -796,7 +797,8 @@
         "E31a",
         "E31",
         "E31b",
-        "Iron-39"
+        "Iron-39",
+        "Iron-40"
       ]
     },
     "earnedPrivateHomes": {
@@ -811,7 +813,8 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "HOM2"
+        "HOM2",
+        "Iron-40"
       ]
     },
     "housingBufferAndCitizenship": {
@@ -1285,7 +1288,8 @@
         "P14-P",
         "Iron-37",
         "Iron-38",
-        "Iron-39"
+        "Iron-39",
+        "Iron-40"
       ]
     },
     "residentExchange": {
@@ -2012,7 +2016,8 @@
         "HOM2",
         "L3",
         "L4",
-        "QA4"
+        "QA4",
+        "Iron-40"
       ]
     },
     "coverageReconciliation": {
@@ -2337,7 +2342,8 @@
           "Iron-34",
           "Iron-35",
           "Iron-36",
-          "Iron-39"
+          "Iron-39",
+          "Iron-40"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2369,7 +2375,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-38 complete for the sole Umbra observation. Hold for Jeremy and Scout on next scope. No further run, continuation, enrollment, safeguard activation or gameplay change. Retain all previous failures, original P13/P14, M1 and release obligations.",
+          "nextEnrollment": "Closed at Iron-38. Iron-39 and Iron-40 offline only. No ordinary or native launch without separate scope. Preserve all alarms and original P13/P14.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2635,7 +2641,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Review Iron-39 offline, then implement the separate prospective two-primary skill start under Jeremy's 18:08 CT instruction. Resolve the creation limit of 50 each and 100 or 120 total. Keep prior lives, the admission hold, P13/P14 and every release obligation.",
+      "next": "Obtain two-pass reviews of Iron-40, then scope only the new and existing skill paths for a disposable native proof. Hold all launches and enrollment. Carry forward actual tool access and viable work for the next MVP decision. Preserve Iron-38 and prior successes and failures at their scope. No price, recipe or safeguard change. M1, P13/P14 and release obligations stand.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -3626,6 +3632,80 @@
         "pass": "Paid ordinary stack with independently traced new and old quantities. Single gross, no speculative attribution. Preserve all other proof and distinct worlds.",
         "historicalScoreUnchanged": true
       }
+    },
+    "startingSkills": {
+      "authority": "Jeremy via Scout, 2026-12-27 18:08 and 18:21 America/Chicago. Include existing residents once, superseding prospective-only scope. Keep past results.",
+      "eachBaseTenths": 500,
+      "newCustomTotal": [
+        100,
+        120
+      ],
+      "newAdventurerOnlyProposed": {
+        "Tactics": 20
+      },
+      "existingThirdSkills": false,
+      "pairs": {
+        "Miner": [
+          "Mining",
+          "Blacksmith"
+        ],
+        "Woodcutter": [
+          "Lumberjacking",
+          "Carpentry"
+        ],
+        "blacksmith": [
+          "Blacksmith",
+          "Mining"
+        ],
+        "tailor": [
+          "Tailoring",
+          "ArmsLore"
+        ],
+        "carpenter": [
+          "Carpentry",
+          "Lumberjacking"
+        ],
+        "tinker": [
+          "Tinkering",
+          "Mining"
+        ],
+        "bowyer": [
+          "Bowcraft",
+          "Lumberjacking"
+        ],
+        "Mage": [
+          "Magery",
+          "Meditation"
+        ],
+        "Merchant": [
+          "Mercantile",
+          "ArmsLore"
+        ],
+        "Socialite": [
+          "Musicianship",
+          "Begging"
+        ],
+        "Adventurer": [
+          "ExpeditionKit.Skill(saved ID)",
+          "Healing"
+        ]
+      },
+      "legacyOnly": {
+        "Builder": "Verified empty trade only. Carpentry and Lumberjacking without rights, funding or role changes."
+      },
+      "existing": "Matched active and retired resident bodies only. Raise positive deficits once, keep other skills, caps, locks, assets, retired status and identity. Hold unresolved or infeasible adjustment, block partial publication. No player changes.",
+      "version": "ResidentMobile v0 pending, v1 terminal decision stored on body. Restore complete pre-upgrade matched generation to roll back.",
+      "checkpoint": "Iron-40",
+      "open": [
+        "two-pass review",
+        "native targeted migration and cold paired restore",
+        "actual admissions",
+        "ClassicUO",
+        "release acceptance"
+      ],
+      "enrollment": false,
+      "live": false,
+      "adopted": false
     }
   },
   "failedRevisions": {
@@ -9850,9 +9930,40 @@
       "priorSampleGuard": true,
       "at50OpeningDifferent": 0,
       "candidateSha": "ede9577e42534da2156be59b4252569d5e7f9767849c8384d38df8c7ae77af84",
+      "review": "Both accept offline only. Opening examples at 50 unchanged. Tool veto at 30.1, cap and owned stock exposure limit benefit. Uninstalled.",
+      "labReleased": true,
+      "adopted": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-40": {
+      "utc": "2026-12-28T00:35:49Z",
+      "summary": "Two primary skills per resident",
+      "receipts": [
+        "starting-skills.json"
+      ],
+      "source": "573b7b241cbd1b90639bbfac0a018fce60ea570a",
+      "label": "opening-skills",
+      "offline": true,
+      "admission": 2397,
+      "extraExactCaps": 2,
+      "admissionRefusals": 12,
+      "coldProjected": 97,
+      "migration": {
+        "tests": 148,
+        "raised": 93,
+        "qualified": 30,
+        "held": 12,
+        "identityCustodyRejected": 11,
+        "partialRejected": 2,
+        "postLossReload": 135,
+        "formatRefusals": 5
+      },
+      "answersSha": "9b5f6033aa3df2f68b4a9857acc1a14318e797f02e68aff077e123eaab61a3c9",
       "review": "pending",
       "labReleased": true,
       "adopted": false,
+      "nativeTested": false,
       "live": false,
       "release": false
     }

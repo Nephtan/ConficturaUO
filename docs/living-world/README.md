@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-39](ECONOMY.md#iron-39--equal-cost-training-decisions) Offline lesson candidate checked across five crafts. Jeremy directed two primary skills at 50 or higher for future residents. Admission and gameplay remain held. Existing characters are unchanged.
+**Current checkpoint · 27 December 2026.** [Iron-40](ECONOMY.md#iron-40--two-primary-skills-per-resident) Jeremy extended the two-skill minimum to new and existing residents. All eleven careers and verified historical Builders checked offline. No gameplay adoption, admission or rate change. Native migration remains open.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

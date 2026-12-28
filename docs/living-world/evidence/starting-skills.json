@@ -1,0 +1,363 @@
+{
+  "admission": {
+    "cold": 97,
+    "direct": {
+      "Adventurer/Bludgeoning": {
+        "after": {
+          "Bludgeoning": 50,
+          "Healing": 50,
+          "Tactics": 20
+        },
+        "beforeMax": {
+          "Anatomy": 60,
+          "Bludgeoning": 68,
+          "Healing": 61,
+          "Tactics": 67,
+          "Tracking": 69
+        },
+        "beforeMin": {
+          "Anatomy": 16,
+          "Bludgeoning": 24,
+          "Healing": 17,
+          "Tactics": 23,
+          "Tracking": 25
+        },
+        "formerLegal": 0,
+        "inputs": 11
+      },
+      "Adventurer/Fencing": {
+        "after": {
+          "Fencing": 50,
+          "Healing": 50,
+          "Tactics": 20
+        },
+        "beforeMax": {
+          "Anatomy": 65,
+          "Fencing": 73,
+          "Healing": 66,
+          "Tactics": 72,
+          "Tracking": 74
+        },
+        "beforeMin": {
+          "Anatomy": 20,
+          "Fencing": 28,
+          "Healing": 21,
+          "Tactics": 27,
+          "Tracking": 29
+        },
+        "formerLegal": 0,
+        "inputs": 12
+      },
+      "Adventurer/Marksmanship": {
+        "after": {
+          "Healing": 50,
+          "Marksmanship": 50,
+          "Tactics": 20
+        },
+        "beforeMax": {
+          "Anatomy": 56,
+          "Healing": 57,
+          "Marksmanship": 64,
+          "Tactics": 63,
+          "Tracking": 65
+        },
+        "beforeMin": {
+          "Anatomy": 18,
+          "Healing": 19,
+          "Marksmanship": 26,
+          "Tactics": 25,
+          "Tracking": 27
+        },
+        "formerLegal": 0,
+        "inputs": 14
+      },
+      "Adventurer/Swords": {
+        "after": {
+          "Healing": 50,
+          "Swords": 50,
+          "Tactics": 20
+        },
+        "beforeMax": {
+          "Anatomy": 66,
+          "Healing": 67,
+          "Swords": 74,
+          "Tactics": 73,
+          "Tracking": 75
+        },
+        "beforeMin": {
+          "Anatomy": 17,
+          "Healing": 18,
+          "Swords": 25,
+          "Tactics": 24,
+          "Tracking": 26
+        },
+        "formerLegal": 0,
+        "inputs": 14
+      },
+      "Mage": {
+        "after": {
+          "Magery": 50,
+          "Meditation": 50
+        },
+        "beforeMax": {
+          "Magery": 75,
+          "Meditation": 71
+        },
+        "beforeMin": {
+          "Magery": 25,
+          "Meditation": 21
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "Merchant": {
+        "after": {
+          "ArmsLore": 50,
+          "Mercantile": 50
+        },
+        "beforeMax": {
+          "Mercantile": 75
+        },
+        "beforeMin": {
+          "Mercantile": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "Miner": {
+        "after": {
+          "Blacksmith": 50,
+          "Mining": 50
+        },
+        "beforeMax": {
+          "Mining": 75
+        },
+        "beforeMin": {
+          "Mining": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "Socialite": {
+        "after": {
+          "Begging": 50,
+          "Musicianship": 50
+        },
+        "beforeMax": {
+          "Begging": 65,
+          "Musicianship": 75
+        },
+        "beforeMin": {
+          "Begging": 15,
+          "Musicianship": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "Woodcutter": {
+        "after": {
+          "Carpentry": 50,
+          "Lumberjacking": 50
+        },
+        "beforeMax": {
+          "Lumberjacking": 75
+        },
+        "beforeMin": {
+          "Lumberjacking": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "blacksmith": {
+        "after": {
+          "Blacksmith": 50,
+          "Mining": 50
+        },
+        "beforeMax": {
+          "Blacksmith": 75,
+          "Mining": 65
+        },
+        "beforeMin": {
+          "Blacksmith": 25,
+          "Mining": 15
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "bowyer": {
+        "after": {
+          "Bowcraft": 50,
+          "Lumberjacking": 50
+        },
+        "beforeMax": {
+          "Bowcraft": 75,
+          "Lumberjacking": 54
+        },
+        "beforeMin": {
+          "Bowcraft": 30,
+          "Lumberjacking": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "carpenter": {
+        "after": {
+          "Carpentry": 50,
+          "Lumberjacking": 50
+        },
+        "beforeMax": {
+          "Carpentry": 75,
+          "Lumberjacking": 54
+        },
+        "beforeMin": {
+          "Carpentry": 25,
+          "Lumberjacking": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "tailor": {
+        "after": {
+          "ArmsLore": 50,
+          "Tailoring": 50
+        },
+        "beforeMax": {
+          "Tailoring": 75
+        },
+        "beforeMin": {
+          "Tailoring": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      },
+      "tinker": {
+        "after": {
+          "Mining": 50,
+          "Tinkering": 50
+        },
+        "beforeMax": {
+          "Mining": 65,
+          "Tinkering": 75
+        },
+        "beforeMin": {
+          "Mining": 15,
+          "Tinkering": 25
+        },
+        "formerLegal": 0,
+        "inputs": 51
+      }
+    },
+    "formerShieldHints": 512,
+    "genericFixedMasks": {
+      "blacksmith": 524,
+      "bowyer": 154,
+      "carpenter": 325,
+      "tailor": 376,
+      "tinker": 253
+    },
+    "vectors": 2397
+  },
+  "answersSHA256": "9b5f6033aa3df2f68b4a9857acc1a14318e797f02e68aff077e123eaab61a3c9",
+  "candidateSHA256": {
+    "CraftChoice.cs": "500958f393f20908213e9d7ec6805f4486b3c3cd018eb188b906aa29a7ebc506",
+    "DailyLife.cs": "2cc6ff6125e002f2a1499f75cce7c36c0b65ab4d78712385d05c23906afdd9ff",
+    "ResidentMobile.cs": "d17fb98db7aac429a18cc7b6faacbfcc34d11fda1a2d47494fc9be47194c598b",
+    "ResidentRegistry.cs": "30772cc99968976a90fd82e8b49d856a72dde910fc0be66fdfde7f2698f8d3c2",
+    "Routines.cfg": "2903a9ada41fa1fb7cb3627b30bc57e53be3fb2b9c9161652da13c2bb0c1b40d"
+  },
+  "canonicalSHA256": {
+    "CraftChoice.cs": "99aa91451eee228aa47d9a30b3bf65058836f38f695b520f95cc9cbc55e00c43",
+    "DailyLife.cs": "24a6e63de6075e025d80cfd0b74cf7337bee988b6d5d200bfd571cb07507c7b7",
+    "ResidentMobile.cs": "8beb870074f2dad819cd7803c16ccebbfc842f67535eb4668f3d9203e95173a9",
+    "ResidentRegistry.cs": "3da9e42a1bbb7b1e3dd7c296ae128292cc65a6433cd0b0ae3ef99222bde6df2f",
+    "Routines.cfg": "5fb73cb226944fed1fcdcad52f43f60011a6c694bdd57fb3a5e08ba29b1b7256"
+  },
+  "exactCaps": 2,
+  "migration": {
+    "cases": 148,
+    "decisions": {
+      "active/CheckTrade": 5,
+      "active/Locked": 2,
+      "active/Qualified": 15,
+      "active/Raised": 47,
+      "active/SkillCap": 2,
+      "active/TotalCap": 2,
+      "retired/CheckTrade": 1,
+      "retired/Qualified": 15,
+      "retired/Raised": 46
+    },
+    "selected": {
+      "down": [
+        "Locked",
+        499,
+        499
+      ],
+      "exact": [
+        "Raised",
+        730,
+        1000
+      ],
+      "individual": [
+        "SkillCap",
+        470,
+        470
+      ],
+      "lock": [
+        "Locked",
+        300,
+        300
+      ],
+      "malformed": [
+        "Raised",
+        730,
+        1000
+      ],
+      "missing": [
+        "CheckTrade",
+        730,
+        730
+      ],
+      "otherSchool": [
+        "Raised",
+        2449,
+        2959
+      ],
+      "room": [
+        "TotalCap",
+        730,
+        730
+      ],
+      "total": [
+        "TotalCap",
+        831,
+        831
+      ],
+      "trade": [
+        "CheckTrade",
+        730,
+        730
+      ]
+    },
+    "withheld": {
+      "account": 1,
+      "connected": 1,
+      "custody": 1,
+      "deleted": 1,
+      "drift": 1,
+      "identity": 1,
+      "incarnation": 1,
+      "interrupt": 1,
+      "packing": 1,
+      "player": 1,
+      "reused": 1,
+      "serial": 1,
+      "staff": 1
+    }
+  },
+  "projectionSHA256": [
+    "487eb381b718bd2ee41e17632cc88adccd8e70e6c7b718850c28e01114668b5b",
+    "47cf257ae4875370a56079c2cff52f1991a0b377a21e06cf6e53c61389b7cd3c"
+  ],
+  "rejectedAdmissions": 12,
+  "scope": "offline projection, synthetic identity and fixed market masks"
+}
