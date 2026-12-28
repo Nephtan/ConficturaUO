@@ -1897,3 +1897,7 @@ lw308 stopped on my offline login assertion after a returned write. No pair veri
 ## 2026-12-28 04:29 UTC · Iron-56 · A paid parcel still ends as a visit
 
 Reconciled 60 payments, 58 visits, two cuts. Of 56 following tasks, 18 resumed after 50.809–81.135 s. In lw300 and lw306 the next 8 and 9 were owned before the first sale. Neither second listing matured by 480 s. No inference of demand. Iron-55 remains a stopped offline write. See ECONOMY and sale-return.json.
+
+## 2026-12-28 04:40 UTC · Iron-57 · Recognize committed public material sales
+
+adabc420 and 38b2a222. Paid public material fallback can finish once on the seller’s own turn. lw309 9/10 with a changed-birth expiry failure. Only that boundary challenged in lw310, 2/2. Protected new listing, no second payment. No shard. Corrected Iron-56 comparison and added historical repeat. See ECONOMY.

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-56](ECONOMY.md#iron-56--a-paid-parcel-still-ends-as-a-visit) Two second listings could not reach the protected minute by 480 s. Check seller completion before any fresh world. All historical stops stand.
+**Current checkpoint · 27 December 2026.** [Iron-57](ECONOMY.md#iron-57--recognize-committed-public-material-sales) A paid material sale now completes the right outing in isolated controls. No claim of faster trade or renewal. Both reviews pending. Existing stops stand.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T04:29:47Z",
-  "resume": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
+  "updated": "2026-12-28T04:40:45Z",
+  "resume": "Iron-57. Seller completion is a tested component only. Both reviewers to challenge branch adabc420, lw309 and lw310. Next address ordinary repeat trade and renewal on a materially changed candidate under existing hard stops. No old world continuation, retry or new enrollment before review.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
+      "next": "Iron-57. Seller completion is a tested component only. Both reviewers to challenge branch adabc420, lw309 and lw310. Next address ordinary repeat trade and renewal on a materially changed candidate under existing hard stops. No old world continuation, retry or new enrollment before review.",
       "reports": [
         "E1",
         "E2",
@@ -429,7 +429,8 @@
         "Iron-53",
         "Iron-54",
         "Iron-55",
-        "Iron-56"
+        "Iron-56",
+        "Iron-57"
       ]
     },
     {
@@ -672,7 +673,8 @@
         "M1-3",
         "Iron-42",
         "Iron-44",
-        "Iron-47"
+        "Iron-47",
+        "Iron-57"
       ]
     },
     "projectTruth": {
@@ -1370,7 +1372,8 @@
         "Iron-53",
         "Iron-54",
         "Iron-55",
-        "Iron-56"
+        "Iron-56",
+        "Iron-57"
       ]
     },
     "residentExchange": {
@@ -1492,7 +1495,8 @@
         "Iron-35",
         "Iron-36",
         "Iron-38",
-        "Iron-56"
+        "Iron-56",
+        "Iron-57"
       ]
     },
     "residentHomeVendors": {
@@ -2465,7 +2469,8 @@
           "Iron-53",
           "Iron-54",
           "Iron-55",
-          "Iron-56"
+          "Iron-56",
+          "Iron-57"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2497,7 +2502,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
+          "nextEnrollment": "Iron-57. Seller completion is a tested component only. Both reviewers to challenge branch adabc420, lw309 and lw310. Next address ordinary repeat trade and renewal on a materially changed candidate under existing hard stops. No old world continuation, retry or new enrollment before review.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2851,7 +2856,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Iron-56. Check whether confirmed public material settlement can finish exactly its original fallback outing on the next normal turn. Preserve required rest, rights, interruptions and full fresh search. Offline matched controls only before review. No new ordinary start, lw308 retry or pressure exception.",
+      "next": "Iron-57. Seller completion is a tested component only. Both reviewers to challenge branch adabc420, lw309 and lw310. Next address ordinary repeat trade and renewal on a materially changed candidate under existing hard stops. No old world continuation, retry or new enrollment before review.",
       "confirmed": 1,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -10826,7 +10831,53 @@
       "longWait": 18,
       "unfundedTrainingCalls": 29,
       "provenRepeat": 0,
-      "review": "Design supports the scoped transition. No trial.",
+      "review": "Both support bounded correction. Independent confirmed 60, corrected lw300 pre-cut comparison to 53.403 s and identified 15 later same-boot transfers, four after choice 4.",
+      "live": false,
+      "release": false
+    },
+    "Iron-57": {
+      "utc": "2026-12-28T04:40:45Z",
+      "summary": "Recognize committed public material sales",
+      "receipts": [
+        "lw309.json.gz",
+        "lw310.json.gz"
+      ],
+      "candidate": "adabc420320c4d61f8a3028117721bffb0f87376",
+      "harness": "38b2a222064169102554f122a2516133b438aab2",
+      "data": "3b083141d480c800ce7b1dd64f8e5e90e7abbab7",
+      "runtime": {
+        "core": "95fdae80d7d86035b38350b374e3a971217c1f11dcdaf33efad6943c4293c4e0",
+        "args": [
+          "-service",
+          "-nocache",
+          "-compileonly"
+        ],
+        "scripts": 6762,
+        "inputs": "6e3d929c650f16629bcdbd614213306f5cfa7ceca28cb153bed654a7f943c87e",
+        "exit": 0,
+        "diagnostics": []
+      },
+      "component": {
+        "lw309": [
+          9,
+          10
+        ],
+        "failed": "expiry with custody following lot timestamp change",
+        "lw310": [
+          2,
+          2
+        ],
+        "prior": "visit",
+        "candidate": "delivered",
+        "retained": 9,
+        "rest": true,
+        "interruption": true,
+        "refused": true,
+        "repeat": false
+      },
+      "fresh": 0,
+      "connected": false,
+      "review": "pending",
       "live": false,
       "release": false
     }
