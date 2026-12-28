@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 28 December 2026.** [Iron-101](ECONOMY.md#iron-101--a-pickaxe-with-two-condition-meters) One sterile client check registered for the durability change. Every prior stop stays closed.
+**Current checkpoint · 28 December 2026.** [Iron-102](ECONOMY.md#iron-102--a-player-buys-the-advertised-pickaxe) ClassicUO showed both meters and settled one 21g pickaxe sale. Cold ownership confirmed. M2 remains open.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

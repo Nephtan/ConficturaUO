@@ -2083,3 +2083,7 @@ Added remaining and maximum durability to the existing resident tool confirmatio
 ## 2026-12-28 18:39 UTC · Iron-101 · A pickaxe with two condition meters
 
 One new ClassicUO pickaxe condition comparison registered on 5d168e16. No older client replay. First 14 samples crossed on handles in 16 of 25 earlier visits without residents. Count only changes on the isolated shard thread and preserve the original stops.
+
+## 2026-12-28 18:45 UTC · Iron-102 · A player buys the advertised pickaxe
+
+lw338. ClassicUO rendered both meters and accepted one protected 21g direct sale. Exact paid pickaxe in the shopper's pack on cold read. Maker −6g liquid after working tools and materials. 68 pressure windows clear. Both actors paused at cold read. Connected recovery, actual use, sustainable trade and full M2 remain open.
