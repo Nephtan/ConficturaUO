@@ -2103,3 +2103,7 @@ Standalone 35a371f9. One asynchronous socket pair triggered 272→283→284→28
 ## 2026-12-28 19:08 UTC · P13-H3 · Why a handle total cannot certify cleanup
 
 Read-only replay and a private event lifetime check. Both schedules returned to 118, with deliberately overdue resources hidden by unrelated releases. Nine first P13 handle crossings in continuous reported client traffic, another sixteen later. No safe basis for recalibrating the guard from counts. No shard or gameplay launch.
+
+## 2026-12-28 19:12 UTC · P13-H3a · Character login occurs after connection
+
+Independent double-pass review accepted the component and challenged the nine connected windows. All nine began before login. Among selected surviving visits starting a complete comparable window ≥20 s after login, 13/19 crossed in the first and 19/19 eventually. At ≥120 s, 8/11 crossed in the first window. The source system must establish acquisition completeness. See [the correction](ECONOMY.md#p13-h3--why-a-handle-total-cannot-certify-cleanup). No safety or game change.

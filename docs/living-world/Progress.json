@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T19:08:17Z",
+  "updated": "2026-12-28T19:12:15Z",
   "resume": "M2 medical, economic and post-intervention continuity. Credit prior proven mechanisms, resolve only an untested material link. Preserve P13 and P14.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -1947,7 +1947,8 @@
         "P13-E",
         "Iron-66",
         "P13-H2",
-        "P13-H3"
+        "P13-H3",
+        "P13-H3a"
       ]
     },
     "restoreRollback": {
@@ -12877,6 +12878,23 @@
       "laterConnected": 16,
       "adoption": false,
       "live": false,
+      "release": false
+    },
+    "P13-H3a": {
+      "utc": "2026-12-28T19:12:15Z",
+      "summary": "Character login occurs after connection",
+      "receipts": [],
+      "postLogin20": [
+        13,
+        19,
+        19
+      ],
+      "postLogin120": [
+        8,
+        8,
+        11
+      ],
+      "launch": false,
       "release": false
     }
   }

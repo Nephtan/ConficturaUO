@@ -31,6 +31,7 @@ def boots():
 
 def history():
     size, first, opening, older = (Counter() for _ in range(4))
+    qualified, immediate, ever, prior_login = Counter(), Counter(), Counter(), {}
     before, after, late, drops, rises, paired = [], [], [], [], [], []
     for n, world, boot, rows in boots():
         handles = [r["handles"] for r in rows]
@@ -53,6 +54,27 @@ def history():
         login, = [int(t) for name, t in tags if name == "login"]
         left = [int(t) for name, t in tags if name == "disconnect"]
         assert len(left) <= 1 and len(times) == len(rs)
+        if alarm and 12 < alarm[0] < len(rs):
+            last = alarm[0]
+            if all(r["clients"] == 1 for r in rs[last-12:last+1]):
+                prior_login[n, boot["index"]] = (times[last-12]-login) / 10000000
+        # Do not infer character login from the TCP connection. Use the visit clock on both ends.
+        for delay in (20, 120):
+            first_window = True
+            for start in range(1, len(rs)-12):
+                segment = rs[start:start+13]
+                if (times[start] < login + delay * 10000000
+                        or any(r["clients"] != 1 or r["saves"] != segment[0]["saves"] for r in segment)
+                        or not all(0 < times[j]-times[j-1] <= 60000000 for j in range(start+1, start+13))):
+                    continue
+                crossed = next(ramps([r["handles"] for r in segment]), None) is not None
+                if first_window:
+                    qualified[delay] += 1
+                    immediate[delay] += int(crossed)
+                    first_window = False
+                if crossed:
+                    ever[delay] += 1
+                    break
         pre, post = [], []
         for i, (x, y, a, b) in enumerate(zip(times, times[1:], rs, rs[1:])):
             if not 0 < y-x <= 60000000 or x < login + 200000000:
@@ -85,6 +107,10 @@ def history():
     assert (len(before), before.count(5), len(after), after.count(5)) == (307, 39, 541, 0)
     assert (len(paired), *map(median, zip(*paired)), sum(a>b for a, b in paired)) == (10, 20, -7, 7)
     assert (len(late), min(late), max(late), min(drops), max(drops)) == (13, 12, 101, 8, 85)
+    assert len(prior_login) == 9 and max(prior_login.values()) < 0
+    assert (round(prior_login[303, 0], 3), round(prior_login[335, 1], 3)) == (-11.948, -1.010)
+    assert qualified == {20: 19, 120: 11} and immediate == {20: 13, 120: 8} and ever == {20: 19, 120: 8}
+    print("Post-login eligible, first, any", qualified, immediate, ever)
     print("Observed", size, "first alarms", first)
     print("Late +5 intervals", before.count(5), len(before), after.count(5), len(after))
     print("12 intervals before/after disconnect", paired)
