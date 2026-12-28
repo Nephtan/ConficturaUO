@@ -5,7 +5,7 @@ from check_scale import read
 from check_town import times
 
 
-def reconstruct(b, complete):
+def reconstruct(b, complete, *, before_dequeue=False):
     raw = b["timerAudit"]
     hz = int(b["scale"][0].split("\t")[1]) if "scale" in b else b["timerHz"]
     if "runtime" in b and "timerHz" in b:
@@ -30,7 +30,13 @@ def reconstruct(b, complete):
         assert len(fields) == 4 and label in ("started", "pulse", "end", "saved")
         assert (label == "started") == (not samples)
         if label != "started":
-            assert seq == len(finished)+1 and depth > third >= 0 and fourth > 0
+            # At the strict work boundary End can run before even the first dequeue.
+            # The legacy report itself is always inside a callback.
+            assert seq == len(finished)+1 and depth > 0 and third >= 0 and fourth > 0
+            if before_dequeue and label in ("end", "saved"):
+                assert (depth-third, third, depth) == tuple(b["boundary"][6:]) and third > 0
+            else:
+                assert depth > third
             if active is not None:
                 assert active == (seq, depth, fourth)
             active = (seq, depth, fourth)
@@ -67,7 +73,8 @@ def reconstruct(b, complete):
             elapsed += ticks
             lower = max(lower, end-elapsed)
         assert lower <= upper
-    # A sample fired inside a callback. End/save can terminate the process before this slice returns.
+    # A sample can precede the next dequeue or fire inside a callback.
+    # End/save can terminate the process before the containing slice returns.
     unreturned = [label for label, seq, *_ in samples if seq > len(finished)]
     return hz, finished, readings, unreturned
 

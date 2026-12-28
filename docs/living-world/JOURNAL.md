@@ -1925,3 +1925,7 @@ Registered lw312 once at the native skill integration under unchanged protection
 ## 2026-12-28 05:38 UTC · Iron-63 · A protected offer and a timer stop
 
 lw312 ended with P13 at 149.201 s. One of 214 eligible windows. Only G1 saved, reopened and retained unchanged through the stop. Four grants, 15 bills, 3,935g, one ten-unit NPC refill, nine protected, four more held. No earned renewal or eligible peer time. No continuation or retry. Lab released.
+
+## 2026-12-28 05:49 UTC · P13-E · Distinguish the last dispatch from a stopped queue
+
+Closed the offline terminal reader gap. Four valid streams, 34 refusals. Kept unstarted work separate from an open callback and a selection pending enqueue. No native run, change to stops or reenrollment. Both reviews upheld lw312.

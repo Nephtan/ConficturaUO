@@ -148,10 +148,16 @@ def decode(boot):
     return headers, memoryview(raw)[OFFSET:]
 
 
-def verify(b, complete):
+def verify(b, complete, *, before_dequeue=False):
     from check_queue_audit import reconstruct
     require(__debug__ and 'delayError' not in b, 'Missing dispatch evidence')
-    hz, done, readings, open_samples = reconstruct(b, complete)
+    if before_dequeue:
+        import work_boundary
+        require(complete and b.get('workSeconds') == 480 and b.get('boundary') and
+                work_boundary.verify(b)['hz'] == b['timerHz'], 'Missing strict work cutoff')
+    else:
+        require('boundary' not in b, 'Unregistered strict work cutoff')
+    hz, done, readings, open_samples = reconstruct(b, complete, before_dequeue=before_dequeue)
     labels = [s.split('\t') for s in b['timerAudit'] if not s.startswith('done\t')]
     headers, data = decode(b)
     require(len(headers) == len(labels) == len(readings) and open_samples, 'Missing timer boundaries')
@@ -173,8 +179,18 @@ def verify(b, complete):
         prev = h
     last = headers[-1]
     n = b['delay']['rows']
-    require(last[1] == len(done)+1 and last[2] <= n <= last[2]+1 and last[3] > through[-1],
+    require(last[1] == len(done)+1 and last[2] <= n <= last[2]+1 and last[3] >= through[-1],
             'Unmatched terminal timer')
+    if before_dequeue:
+        # No callback is open at this cut. Both reports are inside the same locked
+        # dispatch interval. Every remaining queue entry is still unstarted.
+        end = headers[-2]
+        require(done[-1][3] <= end[12] <= end[6] and
+                last[3] == b['boundary'][1] == end[3] and last[1] == end[1] and
+                end[4:6] == last[4:6] and end[11:13] == last[11:13] and
+                last[3] == through[-1] + b['boundary'][6], 'Wrong final dispatch interval')
+    else:
+        require(last[3] > through[-1], 'Missing terminal callback')
     started, enqueued, returned = 0, 0, 0
     previous, ready = 0, 0
     for k, r in enumerate(RECORD.iter_unpack(data), 1):
@@ -198,16 +214,44 @@ def verify(b, complete):
             depth, lo, hi = last[5], last[12], last[14]
         require(through[seq-1] < k <= through[seq-1]+depth and r[4] == depth and
                 r[5] == through[seq-1]+depth-k and lo <= r[14] <= r[7] <= hi, 'Wrong queue depth')
-        if k == last[3]:
+        if k == last[3] and not before_dequeue:
             require(not r[8] and not r[17] and r[7] <= last[6], 'Unexpected terminal return')
         else:
             require(r[7] <= r[8] <= r[17] <= hi, 'Missing callback return')
+            if before_dequeue and seq == last[1]:
+                require(r[16] <= lo, 'Late enqueue in locked final slice')
+            if before_dequeue and k == last[3]:
+                require(r[17] <= end[6], 'Dispatch continued after strict work cutoff')
             previous, returned = r[17], k
-    require(started == last[3] == returned+1 and enqueued == started + last[4],
+    require(started == last[3] == returned + int(not before_dequeue) and enqueued == started + last[4],
             'Unconfirmed terminal dispatch')
-    for h in headers[1:]:
+    in_callback = headers[1:-2] if before_dequeue else headers[1:]
+    for h in in_callback:
         current = RECORD.unpack_from(data, (h[3]-1)*RECORD.size)
         require(current[15] == h[1] and current[7] <= h[6] and
                 (not current[8] or h[14] <= current[8]), 'Report outside callback')
-    return dict(selected=n, enqueued=enqueued, started=started, returned=returned, waiting=n-enqueued,
-                queued=enqueued-started, finished=len(done), unreturned=open_samples, boundaries=len(headers))
+    result = dict(selected=n, enqueued=enqueued, started=started, returned=returned, waiting=n-enqueued,
+                  queued=enqueued-started, finished=len(done), unreturned=open_samples, boundaries=len(headers))
+    if before_dequeue:
+        result['beforeDequeue'] = {label: pending_at(h, data) for label, h in
+                                   zip(('end','saved'), headers[-2:], strict=True)}
+    return result
+
+
+def pending_at(h, data):
+    """A pending selection may be published while Save holds the dispatch lock."""
+    stop = h[3] + h[4]
+    require(h[3] < stop <= h[2] <= stop + 1, 'Missing terminal queue')
+    queued = [RECORD.unpack_from(data, i*RECORD.size) for i in range(h[3], stop)]
+    require(all(0 < row[16] <= h[12] <= h[6] and not row[7] for row in queued),
+            'Unstarted batch was not present at slice entry')
+    # The issue counter is read between header timestamps 8 and 14. Use the
+    # earlier stamp for a lower bound, never the later post-exit file length.
+    age = lambda t: max(0, h[8]-t)
+    lag = None
+    if h[2] > stop:
+        waiter = RECORD.unpack_from(data, stop*RECORD.size)
+        require(0 < waiter[2] <= h[14] and not waiter[3], 'Unproven producer wait')
+        lag = age(waiter[2])
+    return dict(queued=len(queued), oldestEnqueueTicks=age(queued[0][16]), waiting=h[2]-stop,
+                enqueueAttemptTicks=lag, oldestSelectedTicks=age(queued[0][12]))

@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 27 December 2026.** [Iron-63](ECONOMY.md#iron-63--a-protected-offer-and-a-timer-stop) lw312 stopped on P13 before the public sale could mature. Only the admission saved. No rerun or pressure exception.
+**Current checkpoint · 27 December 2026.** [P13-E](ECONOMY.md#p13-e--distinguish-the-last-dispatch-from-a-stopped-queue) separates a strict work cut from a callback alarm offline. The lab is idle. Check unfundable training trips using retained evidence. No enrollment.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

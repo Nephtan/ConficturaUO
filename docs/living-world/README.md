@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 27 December 2026.** [Iron-63](ECONOMY.md#iron-63--a-protected-offer-and-a-timer-stop) lw312 stopped on P13 before the public sale could mature. Only the admission saved. No rerun or pressure exception.
+**Current checkpoint · 27 December 2026.** [P13-E](ECONOMY.md#p13-e--distinguish-the-last-dispatch-from-a-stopped-queue) separates a strict work cut from a callback alarm offline. The lab is idle. Check unfundable training trips using retained evidence. No enrollment.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
