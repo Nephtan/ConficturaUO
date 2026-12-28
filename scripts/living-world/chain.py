@@ -117,8 +117,8 @@ def install(lab, meta, cycle=False):
          "            Order chosen = " + compare + "\n"
          "            LW.Town.Compared(body, product, units, price, buyers.Count, plan, chosen);\n"
          "            return chosen;"),
-        ("if (Line(shop, order) != null)",
-         'if (LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "search") != null)'),
+        ("GenericBuyInfo primary = Line(shop, order);",
+         'GenericBuyInfo primary = LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "search");'),
         ("GenericBuyInfo row = Line(shop, order);",
          'GenericBuyInfo row = LW.Town.PrimaryLine(body, shop, order, Line(shop, order), "visit");')])
     substitute("StreetOffers", [

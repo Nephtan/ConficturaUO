@@ -16,6 +16,7 @@ namespace Server.Custom.Confictura.Shardfolk
         // A shopping decision expires with its input. Only the paid metal,
         // finished goods and receipts are authoritative across a restart.
         internal WorkshopOrders.Order ToolBatch;
+        internal WorkshopOrders.DeclinedLesson LastLessonRefusal;
 
         // A quote can prompt a bank visit. Only the actual lot survives a restart.
         internal WorkLot ToCollect;

@@ -53,7 +53,7 @@ with lab.exclusive():
                        "--seller-return", "--seller-expiry", "--stock-return")
             if len(sys.argv) > 1 and sys.argv[1] in choices + (
                     "--workshop", "--h28", "--work-options", "--work-trial", "--work-flow", "--dialogue",
-                    "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls", "--training-room",
+                    "--ore-transition", "--iron-lots", "--iron-inputs", "--input-stalls", "--training-room", "--lesson-return",
                     "--tool-stock", "--tool-quotes", "--counter-supply", "--counter-use"):
                 import components
                 lab.require(len(sys.argv) == 3, "Expected one receipt name")
@@ -64,7 +64,7 @@ with lab.exclusive():
                                                sys.argv[1] == "--ore-transition", sys.argv[1] == "--iron-lots",
                                                sys.argv[1][2:] if sys.argv[1] in choices else
                                                "stalls" if sys.argv[1] == "--input-stalls" else sys.argv[1] == "--iron-inputs",
-                                               training_room=sys.argv[1] == "--training-room",
+                                               training_room=sys.argv[1] if sys.argv[1] in ("--training-room", "--lesson-return") else False,
                                                tool_stock=sys.argv[1] == "--tool-stock",
                                                tool_quotes=sys.argv[1] == "--tool-quotes",
                                                counter_supply=sys.argv[1] if sys.argv[1].startswith("--counter-") else False)

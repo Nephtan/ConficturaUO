@@ -737,6 +737,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static bool Materials(ResidentMobile body, ResidentRecord person, Order order,
             int amount, int price, out Deal purpose)
         {
+            bool over;
+            return Assess(body, person, order, amount, price, out purpose, out over);
+        }
+
+        private static bool Assess(ResidentMobile body, ResidentRecord person, Order order,
+            int amount, int price, out Deal purpose, out bool over)
+        {
+            over = false;
             purpose = Deal.Practice;
             if (order == null || order.Tool == null || order.Tool.UsesRemaining <= 0 ||
                 order.Tool.CraftSystem != order.System || !CraftWork.TimeLeft(person, DateTime.UtcNow) ||
@@ -757,9 +765,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
 
             // Value the full batch above, but only new units draw on the allowance.
-            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1 ||
-                amount > TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) / price)
+            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1)
                 return false;
+            if (amount > TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) / price)
+            {
+                over = true;
+                return false;
+            }
             purpose = Deal.Training;
             return true;
         }
@@ -863,6 +875,29 @@ namespace Server.Custom.Confictura.Shardfolk
             return WorkRoute.Need.WorkshopSupply;
         }
 
+        // One temporary memory of an actual visit. It cannot block a tool, a
+        // different order, another shop or a fresh decision at the counter.
+        internal sealed class DeclinedLesson
+        {
+            internal Serial Seller;
+            internal DateTime Restock;
+            internal TimeSpan Window;
+            internal Map Facet;
+            internal Point3D Place;
+            internal Type Material, Product;
+            internal int Quantity, Price, Available, Hue;
+
+            internal bool SameTrip(ResidentMobile body, ResidentRecord person, BaseVendor shop)
+            {
+                if (shop.Serial != Seller || shop.Map != Facet || shop.Location != Place ||
+                    shop.LastRestock != Restock || shop.AtCounter(body) ||
+                    Quantity <= TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) / Price)
+                    return false;
+                TimeSpan age = DateTime.Now - Restock;
+                return age >= TimeSpan.Zero && age <= Window;
+            }
+        }
+
         internal static bool Sells(ResidentMobile body, ResidentRecord person, BaseVendor shop, bool factor)
         {
             Order order = Select(body, person);
@@ -872,8 +907,24 @@ namespace Server.Custom.Confictura.Shardfolk
             if (factor)
                 return counter != null && order.Material == typeof(IronIngot) && order.Short > 0 &&
                     counter.Stock != null && counter.Ask > 0;
-            if (Line(shop, order) != null)
-                return true;
+            GenericBuyInfo primary = Line(shop, order);
+            if (primary != null)
+            {
+                DeclinedLesson previous = body.LastLessonRefusal;
+                if (previous == null || order.Tool == null || !previous.SameTrip(body, person, shop))
+                    return true;
+                GenericBuyInfo offer = Inputs(body, person, shop, primary, ref order);
+                if (order.Stocking || offer.Type != previous.Material || offer.Hue != previous.Hue ||
+                    offer.Amount != previous.Available ||
+                    offer.Price != previous.Price || order.Short != previous.Quantity ||
+                    order.Recipe.ItemType != previous.Product)
+                    return true;
+
+                Deal purpose;
+                bool over;
+                Assess(body, person, order, order.Short, offer.Price, out purpose, out over);
+                return !over;
+            }
             if (order.Tool == null || order.Short <= 0)
                 return false;
             if (Alternative(body, person, shop, ref order) != null)
@@ -931,30 +982,30 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             GenericBuyInfo row = Line(shop, order);
-            if (order.Tool != null && order.Short > 0)
-            {
-                Order batch = row == null ? null : PurchasePlan(body, person, order, MerchantWork.Buyers(body, person),
-                    row.Type, row.Amount, row.Price, false);
-                if (batch != null)
-                    order = batch;
-                else
-                {
-                    row = Alternative(body, person, shop, ref order) ?? row;
-                    Deal original;
-                    if (order.Outlay == 0 && (row == null || row.Amount < order.Short ||
-                        !Materials(body, person, order, order.Short, row.Price, out original) || original == Deal.Training))
-                        row = PracticeLine(body, person, shop, ref order) ?? row;
-                }
-            }
+            row = Inputs(body, person, shop, row, ref order);
             if (row == null)
                 return null;
             int amount = order.Tool == null ? 1 : Math.Min(order.Short, row.Amount);
             Deal purpose = Deal.Practice;
-            if (order.Tool != null && !Materials(body, person, order, amount, row.Price, out purpose))
+            bool over;
+            if (order.Tool != null && !Assess(body, person, order, amount, row.Price, out purpose, out over))
+            {
+                if (over && site != null && site.Entity == shop && TownTrade.AtCounter(body, person, site))
+                    body.LastLessonRefusal = new DeclinedLesson
+                    {
+                        Seller = shop.Serial, Restock = shop.LastRestock, Place = shop.Location, Facet = shop.Map,
+                        Window = body.Region.IsPartOf(typeof(Server.Regions.PublicRegion)) &&
+                            shop.RestockDelayFull < shop.RestockDelay ? shop.RestockDelayFull : shop.RestockDelay,
+                        Material = row.Type, Product = order.Recipe.ItemType, Hue = row.Hue,
+                        Quantity = amount, Price = row.Price, Available = row.Amount
+                    };
                 return "I left the workshop supplies on the shelf.";
+            }
             Item purchase = TownTrade.Buy(body, person, site, row, amount, purpose);
             if (purchase == null)
                 return "I left the workshop supplies on the shelf.";
+            if (body.LastLessonRefusal != null && body.LastLessonRefusal.Seller == shop.Serial)
+                body.LastLessonRefusal = null;
             if (purpose == Deal.Practice || purpose == Deal.Training)
                 Received(body, order, purchase);
             if (purchase is Board && person.Trade == "Bowcraft")
@@ -967,6 +1018,26 @@ namespace Server.Custom.Confictura.Shardfolk
             if (purpose == Deal.Training)
                 return "I bought materials to practice my trade.";
             return order.Tool == null ? "I bought a tool for the workshop." : "I bought materials for my trade.";
+        }
+
+        private static GenericBuyInfo Inputs(ResidentMobile body, ResidentRecord person, BaseVendor shop,
+            GenericBuyInfo row, ref Order order)
+        {
+            if (order.Tool == null || order.Short <= 0)
+                return row;
+            Order batch = row == null ? null : PurchasePlan(body, person, order, MerchantWork.Buyers(body, person),
+                row.Type, row.Amount, row.Price, false);
+            if (batch != null)
+            {
+                order = batch;
+                return row;
+            }
+            row = Alternative(body, person, shop, ref order) ?? row;
+            Deal original;
+            if (order.Outlay == 0 && (row == null || row.Amount < order.Short ||
+                !Materials(body, person, order, order.Short, row.Price, out original) || original == Deal.Training))
+                row = PracticeLine(body, person, shop, ref order) ?? row;
+            return row;
         }
     }
 }

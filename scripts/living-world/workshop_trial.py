@@ -154,6 +154,13 @@ def witness(source):
             bool accept = enough || PaysForMaterials(body, person, order, order.Outlay);
             DailyLife.Notice(body, enough ? "training-fit" : accept ? "training-paying" : "training-skip", "");
             return accept;""")
+    if "DeclinedLesson previous = body.LastLessonRefusal;" in source:
+        record = "                if (over && site != null && site.Entity == shop && TownTrade.AtCounter(body, person, site))"
+        source = umbra.one(source, record,
+            '                if (over) DailyLife.Notice(body, "training-over", "");\n' + record)
+        return umbra.one(source, "                return !over;",
+            '                if (over) DailyLife.Notice(body, "training-repeat", shop.Serial.Value.ToString());\n'
+            '                return !over;')
     return umbra.one(source, """            if (!CanLearn(body, order) || person.Lots.Count >= WorkLots.Limit - 1 ||
                 amount > TradeBook.TrainingLeft(person, DateTime.UtcNow.Ticks) / price)
                 return false;""",

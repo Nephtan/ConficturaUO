@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T16:51:26Z",
-  "resume": "Verify Britain primary refusals from retained receipts, make the smallest warranted repeated-decision correction and continue to ordinary maker and customer choice. No repeated towns or M1 starts.",
+  "updated": "2026-12-28T17:00:11Z",
+  "resume": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Verify Britain primary refusals from retained receipts, make the smallest warranted repeated-decision correction and continue to ordinary maker and customer choice. No repeated towns or M1 starts.",
+      "next": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
       "reports": [
         "E1",
         "E2",
@@ -462,7 +462,8 @@
         "Iron-85",
         "Iron-86",
         "Iron-87",
-        "Iron-88"
+        "Iron-88",
+        "Iron-89"
       ]
     },
     {
@@ -917,7 +918,8 @@
         "Iron-85",
         "Iron-86",
         "Iron-87",
-        "Iron-88"
+        "Iron-88",
+        "Iron-89"
       ]
     },
     "earnedPrivateHomes": {
@@ -1466,7 +1468,8 @@
         "Iron-85",
         "Iron-86",
         "Iron-87",
-        "Iron-88"
+        "Iron-88",
+        "Iron-89"
       ]
     },
     "residentExchange": {
@@ -1615,7 +1618,8 @@
         "Iron-85",
         "Iron-86",
         "Iron-87",
-        "Iron-88"
+        "Iron-88",
+        "Iron-89"
       ]
     },
     "residentHomeVendors": {
@@ -2391,9 +2395,15 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "M1 only, then later milestones. ECONOMY.md and unconditional P14 retained.",
-      "active": "M1",
-      "policy": "MINING.md"
+      "scope": "M2 mixed community. M1 closed in Iron-78. Then lawful repeat expedition with player participation and safe expansion. All coverage, pressure and release limits continue.",
+      "active": "M2",
+      "policy": "MINING.md",
+      "completed": {
+        "M1": [
+          "Iron-76",
+          "Iron-78"
+        ]
+      }
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -2623,7 +2633,8 @@
           "Iron-85",
           "Iron-86",
           "Iron-87",
-          "Iron-88"
+          "Iron-88",
+          "Iron-89"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2655,7 +2666,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "Verify Britain primary refusals from retained receipts, make the smallest warranted repeated-decision correction and continue to ordinary maker and customer choice. No repeated towns or M1 starts.",
+          "nextEnrollment": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -2796,7 +2807,7 @@
     },
     "mining": {
       "study": "M1-0",
-      "status": "Both ordinary renewals verified on frozen pilot. Second external review pending. No release.",
+      "status": "M1 complete on the two staged ordinary lives in Iron-78, both independent reviews passed. No pooled lives, further starts or release credit.",
       "cohort": "Ordinary four-person Umbra, current marker, save first",
       "predecessors": [
         "lw124",
@@ -3009,7 +3020,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "Verify Britain primary refusals from retained receipts, make the smallest warranted repeated-decision correction and continue to ordinary maker and customer choice. No repeated towns or M1 starts.",
+      "next": "M2. Follow ordinary tinker stock through voluntary customer discovery, actual purchase and native use. Use a bounded prepared sequence with existing mechanisms first. Keep Kuldara and Britain trials closed, no more mining or price runs. Preserve all 13 phases, original safety stops and release checks.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -12300,6 +12311,27 @@
       "newCustomer": false,
       "prepared": true,
       "adopted": false,
+      "live": false,
+      "release": false
+    },
+    "Iron-89": {
+      "utc": "2026-12-28T17:00:11Z",
+      "summary": "Skip a repeat trip for an unaffordable lesson",
+      "receipts": [
+        "lw329.json.gz",
+        "lesson-repeat-compile.json"
+      ],
+      "visits": 5,
+      "priorRepeatedSteps": 231,
+      "priorRepeatedSpansMs": 94033,
+      "prepared": 2,
+      "repeatRejected": 8,
+      "limit": 60,
+      "freshPaid": 25,
+      "customerStale": true,
+      "trackedScripts": 6763,
+      "observedSaving": false,
+      "ordinary": false,
       "live": false,
       "release": false
     }

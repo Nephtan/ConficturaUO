@@ -1,0 +1,174 @@
+// Reproduce the spending constraint at a prepared ordinary counter, then vary
+// one destination fact at a time. No progression or demand implied.
+using System;
+using System.Collections.Generic;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class LessonRepeat { public static void Rules() { BasketCases.LessonReturnCase(false); } }
+    public static class LessonPaying { public static void Rules() { BasketCases.LessonReturnCase(true); } }
+
+    public static partial class BasketCases
+    {
+        private sealed class IronLessonRows : SBInfo
+        {
+            private readonly List<GenericBuyInfo> offers = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return offers; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+
+            public IronLessonRows()
+            {
+                offers.Add(new GenericBuyInfo(typeof(SmithHammer), 21, 4, 0x13E3, 0));
+                offers.Add(new GenericBuyInfo(typeof(IronIngot), 5, 27, 0x1BF2, 0));
+            }
+        }
+
+        private sealed class LessonShop : BaseVendor
+        {
+            private readonly List<SBInfo> shops = new List<SBInfo>();
+            protected override List<SBInfo> SBInfos { get { return shops; } }
+            public override void InitSBInfo() { shops.Add(new IronLessonRows()); }
+            public override int GetPriceScalar() { return 100; }
+            public LessonShop() : base(Serial.NewMobile)
+            {
+                DefaultMobileInit();
+                World.AddMobile(this);
+                LoadSBInfo();
+            }
+            public LessonShop(Serial s) : base(s) {}
+        }
+
+        public static void LessonReturnCase(bool paying)
+        {
+            ResidentMobile worker = Apprentice("blacksmith");
+            ResidentRecord p = ResidentRegistry.ActiveProfile(worker);
+            Point3D origin = worker.Location, remote = new Point3D(3014, 972, 0);
+            LessonShop shop = Counter(new LessonShop(), 3002, 972);
+            Waypoint site = Waypoint.For(shop);
+            GenericBuyInfo iron = TownTrade.Find(shop, typeof(IronIngot));
+            Step(worker, delegate(ResidentRecord owner)
+            {
+                Check(ResidentEconomy.Establish(worker, p) && worker.Skills.Blacksmith.Base == 50 &&
+                    TownTrade.Browse(worker, p, site) == shop && Lead(worker, p, site), "real need");
+                Check(WorkshopOrders.Buy(worker, p, site, shop) == "I bought a tool for the workshop." &&
+                    TownTrade.Balance(worker) == 979, "paid hammer");
+                // Put both purchased lesson lots aside. This isolates budget
+                // from material possession and makes no claim of prior work.
+                for (int n = 0; n < 2; ++n)
+                {
+                    Check(WorkshopOrders.Buy(worker, p, site, shop) == "I bought materials to practice my trade.",
+                        "paid lesson " + n);
+                    SettlementRecord row = p.Transactions[n + 2];
+                    Item units = World.FindItem(row.Item);
+                    Check(row.Gold == 25 && row.Quantity == 5 && row.Kind == "Training" && units is IronIngot &&
+                        units.Parent == worker.Backpack && units.Amount == 5, "recorded five");
+                    worker.BankBox.DropItem(units);
+                }
+                Check(iron.Amount == 17 && TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks) == 10 &&
+                    worker.BankBox.GetAmount(typeof(IronIngot)) == 10, "observed Britain terms");
+                if (paying)
+                {
+                    Item extra = TownTrade.Buy(worker, p, site, iron, 2, Deal.Training);
+                    Check(extra != null, "last ten gold");
+                    worker.BankBox.DropItem(extra);
+                    // Hypothetical positive-margin input, as in TrainingMaterials.
+                    // No production catalogue or buyer edited.
+                    iron.Price = 1;
+                }
+            });
+            int entries = p.Transactions.Count, stock = iron.Amount;
+            long cash = TownTrade.Balance(worker);
+            DateTime stamp = shop.LastRestock;
+            worker.MoveToWorld(remote, Map.Sosaria);
+            Check(Lead(worker, p, site) && worker.LastLessonRefusal == null, "first trip stays open");
+            worker.MoveToWorld(origin, Map.Sosaria);
+            Step(worker, delegate(ResidentRecord owner)
+            {
+                Check(TownTrade.Browse(worker, p, site) == shop && TownTrade.AtCounter(worker, p, site), "access");
+                Check(WorkshopOrders.Buy(worker, p, site, shop) == "I left the workshop supplies on the shelf." &&
+                    worker.LastLessonRefusal != null && Lead(worker, p, site), "observed training refusal and local access");
+            });
+            WorkshopOrders.DeclinedLesson blocked = worker.LastLessonRefusal;
+            Console.WriteLine("confirmed {0} stock={1} qty={2} cost={3} room={4} cash={5} bills={6}",
+                blocked.Product.Name, stock, blocked.Quantity, blocked.Price * blocked.Quantity,
+                TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks), cash, entries);
+            worker.MoveToWorld(remote, Map.Sosaria);
+            Check(blocked.Seller == shop.Serial && blocked.Quantity == 5 && blocked.Material == typeof(IronIngot),
+                "only the refused lesson");
+            for (int i = 0; i < 4; ++i)
+                Check(!Lead(worker, p, site), "identical lesson " + i);
+            Check(p.Transactions.Count == entries && TownTrade.Balance(worker) == cash && stock == iron.Amount &&
+                stamp == shop.LastRestock && worker.LastLessonRefusal == blocked, "search is read only");
+            Console.WriteLine("repeats=4 destinations=0 at={0} stock={1} clock=unchanged", remote, stock);
+            if (paying)
+            {
+                // The existing bench book now visible from this decision point
+                // buys an ordinary dagger. No customer order or sale is forced.
+                TestShop outlet = Counter(new TestShop(), 3015, 972);
+                outlet.Bench = true;
+                outlet.Refresh();
+                Console.WriteLine("visible shops={0} dagger={1} room={2}", MerchantWork.Buyers(worker, p).Count,
+                    WorkshopOrders.PlainBid(outlet, worker, typeof(Dagger)),
+                    TradeBook.TrainingLeft(p, DateTime.UtcNow.Ticks));
+                Check(Lead(worker, p, site), "paying work remains open");
+                outlet.Internalize();
+                Check(!Lead(worker, p, site), "withdrawn customer");
+                worker.MoveToWorld(origin, Map.Sosaria);
+                Step(worker, delegate(ResidentRecord owner)
+                {
+                    Check(WorkshopOrders.Buy(worker, p, site, shop) == "I left the workshop supplies on the shelf." &&
+                        p.Transactions.Count == entries && iron.Amount == stock && TownTrade.Balance(worker) == cash,
+                        "stale profit cannot pay");
+                });
+            }
+            else
+            {
+                LessonShop other = Counter(new LessonShop(), 3003, 972);
+                Check(Lead(worker, p, Waypoint.For(other)), "different shop");
+                iron.Amount = stock - 1;
+                Check(Lead(worker, p, site), "changed quantity");
+                iron.Amount = stock;
+                iron.Price = 4;
+                Check(Lead(worker, p, site), "changed terms");
+                iron.Price = 5;
+                shop.LastRestock = stamp.AddSeconds(1);
+                Check(Lead(worker, p, site), "changed catalogue period");
+                shop.LastRestock = stamp;
+                Item hammer = worker.Backpack.FindItemByType(typeof(SmithHammer));
+                worker.BankBox.DropItem(hammer);
+                Check(Lead(worker, p, site), "tool replacement unaffected");
+                worker.Backpack.DropItem(hammer);
+                Check(!Lead(worker, p, site), "original facts");
+                // Advance only the verified rolling allowance on these disposable
+                // records. Confirm the production equality boundary independently.
+                long cutoff = DateTime.UtcNow.Ticks - 2 * TimeSpan.TicksPerHour;
+                p.Transactions[0].CreatedUtc = cutoff - 2;
+                p.Transactions[1].CreatedUtc = cutoff - 1;
+                p.Transactions[2].CreatedUtc = cutoff;
+                Check(TradeBook.TrainingLeft(p, cutoff + 2 * TimeSpan.TicksPerHour - 1) == 10 &&
+                    TradeBook.TrainingLeft(p, cutoff + 2 * TimeSpan.TicksPerHour) == 35 && Lead(worker, p, site),
+                    "exact release of 25");
+                worker.MoveToWorld(origin, Map.Sosaria);
+                Step(worker, delegate(ResidentRecord owner)
+                {
+                    Check(TownTrade.Browse(worker, p, site) == shop &&
+                        WorkshopOrders.Buy(worker, p, site, shop) == "I bought materials to practice my trade.",
+                        "funded reentry");
+                    SettlementRecord paid = p.Transactions[p.Transactions.Count - 1];
+                    Item supply = World.FindItem(paid.Item);
+                    Check(worker.LastLessonRefusal == null && paid.Gold == 25 && paid.Kind == "Training" &&
+                        supply is IronIngot && supply.Amount == 5 && supply.Parent == worker.Backpack &&
+                        TownTrade.Balance(worker) == cash - 25 && iron.Amount == stock - 5, "fresh paid checkout");
+                    Console.WriteLine("reopened room=35 paid={0} stock={1} cash={2} serial={3}",
+                        paid.Gold, iron.Amount, TownTrade.Balance(worker), paid.Item);
+                });
+            }
+            Console.WriteLine("Lesson{0} checked", paying ? "Paying" : "Repeat");
+        }
+    }
+}

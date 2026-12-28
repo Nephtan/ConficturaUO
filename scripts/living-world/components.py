@@ -157,8 +157,11 @@ def materialize(lab, label, files, h28=False, options=False, trial=False, schedu
                     "Separate training decision controls")
         inputs["TrainingRoom"] = (lab.here / "TrainingRoom.cs.txt").read_bytes()
         meta["cases"] = ["TrainingHistory", "TrainingShop", "TrainingMaterials"]
+        if training_room == "--lesson-return":
+            inputs["LessonReturn"] = (lab.here / "LessonReturn.cs.txt").read_bytes()
+            meta["cases"] = ["LessonRepeat", "LessonPaying"]
         meta["trainingRoom"] = {k: manifest[lab.SCRIPT + "Custom/Shardfolk/" + k + ".cs"]
-                                for k in ("TradeBook", "WorkshopOrders")}
+                                for k in ("TradeBook", "WorkshopOrders", "GatheredCloth")}
         for case in meta["cases"]:
             expected[case] = case + " checked"
     if options:

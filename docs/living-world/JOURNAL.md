@@ -2031,3 +2031,7 @@ Prepared six reached-counter cases passed in lw327. A second ordinary action pai
 ## 2026-12-28 16:51 UTC · Iron-88 · Return with supplies and use the paid tool
 
 lw328 two prepared returns with actual charges. Tailor consumed paid cloth with no product recorded. Tinker chose the public ten for 2g after protection, used two and made a kit. Both cash paths, custody and remaining costs reconcile. No customer or earnings credit.
+
+## 2026-12-28 17:00 UTC · Iron-89 · Skip a repeat trip for an unaffordable lesson
+
+lw325 reverse reconstruction and lw329 directed controls. One remembered lesson refusal filters repeat remote choices only. Four matching choices each skipped, newly affordable and profitable alternatives retained. Script compile clean. Reconciled the machine milestone with the two independent Iron-78 reviews.
