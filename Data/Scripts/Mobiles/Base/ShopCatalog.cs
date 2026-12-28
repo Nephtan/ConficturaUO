@@ -114,6 +114,12 @@ namespace Server.Mobiles
                     if (String.IsNullOrEmpty(name) || price < 0)
                         throw new InvalidDataException("Invalid retail terms.");
 
+                    // Only Tinker persists this offer. Upgrade the former factory price
+                    // without rebuilding the book, changing stock or touching custom rows.
+                    if (type == typeof(SBTinker) && product == typeof(Server.Items.SewingKit) &&
+                        price == 3 && art == 0x4C81 && hue == 0xB61 && name == (1078872 + art).ToString())
+                        price = SupplyPrices.Sewing;
+
                     // No quantity until the exact typed key has been matched.
                     GenericBuyInfo row = new GenericBuyInfo(name, product, price, 0, art, hue);
                     row.PriceScalar = scalar;

@@ -345,6 +345,15 @@ namespace Server.Mobiles
             return Offer(product, price, price, barter, null);
         }
 
+        private int LocalRetail(int retail, bool supply)
+        {
+            int scalar = Counter.GetPriceScalar();
+            // A zero scalar means unmodified in GenericBuyInfo. Tax never raises a bid.
+            if (supply && scalar < 0)
+                return 0;
+            return scalar > 0 && scalar < 100 ? (retail * scalar + 50) / 100 : retail;
+        }
+
         private int Offer(Type product, int listed, int value, int barter, Item item)
         {
             int price = AdjustedPrice(value, barter);
@@ -353,13 +362,14 @@ namespace Server.Mobiles
 
             // Lowest ordinary shelf prices in StoreSalesList. Use the same local
             // discount and whole-gold rounding as GenericBuyInfo, never a remote quote.
-            int retail = CommonStock.Retail(product);
+            int supply = SupplyPrices.Retail(this, product, listed);
+            int retail = supply > 0 ? supply : CommonStock.Retail(product);
             if (retail == 0)
                 return price;
 
-            int scalar = Counter.GetPriceScalar();
-            if (scalar > 0 && scalar < 100)
-                retail = (retail * scalar + 50) / 100;
+            retail = LocalRetail(retail, supply > 0);
+            if (supply > 0 && retail <= 1)
+                return 0;
             if (AdjustedPrice(listed, 100) >= retail)
             {
                 // Keep the novice bid. Spread the remaining gain over all skill levels
@@ -425,7 +435,14 @@ namespace Server.Mobiles
             if (m_Refill != null)
                 // Quote a whole matching stack. Do not silently split oversized deliveries.
                 return item != null && item.Amount <= Room && Delivery(m_Refill, item);
-            return IsInList(item.GetType());
+            Type product = item.GetType();
+            int listed;
+            if (!m_Table.TryGetValue(product, out listed))
+                return false;
+            // Settlement can consume the item before calculating its payout.
+            // Refuse a zero-spread line in both the menu and the checkout recheck.
+            int supply = SupplyPrices.Retail(this, product, listed);
+            return supply == 0 || Counter == null || LocalRetail(supply, true) > 1;
         }
 
         internal bool HasBid(Type type, int expected)

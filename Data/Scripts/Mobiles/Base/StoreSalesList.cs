@@ -15,6 +15,31 @@ namespace Server.Mobiles
     // still use Server.Utility through this file-local alias.
     using Utility = Server.Mobiles.StockRoll;
 
+    // Price references only. These goods keep their existing stock and purchasing rolls.
+    internal static class SupplyPrices
+    {
+        internal const int Sewing = 9;
+        internal const int Fletching = 11;
+
+        internal static int Retail(GenericSellInfo book, Type product, int listed)
+        {
+            if (listed == 1)
+            {
+                if (product == typeof(SewingKit))
+                    return Sewing;
+                if (product == typeof(FletcherTools))
+                    return Fletching;
+            }
+            if (listed == 2 && (product == typeof(Garlic) || product == typeof(Ginseng) ||
+                product == typeof(MandrakeRoot) || product == typeof(SpidersSilk) ||
+                (product == typeof(Nightshade) && !(book is SBAssassin.InternalSellInfo))))
+                return 3;
+            if ((listed == 3 || listed == 4) && product == typeof(Bloodmoss))
+                return 5;
+            return 0;
+        }
+    }
+
     // Both the native draw and a missing common line use the same factory.
     // Only real placement or a catalog rebuild can supply an omitted line.
     internal sealed class CommonStock
@@ -12937,7 +12962,7 @@ namespace Server.Mobiles
                 Add(
                     new GenericBuyInfo(
                         typeof(FletcherTools),
-                        2,
+                        SupplyPrices.Fletching,
                         Utility.Random(1, 15),
                         0x1F2C,
                         0xB61
@@ -24915,7 +24940,7 @@ namespace Server.Mobiles
                     Add(
                         new GenericBuyInfo(
                             typeof(SewingKit),
-                            3,
+                            SupplyPrices.Sewing,
                             Utility.Random(1, 15),
                             0x4C81,
                             0xB61
@@ -27469,7 +27494,7 @@ namespace Server.Mobiles
                     Add(
                         new GenericBuyInfo(
                             typeof(SewingKit),
-                            3,
+                            SupplyPrices.Sewing,
                             Utility.Random(1, 15),
                             0x4C81,
                             0xB61
@@ -37268,7 +37293,7 @@ namespace Server.Mobiles
                 Add(new GenericBuyInfo(typeof(Lockpick), 12, Utility.Random(3, 31), 0x14FC, 0));
                 Add(new GenericBuyInfo(typeof(SkeletonsKey), Utility.Random(3, 31), 1, 0x410A, 0));
                 Add(new GenericBuyInfo(typeof(TinkersTools), 7, Utility.Random(3, 31), 0x1EBC, 0));
-                Add(new GenericBuyInfo(typeof(SewingKit), 3, Utility.Random(3, 31), 0x4C81, 0));
+                Add(new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, Utility.Random(3, 31), 0x4C81, 0));
                 Add(new GenericBuyInfo(typeof(DrawKnife), 10, Utility.Random(3, 31), 0x10E4, 0));
                 Add(new GenericBuyInfo(typeof(Froe), 10, Utility.Random(3, 31), 0x10E5, 0));
                 Add(new GenericBuyInfo(typeof(Scorp), 10, Utility.Random(3, 31), 0x10E7, 0));
@@ -37537,7 +37562,7 @@ namespace Server.Mobiles
                         0x430
                     )
                 );
-                Add(new GenericBuyInfo(typeof(SewingKit), 3, Utility.Random(3, 31), 0x4C81, 0xB61));
+                Add(new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, Utility.Random(3, 31), 0x4C81, 0xB61));
                 Add(new GenericBuyInfo(typeof(Scissors), 11, Utility.Random(3, 31), 0xF9F, 0));
                 Add(new GenericBuyInfo(typeof(DyeTub), 8, Utility.Random(3, 31), 0xFAB, 0));
                 Add(new GenericBuyInfo(typeof(Dyes), 8, Utility.Random(3, 31), 0xFA9, 0));
