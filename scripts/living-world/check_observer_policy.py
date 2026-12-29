@@ -11,8 +11,8 @@ from random import Random
 from statistics import median
 
 from check_handle_lifetime import EVIDENCE, ramps
-from observer_policy import (BLOCK, EXIT, GIB, MIB, REQUIRED, SLOTS, CountHistory, Meter,
-                             Observer, Operations, State, comparable, custody, reserves, slot)
+from observer_policy import (BLOCK, EXIT, GIB, MIB, REQUIRED, SLOTS, CountHistory, ManualExit,
+                             Meter, Observer, Operations, State, comparable, custody, reserves, slot)
 
 WATCH = 'e7dd7f1d6fa6d6c5fd4fe810d28d3b0fd1307ccadc0a72efe294310d8c5f570b'
 FIELDS = 'kind ms handles threads private virtual gc2 queue loops carry clients saves bodies residents working managed processorTicks'.split()
@@ -171,7 +171,7 @@ def synthetic_trends(watch):
                 findings = bad
                 break
         assert (expected is None and not findings) or expected in findings, (name, findings, t)
-        assert len(h.raw) <= 13 and len(h.bucket) <= 72 and len(h.floors) <= 144
+        assert len(h.raw) <= 13 and len(h.bucket) <= 72 and len(h.floors) <= 288
         print(f'{name}: {findings or "within envelope"} at {t/1000:g}s, raw windows hit {h.crossings}')
         return h, t
 
@@ -191,6 +191,8 @@ def synthetic_trends(watch):
     assert t == 36*BLOCK
     _, t = project('one per hour', lambda i: 460 + i//720, 24*3600, 'slow-drift')
     assert t == 144*BLOCK
+    _, t = project('one per two hours', lambda i: 460 + i//1440, 48*3600, 'slow-drift')
+    assert t == 288*BLOCK
     _, t = project('drift after a day', lambda i: churn(i)+max(0,i-17280)//120, 26*3600, 'slow-drift')
     assert 24*3600_000 < t <= 24*3600_000 + 18*BLOCK
     _, t = project('step (+4/3min)', lambda i: 460+4*(i//36), 2*3600, 'slow-drift')
@@ -257,34 +259,51 @@ def jitter():
 
 def storage():
     floor = [2*GIB, 2*GIB, 102*GIB+1, 4*GIB+1, 4*GIB-1, 64*MIB-1]
-    assert reserves(*floor) is True
+    assert reserves(*floor).state == State.NORMAL
     for i in range(len(floor)):
         wrong = floor.copy()
         wrong[i] += -1 if i < 4 else 1
-        assert reserves(*wrong) is False
+        assert reserves(*wrong).state == State.UNHEALTHY
         wrong[i] = None
-        assert reserves(*wrong) is None
+        assert reserves(*wrong).state == State.UNKNOWN
+    mixed = reserves(None, 0, *floor[2:])
+    assert mixed.state == State.UNHEALTHY and mixed.why == ('commit', 'physical')
     # Verify every byte interval is disjoint and rotation rewrites only its own oldest slot.
     end = 0
     for key, (capacity, width) in SLOTS.items():
         for j in range(capacity):
-            assert slot(key, j, width) == slot(key, j+365*capacity, width) == end
+            assert slot(key, j, width) == end
+            assert slot(key, j+365*capacity, width) == (None if key == 'pilot' else end)
             end += width
         assert slot(key, -1, 1) is None and slot(key, 0, width+1) is None
-    assert end == 3104*1024 < 4*MIB and slot('chat', 0, 1) is None
+    assert slot('pilot', 0, 1) == 3104*1024 and slot('pilot', 512, 1) is None
+    assert end == 3360*1024 < 4*MIB and slot('chat', 0, 1) is None
     print('Host/disk boundaries and circular slot arithmetic passed:', end//1024, 'KiB')
 
 
 def recovery_gate():
-    first = (180000, 211000, 460, (30, 100, 100, 20, 10, 200))
-    later = (600000, 631000, 467, (29, 108, 100, 20, 10, 200))
-    assert comparable(406, 1_200_000, [first, later])
-    assert not comparable(406, 1_199_999, [first, later])
-    assert not comparable(406, 1_200_000, [first])
-    for other in [first, None, (400000, 431000, *later[2:]), (600000, 640000, *later[2:]),
-                  (600000, 631000, 461, later[3]), (600000, 631000, 460, (30,109,91,20,10,200)),
-                  (600000, 631000, 503, (30,143,100,20,10,200))]:
-        assert not comparable(406, 1_200_000, [first, other])
+    def log(*changes):
+        return [(i, i*5000, sum(t <= i*5000 for t in changes)) for i in range(241)]
+
+    first = (180000, 210000, 214000, 460, (30, 100, 100, 20, 10, 200), 460)
+    later = (600000, 630000, 631000, 467, (29, 108, 100, 20, 10, 200), 467)
+    good = log(60000, 180000, 600000)
+    assert comparable(406, 1_200_000, good, [first, later])
+    assert not comparable(406, 1_199_999, good, [first, later])
+    assert not comparable(406, 1_200_000, good, [first])
+    # Five minutes between GC reports, only 296 s between actual captures.
+    for ms, expected in [(510000, False), (514000, True)]:
+        assert comparable(406, 1_200_000, log(180000, 480000),
+                          [first, (480000, 510000, ms, *later[3:])]) is expected
+    assert not comparable(406, 1_200_000, log(180000,185000,600000),
+                          [first, (185000,215000,215000,*first[3:]), later])
+    for witness in (good[:85]+good[86:], log(180000,400000,600000), log(180000,600000,1195000),
+                    log(180000,600000,600000), good[:-4]):
+        assert not comparable(406, 1_200_000, witness, [first, later])
+    for other in [first, None, (600000, 635000, 635000, *later[3:]), (600000,630000,640000,*later[3:]),
+                  (*later[:5],468), (*later[:3],460,(30,109,91,20,10,200),460),
+                  (*later[:3],503,(30,143,100,20,10,200),503)]:
+        assert not comparable(406, 1_200_000, good, [first, other])
 
 
 def synthetic_lifecycle():
@@ -295,6 +314,7 @@ def synthetic_lifecycle():
     complete = dict.fromkeys(REQUIRED, True)
     ended = dict.fromkeys(EXIT, True)
     good, bad, unknown = State.NORMAL, State.UNHEALTHY, State.UNKNOWN
+    departed = ManualExit(True, True, 0, 0)
 
     def start():
         s = Observer(server)
@@ -311,7 +331,12 @@ def synthetic_lifecycle():
         assert start().pulse(server, 1, u, town, {k:True for k in REQUIRED-{key}}).state == unknown
     for key in EXIT:
         for value, state in [(False, bad), (None, unknown)]:
-            assert start().finish('owner-close', 6000, {**ended, key:value}).state == state
+            assert start().finish('owner-close', 6000, {**ended, key:value}, departed).state == state
+    for absent in [None, replace(departed, owner_requested=None), replace(departed, guest_logged_in=False),
+                   ManualExit(True, True, 5500, 5500), ManualExit(True, True, 0, 1)]:
+        assert start().finish('owner-close', 6000, ended, absent).state == unknown
+    assert start().finish('owner-close', 11500, ended, ManualExit(True, True, 5500, 5500)).state == good
+    assert start().finish('validation-limit', 6000, ended, departed).state == unknown
     for s, limit in [(Observer(server), 150_000), (start(), 20_000)]:
         assert s.silence(limit-1) is None
         assert s.silence(limit).state == unknown
@@ -326,6 +351,10 @@ def synthetic_lifecycle():
     for change in [dict(threads=48), dict(private=192*MIB), dict(virtual=512*MIB),
                    dict(carry=1), dict(loops=0), dict(handles=484)]:
         assert start().pulse(server, 1, replace(u, **change), town, complete).state == bad
+    result = start().pulse(server, 1, replace(u, ms=20000, handles=640), town, complete)
+    assert result.state == bad and set(result.why) == {'handle-budget', 'cadence'}
+    result = start().pulse(server, 1, replace(u, gc2=None, handles=640), town, complete)
+    assert result.state == bad and {'handle-budget', 'meter'} <= set(result.why)
     assert start().pulse(server, 1, replace(u, handles=483, threads=47,
                                              private=192*MIB-1, virtual=512*MIB-1), town, complete).state == good
     for field in ('timers', 'waiting', 'routes', 'reserved'):
@@ -361,7 +390,7 @@ def synthetic_lifecycle():
                                ('child-fault', 0, bad), ('unobserved', 0, unknown)]:
         s = start()
         assert s.pulse(server, 1, u, town, complete).state == good
-        assert s.finish(why, delay, ended).state == answer
+        assert s.finish(why, delay, ended, departed).state == answer
         try:
             s.pulse(server, 2, replace(u, ms=10000), town, complete)
         except ValueError:

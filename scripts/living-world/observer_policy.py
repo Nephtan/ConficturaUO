@@ -6,10 +6,11 @@ from enum import Enum
 MIB = 1 << 20
 GIB = 1024*MIB
 BLOCK = 300_000
-GROUPS = (6, 12, 24, 48)  # 30, 60, 120 and 240 minutes per lower median
+GROUPS = (6, 12, 24, 48, 96)  # 30, 60, 120, 240 and 480 minutes per lower median
 # Number of fixed slots and total bytes per slot, including its header.
 SLOTS = {'health': (120, 1024), 'minutes': (1440, 2048), 'terminal': (1, 65536)}
 SLOTS.update({f'actor{i}': (20, 512) for i in range(4)})
+SLOTS['pilot'] = (512, 512)  # validation only, complete compact ledger without overwriting
 # Each predicate needs positive evidence from its own source. See OBSERVER.md.
 REQUIRED = frozenset("""
     inputs containment loopback roster no_write no_restart host_reserve ownership
@@ -58,15 +59,19 @@ def nat(n):
 
 
 def reserves(physical, commit, tools_free, repo_free, scratch, mutable):
-    if not all(nat(v) for v in (physical, commit, tools_free, repo_free, scratch, mutable)):
-        return None
-    return (min(physical, commit) >= 2*GIB and tools_free > 102*GIB and repo_free > 4*GIB and
-            scratch < 4*GIB and mutable < 64*MIB)
+    checks = dict(physical=(physical, 2*GIB, True), commit=(commit, 2*GIB, True),
+                  tools=(tools_free, 102*GIB+1, True), repo=(repo_free, 4*GIB+1, True),
+                  scratch=(scratch, 4*GIB, False), mutable=(mutable, 64*MIB, False))
+    facts = {name: (value >= boundary) == minimum if nat(value) else None
+             for name, (value, boundary, minimum) in checks.items()}
+    return decide(*check_facts(facts, checks.keys()))
 
 
 def slot(section, serial, size):
     """Pure offset calculation, no file access. The consumer must independently validate continuity."""
     if type(section) is not str or section not in SLOTS or not nat(serial) or not nat(size) or not 0 < size <= SLOTS[section][1]:
+        return None
+    if section == 'pilot' and serial >= SLOTS[section][0]:
         return None
     offset = 0
     for key, (count, width) in SLOTS.items():
@@ -79,28 +84,60 @@ def valid_ids(ids):
     return type(ids) in (tuple, list) and all(nat(x) for x in ids) and len(set(ids)) == len(ids)
 
 
-def comparable(opening, connected_ms, cuts):
-    """Extra validation evidence only. Each cut = (GC time since login, reading, total, type counts)."""
+def recoveries(connected_ms, ledger):
+    """Check every report from login. Return the unique required (GC, first eligible reading) pairs."""
+    if type(ledger) not in (tuple, list) or not 2 <= len(ledger) <= SLOTS['pilot'][0]:
+        return None
+    pairs, pending = [], None
+    for i, entry in enumerate(ledger):
+        if type(entry) is not tuple or len(entry) != 3 or not all(nat(v) for v in entry):
+            return None
+        number, ms, gc = entry
+        if number != i or not i and ms != 0:
+            return None
+        if i:
+            _, before, prior = ledger[i-1]
+            if not 0 < ms - before < 20_000 or gc - prior not in (0, 1):
+                return None
+            if gc > prior and ms >= 120_000:
+                if pending is not None:
+                    return None
+                pending = ms
+        if pending is not None and ms-pending >= 30_000:
+            if ms-pending >= 40_000:
+                return None
+            pairs.append((pending, ms))
+            pending = None
+    if pending is not None or not 0 <= connected_ms - ledger[-1][1] < 20_000:
+        return None
+    return pairs
+
+
+def comparable(opening, connected_ms, ledger, cuts):
+    """Validation only. Cuts bind each eligible pulse to aligned before, type and after totals."""
     if not nat(opening) or not 0 < opening < 512 or not nat(connected_ms) or not 1_200_000 <= connected_ms <= 1_800_000:
         return False
-    if type(cuts) not in (tuple, list) or len(cuts) < 2:
+    required = recoveries(connected_ms, ledger)
+    if not required or type(cuts) not in (tuple, list) or len(cuts) != len(required) or len(cuts) < 2:
         return False
-    previous = start = baseline = None
-    for row in cuts:
-        if type(row) is not tuple or len(row) != 4:
+    baseline = None
+    previous = None
+    for row, expected in zip(cuts, required):
+        if type(row) is not tuple or len(row) != 6:
             return False
-        when, reading, total, types = row
-        if (not all(nat(x) for x in (when, reading, total)) or not 120_000 <= when < reading <= connected_ms
-                or not 30_000 <= reading - when < 40_000 or (previous and when <= previous)
+        when, pulse, read, before, types, after = row
+        if (not all(nat(x) for x in (when, pulse, read, before, after)) or (when, pulse) != expected
+                or not pulse <= read < when+40_000 or read > connected_ms
+                or (previous is not None and when <= previous)
                 or type(types) is not tuple or len(types) != 6 or not all(nat(n) for n in types)
-                or not 0 < sum(types) == total <= opening + 96):
+                or not 0 < sum(types) == before == after <= opening + 96):
             return False
-        if start is None:
-            start, baseline = when, types
-        if sum(max(0, v-b) for v,b in zip(types, baseline)) > 8:
+        if baseline is None:
+            baseline = types
+        if sum(max(0, v-b) for v, b in zip(types, baseline)) > 8:
             return False
-        previous = when
-    return previous - start >= BLOCK
+        previous = read
+    return cuts[-1][2] - cuts[0][2] >= BLOCK
 
 
 def custody(issued, live, released, due):
@@ -162,22 +199,25 @@ class CountHistory:
 
     def add(self, ms, h):
         failed, missing = [], []
-        if not nat(h) or not h or not nat(ms):
+        if not nat(h) or not h:
             return [], ['handle-sample']
+        if self.opening is None:
+            if h >= 512:
+                failed.append('startup')
+        if h >= 640 or (self.opening is not None and h - self.opening[1] >= 192):
+            failed.append('handle-budget')
+        if not nat(ms):
+            return failed, ['cadence']
         if self.prev is None:
             self.opening = (ms, h)
         elif not 0 < ms - self.prev[0] < 20_000:
-            return [], ['cadence']
+            return failed, ['cadence']
         first_ms, base = self.opening
         self.raw.append(h)
         self.flags = rising(self.raw)
         self.windows += int(len(self.raw) >= 5) + int(len(self.raw) >= 13)
         self.crossings += len(self.flags)
         # No reset for connection, a collection, a single dip, or a log rotation.
-        if base >= 512:
-            failed.append('startup')
-        if h >= 640 or h - base >= 192:
-            failed.append('handle-budget')
         if self.prev and h - self.prev[1] >= 64:
             failed.append('handle-jump')
         while self.recent and ms - self.recent[0][0] > 60_000:
@@ -217,6 +257,14 @@ class CountHistory:
         return failed, missing
 
 
+@dataclass(frozen=True)
+class ManualExit:
+    guest_logged_in: bool
+    owner_requested: bool
+    disconnect_ms: int  # relative to the first exit signal
+    zero_since_ms: int  # beginning of the final continuously witnessed zero-session interval
+
+
 class Observer:
     """Fail-closed reference over normalized evidence. No access to a running process."""
     def __init__(self, server):
@@ -245,23 +293,27 @@ class Observer:
         if (type(server) is not tuple or len(server) != 2 or not all(nat(x) and x for x in server)
                 or server != self.server or not nat(number) or number != self.ordinal):
             missing.append('stream')
-        if type(meter) is not Meter or not all(nat(x) for x in vars(meter).values()) or not all(
-                (meter.handles, meter.private, meter.virtual, meter.threads)):
+        if type(meter) is not Meter:
             missing.append('meter')
         else:
-            if self.prior and meter.gc2 < self.prior.gc2:
+            if not all(nat(x) for x in vars(meter).values()) or not all(
+                    (meter.handles, meter.private, meter.virtual, meter.threads)):
+                missing.append('meter')
+            if self.prior and nat(meter.gc2) and meter.gc2 < self.prior.gc2:
                 missing.append('gc-counter')
-            if self.prior and not meter.loops:
+            if self.prior and nat(meter.loops) and not meter.loops:
                 failed.append('service-stopped')
-            if meter.carry:
+            if nat(meter.carry) and meter.carry:
                 failed.append('timer-carry')
-            if meter.threads >= 48 or meter.private >= 192*MIB or meter.virtual >= 512*MIB:
+            if any(nat(n) and n >= limit for n, limit in (
+                    (meter.threads, 48), (meter.private, 192*MIB), (meter.virtual, 512*MIB))):
                 failed.append('process-budget')
             if 'stream' not in missing:
                 bad, gaps = self.counts.add(meter.ms, meter.handles)
                 failed.extend(bad)
                 missing.extend(gaps)
-            self.queues[0].append(meter.queue)
+            if nat(meter.queue):
+                self.queues[0].append(meter.queue)
             self.prior = meter
         if number == 0 and town is None:
             pass
@@ -280,7 +332,7 @@ class Observer:
             self.stop = decision
         return decision
 
-    def finish(self, reason, elapsed, facts):
+    def finish(self, reason, elapsed, facts, manual=None):
         """Independent teardown evidence. Never convert an earlier stop into a normal exit."""
         if self.closed:
             raise ValueError('duplicate close')
@@ -288,7 +340,9 @@ class Observer:
         failed, missing = check_facts(facts, EXIT)
         if reason in ('disconnect', 'child-fault', 'supervisor-fault'):
             failed.append(reason)
-        elif reason not in ('owner-close', 'safety-stop', 'validation-limit'):
+        elif reason == 'validation-limit':
+            missing.append('no-manual-close')
+        elif reason not in ('owner-close', 'safety-stop'):
             missing.append('unclassified-exit')
         if not self.prior or reason == 'safety-stop' and not self.stop:
             missing.append('no-prefix-or-cause')
@@ -296,8 +350,13 @@ class Observer:
             missing.append('cleanup-clock')
         elif elapsed > 20_000:
             failed.append('cleanup-timeout')
-        elif reason == 'owner-close' and elapsed < 6000:
-            missing.append('unwitnessed-settle')
+        if reason == 'owner-close':
+            if (type(manual) is not ManualExit or manual.owner_requested is not True
+                    or manual.guest_logged_in is not True):
+                missing.append('unwitnessed-close')
+            elif (not all(nat(x) for x in (elapsed, manual.disconnect_ms, manual.zero_since_ms))
+                  or not manual.disconnect_ms <= manual.zero_since_ms <= elapsed - 6000):
+                missing.append('unwitnessed-settle')
         if self.stop:
             (failed if self.stop.state == State.UNHEALTHY else missing).extend(self.stop.why)
         return decide(failed, missing)
