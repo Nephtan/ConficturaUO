@@ -2534,3 +2534,7 @@ Freeze the property sequence and its two staged registries in M4.md. Two separat
 ## 2026-12-29 13:07 UTC · M4-54 · Preserve the upgrade and both reopens, reject the original reader’s extra slot
 
 [lw376](evidence/lw376.json.gz) remained failed. All 22 state comparisons through G2 readback passed, with one board purchase, stable debt, equipment, container, house, listing and rights retained. Same original software digest and original world before restoration. First old boot read failed on pet authority with three slots versus two. No complete terminal check. See M4.md. Keep original software behavior separate from physical rollback and the candidate upgrade.
+
+## 2026-12-29 13:12 UTC · M4-55 · Register an original-only comparison of charged animals and two cold starts
+
+See M4.md. One old synthetic image, one direct read, one matched-software restoration. Preserve the failure of the original two-slot contract if a third slot is actually charged. No upgraded run, transaction or live change. Original compilation and adverse graph checks passed.

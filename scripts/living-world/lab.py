@@ -393,6 +393,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "EstateBridge":
         import estate_bridge
         estate_bridge.install(sys.modules[__name__], meta)
+        if args.label == "lw377":
+            import original_estate
+            original_estate.instrument(sys.modules[__name__], meta)
     if args.probe == "ToolReturn":
         import tool_return
         meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
@@ -617,7 +620,8 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "PairRestore":
         require(meta["registryProof"]["inputs"] == pair_restore.REGISTRY, "Changed pair_restore sources")
     if args.probe == "EstateBridge":
-        require(meta["registryProof"]["inputs"] == estate_bridge.REGISTRIES[source], "Changed estate sources")
+        inputs = original_estate.REGISTRY if args.label == "lw377" else estate_bridge.REGISTRIES[source]
+        require(meta["registryProof"]["inputs"] == inputs, "Changed estate sources")
     if getattr(args, "visit_plots", False):
         import home_plots
         require(meta["registryProof"]["inputs"] == home_plots.REGISTRY, "Changed plot sources")
@@ -1041,6 +1045,9 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "EstateBridge":
                 estate_bridge.collect(sys.modules[__name__], event, folder)
+                if args.label == "lw377":
+                    import original_estate
+                    original_estate.retain(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if args.probe == "RetreatTown":
                 import retreat_trial
@@ -2096,7 +2103,11 @@ def main():
         pair_restore.lock(sys.modules[__name__])
     elif args.probe == "EstateBridge":
         import estate_bridge
-        estate_bridge.lock(sys.modules[__name__])
+        if args.label == "lw377":
+            import original_estate
+            original_estate.lock(sys.modules[__name__])
+        else:
+            estate_bridge.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -2120,7 +2131,8 @@ def main():
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
             if args.probe == "EstateBridge":
-                estate_bridge.series(sys.modules[__name__], args, meta, used)
+                driver = original_estate if args.label == "lw377" else estate_bridge
+                driver.series(sys.modules[__name__], args, meta, used)
             elif args.catalog_order == "tools":
                 import catalog_tools
                 catalog_tools.compare(sys.modules[__name__], args, meta, used)

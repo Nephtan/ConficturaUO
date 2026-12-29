@@ -1,0 +1,71 @@
+// Read-only discriminator for the original fork. Never change a follower link or release a slot.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class OriginalSlots
+    {
+        internal static int Check(string mark, int boot, PlayerMobile owner, PlayerMobile guest, Horse real,
+            PackLlama carrier, PackHorse sheltered)
+        {
+            CharacterClone body = null, visitor = null;
+            MountClone copy = null;
+            List<Mobile> charged = new List<Mobile>();
+            int cost = 0, bodies = 0, mounts = 0;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone clone = m as CharacterClone;
+                if (clone != null)
+                {
+                    ++bodies;
+                    if (clone.Original == owner)
+                        body = clone;
+                    if (clone.Original == guest)
+                        visitor = clone;
+                }
+                if (m is MountClone)
+                {
+                    ++mounts;
+                    copy = (MountClone)m;
+                }
+                BaseCreature pet = m as BaseCreature;
+                if (pet == null || (pet.ControlMaster != owner && pet.SummonMaster != owner))
+                    continue;
+                charged.Add(pet);
+                cost += pet.ControlSlots;
+            }
+
+            bool held = copy != null && copy.ControlMaster == owner;
+            int extra = held ? copy.ControlSlots : 0;
+            File.AppendAllText("_lw/slots.tsv", String.Join("\t", new object[] {
+                mark, boot, owner.Serial.Value, owner.Followers, owner.AllFollowers.Count, charged.Count, cost,
+                owner.FollowersMax, guest.Serial.Value, guest.Followers, bodies, mounts, real.Serial.Value,
+                real.Rider == owner, real.ControlMaster == owner, real.ControlSlots, carrier.Serial.Value,
+                carrier.ControlMaster == owner, carrier.ControlSlots, sheltered.Serial.Value,
+                sheltered.IsStabled, sheltered.ControlMaster == null, body == null ? 0 : body.Serial.Value,
+                visitor == null ? 0 : visitor.Serial.Value, copy == null ? 0 : copy.Serial.Value,
+                copy != null && copy.Rider == body, copy != null && body != null && body.Mount == copy,
+                held, copy != null && copy.Controlled, copy != null && owner.AllFollowers.Contains(copy),
+                copy != null && copy.IsStabled, extra }) + "\n");
+
+            bool startup = boot == 4;
+            if ((boot != 0 && !startup) || bodies != (startup ? 2 : 0) || mounts != (startup ? 1 : 0)
+                || (startup && (body == null || visitor == null || body == visitor || copy == null ||
+                    copy.Rider != body || body.Mount != copy || copy.SummonMaster != null || copy.IsStabled ||
+                    copy.Controlled != held || (!held && copy.ControlMaster != null)))
+                || charged.Count != 2 + (held ? 1 : 0) || !charged.Contains(real) || !charged.Contains(carrier)
+                || (held && (!charged.Contains(copy) || extra != 1)) || owner.Followers != cost
+                || guest.Followers != 0 || guest.AllFollowers.Count != 0 || owner.AllFollowers.Count != charged.Count)
+                throw new InvalidOperationException("Unexpected ownership graph");
+            foreach (Mobile m in charged)
+                if (!owner.AllFollowers.Contains(m))
+                    throw new InvalidOperationException("Missing charged follower");
+            return extra;
+        }
+    }
+}

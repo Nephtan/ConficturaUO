@@ -16,13 +16,13 @@ from check_seller_inputs import StopSource, no_io
 from check_tool_town import compile_stage
 
 
-def preflight():
+def preflight(argv=trial.ARGS, expected=trial.REGISTRIES):
     lab.preflight()
     parser_orig = argparse.ArgumentParser.parse_args
     options = []
 
     def parse(parser):
-        options.append(parser_orig(parser, trial.ARGS))
+        options.append(parser_orig(parser, argv))
         raise StopSource()
 
     with patch.object(argparse.ArgumentParser,"parse_args",parse), patch.object(lab,"launch",no_io):
@@ -46,7 +46,7 @@ def preflight():
         compile_stage(lab, env)
         raise StopSource()
 
-    for source in (trial.OLD, trial.NEW):
+    for source in expected:
         args.source = source
         meta = dict(args=vars(args), boots=[])
         with lab.exclusive(), patch.object(machine,"build",lambda *_: None), patch.object(register,"install",stop), \
@@ -57,7 +57,7 @@ def preflight():
                 assert not (lab.stage/"Saves").exists()
             else:
                 raise RuntimeError("Missed compiler boundary")
-    assert pins == trial.REGISTRIES, "Pin both exact compiled inputs"
+    assert pins == expected, "Pin exact compiled inputs"
 
 def guard(boot, index):
     write, old = index < 3, index in (0,4)
@@ -106,7 +106,7 @@ def find(log, tag, *start):
     return row
 
 
-def snapshot(log, mark, index):
+def snapshot(log, mark, index, *, charged_copy=0):
     old = index in (0,4)
     sold = index in (2,3) or (index == 1 and mark != "opened")
     # Normalize only the cut label. Serial, parent, ownership, lock and access all participate.
@@ -136,7 +136,8 @@ def snapshot(log, mark, index):
     pets, bill = select("pets"), select("bill")
     assert pets[0] == bag["active"][0] and pets[3] == bag["stable"][0]
     assert len(set((owner,guest[0],pets[0],pets[3],pets[5]))) == 5
-    assert 0 < int(actor[16]) == int(pets[1])+int(pets[6]) <= int(actor[17])
+    assert charged_copy == 0 or (index == 4 and charged_copy == 1)
+    assert 0 < int(actor[16]) == int(pets[1])+int(pets[6])+charged_copy <= int(actor[17])
     assert bill[:2] == [owner,pets[3]] and int(bill[3]) == 2*int(bill[2]) >= 60 and int(bill[4]) > 0
     house, door, secure = select("house"),select("door"),select("secure")
     assert house[1] == owner and house[3:6] == ["3696","1136","0"] and house[11] == "True"
