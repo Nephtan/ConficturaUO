@@ -2514,3 +2514,7 @@ Registered lw374 in [M4](M4.md#m4-48--paired-save-and-resident-admission-under-f
 ## 2026-12-29 12:24 UTC · M4-49 · Preserve lw374 and check both archive pointers before the rejection cases
 
 [lw374](evidence/lw374.json.gz) confirmed 25 single command bindings and three development exclusions on both boots. Unfunded tinker at G1, identical opening, native save veto while its only ticket was Pending, then that grant settled for 1,000g with twenty target-five entries. Two G1/G2 publications with 43/66 path digests. No rejection boot or final read. A harness assumption failed under pending. [M4-49](M4.md#m4-49--before-service-check-of-both-pointers) corrects the fixture and registers lw375 for the unobserved recovery cases.
+
+## 2026-12-29 12:29 UTC · M4-50 · Both intact generations reopened and all six damaged children refused service
+
+[lw375](evidence/lw375.json.gz), raw SHA-256 c02b2a0766d3690f0e11e8b4823be4d9b3befa39d76afb0cf79feb2dcd6d93ba, isolated f2b2d08a. Actual pending grant veto, zero or one grant after restoration, 43/66 matching files, 25 bound commands and three exclusions, six explicit paused refusals. [Scope and timing](M4.md#m4-50--recovery-before-and-after-one-grant). Retain lw374 as failed. No client, sustained pressure or earlier binary rollback credit. Stage and port released.
