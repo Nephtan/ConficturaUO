@@ -2371,3 +2371,7 @@ The controlled two-household check needs two usable plots in one world. Verify t
 ## 2026-12-29 09:07 UTC · M4-20 · Close lw363 at the original P13 stop with one unsaved approval
 
 Client review of Millfield reached a matching authorized response. Staff reached Eastfield. At 62.257 s the visit stopped on handles 429/446/458/463/466, the only alarm in 44 windows. No second approval, disconnect or G2. Original G1 had no sites. The private test stage and client closed. Do not use a receipt to approve land or reopen the stopped visit. Keep the two-home and release gates open.
+
+## 2026-12-29 09:22 UTC · M4-21 · Register competing contract holders on the existing plot
+
+One guarded server-only restart competition on the original configured site. Use prepared equity solely to enter ordinary purchases. Keep the two-household, actual earnings and staff durability gates open. Preflight compiled 120 core and 6,770 script files. Seven CLI exclusions, four capture inputs and nine ownership controls passed. No mixed growth, client revisit or approval added.

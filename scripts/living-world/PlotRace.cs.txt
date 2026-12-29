@@ -1,0 +1,378 @@
+// Two paid tools and one configured site. Only the opening shopping turns are directed.
+// Subsequent walking, fresh survey, claim and placement come from the resident scheduler.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class PlotRace
+    {
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly Map Land = Map.Sosaria;
+        private static readonly Point3D Center = new Point3D(3696, 1136, 0);
+        private static readonly string[] Requests = { "plot-logs", "plot-bows" };
+        private static readonly ResidentMobile[] Buyers = new ResidentMobile[2];
+        private static int Boot, Lines, Loops, Polls;
+        private static bool Stopped, Ready, Sealed;
+        private const string Log = "_lw/plot-race.tsv";
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/plot-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("Home study " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 5000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "0" && !File.Exists(Log) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") &&
+                Accounts.Count == 0 && NetState.Instances.Count == 0 && !DialogueProvider.Available, "scope");
+            Session.Observed += Observe;
+            Session.EarlyFinish = delegate { return Boot == 1 && Ready; };
+        }
+
+        private static ResidentRecord Person(ResidentMobile body)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            Require(profile != null && body.Alive && body.Map == Land && body.Account == null &&
+                body.NetState == null && body.AccessLevel == AccessLevel.Player && profile.Controller == 0 &&
+                body.Backpack != null && body.FindBankNoCreate() != null && BuilderWork.Title(body, profile),
+                "buyer identity");
+            return profile;
+        }
+
+        private static void Identify()
+        {
+            Require(ResidentRegistry.Count == 2 && ResidentRegistry.ActiveCount == 2 &&
+                ResidentRegistry.Marks().Count == 0, "two buyers");
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = Person(body);
+                int i = Array.IndexOf(Requests, p.Request);
+                Require(i >= 0 && Buyers[i] == null && (i == 0 ? FieldWork.Logger(p) :
+                    p.Job == "Crafter" && p.Trade == "Bowcraft"), "profession");
+                Buyers[i] = body;
+            }
+        }
+
+        private static void Setup()
+        {
+            Require(World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty map");
+            ResidentRegistry.Pause(false);
+            MethodInfo admit = typeof(ResidentRegistry).GetMethod("Admit", Flags, null,
+                new Type[] { typeof(Map), typeof(Point3D), typeof(string), typeof(string) }, null);
+            for (int i = 0; i < 2; ++i)
+            {
+                Point3D start = new Point3D(3706, 1139+i, 0);
+                Require(SiteScan.Home(Land, start), "start ground");
+                admit.Invoke(null, new object[] { Land, start, i == 0 ? "Woodcutter" : "bowyer", Requests[i] });
+            }
+            Identify();
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            for (int i = 0; i < 2; ++i)
+                Shop(Buyers[i], null);
+            for (int i = 0; i < 2; ++i)
+            {
+                BaseVendor office = i == 0 ? (BaseVendor)new RealEstateBroker() : new Architect();
+                Point3D counter = new Point3D(3705, 1139+i, 0);
+                Require(Land.CanFit(counter, 16, true, true), "office ground");
+                office.CantWalk = true;
+                office.Home = counter;
+                office.MoveToWorld(counter, Land);
+                Shop(Buyers[i], office);
+            }
+            ResidentRecord first = Person(Buyers[0]), next = Person(Buyers[1]);
+            Waypoint claim = BuilderWork.Destination(Buyers[0], first);
+            Require(claim != null && claim.Focus == BuilderWork.Front(Land, Center), "first claim");
+            bool same = BuilderWork.Matches(Buyers[0], first, claim);
+            bool denied = BuilderWork.Destination(Buyers[1], next) == null;
+            Note("initial", Buyers[0].Serial.Value, Buyers[1].Serial.Value, same, denied);
+            Require(same && denied && !BuilderWork.Matches(Buyers[1], next, claim), "exclusive reservation");
+            Snapshot("owned");
+            DailyLife.Slice(false);
+            ResidentRegistry.Pause(true);
+            Note("pause", BuilderWork.Matches(Buyers[0], first, claim));
+            Ready = true;
+        }
+
+        private static void Shop(ResidentMobile buyer, BaseVendor seller)
+        {
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[buyer];
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            int turns = 0;
+            Exception fault = null;
+            ActorRoutine.Planner plan = delegate(ResidentMobile actor, ResidentRecord p, DateTime now)
+            {
+                Require(actor == buyer && p == Person(actor), "shopper");
+                ActorRoutine.Offer(actor, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord r, DateTime at)
+                {
+                    try
+                    {
+                        Require(++turns == 1 && actor == b && r == p, "opening turn");
+                        if (seller == null)
+                            Equity(b, r);
+                        else
+                            Purchase(b, r, seller);
+                    }
+                    catch (Exception e)
+                    {
+                        fault = e;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += plan;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= plan;
+            }
+            if (fault != null)
+                throw fault;
+            Require(turns == 1 && ResidentRegistry.Healthy, "missed checkout");
+        }
+
+        private static void Equity(ResidentMobile actor, ResidentRecord p)
+        {
+            // This is declared household equity for an interruption control. No earned-income credit.
+            Require(ResidentEconomy.Establish(actor, p) && p.Transactions.Count == 1 &&
+                ResidentEconomy.HomeSavings(actor, p) == 0 && TownTrade.Balance(actor) == 1000, "allowance");
+            TradeBook book = (TradeBook)typeof(ResidentEconomy).GetField("m_Book", Flags).GetValue(null);
+            long start = DateTime.UtcNow.AddHours(actor == Buyers[0] ? -6 : -3).Ticks;
+            p.Transactions[0].CreatedUtc = start;
+            const int history = 30050;
+            Require(book.Apply(p, book.Next(p), Deal.Sale, 0, 0, 1, history, 0, start+1,
+                delegate { actor.BankBox.DropItem(new Gold(history)); return true; }), "prepared equity");
+            SettlementRecord credit = p.Transactions[1];
+            Note("equity", actor.Serial.Value, start, credit.Id, credit.CreatedUtc, credit.Gold);
+        }
+
+        private static void Purchase(ResidentMobile actor, ResidentRecord p, BaseVendor seller)
+        {
+            const int history = 30050;
+            Waypoint counter = Waypoint.For(seller);
+            Require(TownTrade.Browse(actor, p, counter) == seller, "counter access");
+            GenericBuyInfo row = TownTrade.Find(seller, typeof(HousePlacementTool));
+            Point3D plot;
+            Require(row != null && row.Price == 50 && row.Amount > 0 && BuilderWork.CanPurchase(actor, p, 50, out plot)
+                && plot == Center && BuilderWork.Offered(actor, p, seller), "counter eligibility");
+            int before = row.Amount;
+            long ledger = ResidentEconomy.HomeSavings(actor, p), liquid = TownTrade.Balance(actor);
+            string result = BuilderWork.Buy(actor, p, counter, seller);
+            HousePlacementTool tool = BuilderWork.Contract(actor);
+            Note("buy", actor.Serial.Value, seller.GetType().Name, seller.Serial.Value, seller.X, seller.Y, seller.Z,
+                row.Price, before, row.Amount, ledger, liquid, ResidentEconomy.HomeSavings(actor, p),
+                TownTrade.Balance(actor), tool == null ? 0 : tool.Serial.Value);
+            Require(result != null && tool != null && row.Amount == before-1 && p.Transactions.Count == 2 &&
+                p.Transactions[1].Item == tool.Serial && p.Transactions[1].Gold == 50 &&
+                p.Transactions[1].Counterparty == seller.Serial && p.Transactions[1].Kind == "Purchase" &&
+                p.PaidDeed == 0 && p.House == 0 && !BuilderWork.Offered(actor, p, seller) && ledger == history &&
+                TownTrade.Balance(actor) == liquid-50 && Banker.GetBalance(actor) == history &&
+                ResidentEconomy.HomeSavings(actor, p) == history-50, "contract settlement");
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, Flags).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static void Anchor(ResidentMobile actor, string kind, string result)
+        {
+            ResidentRecord p = Person(actor);
+            Note("event", Clock.ElapsedMilliseconds, actor.Serial.Value, kind, result, actor.X, actor.Y, actor.Z,
+                TownTrade.Balance(actor), Banker.GetBalance(actor), p.Transactions.Count, p.House);
+        }
+
+        private static bool Claim(ResidentMobile actor)
+        {
+            Waypoint old = new Waypoint(SiteUse.Plot, Land, BuilderWork.Front(Land, Center), 0, 0, false);
+            return Person(actor).House == 0 && BuilderWork.Matches(actor, Person(actor), old);
+        }
+
+        private static void ItemState(string mark, ResidentMobile body, Item item, int depth)
+        {
+            Require(depth <= 4 && !item.Deleted && item.RootParent == body, "asset link");
+            Item parent = item.Parent as Item;
+            Note("item", mark, body.Serial.Value, item.Serial.Value, parent == null ? body.Serial.Value :
+                parent.Serial.Value, item.GetType().Name, (int)item.Layer, item.Amount, item.Hue);
+            if (item is Container)
+                foreach (Item child in item.Items)
+                    ItemState(mark, body, child, depth+1);
+        }
+
+        private static void Snapshot(string mark)
+        {
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Count == 2 && ResidentRegistry.ActiveCount == 2 &&
+                NetState.Instances.Count == 0 && Accounts.Count == 0 && !DialogueProvider.Available &&
+                ResidentRegistry.Marks().Count == 0, "roster");
+            int buildings = 0, titles = 0;
+            foreach (Item item in World.Items.Values)
+                if (item is BaseHouse && !item.Deleted)
+                    ++buildings;
+            ResidentState state = (ResidentState)typeof(ResidentRegistry).GetField("State", Flags).GetValue(null);
+            foreach (SettlementRecord total in state.Ledger)
+                Note("total", mark, total.Counterparty, total.Id, total.Kind, total.Item, total.Quantity,
+                    total.Gold, total.Tax, total.State, total.CreatedUtc);
+            for (int i = 0; i < 2; ++i)
+            {
+                ResidentMobile body = Buyers[i];
+                ResidentRecord p = Person(body);
+                HousePlacementTool tool = BuilderWork.Contract(body);
+                int id = body.Serial.Value;
+                Require(tool != null && p.Transactions.Count >= 2 && p.Transactions[1].Item == tool.Serial &&
+                    tool.Parent == body.Backpack && p.Transactions.FindAll(r => r.Kind == "Purchase" &&
+                    r.Item == tool.Serial).Count == 1, "paid tool");
+                SmallOldHouse home = BuilderWork.Home(body, p);
+                Point3D primary = HomeLife.Primary(body, p);
+                Note("person", mark, i, id, p.Id, p.Incarnation, p.Request, p.Job, p.Trade, body.Map.MapIndex,
+                    body.X, body.Y, body.Z, body.Backpack.Serial.Value, body.FindBankNoCreate().Serial.Value,
+                    body.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(body), TownTrade.Balance(body),
+                    ResidentEconomy.HomeSavings(body, p), tool.Serial.Value, p.House, p.PaidDeed,
+                    p.PlotX, p.PlotY, p.PlotZ, primary.X, primary.Y, primary.Z, p.Transactions.Count, p.Lots.Count);
+                Note("activity", mark, id, Claim(body), ResidentTravel.Busy(body), p.IntentEpoch, p.ResumeUtc,
+                    p.BuildAfterUtc, p.TendedUtc, body.OutingNumber, body.OnBreak);
+                foreach (SettlementRecord r in p.Transactions)
+                {
+                    Note("bill", mark, id, r.Id, r.Kind, r.Item, r.Quantity, r.Gold, r.Tax, r.Counterparty,
+                        r.State, r.CreatedUtc);
+                }
+                foreach (Item item in body.Items)
+                    ItemState(mark, body, item, 0);
+                if (home != null)
+                {
+                    ResidentMobile other = Buyers[1-i];
+                    ++titles;
+                    Require(home.Location == Center && home.Owner == body && home.Doors.Count == 1 &&
+                        home.IsOwner(body) && home.HasAccess(body) && !home.IsOwner(other) && !home.HasAccess(other) &&
+                        !home.Public && home.Sign.Owner == home && p.PaidDeed == tool.Serial &&
+                        p.Transactions.FindAll(r => r.Kind == "Deed" && r.Item == tool.Serial && r.Gold == 30000).Count == 1,
+                        "one private title");
+                    BaseDoor door = (BaseDoor)home.Doors[0];
+                    Note("home", mark, id, home.Serial.Value, home.ItemID, home.X, home.Y, home.Z, home.Public,
+                        home.Sign.Serial.Value, home.Sign.X, home.Sign.Y, home.Sign.Z, door.Serial.Value,
+                        door.X, door.Y, door.Z, door.Open, door.Locked, home.HasAccess(body), home.HasAccess(other));
+                }
+                else
+                    Require(p.PaidDeed == 0 && p.House == 0 && p.Transactions.TrueForAll(r => r.Kind != "Deed"),
+                        "buyer without title");
+            }
+            Require(titles == buildings && titles < 2, "building total");
+            Note("cut", mark, Clock.ElapsedMilliseconds, DateTime.UtcNow.Ticks, titles, ResidentRegistry.Paused);
+        }
+
+        private static bool Quiet()
+        {
+            if (Stopped || !ResidentRegistry.Healthy || ResidentEconomy.Busy || StandingSpots.Count != 0 ||
+                Count(typeof(ResidentTravel), "Pending") != 0 || World.Saving || World.Loading)
+                return false;
+            foreach (ResidentMobile b in Buyers)
+                if (b == null || b.Deleted || !b.Alive || ResidentTravel.Busy(b) || FieldWork.Busy(b) ||
+                    CraftWork.Busy(b) || b.Holding != null || b.Target != null || b.Spell != null ||
+                    b.Aggressed.Count != 0 || b.Aggressors.Count != 0 || b.Combatant != null ||
+                    (!ResidentRegistry.Paused && !ResidentTravel.FreeToTravel(b, Person(b))))
+                    return false;
+            return true;
+        }
+
+        internal static void Seal()
+        {
+            Require(Boot < 2 && !Sealed && Ready && ResidentRegistry.Paused && Quiet(), "unsafe write");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                Require(ResidentRegistry.Healthy && (Boot == 0 || ResidentRegistry.Paused), "paused opening");
+                if (Boot == 0)
+                    Setup();
+                else
+                {
+                    Identify();
+                    Snapshot("loaded");
+                    Require(!Claim(Buyers[0]) && !Claim(Buyers[1]), "stale claim");
+                    if (Boot == 1)
+                    {
+                        ResidentTravel.Progress += delegate(ResidentMobile b, string code, int n)
+                        {
+                            Anchor(b, "travel", code + "/" + n);
+                        };
+                        ActorRoutine.Observed += delegate(Mobile actor, BaseAI shell, string decision, DateTime now)
+                        {
+                            ResidentMobile b = actor as ResidentMobile;
+                            if (b != null)
+                                Anchor(b, "turn", decision);
+                        };
+                        ResidentRegistry.Pause(false);
+                        Require(!ResidentRegistry.Paused, "resume");
+                    }
+                }
+                Snapshot("start");
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed write");
+                Snapshot(mark);
+                return;
+            }
+
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "unexpected sample");
+            bool built = Person(Buyers[0]).House != 0 || Person(Buyers[1]).House != 0;
+            if (Boot == 1 && (built || mark == "end") && Quiet())
+            {
+                ResidentRegistry.Pause(true);
+                Ready = ResidentRegistry.Paused;
+            }
+            Snapshot(mark == "pulse" ? "p"+(++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int pending = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile body in claims.Keys)
+            {
+                UmbraGuard.Owner(Array.IndexOf(Buyers, body) >= 0 && ResidentRegistry.ActiveProfile(body) != null);
+                Note("holder", Polls, body.Serial.Value);
+            }
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, pending, held, Loops, Lines-prior+1);
+            UmbraGuard.Census(waiting, pending, held, Lines-prior, Loops, 0);
+            Loops = 0;
+        }
+    }
+}
