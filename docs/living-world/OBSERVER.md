@@ -10,15 +10,30 @@ Jeremy approved one bounded lifecycle validation of `1621943d` at 11:59 CT and c
 
 At 12:47:50 CT, the supervisor recorded a server process, then stopped on its second audit with `RuntimeError-lab-74-0`. One poll completed in 3 ms. The next began 124 ms after the first began. The first error latch was approximately 202 ms from launch initiation (seal timestamp 1331184411 less 1263 ms through seal and launch timestamp 1331182946). The receipt records forced cleanup, the job empty, test port free, credentials removed and private stage removed. All three reviewers independently confirmed the outcome. No retry was made.
 
-There were **zero** accepted native frames, health windows, client launches or logins. No P13 diagnosis, gameplay, natural recovery, independent five-minute supervision, manual closure, operational readiness or authorization for reuse follows. The negative native cleanup flags all derive from one unavailable [settlement witness](../../scripts/living-world/observer.py#L457). They provide no evidence of a separate restart or write. The durable assignment remains closed.
+There were **zero** accepted native frames, health windows, client launches or logins. No P13 diagnosis, gameplay, natural recovery, independent five-minute supervision, manual closure, operational readiness or authorization for reuse follows. The negative native cleanup flags all derive from one unavailable [settlement witness](../../scripts/living-world/observer.py#L594). They provide no evidence of a separate restart or write. The durable assignment remains closed.
 
 [Failure evidence](evidence/observer-o11.json.gz) preserves the four small receipt files, original review manifest, exact 3,440,640-byte journal, decoded terminal row and SHA-256 values. The journal digest is `67979ae6e603f8566699678671826b1f3fbc8bf7706b36427d8473963e860632`. The gzip payload hashes to `edabd6ea3a50279667b8ed37eccaf7194c6f9fecf0c032a6766a89ef54670aca` after decompression. Recreate each JSON input under `files` with sorted keys, ASCII and compact separators, without a newline. Base64 decode and zlib decompress `telemetry`. All six reconstructed inputs matched the originals byte for byte. Only the terminal slot is populated.
 
 ### Failure attribution
 
-[safe_cause](../../scripts/living-world/observer.py#L34) recorded only the innermost [common raise](../../scripts/living-world/lab.py#L72). The trailing zero is the default when no Windows error number is available. During the [second audit](../../scripts/living-world/observer.py#L322), possible sites include job and process membership, compiler helper identity, endpoint table checks, private directory notification integrity and the host memory API. The post-client process total had yet to be set. Neither a compiler rejection nor any other particular failing condition can be established from the available evidence.
+At f406e46a, `safe_cause` recorded only the innermost [common raise](../../scripts/living-world/lab.py#L72). The trailing zero was the default when no Windows error number was available. During the [second audit](../../scripts/living-world/observer.py#L447), possible sites included job and process membership, compiler helper identity, endpoint table checks, private directory notification integrity and the host memory API. The post-client process total had yet to be set. Neither a compiler rejection nor any other particular failing condition can be established from the available evidence.
 
-The smallest proposed correction is a fixed, allowlisted predicate identifier, audit phase, and the module and line of the calling check. Preserve all current restrictions, exclude free-form exception values, paths, process names and arguments, and stop on unknown failures. Any later visit requires separate authority. The following policy and operating instructions are retained for review only.
+### Recorder correction · offline only
+
+The [recorder](../../scripts/living-world/observer.py#L77) now pairs an exact constant with the original calling function. Its first recognized assertion carries the phase, area, module, line, audit ordinal, received frame count and child count. It records a few bounded counts and, for compiler rejection, only whether the name and parent directory matched their existing checks. Unexpected strings, arguments, file paths and environment contents have no place in the record. Each numeric field is capped at 65,535. No new process inspection is required.
+
+Before retirement, the [error handler](../../scripts/living-world/observer.py#L523) fixes the first record in memory. A [compact copy](../../scripts/living-world/observer.py#L168) uses four previously unused slots on the existing watchdog page. The commit index is written last. A supervisor timeout or loss can retain the original reason, phase, site and ordinal, with the existing unknown and quarantine decision. An incomplete or unavailable copy earns no positive evidence. Normal failure reporting preserves the first record in both the terminal journal and the external verdict. A second cleanup error cannot replace it.
+
+Run the [offline checker](../../scripts/living-world/check_observer_recorder.py) from this worktree.
+
+```powershell
+python -B scripts/living-world/check_observer_recorder.py --offline
+python -B scripts/living-world/check_observer.py --fast
+```
+
+The independent source inventory and synthetic failures covered all 46 sites in scope. These include 39 Windows checks, five viewer asset checks, the scratch path check and the pinned memory helper. The synthetic second-audit example deliberately fails job membership and then a different cleanup check. It establishes recorder behavior only. Guardian timeout, loss, partial evidence and untrusted reason strings were checked offline. The existing 33 rejection controls passed. No server, client, probe or new world was started by this work.
+
+**Recommendation pending approval.** Use one fresh, separately pinned, supervised visit with the corrected recorder and the same four residents, guards and time limits. Keep the old assignment closed. Do not ask Jeremy to wait during compilation or startup. Require the [server's own post-load opening report](../../scripts/living-world/ObserverStation.cs.txt#L115), accepted heartbeat and [verified listener](../../scripts/living-world/observer.py#L369) first. Announce access only after [authenticated handoff](../../scripts/living-world/observer.py#L384) confirms login, the paired connection and a responsive ClassicUO window. Start the 20–30 minute manual-close window from that login. Any failure ends that visit. No separate startup probe, automatic retry or guard change. The instructions below document the original protocol only.
 
 ## What happened
 

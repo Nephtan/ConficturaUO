@@ -10,7 +10,6 @@ import secrets
 import subprocess
 import sys
 import time
-import traceback
 
 import connection_lifetime as h6
 import lab
@@ -31,12 +30,117 @@ LIMIT = 1800000
 FLAGS = subprocess.CREATE_NEW_PROCESS_GROUP | 0x00000008  # detached, no console, no job breakaway
 
 
-def safe_cause(exc):
+# Only these exact checks may name a predicate in an incident. Other code also
+# calls lab.require with unrestricted text. Never render its message or locals.
+GUARDS = {
+    win.Owner.__init__: ("process-open", ("process-identity",)),
+    win.Owner.poll: ("process-poll", ("lost-process-identity", "process-wait")),
+    win.Job.__init__: ("job-create", ("Windows ABI",)),
+    win.Job.verify: ("job-verify", ("job-flags",)),
+    win.Job.members: ("job-list", ("job-inventory",)),
+    win.Job.total: ("job-total", ("job-accounting",)),
+    win.Job.audit: ("job-audit", ("unexpected-child-generation", "escaped-child", "job-membership",
+                                 "unexpected-descendant", "child-census", "unexpected-compiler", "ambiguous-helper")),
+    win.Job.start: ("child-start", ("child-order", "child-image", "attribute-list", "image-identity",
+                                   "affinity", "resume-child")),
+    win.peers: ("socket-table", ("network-table", "network-visibility", "network-length",
+                                "unexpected-address-family", "unapproved-network", "endpoint")),
+    win.endpoint: ("socket-check", ("listener", "listener-lost", "guest-link")),
+    win.Changes.__init__: ("directory-open", ("stage-watch",)),
+    win.Changes.take: ("directory-read", ("stage-watch-status", "stage-watch-overflow", "stage-event",
+                                        "stage-relative", "stage-event-bound", "stage-watch-overrun")),
+    win.Changes.close: ("directory-close", ("stage-cancel", "stage-cancel-wait", "stage-cancel-result")),
+    lab.safe: ("private-path", ("Outside assigned scratch",)),
+    viewer.inspect: ("asset-location", ("Unexpected viewer location",)),
+    viewer.Client.hold: ("asset-lock", ("Asset manifest changed", "Unexpected asset inventory",
+                                       "Shared asset not read only", "Shared asset changed")),
+    None: ("host-memory", ("Memory status",)),  # pinned helper installed at preflight
+}
+PHASES = ("admission", "startup", "client-start", "login", "observing", "closing", "cleanup")
+
+
+def guard_codes():
+    for function, (area, names) in GUARDS.items():
+        module = ("rig_watch" if function is None else "viewer" if function.__globals__ is vars(viewer)
+                  else "lab" if function.__globals__ is vars(lab) else "observer_win")
+        for name in names:
+            yield function, name, dict(predicate=name.lower().replace(" ", "-"), area=area, module=module)
+
+
+CATALOG = tuple(guard_codes())
+
+
+def bounded(n):
+    return min(65535, n) if type(n) is int and n >= 0 else None
+
+
+def guard_detail(exc):
+    """Decode only the failing instruction, without polling a dying process again."""
+    if type(exc) is not RuntimeError or len(exc.args) != 1 or type(exc.args[0]) is not str:
+        return None
+    previous, last = None, exc.__traceback__
+    while last and last.tb_next:
+        previous, last = last, last.tb_next
+    if not last:
+        return None
+    direct = last.tb_frame.f_code is not lab.require.__code__
+    site = last if direct else previous
+    if site is None:
+        return None
+    frame = site.tb_frame
+    for function, name, labels in CATALOG:
+        if name != exc.args[0] or direct != (name == "stage-watch-overrun"):
+            continue
+        function = function or getattr(lab, "memory", None)
+        if not function or frame.f_code is not function.__code__ or frame.f_globals is not function.__globals__:
+            break
+        detail = dict(labels, line=bounded(site.tb_lineno))
+        area = labels["area"]
+        if area == "job-audit":
+            local = frame.f_locals
+            pending = local.get("actual")
+            if type(pending) is set:
+                detail["remainingMembers"] = bounded(len(pending))
+            detail["compiling"] = local.get("compiling") is True
+            helper = local.get("exe")
+            if name == "unexpected-compiler" and isinstance(helper, Path):
+                detail["knownCompiler"] = helper.name.lower() in ("csc.exe", "cvtres.exe", "vbc.exe")
+                detail["expectedRoot"] = helper.parent == Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework/v4.0.30319"
+        elif area == "socket-table":
+            detail["attempt"] = bounded(frame.f_locals.get("attempt"))
+        elif area == "directory-read":
+            detail["batchesBefore"] = bounded(frame.f_locals.get("_"))
+        return detail
+    return None
+
+
+def safe_cause(exc, detail=None):
     if isinstance(exc, Fault):
         return exc.code
-    # Preserve site and error class but never arguments, paths, usernames or packet data.
-    site = traceback.extract_tb(exc.__traceback__)[-1]
-    return type(exc).__name__+"-"+Path(site.filename).stem+"-"+str(site.lineno)+"-"+str(getattr(exc, "winerror", 0))
+    try:
+        guard = guard_detail(exc)
+        if guard:
+            if detail is not None:
+                detail.update(guard)
+            return "{predicate}-{module}-{line}".format(**guard)
+        # Do not expose exception text, class names supplied by plugins, filenames
+        # or a synthetic Windows error number for a failed Python check.
+        last = exc.__traceback__
+        while last and last.tb_next:
+            last = last.tb_next
+        if last is None:
+            return "unclassified"
+        modules = ((globals(), "observer"), (vars(lab), "lab"), (vars(win), "observer_win"),
+                   (vars(files), "observer_files"), (vars(viewer), "viewer"), (vars(h6), "connection_lifetime"))
+        origin = next((n for d, n in modules if last.tb_frame.f_globals is d), "external")
+        kind = ("os-error" if isinstance(exc, OSError) else "runtime-error"
+                if isinstance(exc, RuntimeError) else "unclassified")
+        number = bounded(getattr(exc, "winerror", None)) if isinstance(exc, OSError) else None
+        suffix = "" if number is None else "-"+str(number)
+        return f"{kind}-{origin}-{bounded(last.tb_lineno)}{suffix}"
+    except Exception:
+        # Logging must never suppress a stop or keep the job from being retired.
+        return "guard-unclassified"
 
 
 def child(args, request):
@@ -59,6 +163,23 @@ def put(link, n, value):
     c.c_int64.from_buffer(link, 8*n).value = value
 
 
+# Use only the unused part of the existing watchdog page. Commit the index
+# last, before retirement. No file access or wait on the stop path.
+def latch(link, detail):
+    index = next(i for i, (_, _, labels) in enumerate(CATALOG, 1) if labels["predicate"] == detail["predicate"])
+    put(link, 7, PHASES.index(detail["phase"]))
+    put(link, 8, detail["line"])
+    put(link, 9, detail["audit"])
+    put(link, 6, index)
+
+
+def rescue_detail(link):
+    index, phase, line, audit = (get(link, n) for n in range(6, 10))
+    if 1 <= index <= len(CATALOG) and 0 <= phase < len(PHASES) and 1 <= line <= 65535 and 0 <= audit <= 65535:
+        return dict(CATALOG[index-1][2], line=line, phase=PHASES[phase], audit=audit)
+    return None
+
+
 def guardian(request):
     """No job handle. Can end only this supervisor through its original process handle."""
     parent = win.Owner(*request["owner"], terminate=True)
@@ -75,14 +196,15 @@ def guardian(request):
                     parent.terminate_guarded()
                     files.publish(HOME / "guardian.json", dict(reason="supervisor-timeout", stamp=now,
                                                              partner=request["owner"], state="unknown",
-                                                             quarantine=True))
+                                                             quarantine=True, firstGuard=rescue_detail(link)))
                     return
                 put(link, 1, now)
                 time.sleep(.035)
             # The supervisor never acknowledged a clean watchdog stop. The job
             # closes on process death, but its prior receipt cannot certify cleanup.
             files.publish(HOME / "guardian.json", dict(reason="supervisor-lost", stamp=clock(),
-                                                      partner=request["owner"], state="unknown", quarantine=True))
+                                                      partner=request["owner"], state="unknown", quarantine=True,
+                                                      firstGuard=rescue_detail(link)))
     finally:
         parent.close()
 
@@ -207,6 +329,8 @@ class Supervision:
         self.result = {}
         self.maps = viewer.Client(lab, {})
         self.errors = []
+        self.first_guard = None
+        self.phase = "admission"
         self.reason = None
         self.forced = False
         self.last_hot = self.audit_max = self.audit_count = self.max_cost = 0
@@ -243,6 +367,7 @@ class Supervision:
         self.last_audit = self.start
 
     def launch_client(self):
+        self.phase = "client-start"
         def identify(client):
             with files.valid(STAGE/"_lw/peer").open("x", encoding="ascii") as out:
                 out.write("%d %d" % client.key)
@@ -346,6 +471,8 @@ class Supervision:
 
     def monitor(self):
         while True:
+            self.phase = ("closing" if self.stream.first_exit else "observing" if self.ready else
+                          "login" if self.client else "startup")
             before = clock()
             both = self.client is not None
             limit = watchdog_limits(self.last_audit, before, both)
@@ -394,9 +521,20 @@ class Supervision:
             time.sleep(.12)
 
     def error(self, exc, fallback):
-        self.errors.append(safe_cause(exc))
+        detail = {}
+        self.errors.append(safe_cause(exc, detail))
         if self.first is None:
             self.first = (self.stream and self.stream.first_exit) or clock()
+        if detail and self.first_guard is None:
+            detail.update(phase=self.phase, audit=bounded(self.audit_count),
+                          frames=bounded(self.inbox.next) if self.inbox else None,
+                          children=bounded(len(self.job.children)) if self.job else None)
+            self.first_guard = detail
+            if self.watch and self.phase != "cleanup":
+                try:
+                    latch(self.watch.link, detail)
+                except Exception:
+                    detail["watchdogCopyMissing"] = True
         if self.reason is None:
             self.reason = fallback
         if self.model and self.model.stop is None:
@@ -404,6 +542,7 @@ class Supervision:
             self.model.stop = policy.decide(self.errors if failed else [], [] if failed else self.errors)
 
     def retire(self):
+        self.phase = "cleanup"
         if not self.first:
             self.first = clock()
         try:
@@ -473,7 +612,7 @@ class Supervision:
                        audits=self.audit_count, longestAuditGap=self.audit_max, longestPoll=self.max_cost,
                        supervisorCPUms=(time.process_time_ns()-self.cpu)//1000000, pollMs=self.active_ms,
                        reason=self.reason, errors=self.errors, forced=self.forced, cleanup=dict(self.closed),
-                       phase="pre-seal-evidence")
+                       phase="pre-seal-evidence", firstGuard=self.first_guard)
         sealed = self.book.seal(summary)
         manifest = HOME/"sealed.json"
         files.publish(manifest, sealed)
@@ -487,7 +626,7 @@ class Supervision:
                      self.book.next["minutes"] and self.closed.get("stage_removed"))
         self.result = dict(**sealed, reason=self.reason, outcome=decision.state.value, qualified=valid,
                            typedEligible=sample_pass, elapsedToSeal=elapsed, errors=self.errors,
-                           issues=list(decision.why), pendingReview=True, sealedAt=clock())
+                           issues=list(decision.why), pendingReview=True, sealedAt=clock(), firstGuard=self.first_guard)
         return publish_verdict(self.result, self.first)
 
     def supervise(self):
@@ -522,10 +661,18 @@ def supervise(request):
             with (HOME/"assigned.json").open("xb") as out:
                 out.write(encode(dict(review=request["review"], session=request["tag"], at=clock(),
                                       source=meta["source"], operator="manual", supervisor=win.self_id())))
+            subject = None
             try:
-                return Supervision(request, meta, other, baseline, launcher).supervise()
+                subject = Supervision(request, meta, other, baseline, launcher)
+                return subject.supervise()
             except BaseException as exc:
-                files.publish(HOME/"incomplete.json", dict(state="unknown", failure=safe_cause(exc),
+                detail = {}
+                failure = safe_cause(exc, detail)
+                if detail:
+                    detail.update(phase="publication" if subject else "admission",
+                                  audit=bounded(subject.audit_count) if subject else 0)
+                files.publish(HOME/"incomplete.json", dict(state="unknown", failure=failure,
+                                                          firstGuard=(subject and subject.first_guard) or detail or None,
                                                           quarantine=STAGE.exists(), at=clock()))
                 return False
     finally:
