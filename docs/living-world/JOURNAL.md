@@ -2522,3 +2522,7 @@ Registered lw374 in [M4](M4.md#m4-48--paired-save-and-resident-admission-under-f
 ## 2026-12-29 12:29 UTC · M4-51 · Register one frozen seven-suite set and retain the actual argument vectors
 
 [Registration](M4.md#m4-51--one-candidate-for-the-seven-applicable-regressions). Clean tracked tests already include all five approved fixture corrections. The two external source hashes match the approved copies. Add the executed PowerShell arguments to each receipt, replacing only the unique stage path. Keep the historical approvals separate from the candidate. No release or gameplay changes.
+
+## 2026-12-29 12:43 UTC · M4-52 · All seven current regression suites pass at the frozen inputs
+
+See [M4-52](M4.md#m4-52--seven-applicable-suites-passed-on-one-frozen-source) for the independently compared inputs, actual invocation details, named suites and exception boundaries. reg16–22 pass at 078fafbb, including the Stabling world readback with 936 existing bills. The December 13 source was unchanged. This closes the applicable regression set for this candidate, while the integrated nonresident property and exact rollback tests still belong to the release decision.
