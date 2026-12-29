@@ -1,0 +1,299 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class PairRestore
+    {
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly Map Land = Map.Sosaria;
+        private static readonly ResidentMobile[] Residents = new ResidentMobile[1];
+        private static int InvalidBatch, PendingCount;
+        private static int Boot, Lines, Loops, Polls;
+        private static bool Stopped, Ready, Sealed;
+        private const string Log = "_lw/pair_restore.tsv";
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/pair_restore-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("PairRestore " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 5000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "0" && !File.Exists(Log) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && ((Boot >= 0 && Boot <= 3) || (Boot >= 90 && Boot <= 95)) &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") &&
+                Accounts.Count == 0 && NetState.Instances.Count == 0 && !DialogueProvider.Available, "scope");
+            if (Boot >= 90)
+            {
+                string reason = ResidentRegistry.Reason ?? "";
+                string stage = reason.StartsWith("Check Population.cfg", StringComparison.Ordinal) ? "open" :
+                    reason.StartsWith("Missing, duplicated or ambiguous identities", StringComparison.Ordinal) ? "bind" : "other";
+                bool blocked = !World.VerifySaveAllowed();
+                bool safe = !ResidentRegistry.Healthy && ResidentRegistry.Paused && blocked &&
+                    !World.Saving && !ResidentStore.Writing;
+                File.WriteAllText("_lw/refused.tsv", String.Join("\t", new object[] { Boot, stage,
+                    ResidentRegistry.Healthy, ResidentRegistry.Paused, blocked, InvalidBatch, safe }));
+                Environment.Exit(safe ? 73 : 74);
+                return;
+            }
+            Session.Observed += Observe;
+        }
+
+        internal static InvalidDataException Invalid(InvalidDataException failure)
+        {
+            ++InvalidBatch;
+            return failure;
+        }
+
+        internal static void Pending(ResidentRecord actor, SettlementRecord ticket)
+        {
+            ResidentMobile b = Residents[0];
+            Require(Boot == 1 && b != null && actor == Person(b) && actor.Transactions.Count == 1 &&
+                actor.Transactions[0] == ticket && ticket.State == "Pending" && ticket.Kind == "Grant" &&
+                ++PendingCount == 1, "grant boundary");
+            bool refused = !World.VerifySaveAllowed();
+            Note("pending", b.Serial.Value, ticket.Id, ticket.Kind, ticket.Gold, ticket.State, TownTrade.Balance(b),
+                ResidentEconomy.Busy, ResidentRegistry.Healthy, refused, World.Saving, ResidentStore.Writing);
+            Require(refused && ResidentEconomy.Busy && ResidentRegistry.Healthy && !World.Saving &&
+                !ResidentStore.Writing, "pending write");
+        }
+
+        private static void Commands()
+        {
+            Require(!ResidentCommands.Development, "development mode");
+            foreach (string word in new string[]
+            {
+                "BotAddSpawn", "BotAddTownSpawns", "BotAddWaypoint", "BotAutoWaypoints",
+                "BotChatTest", "BotCheckWaypoints", "BotClearWaypoints", "BotCreate",
+                "BotDelete", "BotDeleteFacet", "BotList", "BotListWaypoints",
+                "BotLlm", "BotLootTest", "BotOrphans", "BotOutfit",
+                "BotPopulate", "BotRemoveWaypoint", "BotResetFacet", "BotRetireFacet",
+                "BotRoads", "BotStats", "BotUnstick", "BotWatch",
+                "Bots", "FolkTalk", "GoBot", "Shardfolk"
+            })
+            {
+                Server.Commands.CommandEntry entry;
+                if (Server.Commands.CommandSystem.Entries.TryGetValue(word, out entry))
+                    Note("command", word, entry.Command, entry.AccessLevel, entry.Handler.Method.DeclaringType.FullName,
+                        entry.Handler.Method.Name, entry.Handler.GetInvocationList().Length);
+                else
+                    Note("command", word, "absent");
+            }
+        }
+
+        private static ResidentRecord Person(ResidentMobile body)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            Require(profile != null && body.Alive && body.Map == Land && body.Account == null &&
+                body.NetState == null && body.AccessLevel == AccessLevel.Player && profile.Controller == 0 &&
+                body.Backpack != null && body.FindBankNoCreate() != null,
+                "resident identity");
+            return profile;
+        }
+
+        private static void Identify()
+        {
+            Require(ResidentRegistry.Count == 1 && ResidentRegistry.ActiveCount == 1 &&
+                ResidentRegistry.Marks().Count == 0, "registry count");
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = Person(body);
+                Require(Residents[0] == null && p.Request == "pair-maker" && ToolStock.Maker(p), "registered maker");
+                Residents[0] = body;
+            }
+            Require(Residents[0] != null, "missing maker");
+        }
+
+        private static void Setup()
+        {
+            Require(World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty world");
+            ResidentRegistry.Pause(false);
+            MethodInfo admit = typeof(ResidentRegistry).GetMethod("Admit", Flags, null,
+                new Type[] { typeof(Map), typeof(Point3D), typeof(string), typeof(string) }, null);
+            Point3D start = new Point3D(2690, 3269, 0);
+            Require(SiteScan.Home(Land, start), "home");
+            admit.Invoke(null, new object[] { Land, start, "tinker", "pair-maker" });
+            Identify();
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Turn(ResidentMobile resident, Action<ResidentMobile, ResidentRecord> work)
+        {
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[resident];
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            int turns = 0;
+            Exception fault = null;
+            ActorRoutine.Planner plan = delegate(ResidentMobile actor, ResidentRecord p, DateTime now)
+            {
+                Require(actor == resident && p == Person(actor), "actor");
+                ActorRoutine.Offer(actor, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord r, DateTime at)
+                {
+                    try
+                    {
+                        Require(++turns == 1 && actor == b && r == p, "opening turn");
+                        work(b, r);
+                    }
+                    catch (Exception e)
+                    {
+                        fault = e;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += plan;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= plan;
+            }
+            if (fault != null)
+                throw fault;
+            Require(turns == 1 && ResidentRegistry.Healthy, "missed work");
+        }
+
+
+        private static void Snapshot(string mark)
+        {
+            Require(ResidentRegistry.Paused && Quiet() && World.VerifySaveAllowed(), "unguarded capture");
+            ResidentMobile b = Residents[0];
+            ResidentRecord p = Person(b);
+            BankBox bank = b.FindBankNoCreate();
+            Note("cut", mark, DateTime.UtcNow.Ticks, ResidentRegistry.Paused, ResidentRegistry.Healthy,
+                ResidentEconomy.Busy, ResidentStore.Writing);
+            Note("person", mark, b.Serial.Value, p.Id, p.Incarnation, p.Job, p.Trade, p.Request,
+                p.Controller, p.Retired, b.Map.MapIndex, b.X, b.Y, b.Z, b.Skills[SkillName.Tinkering].BaseFixedPoint,
+                b.Backpack.Serial.Value, bank.Serial.Value, b.Backpack.GetAmount(typeof(Gold)),
+                bank.GetAmount(typeof(Gold)), TownTrade.Balance(b), p.Transactions.Count, p.Lots.Count,
+                p.Tools == null ? -1 : p.Tools.Goals.Count);
+            foreach (Item item in b.Items)
+                Record(mark, item, b);
+            foreach (SettlementRecord t in p.Transactions)
+                Note("bill", mark, t.Id, t.Kind, t.State, t.Counterparty, t.Item, t.Quantity, t.Gold, t.Tax, t.CreatedUtc);
+            if (p.Tools != null)
+                foreach (ToolGoal g in p.Tools.Goals)
+                    Note("goal", mark, g.Product, g.Target, g.Sales, g.OfferedUntil);
+        }
+
+        private static void Record(string mark, Item item, IEntity owner)
+        {
+            Require(item != null && !item.Deleted && item.Parent == owner, "item custody");
+            Note("asset", mark, item.Serial.Value, owner.Serial.Value, item.GetType().FullName, item.ItemID, item.Hue,
+                item.Amount, (int)item.Layer);
+            foreach (Item child in item.Items)
+                Record(mark, child, item);
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, Flags).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static bool Quiet()
+        {
+            if (Stopped || !ResidentRegistry.Healthy || ResidentEconomy.Busy || StandingSpots.Count != 0 ||
+                Count(typeof(ResidentTravel), "Pending") != 0 || World.Saving || World.Loading)
+                return false;
+            foreach (ResidentMobile b in Residents)
+                if (b == null || b.Deleted || !b.Alive || ResidentTravel.Busy(b) || FieldWork.Busy(b) ||
+                    CraftWork.Busy(b) || b.Holding != null || b.Target != null || b.Spell != null ||
+                    b.Aggressed.Count != 0 || b.Aggressors.Count != 0 || b.Combatant != null ||
+                    (!ResidentRegistry.Paused && !ResidentTravel.FreeToTravel(b, Person(b))))
+                    return false;
+            return true;
+        }
+
+        internal static void Seal()
+        {
+            Require(Boot < 2 && !Sealed && Ready && ResidentRegistry.Paused && Quiet(), "unsafe write");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Commands();
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                Require(ResidentRegistry.Healthy && (Boot == 0 || ResidentRegistry.Paused), "paused opening");
+                if (Boot == 0)
+                    Setup();
+                else
+                {
+                    Identify();
+                    Snapshot("loaded");
+                }
+                if (Boot == 1)
+                {
+                    ResidentRegistry.Pause(false);
+                    DailyLife.Slice(true);
+                    typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+                    Turn(Residents[0], delegate(ResidentMobile b, ResidentRecord p)
+                    {
+                        Require(World.VerifySaveAllowed() && ResidentEconomy.Establish(b, p), "first grant");
+                        WorkshopOrders.PrepareTools(b, p);
+                        Require(PendingCount == 1 && World.VerifySaveAllowed(), "settled grant");
+                    });
+                    DailyLife.Slice(false);
+                    ResidentRegistry.Pause(true);
+                }
+                Ready = true;
+                Snapshot("start");
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed write");
+                Snapshot(mark);
+                return;
+            }
+
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "unexpected sample");
+            Snapshot(mark == "pulse" ? "p"+(++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int pending = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile body in claims.Keys)
+            {
+                UmbraGuard.Owner(Array.IndexOf(Residents, body) >= 0 && ResidentRegistry.ActiveProfile(body) != null);
+                Note("holder", Polls, body.Serial.Value);
+            }
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, pending, held, Loops, Lines-prior+1);
+            UmbraGuard.Census(waiting, pending, held, Lines-prior, Loops, 0);
+            Loops = 0;
+        }
+    }
+}

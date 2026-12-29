@@ -2506,3 +2506,7 @@ One isolated empty-map lane, Data 0474ff9af4c000b2c9793a8741aaea78f85156df, regi
 ## 2026-12-29 12:05 UTC · M4-47 · Reconcile all seven inherited project omissions
 
 [Project result](M4.md#m4-47--include-all-existing-runtime-scripts-in-visual-studio) and [isolated build](evidence/ide05.json). Existing runtime count unchanged. URI-decoded explicit inclusions 6,760 → 6,767. No duplicate or omitted paths. Seven additions only, both reviews concur. The local CRLF working file differed from the LF index until line endings were accounted for. Retain both hashes and the earlier candidate checks.
+
+## 2026-12-29 12:20 UTC · M4-48 · Lock one real grant, six quarantines and two restore directions
+
+Registered lw374 in [M4](M4.md#m4-48--paired-save-and-resident-admission-under-faults). Preflight matched registry inputs 187b663b9e52…, compiled 120 core and 6,770 staged script inputs with existing warnings. Offline checks accepted six distinct fault shapes and rejected seven CLI changes and 48 contradictory outcomes. The existing lw372 guard rows still accept two participants and reject one. No startup or recovery credit yet.

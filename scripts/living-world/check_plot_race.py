@@ -116,7 +116,7 @@ def terms(contracts,deeds,titles):
         return owner
 
 
-def guard(boot,index):
+def guard(boot,index,*,people=2):
     assert boot["index"] == index and not boot.get("incomplete") and not boot.get("plotStop")
     assert boot["forceCompile"] and boot["audited"] and not boot.get("forced")
     assert boot["save"] == boot["writeReturned"] == (index < 2) and not list(umbra.alarms(boot))
@@ -131,7 +131,7 @@ def guard(boot,index):
         assert parts[:3] == [str(index),str(i),r["kind"]] and parts[13:] == ["-"]
         assert list(map(int,parts[3:6])) == [r["ms"],r["queue"],r["handles"]]
         assert r["healthy"] == "True" and r["saves"] == int(r["kind"] == "saved")
-        assert r["bodies"] == r["residents"] == 2 and not (r["accounts"] or r["clients"] or r["carry"])
+        assert r["bodies"] == r["residents"] == people and not (r["accounts"] or r["clients"] or r["carry"])
         if r["kind"] in ("pulse","end"):
             p = polls[i-1]
             assert p[:-1] == [r["kind"],*map(str,queues[i-1]),str(r["loops"])]
@@ -140,7 +140,7 @@ def guard(boot,index):
             assert int(p[-1]) > 0
     if index < 2:
         assert boot["pair"]["sequence"] == index+1 and boot["pair"]["files"] == 21
-        assert boot["publication"]["sequence"] == index+1 and boot["publication"]["people"] == 2
+        assert boot["publication"]["sequence"] == index+1 and boot["publication"]["people"] == people
 
 
 def items(log,kind,mark=None):

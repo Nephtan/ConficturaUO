@@ -317,7 +317,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn")))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale")
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "PairRestore")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
@@ -386,6 +386,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "Resale":
         import resale
         resale.install(sys.modules[__name__], meta)
+    if args.probe == "PairRestore":
+        import pair_restore
+        pair_restore.install(sys.modules[__name__], meta)
     if args.probe == "ToolReturn":
         import tool_return
         meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
@@ -607,6 +610,8 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == plot_race.REGISTRY, "Changed plot sources")
     if args.probe == "Resale":
         require(meta["registryProof"]["inputs"] == resale.REGISTRY, "Changed resale sources")
+    if args.probe == "PairRestore":
+        require(meta["registryProof"]["inputs"] == pair_restore.REGISTRY, "Changed pair_restore sources")
     if getattr(args, "visit_plots", False):
         import home_plots
         require(meta["registryProof"]["inputs"] == home_plots.REGISTRY, "Changed plot sources")
@@ -683,7 +688,7 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_stations"))
@@ -721,7 +726,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations"))
@@ -850,6 +855,10 @@ def launch(meta, args, env, index, write):
         import resale
         require(index in range(3) and write == (index < 2), "Unexpected resale boot")
         seconds = resale.SECONDS[index]
+    if args.probe == "PairRestore":
+        import pair_restore
+        require((index in range(4) or index in pair_restore.FAULTS) and write == (index < 2), "Unexpected pair_restore boot")
+        seconds = pair_restore.SECONDS[index] if index < 4 else 8
     if getattr(args, "visit_plots", False):
         import home_plots
         require(index in range(3) and write == (index < 2), "Unexpected site review boot")
@@ -1014,6 +1023,9 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "Resale":
                 resale.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "PairRestore":
+                pair_restore.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if args.probe == "RetreatTown":
                 import retreat_trial
@@ -1534,6 +1546,8 @@ def launch(meta, args, env, index, write):
         plot_race.verify_closed(sys.modules[__name__], meta)
     if args.probe == "Resale":
         resale.verify_closed(sys.modules[__name__], meta)
+    if args.probe == "PairRestore":
+        pair_restore.verify_closed(sys.modules[__name__], meta)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -1652,7 +1666,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -2062,6 +2076,9 @@ def main():
     elif args.probe == "Resale":
         import resale
         resale.lock(sys.modules[__name__])
+    elif args.probe == "PairRestore":
+        import pair_restore
+        pair_restore.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -2078,7 +2095,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale") or
+        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
@@ -2108,6 +2125,9 @@ def main():
             elif args.probe == "Openings":
                 import opening_trial
                 opening_trial.finish(sys.modules[__name__], args, meta, env, used)
+            elif args.probe == "PairRestore":
+                import pair_restore
+                pair_restore.finish(sys.modules[__name__], args, meta, env, used)
             elif args.probe == "Supplies":
                 import supply_terms
                 supply_terms.finish(sys.modules[__name__], args, meta, env, used)
