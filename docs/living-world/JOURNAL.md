@@ -2634,3 +2634,7 @@ Preserve lw386 before client startup. The G1 write returned but cold ReadTool th
 ## 2026-12-29 16:19 UTC · M4-79 · Visible upright targets and distinct replica retirement before a handle stop
 
 At 0d454913, lw387 preserved four marked patients and all 48 original and replica item rows after the first save. Alric's distinct copied wand disappeared at login. One scroll use reached the server, with no target or payment. P13 stopped the visit at 61.213s. Keep the failed visit closed. No other spell, party feedback, second save or final cold credit. See [M4-79](M4.md#m4-79--the-upright-stones-after-reopening).
+
+## 2026-12-29 16:20 UTC · M4-80 · Independent backup pairing and first-step fixtures
+
+Imported the two reviewed test files without modifying their contents. [check_backup_package.py](../../scripts/living-world/check_backup_package.py) from 17f4828e checked five lw381 inventories and recombined G1 against the saved manifest pins, refusing eight broken packages with --closed. This does not exercise profile parsing, restore a lost generation or retain one automatically. [check_first_step_cases.py](../../scripts/living-world/check_first_step_cases.py) from cabb4169 verified 31 fixture histories covering both strides. The unchanged archive watcher still stops on each. Neither test authorizes admission. M4-67 still requires matching offline and in-process decisions, pre-write checks and both reviews. Test & Integration also matched d84f96a1 against the 123 raw core inputs, four dependencies and the same uninstrumented executable in both lw385 boots.

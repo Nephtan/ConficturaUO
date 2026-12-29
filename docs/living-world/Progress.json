@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T16:19:07Z",
+  "updated": "2026-12-29T16:20:41Z",
   "resume": "lw387 P13 closed. Preserve all prior stops. Continue independent M4 double and backup work. M4-67 needs offline parity and both reviews before any staged enrollment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -2299,7 +2299,8 @@
         "M4-1",
         "M4-2",
         "M4-3",
-        "M4-14"
+        "M4-14",
+        "M4-80"
       ]
     },
     "restoreRollback": {
@@ -2486,7 +2487,8 @@
         "M4-61",
         "M4-62",
         "M4-63",
-        "M4-64"
+        "M4-64",
+        "M4-80"
       ]
     },
     "cleanShutdown": {
@@ -2695,7 +2697,8 @@
         "M4-61",
         "M4-62",
         "M4-63",
-        "M4-64"
+        "M4-64",
+        "M4-80"
       ]
     },
     "coverageReconciliation": {
@@ -14912,6 +14915,11 @@
       "receipts": [
         "lw387.json.gz"
       ]
+    },
+    "M4-80": {
+      "utc": "2026-12-29T16:20:41Z",
+      "summary": "Independent backup pairing and first-step fixtures",
+      "receipts": []
     }
   }
 }
