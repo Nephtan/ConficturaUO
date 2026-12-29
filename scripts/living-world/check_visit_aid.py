@@ -16,6 +16,7 @@ import lab
 import machine
 import register
 from check_visit_doubles import pressure
+import umbra
 import viewer
 
 
@@ -66,13 +67,17 @@ def records(event):
     return [r.split("\t") for r in event["aid"]]
 
 
-def identity(event, previous):
+def identity(event, previous, *, censored=False):
     rows = records(event)
     assert not any(r[0]=="stop" for r in rows)
     cuts = [r for r in rows if r[0]=="cut"]
-    assert cuts[0][3]=="ready" and cuts[-1][3] == ("saved" if event["index"]<2 else "end")
-    assert sum(c[3]=="prewrite" for c in cuts)==int(event["index"]<2)
-    assert sum(c[3]=="online" for c in cuts) == sum(c[3]=="detached" for c in cuts) == int(event["index"]==1)
+    if censored:
+        assert event["index"]==1 and not event["writeReturned"]
+        assert [c[3] for c in cuts]==["ready","started","online"]+["pulse"]*12
+    else:
+        assert cuts[0][3]=="ready" and cuts[-1][3] == ("saved" if event["index"]<2 else "end")
+        assert sum(c[3]=="prewrite" for c in cuts)==int(event["index"]<2)
+        assert sum(c[3]=="online" for c in cuts) == sum(c[3]=="detached" for c in cuts) == int(event["index"]==1)
     assert sum(r[0]=='double' for r in rows) == len(cuts)*3
     state = []
     for n,c in enumerate(cuts,1):
@@ -160,6 +165,70 @@ def verify(meta):
     return prefix(meta["boots"])
 
 
+def stopped(meta):
+    # Archive only. This is never the live prefix, write or custody decision.
+    assert meta["head"] == meta["source"] == "6308b0a6aee9dd5e316ffeb7a4cf206a40a98a05"
+    assert not meta["success"] and meta["failure"] == "RuntimeError" and meta["stop"] == "Growth of handles"
+    assert meta["args"]["label"]==trial.ARGS[0] and meta["viewer"]["access"]=="Player"
+    trial.pin(meta)
+    assert meta["aidInputs"]["tree"]==trial.TREE and list(map(len,meta["aidImages"]))==[43]
+    setup,event = meta["boots"]
+    assert prefix([setup])=={}
+    assert event["exit"] == 0xffffffff and not event.get("forced") and event["client"]["established"]
+    assert not event["writeReturned"] and not event["strategies"] and "pair" not in event
+    assert not any(r["saves"] for r in event["rows"]) and len(event["rows"]) == 13
+    assert event["closedCounts"] == ["\t".join(str(r[k]) for k in lab.fields) for r in event["rows"]]
+    for j, (g,r) in enumerate(zip(event["guard"],event["rows"],strict=True)):
+        fields = [1,j,r["kind"],r["ms"],r["queue"],r["handles"],0,0,0,0,0,r["loops"] if j else 0,0,
+                  "handles" if j == 12 else "-"]
+        assert g.split("\t") == list(map(str,fields))
+        assert r["accounts"] == 2 and r["residents"] == r["bodies"] == r["carry"] == 0
+        assert r["clients"] == int(j > 0)
+    assert event["queues"] == [[r["ms"],0,0,0] for r in event["rows"][1:]]
+    assert list(umbra.alarms(event)) == [dict(metric="handles", end=12, stride=3, values=[429,454,461,471,474])]
+    assert event["rows"][-1]["ms"] == 62083
+    assert [v.split("\t")[0] for v in event["visit"] if not v.startswith("pulse")] == [
+        "started","connect","login"]
+    previous,saved = identity(setup,None)
+    actors,owned = previous
+    assert actors==list("1234567") and len(owned)==36
+    _,state = identity(event,previous,censored=True)
+    assert [r[2:] for r in state[0][0]]==[r[2:] for r in saved[-1][0]]
+    assert sorted(state[0][1])==sorted(saved[-1][1])
+    rows = records(event)
+    raised = outcome(rows,actors[0],saved[-1][0])
+    assert raised=={"7":"rod","3":"potion"}
+    actions = [r for r in rows if r[0]=="action"]
+    assert [a[2] for a in actions]==["rod","restored","rodEnd","wrap","charged","potion","restored","potionEnd","resolve"]
+    assert [a[5] for a in actions] == list("777553335")
+    assert all(a[9]=="10" for a in actions)
+    initial,final = state[0][1],state[-1][1]
+    item = {r[3]: r for r in initial}
+    assert len(item)==len(initial)
+    rod = item["Artifact_RodOfResurrection"]
+    assert actions[2][4]==rod[1] and rod[2]=="1" and rod in final
+    for name,idx in (("Bandage",4),("ResurrectPotion",7)):
+        assert item[name][1]==actions[idx][4] and item[name][2]==item["Backpack"][1]
+        assert item[name][5]=="1" and actions[idx][6]=="True"
+        assert all(r[1]!=item[name][1] and r[3]!=name for r in final)
+    assert actions[4][16:]==["0","1","0"] and actions[7][16:]==actions[8][16:]==["0","0","1"]
+    assert actions[3][4]==actions[8][4]==state[-1][0][1][12]
+    assert sum(r[3]=="Bottle" and r[2]==item["Backpack"][1] and r[5]=="1" for r in final)==1
+    assert not any(r[3]=="Bottle" for r in initial)
+    for c,(ds,pack) in zip((r for r in rows if r[0]=="cut"),state,strict=True):
+        if int(c[1])>=3:
+            assert c[5]=="True" and c[9:11]==["10","0"]
+            for d in ds:
+                assert d[19:21]==(["False","True"] if d[4]=="True" else ["True","False"])
+        for d,start in zip(ds,state[0][0],strict=True):
+            assert d[5:8]==start[5:8]
+            restored = any(a[2]=="restored" and a[5]==d[3] and int(a[1])<=int(c[2]) for a in actions)
+            assert (d[4]=="True")==restored
+            if not restored:
+                assert d[12]==start[12]
+    return "P13 stop, no second save",raised, (int(actions[8][1])-int(actions[3][1]))/1e7
+
+
 if __name__ == "__main__":
     assert __debug__
     mode = argparse.ArgumentParser()
@@ -172,4 +241,5 @@ if __name__ == "__main__":
     else:
         p = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
         raw = gzip.decompress(p.read_bytes())
-        print(sha256(raw).hexdigest(),verify(json.loads(raw)))
+        assert sha256(raw).hexdigest()=="9291288b64e64ec40737053e8f64bd697444b535c2f4b7e4f13b2c19f800c1b7"
+        print(sha256(raw).hexdigest(),stopped(json.loads(raw)))

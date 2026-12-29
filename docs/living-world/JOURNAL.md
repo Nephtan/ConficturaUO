@@ -2610,3 +2610,7 @@ ClassicUO showed the offline label, normal invitation, Mira’s admission with a
 ## 2026-12-29 15:42 UTC · M4-73 · Require distinct weapon intent and stage three ordinary marker remedies
 
 06d33ffd restores resident weapon lessons and identifies the human membership, actual request and impact. ac3b8724 retains the later qualifying time when an automatic strike follows spell damage. Register one sterile synthetic ClassicUO remedies visit on this candidate. No replay of the stopped invitation, pet or population cases.
+
+## 2026-12-29 15:49 UTC · M4-74 · Two ordinary marker rescues before a binding handles stop
+
+The rod restored Elsa and the potion restored Mira. A bandage was spent and Nola stayed down. G1 reopened intact before the visit. All three kept their one remaining arrow. Retain lw384 failed at 62.083s, with no post-aid save or full-party invitation. See M4-74 for the separate evidence and limitations.
