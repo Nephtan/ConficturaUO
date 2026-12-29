@@ -2247,3 +2247,11 @@ M3-5 · Gorman completed and saved a paid refill. A real party formed, then comb
 ## 2026-12-29 02:11 UTC · M3-6 · A walkable approach for the same returning hunter
 
 M3-6 registers one last changed opportunity. Narrow accounting for actual native cleanup on a disconnected read passed offline with both positive cases and 24 negative cases. No prior stop reclassified.
+
+## 2026-12-29 02:34 UTC · M3-7 · Chava and Alric cross together
+
+[lw353](EXPEDITIONS.md#m3-7--chava-and-alric-cross-together) on 22e00700. Chava earned and deposited 18g, reopened with all 38 rows, replenished four bandages for 8g from her purse and crossed 576.3888ms after the player. Jeremy independently recognized the invitation, facing and passage at normal speed before disclosure. Two turns started. P13 stopped the visit on handles at 61.904s before a committed action, handback or second save. Both technical reviews support repeat departure and visible companionship. lw352 supplies separate interruption evidence. Preserve both results, the unfulfilled single-history condition and the three-attempt ceiling. No release.
+
+## 2026-12-29 02:34 UTC · P13-H4 · Two visits reach the same handle alarm by different paths
+
+[Offline comparison](EXPEDITIONS.md#p13-h4--two-visits-reach-the-same-handle-alarm-by-different-paths). Five connected visits with the same instrumented core, 77 complete phase readings, two immediate handle stops. At both 15s and 30s after first socket acceptance all five had falls and rebounds inside rising intervals. The last increase in lw353 has no phase or owner publication. Preserve the alarm. No attribution to a leak, game action or released resource.

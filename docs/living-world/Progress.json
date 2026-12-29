@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T02:11:22Z",
-  "resume": "Run only the registered lw353 sequence, then keep the technical result separate until the unbriefed impression. Both reviews required. Hold further play on failure.",
+  "updated": "2026-12-29T02:34:57Z",
+  "resume": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
+      "next": "M1 and M2 remain closed. Preserve the earlier payment and community evidence. No further economic trial.",
       "reports": [
         "E1",
         "E2",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Run only the registered lw353 sequence, then keep the technical result separate until the unbriefed impression. Both reviews required. Hold further play on failure.",
+      "next": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
       "reports": [
         "A1",
         "E20",
@@ -528,7 +528,8 @@
         "M3-3",
         "M3-4",
         "M3-5",
-        "M3-6"
+        "M3-6",
+        "M3-7"
       ]
     },
     {
@@ -563,7 +564,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Run only the registered lw353 sequence, then keep the technical result separate until the unbriefed impression. Both reviews required. Hold further play on failure.",
+      "next": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
       "reports": [
         "V9",
         "V10",
@@ -573,7 +574,8 @@
         "M3-3",
         "M3-4",
         "M3-5",
-        "M3-6"
+        "M3-6",
+        "M3-7"
       ]
     },
     {
@@ -603,7 +605,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Iron-55. lw308 closed before any client. No retry or use of its writer. Hand the retained prefix and offline correction to both reviewers. Review the first missing repeat purchase from existing ordinary evidence before any new registration. No price, guard or roster changes.",
+      "next": "Keep the unbriefed take-b observation and the earlier separation misunderstanding distinct. No new client run.",
       "reports": [
         "E3",
         "E5",
@@ -627,7 +629,8 @@
         "Iron-46",
         "Iron-47",
         "Iron-54",
-        "Iron-55"
+        "Iron-55",
+        "M3-7"
       ]
     },
     {
@@ -641,7 +644,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Iron-52. Use only the ordinary Tailor v3 stock order to preserve evidenced kit membership including absence. Compare identical draw sequences, unrelated stock, purchase terms, compatibility and holds. Review offline with both reviewers. No timer changes, retries, ordinary admission or live work.",
+      "next": "Keep the original limits. Pair asynchronous network operation lifetimes with the existing socket and process identities only at a separately justified check. No new run or guard change.",
       "reports": [
         "L1",
         "E2",
@@ -680,7 +683,8 @@
         "P13-D",
         "Iron-50",
         "Iron-51",
-        "Iron-52"
+        "Iron-52",
+        "P13-H4"
       ]
     }
   ],
@@ -1803,7 +1807,8 @@
         "M3-3",
         "M3-4",
         "M3-5",
-        "M3-6"
+        "M3-6",
+        "M3-7"
       ]
     },
     "realHuntParity": {
@@ -1824,7 +1829,8 @@
         "M3-3",
         "M3-4",
         "M3-5",
-        "M3-6"
+        "M3-6",
+        "M3-7"
       ]
     },
     "offlineClones": {
@@ -1858,7 +1864,8 @@
         "M3-3",
         "M3-4",
         "M3-5",
-        "M3-6"
+        "M3-6",
+        "M3-7"
       ]
     },
     "cloudflareFreeLive": {
@@ -1904,7 +1911,8 @@
         "M2-M8",
         "M2-M10",
         "M2-M24",
-        "M2-M25"
+        "M2-M25",
+        "M3-7"
       ]
     },
     "regressionSuites": {
@@ -1959,7 +1967,8 @@
         "V11",
         "M2-M10",
         "M2-M24",
-        "M2-M25"
+        "M2-M25",
+        "M3-7"
       ]
     },
     "scaleAndSoak": {
@@ -2071,7 +2080,8 @@
         "Iron-66",
         "P13-H2",
         "P13-H3",
-        "P13-H3a"
+        "P13-H3a",
+        "P13-H4"
       ]
     },
     "restoreRollback": {
@@ -2575,7 +2585,7 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Run only the registered lw353 sequence, then keep the technical result separate until the unbriefed impression. Both reviews required. Hold further play on failure.",
+      "scope": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
       "active": "M3",
       "policy": "DEVELOPMENT.md",
       "completed": {
@@ -2589,7 +2599,7 @@
         ]
       },
       "next": "M3",
-      "latestEvidence": "EXPEDITIONS.md#m3-6--a-walkable-approach-for-the-same-returning-hunter"
+      "latestEvidence": "EXPEDITIONS.md#m3-7--chava-and-alric-cross-together"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -13876,6 +13886,61 @@
         "rejected": 24
       },
       "observer": "4dba2d79f83dd6a9b46f683844dc4b4ee7e036ea61164c187149b1c4547e62aa",
+      "live": false,
+      "release": false
+    },
+    "M3-7": {
+      "utc": "2026-12-29T02:34:09Z",
+      "summary": "Chava and Alric cross together",
+      "receipts": [
+        "lw353.json.gz"
+      ],
+      "parent": "22e00700",
+      "label": "lw353",
+      "success": false,
+      "verified": "exclusive solo credit, cold restart, paid refill, native party and repeat passage",
+      "earnedGold": 18,
+      "refillGold": 8,
+      "loadedRows": 38,
+      "passageMs": 576.3888,
+      "unbriefed": true,
+      "technicalReviews": 2,
+      "interruptionSameJourney": false,
+      "finalSave": false,
+      "pressureWindows": [
+        508,
+        44
+      ],
+      "stop": "P13 handles, visit +61904ms, stride 3",
+      "eligibleAttempts": [
+        "lw350",
+        "lw352",
+        "lw353"
+      ],
+      "live": false,
+      "release": false,
+      "secondEncounterTurnsStarted": 2,
+      "secondEncounterCommittedActions": 0
+    },
+    "P13-H4": {
+      "utc": "2026-12-29T02:34:57Z",
+      "summary": "Two visits reach the same handle alarm by different paths",
+      "receipts": [],
+      "offline": true,
+      "linked": [
+        343,
+        349,
+        350,
+        352,
+        353
+      ],
+      "reported": 79,
+      "phaseComparisons": 77,
+      "stopped": [
+        350,
+        353
+      ],
+      "adoption": false,
       "live": false,
       "release": false
     }
