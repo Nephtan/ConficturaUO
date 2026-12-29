@@ -1,0 +1,229 @@
+// In-memory controls only. No server, client, fight, new claim, world save or offline production.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Xml.Serialization;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace ConficturaLab
+{
+    public static class HuntMoney { public static void Rules() { BasketCases.BankDrops(); } }
+    public static class HuntCustody { public static void Rules() { BasketCases.WearDrop(); } }
+    public static class HuntRefusal { public static void Rules() { BasketCases.DenyDrops(); } }
+
+    public static partial class BasketCases
+    {
+        private static ResidentMobile Hunter(out BankChest chest, out PremiumSpawner source)
+        {
+            Morning();
+            Server.Misc.RegenRates.Configure();
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+            PlayerMobile staff = Customer();
+            staff.AccessLevel = AccessLevel.Administrator;
+            staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            ResidentMobile hunter = Hire(staff, "Adventurer");
+            chest = new BankChest();
+            chest.MoveToWorld(staff.Location, staff.Map);
+            source = new PremiumSpawner();
+            staff.Internalize();
+            Step(hunter, delegate(ResidentRecord p)
+            {
+                Check(ResidentEconomy.Establish(hunter, p) && p.Transactions.Count == 1 &&
+                    TownTrade.Balance(hunter) == 1000, "one starting allowance");
+            });
+            return hunter;
+        }
+
+        private static WorkLot PreparedDrop(ResidentMobile body, ResidentRecord p, Item item, int source)
+        {
+            body.Backpack.DropItem(item);
+            WorkLots.Record(body, p, item, "Spoils", 0, source);
+            WorkLot lot = p.Lots.Find(l => l.Serial == item.Serial);
+            Check(lot != null && lot.Units == item.Amount && lot.Hunt.Spawner == source, "prepared source");
+            return lot;
+        }
+
+        private static ResidentRecord ReadDrops(ResidentRecord p)
+        {
+            WorkLots.Validate(p);
+            XmlSerializer xml = new XmlSerializer(typeof(ResidentRecord));
+            using (MemoryStream stream = new MemoryStream())
+            {
+                xml.Serialize(stream, p.Snapshot());
+                stream.Position = 0;
+                ResidentRecord saved = (ResidentRecord)xml.Deserialize(stream);
+                WorkLots.Validate(saved);
+                return saved;
+            }
+        }
+
+        public static void BankDrops()
+        {
+            BankChest chest;
+            PremiumSpawner source;
+            ResidentMobile body = Hunter(out chest, out source);
+            Waypoint bank = Waypoint.For(chest);
+            Item[] goods = { new DDCopper(29), new DDSilver(12), new DDJewels(2),
+                new DDXormite(1), new DDGemstones(2), new DDGoldNuggets(3) };
+            int[] original = { 29, 12, 2, 1, 2, 3 }, retained = { 9, 2, 0, 0, 0, 0 }, paid = { 2, 2, 4, 3, 4, 3 };
+            Step(body, delegate(ResidentRecord p)
+            {
+                Check(TownTrade.AtBank(body, p, bank), "access");
+                foreach (Item item in goods)
+                {
+                    PreparedDrop(body, p, item, source.Serial);
+                    Check(!WorkLots.ForSale(body, p, item, item.Amount, 3), "no direct money resale");
+                }
+                Check(ExpeditionCash.Due(body, p), "eligible");
+                Errands.Arrive(body, p, bank, DateTime.UtcNow, false);
+                ResidentRecord saved = ReadDrops(p);
+                Check(saved.Transactions.Count == 8 && saved.Lots.Count == 2, "six exchanges and one deposit");
+                for (int i = 0; i < goods.Length; ++i)
+                {
+                    Item item = goods[i];
+                    SettlementRecord sale = saved.Transactions[1+i];
+                    int change = retained[i];
+                    Check(sale.Kind == "Sale" && sale.State == "Settled" && sale.Item == item.Serial &&
+                        sale.Hunt != null && sale.Hunt.Spawner == source.Serial && sale.Gold == paid[i] &&
+                        sale.Quantity == original[i] - change && sale.Counterparty == chest.Serial && sale.Tax == 0,
+                        "original settlement " + i);
+                    WorkLot lot = saved.Lots.Find(l => l.Serial == item.Serial);
+                    Check(change == 0 ? item.Deleted && lot == null :
+                        item.Parent == body.Backpack && item.Amount == change && lot != null &&
+                        lot.Units == change && lot.Hunt.Spawner == source.Serial, "change retains source " + i);
+                    Check(body.Backpack.GetAmount(item.GetType()) == change &&
+                        body.BankBox.GetAmount(item.GetType()) == 0, "physical balance " + i);
+                    Console.WriteLine("paid {0} {1} {2} {3} {4} {5} {6} {7} {8}", item.GetType().Name,
+                        item.Serial.Value, original[i], sale.Quantity, change, sale.Gold, sale.Hunt.Spawner,
+                        sale.Counterparty, sale.Id);
+                }
+                Check(saved.Transactions[7].Kind == "Deposit" && saved.Transactions[7].Gold == 18 &&
+                    body.Backpack.GetAmount(typeof(Gold)) == 1000 && body.BankBox.GetAmount(typeof(Gold)) == 18,
+                    "18 deposited once");
+            });
+            Step(body, delegate(ResidentRecord p)
+            {
+                Check(!ExpeditionCash.Due(body, p) && ExpeditionCash.Exchange(body, p, bank) == 0 &&
+                    p.Transactions.Count == 8 && TownTrade.Balance(body) == 1018, "no second payment");
+                Console.WriteLine("totals {0} {1} {2} {3}", p.Transactions.Count, p.Lots.Count,
+                    body.Backpack.GetAmount(typeof(Gold)), body.BankBox.GetAmount(typeof(Gold)));
+            });
+            Console.WriteLine("HuntMoney checked");
+        }
+
+        public static void WearDrop()
+        {
+            BankChest chest;
+            PremiumSpawner source;
+            ResidentMobile body = Hunter(out chest, out source);
+            Step(body, delegate(ResidentRecord p)
+            {
+                SkillName school = ExpeditionKit.Skill(p);
+                BaseWeapon weapon;
+                switch (school)
+                {
+                    case SkillName.Swords: weapon = new Broadsword(); break;
+                    case SkillName.Fencing: weapon = new Kryss(); break;
+                    case SkillName.Bludgeoning: weapon = new Club(); break;
+                    case SkillName.Marksmanship: weapon = new Bow(); break;
+                    default: throw new Exception("unrecognized school");
+                }
+                Check(ExpeditionKit.Fits(body, p, weapon) && HuntGoods.Plain(body, p, weapon) &&
+                    new HuntGoods(body, p).Rank(weapon, null) == 6, "working weapon");
+                WorkLot lot = PreparedDrop(body, p, weapon, source.Serial);
+                Check(!WorkLots.ForSale(body, p, weapon, 1, 10), "retain personal weapon");
+                Check(Outfitter.UsePurchase(body, p) && weapon.Parent == body &&
+                    body.FindItemOnLayer(weapon.Layer) == weapon, "ordinary equipment path");
+                WorkLots.Reconcile(body, p);
+                ResidentRecord snapshot = ReadDrops(p);
+                Check(p.Lots.Contains(lot) && !WorkLots.Held(body, lot) && HuntGoods.Worn(body, lot) &&
+                    snapshot.Lots.Count == 1 && snapshot.Lots[0].Serial == weapon.Serial &&
+                    snapshot.Lots[0].Hunt.Spawner == source.Serial, "equipped retains origin");
+                Check(!Outfitter.UsePurchase(body, p) && p.Transactions.Count == 1, "no second equip or sale");
+                Console.WriteLine("equipped {0} {1} {2} {3} {4}", school, weapon.GetType().Name,
+                    weapon.Serial.Value, weapon.Layer, source.Serial.Value);
+                body.Backpack.DropItem(weapon);
+                WorkLots.Reconcile(body, p);
+                Check(!HuntGoods.Worn(body, lot) && WorkLots.Held(body, lot) &&
+                    p.Lots.Contains(lot), "back in pack");
+                weapon.Delete();
+                WorkLots.Reconcile(body, p);
+                Check(p.Lots.Count == 0 && TownTrade.Balance(body) == 1000, "removed weapon");
+            });
+            Console.WriteLine("HuntCustody checked");
+        }
+
+        public static void DenyDrops()
+        {
+            BankChest chest;
+            PremiumSpawner source;
+            ResidentMobile body = Hunter(out chest, out source);
+            Waypoint bank = Waypoint.For(chest);
+            PlayerMobile other = Customer();
+            other.MoveToWorld(body.Location, body.Map);
+            Corpse corpse = new Corpse(other, new List<Item>());
+            corpse.MoveToWorld(body.Location, body.Map);
+            Gold pile = new Gold(5);
+            corpse.DropItem(pile);
+            Step(body, delegate(ResidentRecord p)
+            {
+                HuntLoot claim = new HuntLoot(body, p, corpse, source.Serial);
+                Check(!claim.Available(other) && corpse.IsCriminalAction(body) && body.CanSee(pile) &&
+                    HuntGoods.Plain(body, p, pile) && ResidentEconomy.CanCarry(body, pile), "innocent body");
+                // Exercise the item filter independently of the already denied outer claim.
+                MethodInfo choose = typeof(HuntLoot).GetMethod("Choose", BindingFlags.NonPublic | BindingFlags.Instance);
+                Check(choose.Invoke(claim, null) == null && pile.Parent == corpse && pile.Amount == 5 &&
+                    !body.Criminal, "never select a criminal lift");
+                Console.WriteLine("denied {0} {1} {2} {3} {4}", corpse.Serial.Value, pile.Serial.Value,
+                    corpse.IsCriminalAction(body), corpse.CanLoot(body, pile), pile.Amount);
+
+                Item blocked = new DDCopper(20);
+                blocked.Insured = true;
+                Check(!HuntGoods.Plain(body, p, blocked), "insured");
+                blocked.Insured = false;
+                blocked.QuestItem = true;
+                Check(!HuntGoods.Plain(body, p, blocked), "quest");
+                blocked.QuestItem = false;
+                blocked.LootType = LootType.Blessed;
+                Check(!HuntGoods.Plain(body, p, blocked), "blessed");
+                blocked.LootType = LootType.Regular;
+                blocked.Visible = false;
+                Check(!HuntGoods.Plain(body, p, blocked), "hidden");
+                blocked.Visible = true;
+                Check(HuntGoods.Plain(body, p, blocked) && !HuntGoods.Plain(body, p, new Bag()) &&
+                    !HuntGoods.Plain(body, p, new BankCheck(10)), "exclude containers and checks");
+                WorkLot lot = PreparedDrop(body, p, blocked, source.Serial);
+                Check(ExpeditionCash.Due(body, p), "control due");
+                blocked.Movable = false;
+                Check(!ExpeditionCash.Due(body, p) && ExpeditionCash.Exchange(body, p, bank) == 0, "immovable");
+                blocked.Movable = true;
+                blocked.Amount = 10;
+                Check(!ExpeditionCash.Due(body, p) && ExpeditionCash.Exchange(body, p, bank) == 0, "changed amount");
+                blocked.Amount = 20;
+                lot.Hunt = null;
+                Check(!ExpeditionCash.Due(body, p) && ExpeditionCash.Exchange(body, p, bank) == 0, "unknown source");
+                lot.Hunt = HuntOrigin.From(source.Serial);
+                Check(ExpeditionCash.Due(body, p) && TownTrade.AtBank(body, p, bank), "current but full");
+                int max = body.Backpack.MaxItems;
+                body.Backpack.MaxItems = body.Backpack.TotalItems;
+                Check(ExpeditionCash.Exchange(body, p, bank) == 0 && !blocked.Deleted &&
+                    blocked.Amount == 20 && blocked.Parent == body.Backpack, "no room");
+                body.Backpack.MaxItems = max;
+                chest.Delete();
+                Check(ExpeditionCash.Exchange(body, p, bank) == 0 && p.Transactions.Count == 1 &&
+                    p.Lots.Count == 1 && WorkLots.Held(body, lot) && blocked.Amount == 20 &&
+                    TownTrade.Balance(body) == 1000, "counter gone, original goods intact");
+                TradeTerms terms = ResidentEconomy.Terms;
+                Check(terms.WithinHuntBudget(720,1440,7200) && !terms.WithinHuntBudget(721,1440,7200) &&
+                    !terms.WithinHuntBudget(720,1441,7200) && !terms.WithinHuntBudget(720,1440,7201), "boundary");
+                Console.WriteLine("withheld {0} {1} {2} {3}", blocked.Serial.Value, blocked.Amount,
+                    p.Transactions.Count, TownTrade.Balance(body));
+            });
+            Console.WriteLine("HuntRefusal checked");
+        }
+    }
+}

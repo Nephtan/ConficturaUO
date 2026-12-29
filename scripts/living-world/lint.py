@@ -85,6 +85,14 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if sys.argv[1:] in (["--hunt-cases", "lw360"], ["--hunt-cases-compile", "lw360"]):
+                import components
+                import hunt_cases
+                checks = hunt_cases.prepare(lab, files, sys.argv[2])
+                if sys.argv[1] == "--hunt-cases":
+                    lab.require(not lab.git("status", "--porcelain"), "Commit prepared inputs first")
+                    suite = checks
+                del sys.argv[1:]
             if sys.argv[1:] == ['--loot-compile']:
                 import loot_source
                 loot_source.compile_inputs(lab, files)

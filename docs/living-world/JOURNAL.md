@@ -2331,3 +2331,7 @@ Buy a modest complete set for the selected learned attack when affordable. Prese
 ## 2026-12-29 07:58 UTC · M4-10 · Trace three spells, a lawful silk pickup and exact opening after restart, preserve the failed read end
 
 [lw359](M4.md#m4-10--three-harm-attempts-and-two-lawful-pickups) spent 58g. The mage killed the spider, took two silk and 80 copper, and left the venom. All 27 records matched on cold entry. Only Meditation and Focus and their sum changed afterward. Strict read end failed before the final file comparison. Guard results and earlier loss retained. No retry.
+
+## 2026-12-29 08:09 UTC · M4-11 · Bounded controls on retained loot and lawful use
+
+Compiled the prepared bank, equipment and refusal controls on all 121 lw359 resident inputs. Freeze those inputs before execution. No new hunt, native admission or market adjustment.
