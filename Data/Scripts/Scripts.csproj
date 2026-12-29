@@ -808,6 +808,8 @@
     <Compile Include="Custom\PvE\RandomEncounters\Timers.cs" />
     <Compile Include="Custom\PvE\RandomEncounters\XmlDateCount.cs" />
     <Compile Include="Custom\PvE\RandomEncounters\XmlLinePreservingDoc.cs" />
+    <Compile Include="Custom\Quests\CastleDioExplorerNote.cs" />
+    <Compile Include="Custom\Quests\WishmasterGrottoFixtures.cs" />
     <Compile Include="Custom\Searches\BaseEntry.cs" />
     <Compile Include="Custom\Searches\CircleSearch.cs" />
     <Compile Include="Custom\Searches\Commands.cs" />
@@ -821,6 +823,11 @@
     <Compile Include="Custom\ThirdParty\Staff Toolbar [2.0]\Toolbar.cs" />
     <Compile Include="Custom\TellAFriend\Rewards\StatBall.cs" />
     <Compile Include="Custom\TellAFriend\TellAFriend.cs" />
+    <Compile Include="Custom\Travel\AlternateDecorationDoors.cs" />
+    <Compile Include="Custom\Travel\MadDukesManorSideDoors.cs" />
+    <Compile Include="Custom\Travel\OrdainRuinsSideDoors.cs" />
+    <Compile Include="Custom\Travel\SerpentIslandCastleSideDoors.cs" />
+    <Compile Include="Custom\Travel\StormGiantTowerSideGate.cs" />
     <Compile Include="Custom\Vhaerun%27s CRL Homestead System [2.0]\Dracana%27s Winecrafting [2.0]\Addons\BottleRackAddon.cs" />
     <Compile Include="Custom\Vhaerun%27s CRL Homestead System [2.0]\Dracana%27s Winecrafting [2.0]\Addons\KegStorageAddon.cs" />
     <Compile Include="Custom\Vhaerun%27s CRL Homestead System [2.0]\Dracana%27s Winecrafting [2.0]\Commands\AddGrapevines.cs" />

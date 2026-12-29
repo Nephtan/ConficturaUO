@@ -2502,3 +2502,7 @@ One isolated empty-map lane, Data 0474ff9af4c000b2c9793a8741aaea78f85156df, regi
 ## 2026-12-29 12:04 UTC · M4-46 · Compare the original main release surface and the integrated save readers
 
 [Scope and save map](M4.md#m4-46--what-the-existing-save-readers-and-service-registrations-cover). Original [inv07](evidence/inv07.json) pinned to 4a549cf5 with existing inventory.build and inventory.reduce. Compared all 571 changed C# paths with 228b56bb and checked the blob IDs against both trees. Both scans joined the original 4,064 upstream sites. Address the four new persistent types, three existing layout changes, changed state effects and active command bindings in recovery. No new world, credit for untested interactions, production changes or relaxation of earlier decisions.
+
+## 2026-12-29 12:05 UTC · M4-47 · Reconcile all seven inherited project omissions
+
+[Project result](M4.md#m4-47--include-all-existing-runtime-scripts-in-visual-studio) and [isolated build](evidence/ide05.json). Existing runtime count unchanged. URI-decoded explicit inclusions 6,760 → 6,767. No duplicate or omitted paths. Seven additions only, both reviews concur. The local CRLF working file differed from the LF index until line endings were accounted for. Retain both hashes and the earlier candidate checks.
