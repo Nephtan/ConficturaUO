@@ -124,28 +124,134 @@ def authority(stream):
     return player, ally, foe, clock[8], x, min(c, d), q
 
 
+def opportunity(stream, paid):
+    """One local weapon encounter. References are one-based journey rows and UTC ticks
+    (VisitExpedition.Row), never differences between actors' logical clocks.
+    VisitRecovery.Encounter proves initial geometry only. Client visibility, input,
+    CheckAttack failures and the initiative roll itself are unobserved.
+    """
+    player, ally, foe, exposed, departure, disconnect, quiet = withdrawal(stream)
+
+    def find(kind, *fields):
+        return next((i for i, r in enumerate(stream) if r[0] == kind and
+                     r[2:2+len(fields)] == list(fields)), None)
+
+    def ref(i):
+        return None if i is None else [i+1, int(stream[i][1])]
+
+    def elapsed(a, b):
+        if a is not None and b is not None:
+            return (int(stream[b][1]) - int(stream[a][1])) / 10000
+
+    group = next((r[2] for r in stream[exposed:quiet] if r[0] == 'join' and r[3] == foe), None)
+    dissolved = find('turn', 'group_dissolved', '0', group)
+    death = find('death', foe)
+    clock = find('state', 'clock-disconnect')
+    end = min(i for i in (death, dissolved, quiet) if i is not None)
+    loss = min(i for i in (clock, departure, find('state', 'sample-disconnect')) if i is not None)
+    stop = min(end, loss)
+    live = (clock is not None and exposed < clock < end and stream[clock][3:6] == [player, ally, foe]
+            and stream[clock][8:11] == [group]*3 and stream[clock][12] == 'False')
+    invite, joined = find('invite', player, ally, 'True'), find('state', 'joined')
+    meeting = find('meeting', 'opponent', foe)
+    assert invite is not None and meeting is not None and invite < joined < meeting < exposed
+    assert stream[meeting][16:] == ['True']*6 + ['False']*3 + ['True', '0']
+    leases = {i: (j, result) for i, j, _, result in paid}
+
+    def member(who):
+        # BeginAttack can open combat or admit an outsider for the next round.
+        # Only a fresh request on the current turn reaches ExecuteWeaponAttack.
+        # ProcessAITurn can call it directly without a BeginAttack observation.
+        events = dict(attempted=0, attackAP=0)
+        current = request = first = None
+        refunds = []
+        for i in range(exposed+1, stop):
+            r = stream[i]
+            if r[0] == 'join' and r[2:4] == [group, who]:
+                events['join'] = ref(i)
+                events['round'], events['eligibleRound'] = map(int, r[4:6])
+            if r[0] == 'turn' and r[4] == group:
+                if (r[2:4] == ['initiative', who] and 'join' in events and
+                        int(r[5]) == events['round']):
+                    events['initiative'] = ref(i)
+                if r[2] in ('turn_started', 'turn_ended', 'turn_exhausted'):
+                    if first is not None:
+                        events.setdefault('firstTurnMs', elapsed(first, i))
+                    current = request = None
+                    if (r[2:4] == ['turn_started', who] and r[6] == who and 'initiative' in events
+                            and int(r[5]) >= events['eligibleRound']):
+                        current = i
+                        if first is None:
+                            first = i
+                            events.update(turn=ref(i), turnRound=int(r[5]))
+            if r[0] == 'attempt' and r[2] == who:
+                request = None
+                if r[3] == foe and r[6:] == ['Attack', player, 'True']:
+                    events.setdefault('request', ref(i))
+                    if current is not None and r[4] == group and r[5] in ('0', group):
+                        request = i
+                        events.setdefault('turnRequest', ref(i))
+            if i not in leases or r[4] != group or r[6:9] != [who, foe, 'Attack']:
+                continue
+            j, result = leases[i]
+            if j >= loss or int(r[9]) <= 0:
+                continue
+            assert r[15:17] == [player, 'True'] and r[21] == player and r[25] == 'True'
+            if (current is None or r[5] != stream[current][5] or r[11] != stream[current][7]
+                    or (who == player and request is None)):
+                continue
+            events['attempted'] += 1
+            request = None
+            events.setdefault('reserve', ref(i))
+            if result[2] != 'Commit':
+                refunds.append([result[2], r[3], ref(j)])
+            elif result[13:15] == ['True', foe]:
+                # The lethal swing can settle after release. Bound its reservation, not settlement, by death.
+                events['attackAP'] += int(r[9])
+                action = dict(lease=r[3], round=int(r[5]), reserve=ref(i), settled=ref(j))
+                events.setdefault('commit', action)
+                if j > end:
+                    events['finalSettlement'] = action
+        required = ['join', 'initiative', 'turn']
+        if who == player:
+            if 'join' not in events:
+                required.insert(0, 'request')
+            required.append('turnRequest')
+        required.extend(['reserve', 'commit'])
+        if first is not None:
+            events.setdefault('firstTurnMs', elapsed(first, stop))
+        released = find('rebase', 'after', group, who)
+        missing = next((k for k in required if k not in events), None)
+        if not missing and (not live or (released is not None and released < clock)):
+            missing = 'interruption'
+        if not missing and released is None:
+            missing = 'release'
+        return dict(actor=who, firstMissing=missing, refunds=refunds, release=ref(released), **events)
+
+    return dict(target=foe, group=group, invite=ref(invite), joined=ref(joined), exposed=ref(exposed),
+                exposureToGroupMs=elapsed(exposed, find('join', group)), exposureToDeathMs=elapsed(exposed, death),
+                death=ref(death), dissolved=ref(dissolved),
+                clockDisconnect=ref(clock), interruptedInCombat=live, withdrawal=ref(find('state', 'withdrawn')),
+                disconnected=ref(disconnect), clientOpportunity='unknown', player=member(player), ally=member(ally))
+
+
 def encounter(stream):
-    player, ally, foe, g, start, stop, quiet = authority(stream)
+    paid = actions(stream)
+    trace = opportunity(stream, paid)
+    members = trace['player'], trace['ally']
+    assert all(m['firstMissing'] is None for m in members), trace
+    player, ally, foe, g, _, stop, quiet = authority(stream)
     joins, advances = clocks(stream)
     assert {who for group, who in joins if group == g} == {player, ally, foe}
     assert any(advances[g, actor] for actor in (player, ally, foe))
-    attempts, committed = Counter(), Counter()
-    paid = actions(stream)
-    for reserve, at, old, r in paid:
-        if (r[4] != g or r[7:9] != [foe, 'Attack'] or r[6] not in (player, ally) or int(r[9]) <= 0 or
-                not start < reserve < at < stop):
-            continue
-        assert old[15:17] == [player, 'True'] and old[21] == player and old[25] == 'True'
-        attempts[r[6]] += 1
-        if r[2] == 'Commit' and r[13:15] == ['True', foe]:
-            committed[r[6]] += int(r[9])
-    assert set(committed) == {player, ally}
-    assert any(r[0] == 'attempt' and r[2:4] == [player, foe] for r in stream[start:stop])
+    attempts = {m['actor']: m['attempted'] for m in members}
+    committed = {m['actor']: m['attackAP'] for m in members}
     assert any(r[0] == 'turn' and r[2] == 'group_dissolved' and r[4] == g for r in stream[stop:quiet])
     dealt = [r for r in stream if r[0] == 'strike' and r[2] in (ally, player, foe) and int(r[4]) > 0]
     assert dealt
-    return dict(player=player, resident=ally, hostile=foe, group=g, attempted=dict(attempts), attackAP=dict(committed),
-                leases=len(paid), releases=len(joins), turnsAfterFirst=sum(advances.values()), hits=len(dealt))
+    return dict(player=player, resident=ally, hostile=foe, group=g, attempted=attempts, attackAP=committed,
+                leases=len(paid), releases=len(joins), turnsAfterFirst=sum(advances.values()), hits=len(dealt),
+                opportunity=trace)
 
 
 def evidence(data):
@@ -234,9 +340,14 @@ def after_combat(data):
     assert not any(r[0] == 'attempt' or (r[0] == 'state' and r[2] == 'clock-disconnect') for r in stream)
     dissolved, = [i for i, r in enumerate(stream) if r[0] == 'turn' and r[2] == 'group_dissolved']
     done = actions(stream)
+    trace = opportunity(stream, done)
+    assert trace['player']['firstMissing'] == 'request' and 'join' not in trace['player']
+    assert trace['ally']['firstMissing'] == 'interruption' and trace['ally']['commit']['lease'] == '1'
+    assert trace['exposureToDeathMs'] == 4580.5637 and not trace['interruptedInCombat']
     assert len(done) == 34 and all(record[2] == 'Commit' for _, _, _, record in done)
     before, after, _, lethal = done[-1]
     assert exposed < before < dissolved < after < departure < disconnect < quiet
+    assert trace['ally']['finalSettlement']['lease'] == lethal[3] and trace['ally']['attackAP'] == 105
     assert lethal[6:10] == [ally, foe, 'Attack', '5'] and lethal[13:15] == ['True', foe]
     damage, = [r for r in stream if r[0] == 'damage']
     assert damage[2:5] == [foe, ally, '85']
@@ -251,8 +362,9 @@ def after_combat(data):
         ('Grant', '1', '1000'), ('Purchase', '10', '20'), ('Purchase', '1', '32'), ('Purchase', '1', '2')]
     try:
         encounter(stream)
-    except ValueError:
-        return 'lw354 partial only, no player turn or active-group disconnect'
+    except AssertionError as error:
+        assert error.args == (trace,)
+        return 'lw354 partial only, no player turn or active-group disconnect\n' + json.dumps(trace, indent=2)
     raise AssertionError('companion-only history credited')
 
 
@@ -266,19 +378,32 @@ def example():
         line('state', tag, 1, 3, 5, int(member), 1 if member else 2, g, g, g, 0, present, int(present),
              member, member, int(member), 5 if member else 0, member, False, member)
 
+    line('invite', 1, 3, True, 'menu')
     state('joined', 0, True, True)
+    line('meeting', 'opponent', 5, 40, 40, 4, 5, 0, 16, 4, 4, 5, 5, 1, 1,
+         *([True]*6), False, False, False, True, 0)
     state('exposed', 0, True, True)
-    for actor in (1, 3, 5):
+    for actor in (3, 5):
         line('join', 1, actor, 1, 1, 100, 0, 0, 1, True)
-    line('attempt', 1, 5, 1, 1, 'Attack', 1, True)
+        line('turn', 'initiative', actor, 1, 1, 0, 0)
+    line('turn', 'turn_started', 5, 1, 1, 5, 100)
     for who in (3, 1):
-        line('turn', 'turn_started', who, 1, 1, who, 100)
+        rnd = 1 if who == 3 else 2
+        if who == 1:
+            line('strike', 5, 3, 2, False)
+            line('advance', 1, 5, 2, 1, 50000100, 50000000, 20, 1, True)
+            line('turn', 'turn_started', 5, 1, 2, 5, 50000100)
+        line('turn', 'turn_started', who, 1, rnd, who, 100)
+        if who == 3:
+            line('attempt', 1, 5, 0, 1, 'Attack', 1, True)
+            line('join', 1, 1, 1, 2, 100, 0, 0, 1, True)
+            line('turn', 'initiative', 1, 1, 1, 3, 100)
+        else:
+            line('attempt', 1, 5, 1, 1, 'Attack', 1, True)
         for phase in ('reserve', 'Commit'):
-            line('ap', phase, who, 1, 1, who, 5, 'Attack', 8, 12, 100, 180 + who, phase == 'Commit',
+            line('ap', phase, who, 1, rnd, who, 5, 'Attack', 8, 12, 100, 180 + who, phase == 'Commit',
                  5 if phase == 'Commit' else 0, 1, True, 1, 1, 1, int(phase == 'reserve'), 1, 5,
                  True, False, True, 4, 5, 60, 40)
-    line('strike', 5, 3, 2, False)
-    line('advance', 1, 3, 2, 1, 50000100, 50000000, 20, 1, True)
     state('clock-disconnect', 1, True, False)
     state('departure', 1, True, False)
     line('withdraw', 3, 2, 0, True, False, False, False)
@@ -286,7 +411,7 @@ def example():
     state('departed', 1, False, False)
     state('disconnected', 1, False, False)
     for who in (3, 1, 5):
-        logical = 50000100 if who == 3 else 100
+        logical = 50000100 if who == 5 else 100
         line('rebase', 'before', 1, who, logical, 1000, 1, 1, 1, logical + 60, 0, 1001, 1001, 1002, False, 0)
         line('wall', who, logical, 1000)
         line('rebase', 'after', 1, who, logical, 1000, 1000, 1000, 1000, 1060, 0, 1003, 1004, 1005, False, 0)
@@ -303,7 +428,12 @@ def controls():
                [*case.args[:7], '481', *case.args[8:]], [*case.args[:-1], '--visit-community']]
     assert not any(accepts(a) for a in invalid)
     stream = example()
-    assert encounter(stream)['attackAP'] == {'3': 8, '1': 8}
+    good = encounter(stream)
+    assert good['attackAP'] == {'3': 8, '1': 8}
+    player = good['opportunity']['player']
+    assert player['request'] < player['join'] < player['turn'] < player['turnRequest']
+    assert player['round'] == 1 and player['eligibleRound'] == player['turnRound'] == 2
+    retry = player['turnRequest'][0] - 1
     n = 0
     for what, phase, index, value in (
             ('ap', 'Commit', 3, 98), ('ap', 'Commit', 7, 2), ('ap', 'Commit', 10, 20),
@@ -312,7 +442,7 @@ def controls():
             ('state', 'exposed', 6, 2), ('rebase', 'after', 10, 1000), ('rebase', 'after', 13, 1050),
             ('advance', '1', 7, 10), ('wall', '3', 4, 0), ('withdraw', '3', 6, True),
             ('ap', 'Commit', None, None), ('turn', 'group_dissolved', None, None),
-            ('rebase', 'after', None, None), ('attempt', '1', None, None)):
+            ('rebase', 'after', None, None)):
         bad = deepcopy(stream)
         pos = next(i for i, r in enumerate(bad) if r[0] == what and r[2] == phase)
         if index is None:
@@ -325,10 +455,28 @@ def controls():
             n += 1
         else:
             raise AssertionError((what, phase, index))
+    for row, index, value, missing in (
+            (retry, None, None, 'turnRequest'), (retry, 3, 3, 'turnRequest'),
+            (player['initiative'][0]-1, 3, 5, 'initiative'),
+            (player['join'][0]-1, 5, 3, 'turn')):
+        bad = deepcopy(stream)
+        if index is None:
+            del bad[row]
+        else:
+            bad[row][index] = str(value)
+        assert opportunity(bad, actions(bad))['player']['firstMissing'] == missing
+        n += 1
+    late = deepcopy(stream)
+    loss = good['opportunity']['clockDisconnect'][0]-1
+    late.insert(loss, ['death', late[loss][1], '5', 'Ratman', '1'])
+    assert opportunity(late, actions(late))['player']['firstMissing'] == 'interruption'
+    n += 1
     refund = deepcopy(stream)
     paid = next(r for r in refund if r[0] == 'ap' and r[2] == 'Commit')
     paid[2], paid[10], paid[13] = 'Refund', '20', 'False'
     assert len(actions(refund)) == 2
+    refunded = opportunity(refund, actions(refund))['ally']
+    assert refunded['firstMissing'] == 'commit' and refunded['refunds'][0][:2] == ['Refund', paid[3]]
     try:
         encounter(refund)
     except AssertionError:
