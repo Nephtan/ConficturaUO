@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T09:57:54Z",
-  "resume": "Maintain P13 and P14. Retain all stops. Continue independent companion ownership and recovery obligations and the candidate inventory.",
+  "updated": "2026-12-29T10:04:33Z",
+  "resume": "Continue M4 on independent AI controller scope and release readiness. Leave P14 population admission held. No stopped-case replay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -558,7 +558,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Keep payment credit. No lw366 retry. Reconcile the remaining offline hire, command and service paths separately against native ownership and transfer restrictions.",
+      "next": "Keep prior paid transfer, direct paused reload and earlier real reconnect evidence distinct. Check outstanding family differences and the integrated client boundary at release.",
       "reports": [
         "P2",
         "P3",
@@ -573,7 +573,8 @@
         "M4-16",
         "M4-17",
         "M4-25",
-        "M4-26"
+        "M4-26",
+        "M4-28"
       ]
     },
     {
@@ -1919,7 +1920,8 @@
         "P4",
         "R4",
         "M4-25",
-        "M4-26"
+        "M4-26",
+        "M4-28"
       ]
     },
     "allHenchmen": {
@@ -14412,6 +14414,11 @@
     "M4-27": {
       "utc": "2026-12-29T09:57:54Z",
       "summary": "Adopt the reviewed regression manifest generator",
+      "receipts": []
+    },
+    "M4-28": {
+      "utc": "2026-12-29T10:04:33Z",
+      "summary": "Bind retained transfer and reconnect evidence to actual hire sources",
       "receipts": []
     }
   }

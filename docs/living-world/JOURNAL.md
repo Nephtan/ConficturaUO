@@ -2399,3 +2399,7 @@ On 54078b15 Alric paid the offline source 400g, received 19g change and acquired
 ## 2026-12-29 09:57 UTC · M4-27 · Adopt the reviewed regression manifest generator
 
 Exact e11dbb1f suite and suite_inputs, approved by Design and Independent Review. Source archive selection shared. Verify all seven executions separately after candidate freeze and independent approval of input bytes.
+
+## 2026-12-29 10:04 UTC · M4-28 · Bind retained transfer and reconnect evidence to actual hire sources
+
+Read-only comparison with paid-control, el5, fp147 and fp176. Seven changed clone sources match across all three archives. The two later records also match BaseCreature and Behavior. No client replay, no combined history or final-candidate credit.
