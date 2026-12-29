@@ -1,0 +1,66 @@
+// Passive recorders and a finite prepared caster for the disposable VisitAid harness.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitAid
+    {
+        private static ResurrectionMagicStaff Tool;
+
+        private static void EquipCaster(PlayerMobile p, Backpack pack)
+        {
+            p.Skills[SkillName.Magery].Base = 100;
+            p.Skills[SkillName.Necromancy].Base = 100;
+            p.Skills[SkillName.Druidism].Base = 100;
+            p.Skills[SkillName.Healing].Base = 100;
+            p.Skills[SkillName.Anatomy].Base = 100;
+            Put(pack, new ResurrectionScroll(), 47);
+            Put(pack, new VampireGiftScroll(), 87);
+            Put(pack, new RestorativeSoilPotion(), 128);
+            Put(pack, new Gold(100), 162);
+            Bandage wrap = new Bandage();
+            pack.DropItem(wrap);
+            wrap.Location = new Point3D(48, 116, 0);
+            Need(p.EquipItem(new ResurrectionMagicStaff()), "staff");
+            p.Mana = p.ManaMax;
+        }
+
+        private static void ReadTool()
+        {
+            foreach (Item item in World.Items.Values)
+            {
+                ResurrectionMagicStaff staff = item as ResurrectionMagicStaff;
+                if (staff != null)
+                {
+                    Need(Tool == null && staff.RootParent == Visitor, "staff identity");
+                    Tool = staff;
+                }
+            }
+            Need(Tool != null, "staff missing");
+        }
+
+        private static void ArcaneStock()
+        {
+            Need(Tool != null && !Tool.Deleted && Tool.RootParent == Visitor, "staff custody");
+            Write("magic", Cuts, Id(Tool), Tool.Charges, Tool.Parent == Visitor,
+                Visitor.Skills[SkillName.Magery].BaseFixedPoint, Visitor.Skills[SkillName.Druidism].BaseFixedPoint,
+                Visitor.Skills[SkillName.Necromancy].BaseFixedPoint, Visitor.ManaMax);
+        }
+
+        internal static void Cast(string stage, Mobile from, Item item, Item marker, Mobile target)
+        {
+            if (Visitor == null || from != Visitor || Boot != 1)
+                return;
+            Write("cast", DateTime.UtcNow.Ticks, stage, Id(from), Id(item),
+                item == null ? "none" : item.GetType().Name, Id(marker), Id(target),
+                item != null && item.Parent == Visitor, item != null && item.RootParent == Visitor,
+                item != null && item.Deleted, item == null ? 0 : item.Amount, Tool.Charges,
+                Visitor.Mana, Visitor.Stam, Visitor.Karma, Visitor.Backpack.GetAmount(typeof(Jar)),
+                marker != null && marker.Deleted, target != null && target.Alive,
+                Visitor.Backpack.GetAmount(typeof(Bottle)), Id(Visitor.Backpack));
+        }
+    }
+}

@@ -2622,3 +2622,7 @@ Compile-only staging confirmed 120 core files and 6,771 scripts including three 
 ## 2026-12-29 15:59 UTC · M4-76 · Verify an upright, undiggable marker and exact placement on restart
 
 lw385 preserved both 0x1167 stones through a native save and reload. Only the correct patient's stone can be excluded. Another obstacle still blocks the location. The ordinary grave-shovel target check refused it with all 50 uses intact. All 123 build inputs and four dependencies matched. The uninstrumented candidate server SHA-256 is 5074c728068d3243bb4accab67c336d16e58036af03d708ed00cf7871b0b2942. No client or long pressure credit here.
+
+## 2026-12-29 16:06 UTC · M4-77 · Register player spell delivery to upright markers
+
+Register lw386 on d84f96a1. The preflight compiled the staged scripts and checked independent simulated failures. The earlier stopped receipt remains rejected for full completion. Require actual held charge, mana, consumable and restoration evidence. Preserve all stops.

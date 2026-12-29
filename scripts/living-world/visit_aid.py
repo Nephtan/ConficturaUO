@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[1:] and sys.argv[1] == "lw386":
+        import visit_arcana
+        return visit_arcana.lock(lab)
     receipt = lab.root / "docs/living-world/evidence" / (ARGS[0] + ".json.gz")
     lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse", "HEAD:Data") == TREE
                 and not receipt.exists() and not lab.git("status", "--porcelain"),
@@ -19,16 +22,22 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid")=="arcana":
+        import visit_arcana
+        return visit_arcana.pin(meta)
     if meta["args"]["visit_aid"] != ARGS[-1] or meta["registryProof"]["inputs"] != REGISTRY:
         raise RuntimeError("Unexpected aid inputs")
 
 
 def install(lab, meta):
-    lab.require(meta["args"]["visit_aid"] == ARGS[-1] and not meta["edits"] and meta["args"]["world"] == "empty"
-                and meta["args"]["label"] == ARGS[0] and lab.git("rev-parse", "HEAD:Data") == TREE,
+    spec = sys.modules[__name__]
+    if meta["args"].get("visit_aid")=="arcana":
+        import visit_arcana as spec
+    lab.require(meta["args"]["visit_aid"] == spec.ARGS[-1] and not meta["edits"] and meta["args"]["world"] == "empty"
+                and meta["args"]["label"] == spec.ARGS[0] and lab.git("rev-parse", "HEAD:Data") == spec.TREE,
                 "One disposable player only")
     sources = {}
-    meta["aidInputs"] = dict(tree=TREE, drivers={p:lab.sha(lab.here/p) for p in
+    meta["aidInputs"] = dict(tree=spec.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","check_visit_doubles.py","visit_tailor.py","umbra.py","visit_aid.py","check_visit_aid.py","lab.py")}, observe=sources)
     lab.install(meta, "VisitAid")
     lab.install(meta, "UmbraGuard")
@@ -81,6 +90,8 @@ def install(lab, meta):
         edit(source, [
             after(20,'Mobile patient = marker.Aim(from, 1);',name,'from','marker','patient'),
             after(20,call,name + 'End','from',handler,'patient')])
+    if spec is not sys.modules[__name__]:
+        spec.observe(lab, meta, edit)
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -113,13 +124,16 @@ def collect(lab, event, folder):
     if path.exists():
         rows = path.read_text("utf-8-sig").splitlines()
         lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-            r"(?:cut|double|action|loss|item|stop)(?:\t[-a-zA-Z0-9_+/=]+)+", r) for r in rows),
+            r"(?:cut|double|action|loss|item|stop|cast|magic)(?:\t[-a-zA-Z0-9_+/=]+)+", r) for r in rows),
             "Unexpected double evidence")
         event["aid"] = rows
 
 
 def series(lab, args, meta, env):
-    import check_visit_aid as check
+    if getattr(args,"visit_aid",None)=="arcana":
+        import visit_arcana as check
+    else:
+        import check_visit_aid as check
     meta["aidImages"] = []
     parent = None
     for i in range(3):

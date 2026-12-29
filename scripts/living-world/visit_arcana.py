@@ -1,0 +1,174 @@
+"""Upright stone and ordinary spell-item delivery. No generated inputs to the client."""
+import gzip
+from hashlib import sha256
+import json
+import sys
+
+import check_visit_aid as base
+import lab
+import visit_aid
+
+ARGS = ["lw386", *visit_aid.ARGS[1:-1], "arcana"]
+TREE = "d57a984620bc41bd109fc85e6642931a39965a84"
+REGISTRY = "203e145d8d0e9edf25b94fce01f7ecbd6c98887a684a338190d6ce135c2e5d11"
+SPELLS = ("Magic/Magery/Magery 8th/Resurrection.cs",
+          "Magic/Witch/Effects/VampireGift.cs", "Magic/Druidism/Effects/RestorativeSoilSpell.cs")
+ITEMS = ("ResurrectionMagicStaff", "ResurrectionScroll", "VampireGiftScroll", "RestorativeSoilPotion")
+
+
+def lock(host):
+    evidence = host.root/"docs/living-world/evidence"/(ARGS[0]+".json.gz")
+    host.require(__debug__ and sys.argv[1:]==ARGS and host.git("rev-parse","HEAD:Data")==TREE
+                 and not evidence.exists() and not host.git("status","--porcelain"), "Only the registered caster")
+
+
+def pin(meta):
+    if meta["args"]["visit_aid"]!=ARGS[-1] or meta["args"]["label"]!=ARGS[0] or meta["registryProof"]["inputs"]!=REGISTRY:
+        raise RuntimeError("Changed healer input")
+
+
+def observe(host,meta,edit):
+    from pathlib import Path
+    host.install(meta,"VisitArcana")
+    meta["aidInputs"]["drivers"]["visit_arcana.py"] = host.sha(Path(__file__))
+    edit("LWVisitAid.cs", [
+        ("internal static class VisitAid","internal static partial class VisitAid"),
+        ('"Mira", "Nola", "Elsa"','"Mira", "Nola", "Elsa", "Anna"'),
+        ("new Point3D(962,1029,0) };","new Point3D(962,1029,0), new Point3D(960,1029,0) };"),
+        ("p.InitStats(60, 10, 10);","p.InitStats(60, offline ? 10 : 25, offline ? 10 : 100);"),
+        ("                Equip(p, pack);","                EquipCaster(p, pack);"),
+        ('            Observe("ready");','            ReadTool();\n            Observe("ready");'),
+        ("Id(Visitor.Backpack));","Id(Visitor.Backpack));\n            ArcaneStock();")])
+    for source,anchor in (("Items/Wands/BaseMagicStaff.cs","                    OnMagicStaffUse(from);"),
+                          ("Magic/Magery/Scrolls/SpellScroll.cs","            Spell spell = SpellRegistry.NewSpell(m_SpellID, from, this);")):
+        edit(source, [(anchor,anchor.split(anchor.strip())[0]+'LW.VisitAid.Cast("use", from, this, null, null);\n'+anchor)])
+    for source in SPELLS:
+        aim = "                    Mobile patient = marker.Aim(from, 1);"
+        end = "                        m_Owner.Target(patient, marker);"
+        edit(source, [(aim, aim+'\n                    LW.VisitAid.Cast("aim", from, m_Owner.Scroll, marker, patient);'),
+                      (end, end+'\n                    LW.VisitAid.Cast("end", from, m_Owner.Scroll, marker, patient);')])
+
+
+def preflight():
+    base.preflight(sys.modules[__name__],14)
+
+
+def spell_history(rows,owner,start,opening,closing):
+    markers = {d[12]:d[3] for d in start}
+    assert len(markers)==4 and "0" not in markers
+    kit = {r[3]:r[1] for r in opening}
+    assert all(k in kit for k in ITEMS)
+    staff, = [r for r in rows if r[:2]==["magic","1"]]
+    assert staff[2]==kit[ITEMS[0]] and staff[4]=="True" and 1<=int(staff[3])<=3
+    assert staff[5:8]==["1000"]*3 and int(staff[8])>0
+    charges = int(staff[3])
+    sources,restored,spent,attempts = {},{},{},[]
+    target = None
+    full = 0
+    for r in rows:
+        if r[0]=="magic":
+            assert r[2]==staff[2] and int(r[3])==charges
+        if r[0]=="action":
+            assert r[3]==owner and r[9:11]==["10","False"] and r[15]=="0"
+            if r[2]=="restored":
+                assert r[4] in markers and r[5]==markers[r[4]] and r[5] not in restored
+                assert r[6:8]==["True","True"] and int(r[8])>0
+                method = "wrap"
+                if target is not None:
+                    assert target[6:8]==r[4:6]
+                    method = target[5]
+                else:
+                    assert any(s[0]=="action" and s[2]=="resolve" and s[4:6]==r[4:6] and int(s[1])<=int(r[1])
+                               for s in rows)
+                restored[r[5]]=method
+            elif r[2]=="full":
+                assert r[5] in restored and r[7]=="True"
+                full+=1
+            else:
+                assert r[2] in ("wrap","charged","resolve")
+        if r[0]!="cast":
+            continue
+        _,when,phase,actor,source,method,stone,patient,held,owned,deleted,amount,left,mana,stam,karma,jars,gone,alive,bottles,bag = r
+        assert actor==owner and method in ITEMS and source==kit[method] and bag==kit["Backpack"]
+        if phase=="use":
+            assert owned=="True" and deleted=="False" and int(left)==charges
+            assert held==str(method==ITEMS[0]) and method not in spent
+            sources[source]=r
+        elif phase=="aim":
+            assert source in sources and target is None and int(when)>=int(sources[source][1])
+            assert patient=="0" or markers.get(stone)==patient
+            target=r
+        else:
+            assert phase=="end" and target is not None and r[3:8]==target[3:8] and int(when)>=int(target[1])
+            assert int(target[12])==charges
+            charged = int(left)<charges if method==ITEMS[0] else deleted=="True"
+            if charged:
+                assert target[9:11]==["True","False"] and target[11]=="1"
+                assert patient!="0" and method not in spent
+                if method==ITEMS[0]:
+                    assert target[8]==held=="True" and owned=="True"
+                    charges-=1
+                spent[method]=source
+            assert int(left)==charges and int(target[13])-int(mana)==(50 if charged and method in ITEMS[:2] else 0)
+            assert int(jars)-int(target[16])==int(charged and method in ITEMS[2:])
+            if patient!="0":
+                assert gone==alive==str(restored.get(patient)==method)
+                if alive=="True":
+                    assert charged
+            attempts.append((method,stone,patient,charged,alive))
+            target=None
+    assert target is None
+    remaining = {r[1]:r[3] for r in closing}
+    for method in ITEMS:
+        assert (remaining.get(kit[method])==method)==(method==ITEMS[0] or method not in spent)
+    assert sum(int(r[5]) for r in closing if r[3]=="Jar")==sum(k in spent for k in ITEMS[2:])
+    return dict(attempts=attempts,restored=restored,charges=charges,full=full)
+
+
+def prefix(boots):
+    from visit_tailor import session
+    assert 1<=len(boots)<=3
+    previous,saved,tool,history = None,None,None,None
+    for i,event in enumerate(boots):
+        session(event,i,guard=base.pressure)
+        if i<2:
+            assert base.published(event) and event["pair"]["sequence"]==i+1
+        previous,state = base.identity(event,previous,count=4,art=0x1167)
+        rows = base.records(event)
+        magic = [r[1:] for r in rows if r[0]=="magic"]
+        assert [r[0] for r in magic]==[str(j) for j in range(1,len(state)+1)]
+        if i:
+            assert [d[2:8]+d[10:19] for d in state[0][0]]==[d[2:8]+d[10:19] for d in saved[0]]
+            assert sorted(state[0][1])==sorted(saved[1]) and tool==magic[0][1:]
+        if i==0:
+            assert sum(r[0]=="loss" for r in rows)==4 and all(d[4]=="False" for d in state[-1][0])
+        if i==1:
+            history = spell_history(rows,previous[0][0],saved[0],saved[1],state[-1][1])
+        if i!=1:
+            assert not any(r[0] in ("action","cast") for r in rows)
+            assert all(r[1:]==magic[0][1:] for r in magic)
+        for d in state[-1][0]:
+            assert (d[4]=="True") == (history is not None and d[3] in history["restored"])
+        saved,tool=state[-1],magic[-1][1:]
+    return history
+
+
+def verify(meta):
+    pin(meta)
+    assert meta["aidInputs"]["tree"]==TREE and meta["viewer"]["access"]=="Player"
+    a,b,c=meta["aidImages"]
+    assert len(a)==43 and len(b)==66 and b==c and len(meta["boots"])==3
+    return prefix(meta["boots"])
+
+
+if __name__=="__main__":
+    assert __debug__
+    if sys.argv[1:]==["--preflight"]:
+        preflight()
+    elif sys.argv[1:]==["--closed"]:
+        raw = gzip.decompress((lab.root/"docs/living-world/evidence"/(ARGS[0]+".json.gz")).read_bytes())
+        meta = json.loads(raw)
+        assert meta["success"]
+        print(sha256(raw).hexdigest(),verify(meta))
+    else:
+        raise SystemExit("Choose --preflight or --closed")

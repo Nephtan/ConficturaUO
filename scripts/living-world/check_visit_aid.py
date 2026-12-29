@@ -20,13 +20,13 @@ import umbra
 import viewer
 
 
-def preflight():
+def preflight(spec=trial, observers=8):
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
     options = []
 
     def parse(parser):
-        options.append(old(parser, trial.ARGS))
+        options.append(old(parser, spec.ARGS))
         raise StopSource()
 
     with patch.object(argparse.ArgumentParser,"parse_args",parse), patch.object(lab,"launch",no_io):
@@ -45,12 +45,12 @@ def preflight():
 
     def stop(lab, args, meta, env):
         assert env["LW_STERILE"] == env["LW_LOCKED"] == env["LW_WRITER"] == "1"
-        assert not (lab.stage/"Saves").exists() and len(meta["aidInputs"]["observe"]) == 8
+        assert not (lab.stage/"Saves").exists() and len(meta["aidInputs"]["observe"]) == observers
         registry = register.proof(lab)["inputs"]
         print("Registry",registry,flush=True)
         print("Observers",meta["probes"],flush=True)
         compile_stage(lab, env)
-        assert registry == trial.REGISTRY, "Pin exact compiled inputs"
+        assert registry == spec.REGISTRY, "Pin exact compiled inputs"
         raise StopSource()
 
     with lab.exclusive(), patch.object(machine,"build",sources), patch.object(register,"install",stop), \
@@ -67,7 +67,7 @@ def records(event):
     return [r.split("\t") for r in event["aid"]]
 
 
-def identity(event, previous, *, censored=False):
+def identity(event, previous, *, censored=False, count=3, art=0xed3):
     rows = records(event)
     assert not any(r[0]=="stop" for r in rows)
     cuts = [r for r in rows if r[0]=="cut"]
@@ -78,7 +78,7 @@ def identity(event, previous, *, censored=False):
         assert cuts[0][3]=="ready" and cuts[-1][3] == ("saved" if event["index"]<2 else "end")
         assert sum(c[3]=="prewrite" for c in cuts)==int(event["index"]<2)
         assert sum(c[3]=="online" for c in cuts) == sum(c[3]=="detached" for c in cuts) == int(event["index"]==1)
-    assert sum(r[0]=='double' for r in rows) == len(cuts)*3
+    assert sum(r[0]=='double' for r in rows) == len(cuts)*count
     state = []
     for n,c in enumerate(cuts,1):
         assert c[1]==str(n) and c[6:8]==["100","0"]
@@ -90,13 +90,13 @@ def identity(event, previous, *, censored=False):
         pack = [r[2:] for r in rows if r[:2]==["item",str(n)]]
         assert len({r[1] for r in pack})==len(pack) and all(r[7]=="True" for r in pack)
         actors = [c[4]] + [x for d in copies for x in d[2:4]]
-        assert len(set(actors))==len(actors)==7 and {r[0] for r in pack}==set(actors)
+        assert len(set(actors))==len(actors)==1+count*2 and {r[0] for r in pack}==set(actors)
         for d in copies:
             assert d[13:18]==["0","7","1000","500","500"] and d[23:]==["0","0"]
             if d[4]=="True":
                 assert d[10:13]==["False","False","0"] and int(d[8])>0 and d[18]=="-1"
             else:
-                assert d[10:12]==["True","True"] and int(d[12])>0 and int(d[18])==0xed3
+                assert d[10:12]==["True","True"] and int(d[12])>0 and int(d[18])==art
             for body,units in zip(d[2:4],("2","1")):
                 stack, = [r for r in pack if r[0]==body and r[3]=="Arrow"]
                 assert stack[5]==units
