@@ -75,6 +75,12 @@ namespace LW
             ResidentRecord profile = ResidentRegistry.ActiveProfile(Singer);
             Check(ResidentMusic.Trained(Singer, profile), "training");
             Establish(Singer);
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Learn(ResidentRecord profile)
+        {
+            Check(ActorRoutine.OwnsStep(Singer) && ResidentEconomy.Ready(Singer, profile), "work authority");
             SongBook book = new SongBook();
             KnightsMinneScroll sheet = new KnightsMinneScroll();
             Lute instrument = new Lute();
@@ -83,12 +89,14 @@ namespace LW
             Singer.Backpack.DropItem(instrument);
             Write("supply", book.Serial.Value, sheet.Serial.Value, instrument.Serial.Value,
                 instrument.UsesRemaining, book.HasSpell(360), sheet.Amount);
-            Check(ResidentMusic.Prepare(Singer, profile) && book.Instrument == instrument &&
-                sheet.Deleted && ResidentMusic.Ready(Singer, profile) == book, "learning");
-            ResidentRegistry.Pause(true);
+            bool ready = ResidentMusic.Prepare(Singer, profile);
+            Write("learn", sheet.Deleted, book.HasSpell(360), book.Instrument == instrument,
+                instrument.UsesRemaining, ready, ActorRoutine.OwnsStep(Singer));
+            Check(ready && book.Instrument == instrument && sheet.Deleted &&
+                ResidentMusic.Ready(Singer, profile) == book, "learning");
         }
 
-        // Only grant the ordinary initial allowance. No service call or simulated speech.
+        // Funding and learning require the same work authority as an ordinary purchase.
         private static void Establish(ResidentMobile body)
         {
             DailyLife.Slice(true);
@@ -107,6 +115,7 @@ namespace LW
                     {
                         Check(++turns == 1 && b == body && p == profile, "turn");
                         Check(ResidentEconomy.Establish(b, p), "grant");
+                        Learn(p);
                     }
                     catch (Exception problem)
                     {

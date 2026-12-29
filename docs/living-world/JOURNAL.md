@@ -2443,3 +2443,7 @@ Parent 290be928. The first offline compilation stopped at the unfilled hash asse
 ## 2026-12-29 10:59 UTC · M4-37a · Separate the music contact limit from the market duration
 
 78da634a refused the exact command at argument validation. No stage, process admission, save or receipt. It grouped every single-login client with 480-second markets. Count the three actual market and plot flags directly. Retain the registered music limit of 300 seconds, one login and every pressure guard.
+
+## 2026-12-29 11:02 UTC · M4-38 · Keep music preparation inside the authorized work turn
+
+lw369 failed before the first world sample or client. The archived failure is a subsequent missing name file. The server stack points to the initial learning check. M4-38 records the corrected work callback, the reason and the one remaining registered execution on a new setup. No commercial or pressure credit.

@@ -5,10 +5,10 @@ import sys
 from matched import Parent, stage_files
 import umbra
 
-ARGS = ["lw369", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
+ARGS = ["lw370", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
         "--cpu", "six", "--arch", "x86", "--visit-music"]
 TREE = "0474ff9af4c000b2c9793a8741aaea78f85156df"
-REGISTRY = "39aac96183ca6730d3145c342497e94346387ee1333a53e585aa5645fce4e13f"
+REGISTRY = "3a145ddb950762d6000250ba2ee256c909ded6fc87ddaa2dfb9fde640cdefe44"
 
 
 def lock(lab):
@@ -95,10 +95,10 @@ def collect(lab, event, folder):
     if path.exists():
         rows = path.read_text("utf-8-sig").splitlines()
         lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-            r"(?:state|service|supply|ticket)(?:\t[-a-zA-Z0-9_/]+)+", r) for r in rows),
+            r"(?:state|service|supply|learn|ticket)(?:\t[-a-zA-Z0-9_/]+)+", r) for r in rows),
             "Unexpected music evidence")
         event["music"] = rows
-    if event["index"] == 0:
+    if event["index"] == 0 and (folder/"music-name.txt").is_file():
         name = lab.safe(folder/"music-name.txt").read_text("utf-8-sig")
         lab.require(1 <= len(name) <= 60 and name.isprintable(), "Invalid public name")
         event["socialName"] = name
@@ -124,8 +124,8 @@ def series(lab, args, meta, env):
         if i < 2:
             parent = Parent(lab, meta["boots"][i]["pair"], i+1)
             meta["musicImages"].append({k.as_posix():v for k,v in parent.hashes.items()})
-            if i == 0:
-                print("Public Socialite", meta["boots"][i]["socialName"], flush=True)
         check.prefix(meta["boots"])
+        if i == 0:
+            print("Public Socialite", meta["boots"][i]["socialName"], flush=True)
         print("Music visit cut", i, "closed.", flush=True)
     check.verify(meta)

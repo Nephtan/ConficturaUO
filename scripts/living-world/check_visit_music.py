@@ -72,6 +72,7 @@ def activity(rows, i, supplied=None, first=None):
         assert setup[0] == "supply" and len(setup) == 7 and setup[-2:] == ["False","1"]
         assert len(set(setup[1:4])) == 3 and min(map(int, setup[1:4])) > 0 and int(setup[4]) > 0
         supplied = setup[1], setup[3], setup[4]
+        assert records.pop(0) == ["learn","True","True","True",setup[4],"True","True"]
     at = 0
     for kind in kinds:
         service = kind in ("ask","sent")
@@ -132,6 +133,7 @@ def offline():
         for kind in kinds.split():
             if kind == "prepared":
                 rows.append("supply 41 42 43 81 False 1")
+                rows.append("learn True True True 81 True True")
             if kind in ("ask","sent"):
                 reply = "request" if kind == "ask" else "closed"
                 rows.append(f"service 77 {kind} 3 1 11 12 12 11 6 1 {reply}")
