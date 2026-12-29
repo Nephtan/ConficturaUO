@@ -2307,3 +2307,7 @@ See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the e
 ## 2026-12-29 07:11 UTC · M4-4 · Register one native solo defense check for the lost-pursuer loop
 
 [Scope and evidence](M4.md). The unchanged short-retreat code from c2365489 compiled with native movement, clock and release observation. Keep the 35-second non-writing test independent of the stopped mixed admission. It neither resumes a past expedition nor earns capacity credit.
+
+## 2026-12-29 07:14 UTC · M4-5 · Native defense leaves the pursuer after paid retreat beyond perception
+
+[lw357](evidence/lw357.json.gz), one sterile encounter on 1e100a41. One legal departure to 17, eleven further 2 AP steps on the same remembered bearing, eight native refusals, release at 26 on round five with 2 AP remaining. The decision clock retained 500 ms and the plan cleared at release. Zero accounts and clients. No save, return or population claim. [Movement, rebase and limitations](M4.md).
