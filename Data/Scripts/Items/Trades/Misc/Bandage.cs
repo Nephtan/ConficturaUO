@@ -600,10 +600,7 @@ namespace Server.Items
                     )
                 ) //TODO: Dbl check doesn't check for faction of the horse here?
                 {
-                    if (
-                        m_Patient.Map == null
-                        || !m_Patient.Map.CanFit(m_Patient.Location, 16, false, false)
-                    )
+                    if (!DoubleTombstone.Fits(m_Patient, m_Marker))
                     {
                         healerNumber = 501042; // Target can not be resurrected at that location.
                         patientNumber = 502391; // Thou can not be resurrected there!
@@ -877,7 +874,7 @@ namespace Server.Items
             }
             else if (
                 !patient.Alive
-                && (patient.Map == null || !patient.Map.CanFit(patient.Location, 16, false, false))
+                && !DoubleTombstone.Fits(patient, marker)
             )
             {
                 healer.LocalOverheadMessage(MessageType.Regular, 1150, 501042); // Target cannot be resurrected at that location.

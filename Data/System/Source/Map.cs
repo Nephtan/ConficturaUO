@@ -452,6 +452,31 @@ namespace Server
             bool requireSurface
         )
         {
+            return CanFit(x, y, z, height, checkBlocksFit, checkMobiles, requireSurface, null);
+        }
+
+        // Test the space at a fixed item's own location as it would be after consuming it.
+        public bool CanFitAfterRemoval(Item item, int height)
+        {
+            if (item == null || item.Deleted || item.Movable || item.Parent != null ||
+                item.Map != this || item is BaseMulti || height <= 0)
+                return false;
+
+            Point3D site = item.Location;
+            return CanFit(site.X, site.Y, site.Z, height, false, false, true, item);
+        }
+
+        private bool CanFit(
+            int x,
+            int y,
+            int z,
+            int height,
+            bool checkBlocksFit,
+            bool checkMobiles,
+            bool requireSurface,
+            Item removed
+        )
+        {
             if (this == Map.Internal)
                 return false;
 
@@ -503,7 +528,8 @@ namespace Server
                 Item item = items[i];
 
                 if (
-                    !(item is BaseMulti)
+                    item != removed
+                    && !(item is BaseMulti)
                     && item.ItemID <= TileData.MaxItemValue
                     && item.AtWorldPoint(x, y)
                 )

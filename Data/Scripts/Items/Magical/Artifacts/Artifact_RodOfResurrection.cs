@@ -56,7 +56,7 @@ namespace Server.Items
             {
                 from.SendLocalizedMessage(501042); // Target is not close enough.
             }
-            else if (m.Map == null || !m.Map.CanFit(m.Location, 16, false, false))
+            else if (!DoubleTombstone.Fits(m, marker))
             {
                 from.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!

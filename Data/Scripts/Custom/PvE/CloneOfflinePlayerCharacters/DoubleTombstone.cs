@@ -106,8 +106,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private DateTime m_Until;
         private Timer m_Expiry;
 
-        // 0xED3 is the flat grave. Upright 0xED4 obstructs the normal CanFit check.
-        internal DoubleTombstone(CharacterClone body) : base(0xED3)
+        internal DoubleTombstone(CharacterClone body) : base(0x1167)
         {
             Movable = false;
             Name = "Tombstone of " + body.Original.Name + "'s offline double (resurrection)";
@@ -147,6 +146,14 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
         }
 
+        internal static bool Fits(Mobile patient, DoubleTombstone marker)
+        {
+            if (marker == null)
+                return patient != null && patient.Map != null && patient.Map.CanFit(patient.Location, 16, false, false);
+
+            return marker.Current && marker.m_Body == patient && marker.m_Facet.CanFitAfterRemoval(marker, 16);
+        }
+
         internal CharacterClone Patient(Mobile helper, int range)
         {
             if (!Current || helper == null || helper.Deleted || !helper.Alive ||
@@ -162,7 +169,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         internal CharacterClone Aim(Mobile helper, int range)
         {
             CharacterClone body = Patient(helper, range);
-            if (body == null || !m_Facet.CanFit(m_Site, 16, false, false))
+            if (body == null || !Fits(body, this))
             {
                 TurnBasedCombatBridge.InvalidateTargetIntent(helper, this);
                 helper.SendMessage("You cannot revive that double here.");
@@ -174,7 +181,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         internal bool Rescue(Mobile helper, int range)
         {
             CharacterClone body = Patient(helper, range);
-            if (body == null || !m_Facet.CanFit(m_Site, 16, false, false) || !body.RaiseAt(this))
+            if (body == null || !Fits(body, this) || !body.RaiseAt(this))
                 return false;
 
             helper.SendMessage("The offline double has been restored.");
