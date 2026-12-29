@@ -30,6 +30,27 @@ def check_sources(data):
     old = next(test for test in base['cases'] if test['mode'] == 'apm')
     readings = [int(s.split()[3]) for s in old['lines'] if s.startswith(('sample ', 'stop '))]
     assert readings[::3] == [272, 283, 284, 289, 294] and old['lines'][-1].startswith('stop ')
+    return [s.split() for s in old['lines'] if s.startswith('done ')]
+
+
+def matched_traffic(previous, marks, lines):
+    # Same byte sequence and dispatch schedule. Compare completed echoes,
+    # keeping callback identity local to each process and role.
+    assert len(previous) == 29
+    current = marks[1:21]
+    elapsed = []
+    for i, (a, b) in enumerate(zip(previous, current), 1):
+        assert int(a[1]) == int(b[2]) == i
+        assert int(b[5]) - int(a[7]) == 13
+        elapsed.append(abs(int(b[3]) - int(a[2])))
+    assert len(elapsed) == 20 and max(elapsed) == 14
+    first = [i for i, t in enumerate(previous[:20], 1) if t[3] != t[4]]
+    workers = {int(r[2]): int(r[6]) for r in lines if r[0] == 'io' and r[4] == 'callback'}
+    second = [i for i in range(1, 21) if workers[3 if i == 1 else i*2] != workers[2*i+3]]
+    assert first == [1] and second == [1, 16]
+    assert previous[15][3] == previous[15][4] != previous[16][3]
+    assert list(map(int, previous[15][5:])) == [289, 294, 295]
+    print('H2 and H5, 20 matched echo totals differ by 13, max timing difference (ms)', max(elapsed))
 
 
 def envelope(data):
@@ -212,9 +233,10 @@ def snapshots(data, lines, samples, zero, frequency, callbacks):
 
 
 def verify(data):
-    check_sources(data)
+    previous = check_sources(data)
     lines, marks, samples, zero, frequency, main = envelope(data)
     callbacks = operations(lines, marks, main)
+    matched_traffic(previous, marks, lines)
     snapshots(data, lines, samples, zero, frequency, callbacks)
 
 
