@@ -2435,3 +2435,7 @@ Adopted the exact check_suite.py from cd84e817 after both reviews. The --self-te
 ## 2026-12-29 10:49 UTC · M4-36 · Match Socialite alms, resale and bard evidence to current paths
 
 The seven retained records, fixture and frame hashes, cash and selected source comparisons passed check_social_history.py. The earlier two 10g gifts, 4g resale margin and separately controlled 32g fee came from different settings. Preserve the disabled service, ordinary player bard songs and the changed-outlet qualification in M4-36.
+
+## 2026-12-29 10:58 UTC · M4-37 · Register one ordinary player request for the disabled paid song
+
+Parent 290be928. The first offline compilation stopped at the unfilled hash assertion. After pinning 39aac96183ca6730d3145c342497e94346387ee1333a53e585aa5645fce4e13f, the sterile preflight matched 120 core files and 6,772 script inputs. Thirteen altered records were rejected in the separate offline checker. No world or player evidence yet. Preserve no-contact and stop outcomes in M4-37.

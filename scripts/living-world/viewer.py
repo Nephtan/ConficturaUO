@@ -24,6 +24,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_hire"):
         import visit_hire
         visit_hire.install(lab, meta)
+    if meta["args"].get("visit_music"):
+        import visit_music
+        visit_music.install(lab, meta)
     if meta["args"].get("visit_plots"):
         import home_plots
         home_plots.install(lab, meta)
@@ -348,6 +351,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_music", False):
+        import visit_music
+        return visit_music.series(lab, args, meta, env)
     if getattr(args, "visit_hire", False):
         import visit_hire
         return visit_hire.series(lab, args, meta, env)

@@ -608,6 +608,9 @@ def prepare(meta, args, predecessor=None):
     if getattr(args, "visit_hire", False):
         import visit_hire
         require(meta["registryProof"]["inputs"] == visit_hire.REGISTRY, "Changed hire inputs")
+    if getattr(args, "visit_music", False):
+        import visit_music
+        require(meta["registryProof"]["inputs"] == visit_music.REGISTRY, "Changed music inputs")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -666,7 +669,7 @@ def party_visit(args):
 
 
 def viewer_once(args):
-    return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots"))
+    return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music"))
 
 
 def pressure(meta, event, folder, stamped=None):
@@ -675,7 +678,7 @@ def pressure(meta, event, folder, stamped=None):
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
-                                    "visit_display", "visit_plots", "visit_hire"))
+                                    "visit_display", "visit_plots", "visit_hire", "visit_music"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn"):
@@ -712,7 +715,8 @@ def pressure(meta, event, folder, stamped=None):
         event["queues"] = counters
         every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
-                 or meta["args"].get("visit_display") or meta["args"].get("visit_plots") or meta["args"].get("visit_hire"))
+                 or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
+                 or meta["args"].get("visit_hire") or meta["args"].get("visit_music"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -1043,6 +1047,9 @@ def launch(meta, args, env, index, write):
                 if getattr(args, "visit_hire", False):
                     import visit_hire
                     visit_hire.collect(sys.modules[__name__], event, folder)
+                if getattr(args, "visit_music", False):
+                    import visit_music
+                    visit_music.collect(sys.modules[__name__], event, folder)
                 viewer.collect(sys.modules[__name__], event)
                 if viewer_once(args) or getattr(args, "visit_hire", False):
                     import umbra
@@ -1146,7 +1153,8 @@ def launch(meta, args, env, index, write):
     settings.collect(sys.modules[__name__], meta, event, folder)
     if args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False),
-                    display=getattr(args, "visit_display", False), care=getattr(args, "visit_care", False),
+                    display=getattr(args, "visit_display", False) or getattr(args, "visit_music", False),
+                    care=getattr(args, "visit_care", False),
                     community=getattr(args, "visit_community", False), plots=getattr(args, "visit_plots", False))
     machine.verify(sys.modules[__name__], event, meta)
     if client:
@@ -1609,6 +1617,7 @@ def main():
     parser.add_argument("--visit-display", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-plots", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-hire", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--visit-music", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-community", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-expedition", action="store_true", default=argparse.SUPPRESS)
@@ -1699,6 +1708,9 @@ def main():
     if getattr(args, "visit_hire", False):
         import visit_hire
         visit_hire.lock(sys.modules[__name__])
+    elif getattr(args, "visit_music", False):
+        import visit_music
+        visit_music.lock(sys.modules[__name__])
     elif getattr(args, "visit_plots", False):
         import home_plots
         home_plots.lock(sys.modules[__name__])
@@ -2038,7 +2050,7 @@ def main():
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
         if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace") or
-                getattr(args, "visit_hire", False) or
+                getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])

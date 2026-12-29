@@ -1,0 +1,223 @@
+// Disposable account, one trained Socialite. The client supplies the request.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class VisitMusic
+    {
+        private const string Log = "_lw/music.tsv";
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static PlayerMobile Player;
+        private static ResidentMobile Singer;
+        private static int Boot;
+
+        private static void Check(bool ok, string why = "setup")
+        {
+            if (!ok)
+                throw new InvalidOperationException("Isolated music visit " + why);
+        }
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Prepare(Account account)
+        {
+            Check(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0);
+            Player = new PlayerMobile();
+            account[0] = Player;
+            using (new Server.Misc.RegenRates.RatePreview(Player))
+                Player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Player);
+            Player.Name = "Alric";
+            Player.Race = Race.Human;
+            Player.Body = 400;
+            Player.Hunger = Player.Thirst = 20;
+            Player.InitStats(60, 10, 10);
+            Player.AddItem(new Shirt());
+            Player.AddItem(new LongPants());
+            Player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Player.AddItem(pack);
+            pack.DropItem(new Gold(100));
+            Player.Skills[SkillName.Healing].Base = 50;
+            Player.Skills[SkillName.Swords].Base = 50;
+            Player.LogoutMap = Map.Sosaria;
+            Player.LogoutLocation = new Point3D(3003, 973, 0);
+            Check(Player.Map == Map.Internal && Player.LogoutMap.CanFit(Player.LogoutLocation, 16, true, true));
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Check(ResidentRegistry.Create(staff, "Socialite", "music-host").StartsWith("Created."));
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Singer = ResidentRegistry.DirectoryBodies()[0];
+            Singer.Hunger = Singer.Thirst = 20;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Singer);
+            Check(ResidentMusic.Trained(Singer, profile), "training");
+            Establish(Singer);
+            SongBook book = new SongBook();
+            KnightsMinneScroll sheet = new KnightsMinneScroll();
+            Lute instrument = new Lute();
+            Singer.Backpack.DropItem(book);
+            Singer.Backpack.DropItem(sheet);
+            Singer.Backpack.DropItem(instrument);
+            Write("supply", book.Serial.Value, sheet.Serial.Value, instrument.Serial.Value,
+                instrument.UsesRemaining, book.HasSpell(360), sheet.Amount);
+            Check(ResidentMusic.Prepare(Singer, profile) && book.Instrument == instrument &&
+                sheet.Deleted && ResidentMusic.Ready(Singer, profile) == book, "learning");
+            ResidentRegistry.Pause(true);
+        }
+
+        // Only grant the ordinary initial allowance. No service call or simulated speech.
+        private static void Establish(ResidentMobile body)
+        {
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[body];
+            Check(entry != null, "routine");
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            Exception fault = null;
+            int turns = 0;
+            ActorRoutine.Planner select = delegate(ResidentMobile worker, ResidentRecord profile, DateTime now)
+            {
+                Check(worker == body, "actor");
+                ActorRoutine.Offer(worker, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord p, DateTime at)
+                {
+                    try
+                    {
+                        Check(++turns == 1 && b == body && p == profile, "turn");
+                        Check(ResidentEconomy.Establish(b, p), "grant");
+                    }
+                    catch (Exception problem)
+                    {
+                        fault = problem;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += select;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= select;
+                DailyLife.Slice(false);
+            }
+            if (fault != null)
+                throw fault;
+            Check(turns == 1 && ResidentRegistry.Healthy, "no work turn");
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "scope");
+            if (Boot == 0)
+                Prepare(account);
+            else
+            {
+                Player = (PlayerMobile)account[0];
+                Singer = ResidentRegistry.DirectoryBodies()[0];
+            }
+            Check(account.Count == 1 && Player.Account == account && Player.AccessLevel == AccessLevel.Player &&
+                Player.NetState == null && Player.Player && !Player.Blessed && ResidentRegistry.Paused &&
+                ResidentRegistry.Count == 1 && Singer.Alive && !Singer.Player && Singer.Account == null &&
+                Singer.NetState == null, "custody");
+            Check(ResidentEconomy.Terms.Enabled && ResidentEconomy.Terms.SongFee == 0, "terms");
+            Snapshot(Boot == 0 ? "prepared" : "loaded");
+            if (Boot == 0)
+                File.WriteAllText("_lw/music-name.txt", Singer.Name);
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Check(Boot == 1 && Player == e.Mobile && NetState.Instances.Count == 1 && Player.Alive &&
+                    Player.Location == new Point3D(3003, 973, 0) && Player.Map == Map.Sosaria, "visitor");
+                Snapshot("login");
+                ResidentRegistry.Pause(false);
+                Check(!ResidentRegistry.Paused, "resume");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Check(Boot == 1 && Player == e.Mobile, "disconnect");
+                Snapshot("disconnect");
+                ResidentRegistry.Pause(true);
+                Check(ResidentRegistry.Paused, "pause");
+            };
+            Session.Observed += delegate(string kind)
+            {
+                if (kind == "end" || kind == "saved")
+                {
+                    Check(ResidentRegistry.Paused, "still active");
+                    Snapshot(kind);
+                }
+            };
+        }
+
+        internal static bool Owner(ResidentMobile actor)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+            return actor == Singer && p != null && p.Job == "Socialite" && p.Request == "music-host";
+        }
+
+        internal static void Service(string kind, Mobile actor, Mobile visitor, int range, string reply)
+        {
+            Check(Boot == 1 && actor == Singer && visitor == Player &&
+                Player.NetState != null && Player.NetState.Mobile == Player, "service");
+            Write("service", DateTime.UtcNow.Ticks, kind, actor.Serial.Value, visitor.Serial.Value,
+                actor.X, actor.Y, visitor.X, visitor.Y, range, NetState.Instances.Count,
+                reply == null ? "request" : reply == "I'm not taking requests at the moment." ? "closed" : "other");
+            Snapshot(kind);
+        }
+
+        private static void Snapshot(string kind)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Singer);
+            Check(Owner(Singer), "profile");
+            SongBook book = ResidentMusic.Ready(Singer, p);
+            BankBox bank = Player.FindBankNoCreate();
+            Write("state", DateTime.UtcNow.Ticks, kind, Player.Serial.Value, Player.Backpack.Serial.Value,
+                Player.Backpack.GetAmount(typeof(Gold)), bank == null ? 0 : bank.GetAmount(typeof(Gold)),
+                Singer.Serial.Value, p.Id, Singer.Backpack.Serial.Value, Singer.Backpack.GetAmount(typeof(Gold)),
+                Singer.FindBankNoCreate().GetAmount(typeof(Gold)), Singer.Skills.Musicianship.BaseFixedPoint,
+                book == null ? 0 : book.Serial.Value, book != null && book.HasSpell(360),
+                book == null ? 0 : book.Instrument.Serial.Value, book == null ? 0 : book.Instrument.UsesRemaining,
+                Singer.Backpack.GetAmount(typeof(KnightsMinneScroll)), p.Transactions.Count,
+                ResidentEconomy.Terms.SongFee, Singer.Performance != null, ResidentRegistry.Paused);
+            foreach (SettlementRecord t in p.Transactions)
+                Write("ticket", kind, t.Id, t.Kind, t.State, t.Gold, t.Quantity, t.Tax, t.Item, t.CreatedUtc);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Check(Boot < 2 && NetState.Instances.Count == 0 && ResidentRegistry.Paused &&
+                ResidentRegistry.Healthy && Owner(Singer) && !ResidentEconomy.Busy &&
+                Singer.Performance == null && !ResidentTravel.Busy(Singer), "seal");
+            Snapshot("seal");
+        }
+    }
+}
