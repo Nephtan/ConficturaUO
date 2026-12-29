@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T13:12:07Z",
-  "resume": "Compare the original cold control against the verified restoration under M4-55. Continue delayed and interrupted publication and remaining M4 readiness work.",
+  "updated": "2026-12-29T13:16:18Z",
+  "resume": "Retain the original reader’s duplicate slot and lw376 failure. Exercise delayed and interrupted publication and invalid configuration on a disposable paired save. Continue remaining M4 readiness work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -652,7 +652,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Verify synthetic nonresident ownership through upgrade and restore the original software with its own pre-upgrade state. Keep the seven frozen passes.",
+      "next": "Verify delayed and interrupted native publication and invalid configuration under the frozen gameplay source. Keep original rollback slot risk visible.",
       "reports": [
         "E3",
         "E5",
@@ -683,7 +683,8 @@
         "M4-27",
         "M4-35",
         "M4-51",
-        "M4-52"
+        "M4-52",
+        "M4-56"
       ]
     },
     {
@@ -697,7 +698,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Keep pressure and scale holds. Compare a matched original boot with its own restored software and save, including the complete control graph.",
+      "next": "Preserve the old software and matching save together. Original control and restored read both charged an extra slot. Keep growth and longer client holds.",
       "reports": [
         "L1",
         "E2",
@@ -744,7 +745,8 @@
         "M4-2",
         "M4-3",
         "M4-14",
-        "M4-54"
+        "M4-54",
+        "M4-56"
       ]
     }
   ],
@@ -1980,7 +1982,8 @@
         "M4-25",
         "M4-26",
         "M4-28",
-        "M4-55"
+        "M4-55",
+        "M4-56"
       ]
     },
     "allHenchmen": {
@@ -2424,7 +2427,8 @@
         "M4-50",
         "M4-53",
         "M4-54",
-        "M4-55"
+        "M4-55",
+        "M4-56"
       ]
     },
     "cleanShutdown": {
@@ -2622,7 +2626,8 @@
         "Iron-40",
         "Iron-40a",
         "Iron-41",
-        "Iron-42"
+        "Iron-42",
+        "M4-56"
       ]
     },
     "coverageReconciliation": {
@@ -14689,6 +14694,13 @@
       "utc": "2026-12-29T13:12:07Z",
       "summary": "Register an original-only comparison of charged animals and two cold starts",
       "receipts": []
+    },
+    "M4-56": {
+      "utc": "2026-12-29T13:16:18Z",
+      "summary": "Isolate the original reader’s duplicate mount slot on both cold starts",
+      "receipts": [
+        "lw377.json.gz"
+      ]
     }
   }
 }

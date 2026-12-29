@@ -2538,3 +2538,7 @@ Freeze the property sequence and its two staged registries in M4.md. Two separat
 ## 2026-12-29 13:12 UTC · M4-55 · Register an original-only comparison of charged animals and two cold starts
 
 See M4.md. One old synthetic image, one direct read, one matched-software restoration. Preserve the failure of the original two-slot contract if a third slot is actually charged. No upgraded run, transaction or live change. Original compilation and adverse graph checks passed.
+
+## 2026-12-29 13:16 UTC · M4-56 · Isolate the original reader’s duplicate mount slot on both cold starts
+
+lw377 compared the same synthetic original save under two verified copies of the old software. Both charged the owner's offline copy's mount as a third follower. All 20 files stayed intact. The control and restored observations match, but the pre-save slot count did not survive. Preserve lw376's failed rollback. See M4.md for the old-software hazard. No changes to the candidate or original checkout.
