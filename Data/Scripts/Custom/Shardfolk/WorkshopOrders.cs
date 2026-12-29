@@ -69,6 +69,7 @@ namespace Server.Custom.Confictura.Shardfolk
             internal double ExpectedGain;
             internal Item Stock;
             internal WorkLot Inventory;
+            internal Remainder Remainder;
             internal bool Stocking;
             internal double ReserveRank;
             // A funded reserve has no committed customer. Rank its offers below
@@ -146,7 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (pending != null && pending.System.MainSkill.ToString() == person.Trade && pending.Stock != null &&
                 pending.Stock.Parent == body.Backpack && !pending.Stock.Deleted && PlainMaterial(pending.Stock) &&
                 pending.Stock.Amount == pending.StockUnits &&
-                InPack(body.Backpack, pending.Material) == pending.Stock.Amount)
+                Fits(body, person, pending, pending.Stock, pending.StockUnits))
             {
                 Order current = Plan(body, pending.System, pending.Tools, pending.Recipe.ItemType);
                 if (current != null && current.Material == pending.Material && current.Short == 0)
@@ -155,6 +156,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     current.StockUnits = pending.StockUnits;
                     current.Outlay = pending.Outlay;
                     current.Inventory = pending.Inventory;
+                    current.Remainder = pending.Remainder;
                     current.Stocking = pending.Stocking;
                     return current;
                 }
@@ -237,7 +239,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static Order BestBatch(ResidentMobile body, ResidentRecord person, Order basic,
             List<BaseVendor> buyers, Type input, int available, int price, bool whole,
-            SettlementRecord paid = null, WorkLot inventory = null)
+            SettlementRecord paid = null, WorkLot inventory = null, bool compare = false,
+            BaseVendor counter = null, double remaining = 1)
         {
             bool owned = paid != null || inventory != null;
             if (buyers == null || buyers.Count == 0 || available < 1 || price < (inventory == null ? 1 : 0) || basic == null ||
@@ -245,8 +248,24 @@ namespace Server.Custom.Confictura.Shardfolk
                 BaseVendor.BeggingPose(body) != 0 || !CraftWork.TimeLeft(person, DateTime.UtcNow))
                 return null;
             Type material = Material(input);
-            if (InPack(body.Backpack, material) != (owned ? available : 0))
-                return null;
+            int extra = InPack(body.Backpack, material) - (owned ? available : 0);
+            Remainder prior = null;
+            // Rebuild a paid order only from the intact receipt and the stock actually held.
+            bool combine = compare || (paid != null && paid.Kind == "Listing" &&
+                input == typeof(IronIngot) && basic.Tools == Smith);
+            int heldValue = 0;
+            if (extra != 0)
+            {
+                if (!whole || inventory != null || input != typeof(IronIngot) ||
+                    (paid != null && paid.Kind != "Listing") || basic.Tools != Smith ||
+                    (!combine && extra >= basic.Recipe.Resources.GetAt(0).Amount) ||
+                    (paid == null && person.Lots.Count >= WorkLots.Limit - 1))
+                    return null;
+                prior = Remainder.Find(body, person, extra, paid == null ? 0 : paid.Item);
+                int retail = MerchantWork.Ask(material);
+                if (prior == null || retail <= 0 || !ShopOrder.AddCost(retail, extra, ref heldValue))
+                    return null;
+            }
             int replacement = WorkGear.Replacement(person, basic.Tool);
             if (replacement <= 0)
                 return null;
@@ -263,6 +282,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return null;
             Order best = null;
             double gain = 0;
+            double local = 0;
+            GenericBuyInfo shelf = compare && counter != null && extra > 0 ? Line(counter, basic) : null;
             // A whole public supply lot can leave useful stock. The first
             // product alone must cover the entire price, risk and tool wear.
             bool surplus = inventory != null || (whole && ResidentEconomy.SupplyName(input) != null &&
@@ -271,7 +292,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 CraftRes resource = recipe.Resources.GetAt(0);
                 int units = resource.Amount;
-                if (Material(resource.ItemType) != material || units > available || (whole && !surplus && units != available))
+                if (Material(resource.ItemType) != material || units > available + (combine ? extra : 0) ||
+                    (!compare && units <= extra) || (whole && !surplus && units != available))
                     continue;
                 int cost = 0;
                 if (price > 0 && (!ShopOrder.AddCost(price, whole ? 1 : units, ref cost) || cost > spendable))
@@ -283,20 +305,33 @@ namespace Server.Custom.Confictura.Shardfolk
                 int bid = 0;
                 foreach (QuoteBook book in quotes)
                     bid = Math.Max(bid, book.Bid(recipe.ItemType));
-                double profit = Math.Min(1.0, chance) * bid - cost - wear;
+                double expected = Math.Min(1.0, chance) * bid;
+                if (compare)
+                {
+                    if (Unsold(body, person, recipe.ItemType))
+                        continue;
+                    local = Math.Max(local, LocalGain(body, basic, recipe.ItemType, units, extra, shelf,
+                        spendable, expected, wear));
+                    if (units <= extra)
+                        continue;
+                }
+                int draw = combine ? Math.Max(0, units - available) : extra;
+                int basis = extra == 0 ? 0 : (heldValue / extra) * draw;
+                double profit = expected - cost - basis - wear;
                 if (profit <= gain || (inventory != null && Unsold(body, person, recipe.ItemType)))
                     continue;
                 Order plan = Plan(body, basic.System, basic.Tools, recipe.ItemType);
-                if (plan == null || plan.Material != material || plan.Short != (owned ? 0 : units))
+                if (plan == null || plan.Material != material || plan.Short != (owned ? 0 : units - extra))
                     continue;
                 gain = profit;
                 plan.Outlay = cost;
                 plan.StockUnits = whole ? available : units;
                 plan.ExpectedGain = profit;
                 plan.Inventory = inventory;
+                plan.Remainder = prior;
                 best = plan;
             }
-            return best;
+            return compare && gain * remaining <= local ? null : best;
         }
 
         // A whole, unmixed training batch uses the same tool,
@@ -372,14 +407,20 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         internal static Order ForParcel(ResidentMobile body, ResidentRecord person, Type product, int units,
-            int price, List<BaseVendor> buyers)
+            int price, List<BaseVendor> buyers, bool compare = false, BaseVendor counter = null, double remaining = 1)
         {
             Order order = Select(body, person);
+            compare = compare && product == typeof(IronIngot) && order != null &&
+                order.Tools == Smith && order.Material == product &&
+                (body.ToolBatch == null || body.ToolBatch.Inventory != null);
+            if (compare && !BatchRoom(body, person, units))
+                return null;
             if (person.Tools != null && order != null && order.Tools == Tinker && order.Short > 0)
                 return PurchasePlan(body, person, order, buyers, product, units, price, true);
-            if (order == null || order.Short <= 0)
+            if (order == null || (!compare && order.Short <= 0))
                 return null;
-            return BestBatch(body, person, order, buyers, product, units, price, true);
+            return BestBatch(body, person, order, buyers, product, units, price, true,
+                null, null, compare, counter, remaining);
         }
 
         // A public lot must be bought whole. A shop can sell just enough for
@@ -388,7 +429,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int price, BaseVendor shop, double remaining)
         {
             List<BaseVendor> buyers = MerchantWork.Buyers(body, person);
-            Order plan = ForParcel(body, person, product, units, price, buyers);
+            Order plan = ForParcel(body, person, product, units, price, buyers, true, shop, remaining);
             return plan != null && plan.InputRank * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;
         }
 
@@ -410,7 +451,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             int units = order.StockUnits > 0 ? order.StockUnits : order.Recipe.Resources.GetAt(0).Amount;
             if (Material(item.GetType()) == order.Material && item.Amount == units &&
-                InPack(body.Backpack, order.Material) == item.Amount && PlainMaterial(item))
+                PlainMaterial(item) && Fits(body, ResidentRegistry.ActiveProfile(body), order, item, units))
             {
                 if (order.Stocking && !Fund(body, order, item))
                     return;
@@ -438,7 +479,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             Item stock = World.FindItem(paid.Item);
             if (stock == null || stock.Deleted || stock.Parent != body.Backpack || !PlainMaterial(stock) ||
-                stock.Amount != paid.Quantity || InPack(body.Backpack, Material(stock.GetType())) != stock.Amount ||
+                stock.Amount != paid.Quantity || (InPack(body.Backpack, Material(stock.GetType())) != stock.Amount &&
+                (paid.Kind != "Listing" || stock.GetType() != typeof(IronIngot))) ||
                 IssuedPiece.Recorded(person, stock) || person.WorkStarts.Exists(t => t >= paid.CreatedUtc))
                 return;
             if (paid.Kind == "Listing" && !person.Lots.Exists(l => l.Serial == stock.Serial &&
@@ -475,7 +517,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (lot.Source != "Listing")
                 return (lot.Source == "Gather" || lot.Source == "Smelt") && lot.Cost == 0 ? stock : null;
 
-            SettlementRecord paid = person.Transactions.FindLast(r => r.Item == stock.Serial);
+            return ListedInput(lot, stock, person.Transactions.FindLast(r => r.Item == stock.Serial));
+        }
+
+        private static Item ListedInput(WorkLot lot, Item stock, SettlementRecord paid)
+        {
             if (paid == null || paid.State != "Settled" || paid.Kind != "Listing" || paid.Gold <= 0 ||
                 paid.CreatedUtc > lot.MadeUtc || paid.Quantity < lot.Units)
                 return null;
@@ -544,6 +590,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (lot.Source != "Listing" || lot.Cost <= 0)
                     continue;
+                if (RecoverIron(body, person, order, lot))
+                    return;
                 Item stock = MaterialLot(body, person, lot);
                 if (stock == null || Material(stock.GetType()) != order.Material)
                     continue;
@@ -643,6 +691,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return order.InputRank;
             if (order.Tools == Tinker)
                 return order.CommercialRank(Margin(body, person, order, offer.Price, buyers));
+            if (parcel != null && parcel.Remainder != null)
+                return parcel.ExpectedGain;
             return Margin(body, person, order, offer.Price, buyers);
         }
 

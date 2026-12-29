@@ -1734,7 +1734,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (market && trip.Appointment == null && profile.House != 0 &&
                 HomeShop.Supplies(body, profile, trip.Choice))
                 market = false;
-            if (market && VisitMarket(body, profile, trip, now))
+            bool compareWork = market && CompareAtWork(body, profile, trip);
+            if (market && !compareWork && VisitMarket(body, profile, trip, now))
                 return true;
             if (market && profile.Job == "Merchant" &&
                 ResidentEconomy.CarryDressings(body, profile, now, ref trip.Delivery, ref trip.AskedAboutDressings))
@@ -1799,6 +1800,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (work == WorkRoute.Need.Supplies && trip.Work == WorkRoute.Need.FirstAid &&
                 profile.Job == "Adventurer" && Errands.Need(body, typeof(Bandage)) > 0)
                 work = WorkRoute.Need.FirstAid;
+            if (compareWork && BeforeDestination(body, profile, trip, now, work))
+                return true;
             // Reuse a station only after actual progress and a fresh decision.
             // Miners finish their ore before delivery. Crafters can stop once a recipe is ready.
             bool processed = trip.UsedStation;

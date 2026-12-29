@@ -2383,3 +2383,7 @@ lw364 on 4f767fcb. The woodcutter paid 30,000g at placement after an eight-step 
 ## 2026-12-29 09:27 UTC · M4-23 · Bind all regression inputs to an independent prior approval
 
 Adopted the reviewed 02f85e54 check unchanged. Self-test and historical replay passed. Duplicate approval keys and an unpaired approval option failed. A deliberately incomplete independently supplied map rejected the mixed historical set. Preserve the independently approved manifest digest at freeze. No new gameplay or regression pass implied.
+
+## 2026-12-29 09:35 UTC · M4-24 · Integrate the reviewed resident code into the branch and verify startup
+
+Reproduced all 121 M4 housing candidate script hashes. Brought the sixteen changed or missing scripts into Data with no fixture switch, plus four explicit project includes. ide03 CS0103 retained. Restored the paid amount in IronInputs. ide04 passed, same paths and bytes used by lw365 for the separate forced startup compiler. No core change, accounts, deployment or growth. Stage released. The historical cases remain bounded.

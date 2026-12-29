@@ -47,6 +47,19 @@ namespace Server.Custom.Confictura.Shardfolk
             return 1;
         }
 
+        internal static bool StudyPage(Type kind)
+        {
+            return Array.IndexOf(Pages, kind) >= 0;
+        }
+
+        internal static bool StudyFind(ResidentMobile body, SpellScroll scroll)
+        {
+            int i = Array.IndexOf(Pages, scroll.GetType());
+            Spellbook book = Book(body);
+            return i >= 0 && book != null && scroll.Amount == 1 && scroll.SpellID == Numbers[i] &&
+                !book.HasSpell(Numbers[i]) && body.Backpack.GetAmount(scroll.GetType()) == 0;
+        }
+
         internal static bool Learn(ResidentMobile body, ResidentRecord person)
         {
             if (person.Job != "Mage" || !ResidentEconomy.Ready(body, person))

@@ -86,8 +86,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Fits(ResidentMobile body, ResidentRecord person, BaseArmor item)
         {
+            return Fits(body, person, item, null);
+        }
+
+        internal static bool Fits(ResidentMobile body, ResidentRecord person, BaseArmor item, Corpse source)
+        {
             if (item == null || item.Deleted || !item.Movable || item.HitPoints <= 0 ||
-                item.GetBounce() != null || (item.Parent != null && item.Parent != body.Backpack) ||
+                item.GetBounce() != null || (item.Parent != null && item.Parent != body.Backpack && item.Parent != source) ||
                 !item.Visible || (body.Female ? !item.AllowFemaleWearer : !item.AllowMaleWearer) ||
                 (item.RequiredRace != null && item.RequiredRace != body.Race) ||
                 (person.Job == "Mage" && item.MeditationAllowance != ArmorMeditationAllowance.All))
@@ -100,8 +105,8 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (!Wardrobe.Trousers(body, person, existing) && (!existing.VerifyMove(body) || !existing.CheckLift(body)))
                     return false;
-                if (!body.Backpack.CheckHold(body, existing, false, true, item.Parent == null ? 1 : 0,
-                    item.Parent == null ? item.PileWeight : 0))
+                if (!body.Backpack.CheckHold(body, existing, false, true, item.Parent != body.Backpack ? 1 : 0,
+                    item.Parent != body.Backpack ? item.PileWeight : 0))
                     return false;
             }
             BaseArmor old = existing as BaseArmor;
@@ -156,7 +161,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     continue;
                 }
-                if (row.Kind != "Purchase")
+                if (row.Kind != "Purchase" || person.Lots.Exists(l => l.Serial == row.Item && l.Source == "Spoils"))
                     continue;
                 Item bought = World.FindItem(row.Item);
                 if (bought is BaseWeapon && person.Job == "Adventurer" &&
@@ -166,7 +171,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (piece != null && piece.Parent == body.Backpack && Change(body, person, piece))
                     return true;
             }
-            return false;
+            return HuntGoods.Use(body, person);
         }
 
         private static bool InPack(ResidentMobile body, Type type)

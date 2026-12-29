@@ -649,6 +649,7 @@
     <Compile Include="Custom\Shardfolk\CivicWalk.cs" />
     <Compile Include="Custom\Shardfolk\CraftChoice.cs" />
     <Compile Include="Custom\Shardfolk\DailyLife.cs" />
+    <Compile Include="Custom\Shardfolk\WorkFirst.cs" />
     <Compile Include="Custom\Shardfolk\BandageRequest.cs" />
     <Compile Include="Custom\Shardfolk\MarketStop.cs" />
     <Compile Include="Custom\Shardfolk\MarketTravel.cs" />
@@ -692,6 +693,7 @@
     <Compile Include="Custom\Shardfolk\WardrobeOrders.cs" />
     <Compile Include="Custom\Shardfolk\Outfitter.cs" />
     <Compile Include="Custom\Shardfolk\ExpeditionKit.cs" />
+    <Compile Include="Custom\Shardfolk\ExpeditionCash.cs" />
     <Compile Include="Custom\Shardfolk\BattleMagic.cs" />
     <Compile Include="Custom\Shardfolk\MageCare.cs" />
     <Compile Include="Custom\Shardfolk\RoadCare.cs" />
@@ -701,6 +703,7 @@
     <Compile Include="Custom\Shardfolk\HuntChoice.cs" />
     <Compile Include="Custom\Shardfolk\HuntRound.cs" />
     <Compile Include="Custom\Shardfolk\HuntLoot.cs" />
+    <Compile Include="Custom\Shardfolk\HuntGoods.cs" />
     <Compile Include="Custom\Shardfolk\UnseenHunt.cs" />
     <Compile Include="Custom\Shardfolk\FieldWork.cs" />
     <Compile Include="Custom\Shardfolk\TextileWork.cs" />
@@ -708,6 +711,7 @@
     <Compile Include="Custom\Shardfolk\TailorSurplus.cs" />
     <Compile Include="Custom\Shardfolk\WorkRoute.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopOrders.cs" />
+    <Compile Include="Custom\Shardfolk\IronInputs.cs" />
     <Compile Include="Custom\Shardfolk\WorkshopRoad.cs" />
     <Compile Include="Custom\Shardfolk\CraftWork.cs" />
     <Compile Include="Custom\Shardfolk\IronCounter.cs" />

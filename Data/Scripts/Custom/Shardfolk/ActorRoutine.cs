@@ -44,6 +44,7 @@ namespace Server.Custom.Confictura.Shardfolk
             public DateTime NextCare;
             public DateTime TryReturn;
             public DateTime NextCast;
+            public ResidentDefense.RetreatLine Retreat;
             public bool Busy;
             public Request Next;
             public CivicWalk Walk;
@@ -293,6 +294,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Entry entry;
             if (Entries.TryGetValue(actor, out entry))
             {
+                entry.Retreat = null;
                 entry.Due = TurnBasedCombatManager.ComputeRebasedCooldown(entry.Due, logical, wall);
                 entry.NextCare = TurnBasedCombatManager.ComputeRebasedCooldown(entry.NextCare, logical, wall);
                 entry.NextCast = TurnBasedCombatManager.ComputeRebasedCooldown(entry.NextCast, logical, wall);
@@ -790,11 +792,13 @@ namespace Server.Custom.Confictura.Shardfolk
                     CompanionParty.OrderFor(resident) != null))
                 {
                     bool continueTurn;
-                    string response = ResidentDefense.React(resident, ref entry.NextCare, ref entry.NextCast, out continueTurn);
+                    string response = ResidentDefense.React(resident, ref entry.NextCare, ref entry.NextCast, ref entry.Retreat, out continueTurn);
                     if (response != null)
                     {
                         entry.Due = now.AddMilliseconds(turn ? 500 : 400);
                         Trace(actor, null, response);
+                        if (turn && continueTurn && entry.Retreat != null)
+                            ResidentDefense.TryLeave(resident, entry.Retreat);
                         return continueTurn;
                     }
                 }

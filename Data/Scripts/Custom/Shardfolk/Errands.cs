@@ -30,6 +30,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly Dictionary<ResidentMobile, DateTime> Appetites =
             new Dictionary<ResidentMobile, DateTime>();
 
+        internal static bool FoodKind(Type type)
+        {
+            return Array.IndexOf(Fare, type) >= 0;
+        }
+
         internal static bool IsReagent(Type type)
         {
             return Array.IndexOf(Reagents, type) >= 0;
@@ -168,11 +173,62 @@ namespace Server.Custom.Confictura.Shardfolk
                 FieldWork.Digger(person) ? Digging : FieldWork.Woodworker(person) ? Timber : null;
         }
 
+        // Each attack ingredient costs one unit per cast. Only missing lines
+        // will be ordered before departure. Leave room and funds for them all.
+        private static int LessonUnits(ResidentMobile body, long spare, GenericBuyInfo[] rows,
+            GenericBuyInfo first, Server.Spells.Spell attack)
+        {
+            if (attack == null || !IsReagent(first.Type) || Array.IndexOf(attack.Reagents, first.Type) < 0)
+                return 1;
+
+            Container pack = body.Backpack;
+            // Plan up to two follow-up attempts without drawing on the mana reserve.
+            int roomForMagic = body.Mana - (body.ManaMax + 4) / 5;
+            int mana = Math.Max(1, attack.ScaleMana(attack.GetMana()));
+            int sets = Math.Min(3, roomForMagic / mana);
+            if (sets <= 1)
+                return 1;
+            int stacks = 0;
+            long cost = 0;
+            foreach (Type type in attack.Reagents)
+            {
+                int held = pack.GetAmount(type);
+                if (held > 0)
+                {
+                    sets = Math.Min(sets, held);
+                    continue;
+                }
+
+                GenericBuyInfo line = Array.Find(rows, r => r != null && r.Type == type);
+                if (line == null || line.Amount < 1 || line.Price < 1 || !IsReagent(type))
+                    return 1;
+                sets = Math.Min(sets, Math.Min(line.Amount, Need(body, type)));
+                cost += line.Price;
+                ++stacks;
+            }
+
+            if (stacks == 0 || (pack.MaxItems > 0 && pack.TotalItems + stacks > pack.MaxItems))
+                return 1;
+
+            long purse = Math.Min(spare, pack.GetAmount(typeof(Gold)));
+            int room = WeightOverloading.GetMaxWeight(body) - Mobile.BodyWeight - body.TotalWeight - 4;
+            if (pack.MaxWeight > 0)
+                room = Math.Min(room, pack.MaxWeight - pack.TotalWeight);
+            for (; sets > 1; --sets)
+            {
+                // BaseReagent weighs 0.1 and PileWeight rounds up per stack.
+                if (cost * sets <= purse && ((sets + 9) / 10) * stacks <= room)
+                    return sets;
+            }
+            return 1;
+        }
+
         private static GenericBuyInfo StudyLine(ResidentMobile body, ResidentRecord person,
-            GenericBuyInfo[] rows, out bool lesson)
+            GenericBuyInfo[] rows, out int units)
         {
             long spare = TownTrade.Balance(body) - TradeBook.Reserve(person);
             bool supplied;
+            Server.Spells.Spell attack;
             Type next = BattleMagic.FirstLesson(body, delegate(Type kind)
             {
                 foreach (GenericBuyInfo row in rows)
@@ -180,13 +236,15 @@ namespace Server.Custom.Confictura.Shardfolk
                         ShopOrder.Funds(body, row.Price) != null)
                         return true;
                 return false;
-            }, out supplied);
-            lesson = !supplied;
+            }, out supplied, out attack);
+            units = 0;
             GenericBuyInfo result = null;
             foreach (GenericBuyInfo row in rows)
                 if (row != null && (supplied || row.Type == next) && Need(body, row.Type) > 0)
                 {
                     result = row;
+                    if (!supplied)
+                        units = LessonUnits(body, spare, rows, row, attack);
                     break;
                 }
             return result;
@@ -202,7 +260,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return FieldWork.Tool(body, false) == null && WorkGear.Lowest(rows, body) != null;
             if (choices == Studies && rows != null)
             {
-                bool first;
+                int first;
                 return StudyLine(body, person, rows, out first) != null;
             }
             for (int i = 0; i < choices.Types.Length; ++i)
@@ -314,7 +372,7 @@ namespace Server.Custom.Confictura.Shardfolk
             GenericBuyInfo[] offers = choices.Check(shop);
             if (choices == Digging || choices == Timber)
                 offers = new GenericBuyInfo[] { WorkGear.Lowest(offers, body) };
-            bool lesson = false;
+            int lesson = 0;
             if (choices == Studies)
             {
                 GenericBuyInfo first = StudyLine(body, person, offers, out lesson);
@@ -331,7 +389,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (need <= 0)
                     continue;
                 Deal reason = choices == Digging && FieldWork.Metalworker(person) ? Deal.Practice : Deal.Purchase;
-                int units = lesson ? 1 : Math.Min(line.Amount, need);
+                int units = lesson > 0 ? lesson : Math.Min(line.Amount, need);
                 Item bought = TownTrade.Buy(body, person, site, line, units, reason);
                 if (bought == null)
                     return "I found some supplies, but I couldn't bring them back.";
@@ -389,7 +447,11 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (TownTrade.CollectOutput(body, person, site))
                         return "I picked up a piece of my work to take to a buyer.";
                 }
-                if (!TownTrade.Bank(body, person, site))
+                int exchanged = ExpeditionCash.Exchange(body, person, site);
+                bool movedMoney = TownTrade.Bank(body, person, site);
+                if (exchanged > 0)
+                    return "I exchanged valuables at the bank.";
+                if (!movedMoney)
                     return null;
                 return person.Transactions[person.Transactions.Count - 1].Kind == "Deposit" ?
                     "I put some of my earnings in the bank." : "I took some coins out for my errands.";

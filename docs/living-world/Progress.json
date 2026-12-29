@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T09:27:20Z",
-  "resume": "M4-23 · Reconcile reviewed gameplay overlays with tracked production script paths in the isolated branch. Growth and earlier stops remain held.",
+  "updated": "2026-12-29T09:35:51Z",
+  "resume": "M4-24 · Use the integrated branch without a second overlay. Continue companion and offline-clone custody tests. Keep the mixed-population hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -748,7 +748,8 @@
         "L1",
         "R3",
         "QA1",
-        "V10"
+        "V10",
+        "M4-24"
       ]
     },
     "runtimeCompile": {
@@ -790,7 +791,8 @@
         "Iron-44",
         "Iron-47",
         "Iron-57",
-        "M4-10"
+        "M4-10",
+        "M4-24"
       ]
     },
     "projectTruth": {
@@ -801,7 +803,8 @@
         "I1",
         "I2",
         "R2",
-        "HE2a"
+        "HE2a",
+        "M4-24"
       ]
     },
     "upstreamParity": {
@@ -857,7 +860,8 @@
         "M3-11",
         "M3-12",
         "M3-13",
-        "M4-5"
+        "M4-5",
+        "M4-24"
       ]
     },
     "spawnsAndFacets": {
@@ -1328,7 +1332,8 @@
         "M2-M22",
         "M2-M23",
         "M2-M24",
-        "M2-M25"
+        "M2-M25",
+        "M4-24"
       ]
     },
     "professionLivelihoods": {
@@ -1898,7 +1903,8 @@
         "M4-9",
         "M4-10",
         "M4-11",
-        "M4-12"
+        "M4-12",
+        "M4-24"
       ]
     },
     "offlineClones": {
@@ -2537,7 +2543,8 @@
     "sourceFreeze": {
       "status": "Active",
       "results": [
-        "M4-23"
+        "M4-23",
+        "M4-24"
       ]
     }
   },
@@ -14372,6 +14379,15 @@
       "utc": "2026-12-29T09:27:20Z",
       "summary": "Bind all regression inputs to an independent prior approval",
       "receipts": []
+    },
+    "M4-24": {
+      "utc": "2026-12-29T09:35:51Z",
+      "summary": "Integrate the reviewed resident code into the branch and verify startup",
+      "receipts": [
+        "ide03.json",
+        "ide04.json",
+        "lw365.json.gz"
+      ]
     }
   }
 }

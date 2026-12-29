@@ -97,7 +97,8 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.Tools != null)
                 person.Tools.Reconcile(body, person);
             person.Lots.RemoveAll(lot => (lot.Source == "Supply" && (!Held(body, lot) ||
-                World.FindItem(lot.Serial).Amount != lot.Units)) || !Held(body, lot) && Stored(body, person, lot) == null &&
+                World.FindItem(lot.Serial).Amount != lot.Units)) || !Held(body, lot) && !HuntGoods.Worn(body, lot) &&
+                Stored(body, person, lot) == null &&
                 HomeLife.Display(body, person, lot) == null && HomeLife.StoredPiece(body, person, lot) == null &&
                 !HomeShop.OnShelf(body, person, lot) && !HomeShop.Packed(body, person, lot));
             foreach (WorkLot lot in person.Lots)
@@ -134,7 +135,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool SaleQuantity(Item item, int units)
         {
-            return item != null && !item.Deleted && units > 0 && units <= item.Amount;
+            return item != null && !item.Deleted && ExpeditionCash.Rate(item) == 0 && units > 0 && units <= item.Amount;
         }
 
         // A number from a consumed purchase can later be assigned to new output.
@@ -145,7 +146,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 (t.Kind == "Purchase" || t.Kind == "Practice" || t.Kind == "Training" || t.Kind == "Deed" || t.Kind == "Meal"));
         }
 
-        private static Item SmallOutput(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        internal static Item SmallPiece(ResidentMobile body, ResidentRecord person, WorkLot lot)
         {
             if (!Held(body, lot))
                 return null;
@@ -160,6 +161,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 !item.VerifyMove(body) || !item.IsAccessibleTo(body))
                 return null;
 
+            return item;
+        }
+
+        private static Item SmallOutput(ResidentMobile body, ResidentRecord person, WorkLot lot)
+        {
+            Item item = SmallPiece(body, person, lot);
+            if (item == null)
+                return null;
             // Unprocessed ore counts towards the trip limit. Supplies in a
             // workshop and goods on display or in storage have their own custody.
             if (lot.Source == "Smelt" && FieldWork.Miner(person) && item is BaseIngot ||
@@ -212,7 +221,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 if ((source == "Craft" ? Crafted(lot) : lot.Source == source) && Held(body, lot))
                 {
                     Item item = World.FindItem(lot.Serial);
-                    if (type.IsInstanceOfType(item) && (!forSale || SaleQuantity(item, item.Amount)))
+                    if (type.IsInstanceOfType(item) && (!forSale || SaleQuantity(item, item.Amount) &&
+                        (lot.Source != "Spoils" || !HuntGoods.Personal(person, item))))
                         return item;
                 }
             return null;
@@ -238,7 +248,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 return FieldWork.Logger(person) && item is BaseLog;
             if (Crafted(lot))
                 return CraftPrice(person, lot, price);
-            return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage");
+            return lot.Source == "Spoils" && (person.Job == "Adventurer" || person.Job == "Mage") &&
+                !HuntGoods.Personal(person, item);
         }
     }
 }

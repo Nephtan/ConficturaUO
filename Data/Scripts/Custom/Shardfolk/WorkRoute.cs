@@ -25,7 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (choice == 0 && parcel != null && KeepGathering(body, person, parcel))
                 parcel = null;
             bool seekBank = choice == 0 && person.Transactions[person.Transactions.Count - 1] != missedBankAfter;
-            if (seekBank && (parcel == null || HomeShop.CashTarget(body, person) > 0) && TownTrade.BankDue(body, person))
+            if (seekBank && (ExpeditionCash.Due(body, person) || ((parcel == null || HomeShop.CashTarget(body, person) > 0) && TownTrade.BankDue(body, person))))
                 return Need.Cash;
 
             if (seekFood && Errands.Hungry(body, person, DateTime.UtcNow))

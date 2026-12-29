@@ -313,6 +313,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (order != null && order.Recipe == recipe && order.Material == material && order.Short == 0)
             {
                 WorkshopOrders.MatchPaidInput(body, attempt.Person, order);
+                if (attempt.Order.Remainder != null &&
+                    (attempt.Order.Stock != order.Stock || order.Remainder == null ||
+                    !attempt.Order.Remainder.Current(body, attempt.Person, order.Stock,
+                        attempt.Order.StockUnits, attempt.Order.Outlay)))
+                    return false;
                 attempt.Order = order;
             }
             BowCost(body, attempt);
@@ -372,7 +377,9 @@ namespace Server.Custom.Confictura.Shardfolk
             else if (cost == 0 && stock != null && product.GetType() == order.Recipe.ItemType)
             {
                 int used = order.Recipe.Resources.GetAt(0).Amount;
-                if (stock.Deleted && used == order.StockUnits)
+                if (order.Remainder != null)
+                    cost = order.Remainder.Allocate(body, attempt.Person, order);
+                else if (stock.Deleted && used == order.StockUnits)
                     cost = order.Outlay;
                 else if (!stock.Deleted && stock.Parent == body.Backpack && stock.Amount == order.StockUnits - used)
                 {

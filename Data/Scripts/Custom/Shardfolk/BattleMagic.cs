@@ -85,6 +85,14 @@ namespace Server.Custom.Confictura.Shardfolk
         // stall is useful only after the book and a matching lesson are owned.
         internal static Type FirstLesson(ResidentMobile body, Predicate<Type> available, out bool supplied)
         {
+            Spell ignored;
+            return FirstLesson(body, available, out supplied, out ignored);
+        }
+
+        internal static Type FirstLesson(ResidentMobile body, Predicate<Type> available, out bool supplied,
+            out Spell attack)
+        {
+            attack = null;
             supplied = false;
             Spellbook book = MageCare.Book(body);
             if (book == null)
@@ -115,12 +123,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (missing == 0)
                 {
                     supplied = true;
+                    attack = null;
                     return null;
                 }
                 if (product != null && missing < fewest)
                 {
                     fewest = missing;
                     best = product;
+                    attack = learned ? spell : null;
                 }
             }
             return best;

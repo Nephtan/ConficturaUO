@@ -30,7 +30,6 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Point3D m_Point;
         private readonly Map m_Map;
         private readonly DateTime m_Expires;
-        private int m_Index;
         private Item m_Lifting;
         private bool m_Collected;
         internal readonly int Spawner;
@@ -61,11 +60,43 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool Ordinary(Item item)
         {
-            return item != null && !item.Deleted && item.Parent == m_Remains && item.Movable && item.Visible &&
-                item.HeldBy == null && item.GetBounce() == null && item.Spawner == null &&
-                !item.QuestItem && !item.Insured && item.BlessedFor == null && item.LootType == LootType.Regular &&
-                !item.IsSecure && !item.IsLockedDown && item.Amount > 0 && item.Amount <= 60000 &&
-                (item.GetType() == typeof(Gold) || Gem(item.GetType()));
+            return item != null && item.Parent == m_Remains && HuntGoods.Plain(m_Actor, m_Profile, item) &&
+                m_Actor.CanSee(item);
+        }
+
+        private Stack Choose()
+        {
+            WorkLots.Reconcile(m_Actor, m_Profile);
+            HuntGoods goods = new HuntGoods(m_Actor, m_Profile);
+            Stack best = null;
+            int priority = 0;
+            foreach (Stack stack in m_Stacks)
+            {
+                Item item = stack.Item;
+                if (!Ordinary(item) || item.Amount != stack.Amount ||
+                    (item.GetType() != typeof(Gold) && m_Profile.Lots.Count >= WorkLots.Limit) ||
+                    !ResidentEconomy.CanCarry(m_Actor, item))
+                    continue;
+                m_Lifting = item;
+                try
+                {
+                    if (m_Remains.IsCriminalAction(m_Actor) || !m_Remains.CanLoot(m_Actor, item))
+                        continue;
+                    int rank = goods.Rank(item, m_Remains);
+                    if (rank > priority)
+                    {
+                        priority = rank;
+                        best = stack;
+                    }
+                }
+                finally
+                {
+                    m_Lifting = null;
+                }
+            }
+            if (best != null)
+                m_Stacks.Remove(best);
+            return best;
         }
 
         internal bool Available(Mobile foe)
@@ -115,14 +146,16 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal string Next()
         {
-            if (m_Index == m_Stacks.Count)
+            if (m_Stacks.Count == 0)
                 return null;
             if (!m_Actor.InRange(m_Point, 2))
                 return ResidentDefense.Approach(m_Actor, m_Point) ? "toward-corpse" : "blocked";
             if (TurnBasedCombatBridge.GetTime(m_Actor) < m_Actor.NextActionTime)
                 return "wait-lift";
 
-            Stack stack = m_Stacks[m_Index++];
+            Stack stack = Choose();
+            if (stack == null)
+                return null;
             Item item = stack.Item;
             if (!Ordinary(item) || item.Amount != stack.Amount || !ResidentEconomy.CanCarry(m_Actor, item))
                 return "left-item";
@@ -145,9 +178,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 WorkLots.Reconcile(m_Actor, m_Profile);
                 if (m_Profile.Lots.Count >= WorkLots.Limit || !Lift(stack))
-                    return "left-gem";
+                    return "left-item";
                 WorkLots.Record(m_Actor, m_Profile, item, "Spoils", 0, Spawner);
                 Collected();
+                if (ExpeditionCash.Rate(item) != 0)
+                    return "coins";
+                if (!Gem(item.GetType()))
+                    return "goods";
                 ResidentStats.Add(ResidentEvent.Gems, stack.Amount);
                 return "gem";
             }

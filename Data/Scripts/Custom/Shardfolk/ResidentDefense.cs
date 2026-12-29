@@ -299,16 +299,111 @@ namespace Server.Custom.Confictura.Shardfolk
             return Step(body, other, true) ? "flee" : "shelter";
         }
 
-        internal static string React(ResidentMobile body, ref DateTime nextCare, ref DateTime nextCast,
+        // Remember only the point seen before a paid step out of sight.
+        // No enemy reference, save field, timer or out-of-turn movement.
+        internal sealed class RetreatLine
+        {
+            public Map Facet;
+            public Point3D Seen, Here;
+            public string Incarnation;
+            public long Epoch, Group;
+            public int Round;
+
+            internal static TurnParticipant Solo(ResidentMobile body, ResidentRecord profile)
+            {
+                TurnBasedCombatManager manager = TurnBasedCombatManager.Instance;
+                if (manager == null || !manager.OwnsAIPulse(body) || profile == null ||
+                    profile.Controller != 0 || body.Party != null || body.Hunt != null ||
+                    body.Combatant != null || !Supplied(body, profile))
+                    return null;
+
+                TurnParticipant turn = manager.GetParticipant(body);
+                return turn != null && turn.Pending == null && turn.ActionPoints > 0 ? turn : null;
+            }
+
+            internal bool Current(ResidentMobile body)
+            {
+                ResidentRecord owner = ResidentRegistry.ActiveProfile(body);
+                TurnParticipant turn = Solo(body, owner);
+                return turn != null && body.Map == Facet && body.Location == Here &&
+                    owner.Incarnation == Incarnation && owner.IntentEpoch == Epoch &&
+                    turn.Group.ID == Group && (turn.Group.Round == Round || turn.Group.Round == Round + 1);
+            }
+        }
+
+        private static bool FleeStep(ResidentMobile body, Mobile other, ref RetreatLine line)
+        {
+            // React has already selected a perceived aggressor for flight.
+            // Retain a direction only on departure from its 16-tile boundary.
+            if (body.Hunt != null || body.Party != null || !(other is BaseCreature) ||
+                !TurnBasedCombatBridge.IsParticipant(body) || other.Combatant != body ||
+                RoadGraph.Distance(body.Location, other.Location) != 16)
+                return Step(body, other, true);
+
+            ResidentRecord owner = ResidentRegistry.ActiveProfile(body);
+            TurnParticipant turn = RetreatLine.Solo(body, owner);
+            if (turn == null || TurnBasedCombatManager.Instance.GetGroup(other) != turn.Group ||
+                !WildTarget(body, (BaseCreature)other))
+                return Step(body, other, true);
+
+            RetreatLine plan = new RetreatLine { Facet = body.Map, Seen = other.Location,
+                Incarnation = owner.Incarnation, Epoch = owner.IntentEpoch,
+                Group = turn.Group.ID, Round = turn.Group.Round };
+            if (!Step(body, other, true))
+                return false;
+            if (body.Map == plan.Facet && RoadGraph.Distance(body.Location, plan.Seen) == 17)
+            {
+                plan.Here = body.Location;
+                line = plan;
+            }
+            return true;
+        }
+
+        private static string FollowRetreat(ResidentMobile body, ref RetreatLine line, ref DateTime nextCare,
             out bool continueTurn)
+        {
+            continueTurn = false;
+            RetreatLine plan = line;
+            line = null;
+            if (plan == null || !plan.Current(body))
+                return null;
+
+            if (Tend(body, true, ref nextCare))
+            {
+                continueTurn = true;
+                return "aid";
+            }
+            if (!Step(body, plan.Seen, Utility.GetDirection(plan.Seen, body.Location), true))
+                return "shelter";
+
+            plan.Here = body.Location;
+            line = plan;
+            continueTurn = true;
+            return "flee";
+        }
+
+        internal static void TryLeave(ResidentMobile body, RetreatLine line)
+        {
+            TurnBasedCombatManager manager = TurnBasedCombatManager.Instance;
+            if (!line.Current(body) || RoadGraph.Distance(line.Here, line.Seen) <= manager.Configuration.EscapeRange)
+                return;
+
+            // Only the native gate can assess all actual hostile edges and release the clock.
+            string reason;
+            manager.TryEscape(body, out reason);
+        }
+
+        internal static string React(ResidentMobile body, ref DateTime nextCare, ref DateTime nextCast,
+            ref RetreatLine retreat, out bool continueTurn)
         {
             continueTurn = false;
             Mobile other = CompanionParty.OrderFor(body);
             if (other == null)
                 other = body.Hunt == null ? Attacker(body) : body.Hunt.Foe;
             if (other == null)
-                return null;
+                return FollowRetreat(body, ref retreat, ref nextCare, out continueTurn);
 
+            retreat = null;
             ResidentTravel.Cancel(body);
             bool fleeing = body.NoAutoAttack || !ExpeditionKit.Stocked(body) || !body.CanBeHarmful(other, false);
             if (fleeing)
@@ -327,7 +422,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (CompanionParty.FallBack(body, other, out continueTurn))
                     return continueTurn ? "party-follow" : "party-wait";
-                continueTurn = Step(body, other, true);
+                continueTurn = FleeStep(body, other, ref retreat);
                 return continueTurn ? "flee" : "shelter";
             }
 
