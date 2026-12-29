@@ -2451,3 +2451,13 @@ lw369 failed before the first world sample or client. The archived failure is a 
 ## 2026-12-29 11:07 UTC · M4-39 · Observe the zero-fee refusal and linked songbook across two saves
 
 lw370 at ee511fd4. Olinda answered Alric by name-directed regular speech in ClassicUO. Both balances, the sole 1,000g grant and the linked 173-use lute matched through the cold read. All 66 final hashes match. Independent recount from the raw rows found 34 eligible short metric windows clear and no eligible long windows. The disposable stage and port were released. Preserve lw369 as failed. Both reviews requested through the standing handback.
+
+## 2026-12-29 11:21 UTC · M4-40 · Register one taxed resale through finite merchant demand
+
+Both reviews accepted M4-39 for the refusal and musical readiness. Keep lw369 failed. Historic resale preceded the integrated merchant capacity rules. For lw371 use one prepared seller, a native Blacksmith, a Socialite and a competing Merchant with fresh ordinary grants. Supply four whole private listings only. Advance each initial protection age by 75 seconds. Give both buyers counter access and deliberate work turns. Preserve choice, ownership, cost, actual city tax and stale quote refusal. Observe a real outlet before and after one delivery, retaining any refusal. No guaranteed profit, fabricated outlet bid or stock adjustment. No change to the game tree.
+
+The first compiler check caught two narrowed balance readings. After correction the isolated preflight compiled 120 core and 6,770 script inputs, registry 86509876ae852a70750bcec19bc0a003ba0f967b80faff33a8b8a56ad98653da. The offline parser rejected altered registration, missing or substituted paid goods and payment against stale terms. Only the following command is admitted once at this checkpoint.
+
+`python -B -X utf8 scripts/living-world/lab.py lw371 --world empty --cpu six --probe Resale --seconds 8 --cold --periods 2`
+
+Use short sterile process windows with no client, two possible writes and a final read. Preserve startup, both strides, immediate guard stop, pre-write veto and all original limits. Gate each next boot on exact previous evidence and image. This covers at-counter selection and settlement only. No inference about autonomous routes, frequency, a human choosing to sell, or population clearance.

@@ -1,0 +1,418 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class Resale
+    {
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly Map Land = Map.Sosaria;
+        private static CityPlayerVendor Stall;
+        private static Blacksmith Outlet;
+        private static StallOrder Pending;
+        private static int Quoted;
+        private static readonly string[] Requests = { "stall-music", "stall-merchant" };
+        private static readonly ResidentMobile[] Buyers = new ResidentMobile[2];
+        private static int Boot, Lines, Loops, Polls;
+        private static bool Stopped, Ready, Sealed;
+        private const string Log = "_lw/resale.tsv";
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/resale-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("Resale " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 5000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "0" && !File.Exists(Log) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") &&
+                Accounts.Count == 0 && NetState.Instances.Count == 0 && !DialogueProvider.Available, "scope");
+            Session.Observed += Observe;
+        }
+
+        private static ResidentRecord Person(ResidentMobile body)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+            Require(profile != null && body.Alive && body.Map == Land && body.Account == null &&
+                body.NetState == null && body.AccessLevel == AccessLevel.Player && profile.Controller == 0 &&
+                body.Backpack != null && body.FindBankNoCreate() != null,
+                "buyer identity");
+            return profile;
+        }
+
+        private static void Identify()
+        {
+            Require(ResidentRegistry.Count == 2 && ResidentRegistry.ActiveCount == 2 &&
+                ResidentRegistry.Marks().Count == 0, "two buyers");
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = Person(body);
+                int i = Array.IndexOf(Requests, p.Request);
+                Require(i >= 0 && Buyers[i] == null && p.Job == (i == 0 ? "Socialite" : "Merchant"), "profession");
+                Buyers[i] = body;
+            }
+        }
+
+        private static void Setup()
+        {
+            Require(World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty map");
+            ResidentRegistry.Pause(false);
+            MethodInfo admit = typeof(ResidentRegistry).GetMethod("Admit", Flags, null,
+                new Type[] { typeof(Map), typeof(Point3D), typeof(string), typeof(string) }, null);
+            for (int i = 0; i < 2; ++i)
+            {
+                Point3D start = new Point3D(2690-i, 3269, 0);
+                Require(SiteScan.Home(Land, start), "start ground");
+                admit.Invoke(null, new object[] { Land, start, i == 0 ? "Socialite" : "Merchant", Requests[i] });
+            }
+            Identify();
+            foreach (ResidentMobile b in Buyers)
+                b.Hunger = b.Thirst = 20;
+            PlayerMobile owner = new PlayerMobile();
+            owner.Player = true;
+            owner.Body = 400;
+            owner.RawStr = 80;
+            owner.AddItem(new Backpack());
+            owner.MoveToWorld(new Point3D(3579, 3424, 0), Land);
+            Require(owner.BankBox != null && owner.Account == null, "owner");
+            CityManagementStone city = new CityManagementStone();
+            city.Vendors = new ArrayList();
+            city.CityTreasury = 100;
+            city.MoveToWorld(new Point3D(3579, 3423, 0), Land);
+            Stall = new CityPlayerVendor(owner, city);
+            city.Vendors.Add(Stall);
+            Stall.TaxRate = 25;
+            Stall.MoveToWorld(new Point3D(2690, 3268, 0), Land);
+            Outlet = new Blacksmith();
+            Outlet.CantWalk = true;
+            Outlet.Home = new Point3D(2691, 3267, 0);
+            Outlet.MoveToWorld(Outlet.Home, Land);
+        }
+
+        private static void FindMarket()
+        {
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                if (m is CityPlayerVendor)
+                {
+                    Require(Stall == null, "duplicate stall");
+                    Stall = (CityPlayerVendor)m;
+                }
+                else if (m is Blacksmith)
+                {
+                    Require(Outlet == null, "duplicate outlet");
+                    Outlet = (Blacksmith)m;
+                }
+            }
+            Require(Stall != null && Outlet != null, "lost shop");
+        }
+
+        // Only supply the synthetic seller's goods. The one-minute delay is advanced once per new listing.
+        private static VendorItem ListLot(int ask)
+        {
+            Item goods = new IronIngot(10);
+            Stall.Backpack.DropItem(goods);
+            MethodInfo list = typeof(PlayerVendor).GetMethod("SetVendorItem",
+                BindingFlags.Instance | BindingFlags.NonPublic, null,
+                new Type[] { typeof(Item), typeof(int), typeof(string), typeof(DateTime) }, null);
+            VendorItem offer = (VendorItem)list.Invoke(Stall, new object[] {
+                goods, ask, "iron", DateTime.Now.AddSeconds(-75) });
+            Require(StallOrder.Mature(offer) && Stall.GetVendorItem(goods) == offer, "new listing");
+            Note("post", goods.Serial.Value, goods.Amount, ask, offer.Created.Ticks, DateTime.Now.Ticks);
+            return offer;
+        }
+
+        private static int Id(VendorItem offer)
+        {
+            return offer == null ? 0 : offer.Item.Serial.Value;
+        }
+
+        private static VendorItem Compare(ResidentMobile b, ResidentRecord p, string mark)
+        {
+            Waypoint site = Waypoint.For(Stall);
+            Require(MerchantWork.AtCounter(b, site) && ResidentEconomy.ReadyAtStall(b, p, site), "private counter");
+            List<BaseVendor> shops = MerchantWork.Buyers(b, p);
+            bool nearby = shops.Contains(Outlet);
+            VendorItem best = MerchantWork.Choose(b, p, site);
+            Note("look", mark, b.Serial.Value, shops.Count, nearby, Id(best), MerchantWork.Limit(b, p),
+                TradeBook.Reserve(p), TownTrade.Balance(b), MerchantWork.Occasional(p));
+            foreach (Item goods in Stall.Backpack.Items)
+            {
+                VendorItem offer = Stall.GetVendorItem(goods);
+                Require(offer != null && offer.Item == goods && goods is IronIngot, "stock identity");
+                Note("terms", mark, goods.Serial.Value, goods.Amount, offer.Price, StallOrder.Mature(offer),
+                    nearby ? TownTrade.Estimate(Outlet, b, goods) : -1, ResidentEconomy.CanCarry(b, goods),
+                    MerchantWork.Accepts(b, p, site, Stall, offer));
+            }
+            return best;
+        }
+
+        private static void SetAside(ResidentMobile b, ResidentRecord p, string mark)
+        {
+            VendorItem offer = Compare(b, p, mark);
+            Require(offer != null && Pending == null, "no initial choice");
+            Quoted = Id(offer);
+            Pending = new StallOrder(Stall, offer);
+        }
+
+        private static void Recheck(ResidentMobile b, ResidentRecord p, string mark)
+        {
+            Require(Pending != null, "missing comparison");
+            long before = TownTrade.Balance(b);
+            StallOrder.Result result = Pending.Purchase(b, p, Waypoint.For(Stall));
+            Note("recheck", mark, b.Serial.Value, Quoted, result, before, TownTrade.Balance(b),
+                p.Transactions.Count, Stall.HoldGold, Stall.IncomeTax);
+            Pending = null;
+            Require(result == StallOrder.Result.Unavailable && TownTrade.Balance(b) == before, "stale checkout");
+        }
+
+        private static void Buy()
+        {
+            foreach (ResidentMobile buyer in Buyers)
+                Turn(buyer, delegate(ResidentMobile b, ResidentRecord p)
+                {
+                    Require(ResidentEconomy.Establish(b, p), "starting funds");
+                });
+
+            ListLot(6);
+            ListLot(7);
+            ListLot(10);
+            ListLot(11);
+            Snapshot("open");
+            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p) { SetAside(b, p, "rival"); });
+            Turn(Buyers[0], delegate(ResidentMobile b, ResidentRecord p)
+            {
+                // The negative control changes only container space. Restore its original backing value.
+                Container pack = b.Backpack;
+                FieldInfo field = typeof(Container).GetField("m_MaxItems", BindingFlags.NonPublic | BindingFlags.Instance);
+                int prior = (int)field.GetValue(pack);
+                try
+                {
+                    Require(pack.TotalItems > 0, "empty pack");
+                    pack.MaxItems = pack.TotalItems;
+                    Require(Compare(b, p, "full") == null, "capacity");
+                }
+                finally
+                {
+                    pack.MaxItems = prior;
+                }
+                VendorItem choice = Compare(b, p, "buy");
+                Require(choice != null && Id(choice) == Quoted, "no contention");
+                Item selected = choice.Item;
+                int ask = choice.Price;
+                string visit = MerchantWork.Visit(b, p, Waypoint.For(Stall));
+                Note("purchase", b.Serial.Value, Quoted, ask, visit != null,
+                    selected.Parent == b.Backpack, TownTrade.Balance(b), Stall.HoldGold, Stall.IncomeTax);
+            });
+            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p) { Recheck(b, p, "sold"); });
+            Snapshot("acquired");
+        }
+
+        private static void Sell()
+        {
+            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p) { SetAside(b, p, "next"); });
+            Turn(Buyers[0], delegate(ResidentMobile b, ResidentRecord p)
+            {
+                Waypoint counter = Waypoint.For(Outlet);
+                Item held = WorkRoute.SaleItem(b, p);
+                Require(held != null && held is IronIngot, "paid parcel");
+                int serial = held.Serial.Value;
+                int quantity = held.Amount;
+                int bid = TownTrade.Offer(Outlet, b, held, quantity);
+                long before = TownTrade.Balance(b);
+                bool willing = WorkLots.ForSale(b, p, held, quantity, bid);
+                string result = WorkRoute.Deliver(b, p, counter);
+                Note("delivery", b.Serial.Value, serial, quantity, bid, before, willing, result != null,
+                    held.Deleted, held.Parent == b.Backpack, TownTrade.Balance(b), MerchantWork.Occasional(p));
+            });
+            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p)
+            {
+                Compare(b, p, "after");
+                Recheck(b, p, "withdrawn");
+            });
+            Snapshot("resolved");
+        }
+
+        private static void Turn(ResidentMobile buyer, Action<ResidentMobile, ResidentRecord> work)
+        {
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Flags).GetValue(null))[buyer];
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            int turns = 0;
+            Exception fault = null;
+            ActorRoutine.Planner plan = delegate(ResidentMobile actor, ResidentRecord p, DateTime now)
+            {
+                Require(actor == buyer && p == Person(actor), "shopper");
+                ActorRoutine.Offer(actor, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord r, DateTime at)
+                {
+                    try
+                    {
+                        Require(++turns == 1 && actor == b && r == p, "opening turn");
+                        work(b, r);
+                    }
+                    catch (Exception e)
+                    {
+                        fault = e;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += plan;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Flags).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= plan;
+            }
+            if (fault != null)
+                throw fault;
+            Require(turns == 1 && ResidentRegistry.Healthy, "missed checkout");
+        }
+
+
+        private static void Snapshot(string mark)
+        {
+            Require(Stall != null && !Stall.Deleted && Stall.Owner != null && !Stall.Owner.Deleted &&
+                Stall.City != null && !Stall.City.Deleted && Stall.City.Vendors.Contains(Stall) &&
+                Outlet != null && !Outlet.Deleted && Outlet.IronOrder != null && Outlet.IronOrder.Shelf != null,
+                "outlet identity");
+            Note("cut", mark, DateTime.UtcNow.Ticks, ResidentRegistry.Paused);
+            ShopShortages.PurchaseOrder order = Outlet.IronOrder;
+            Note("shop", mark, Stall.Serial.Value, Stall.Owner.Serial.Value, Stall.City.Serial.Value,
+                Stall.TaxRate, Stall.HoldGold, Stall.IncomeTax, Outlet.Serial.Value, order.Shelf.Amount,
+                order.Shelf.MaxAmount, order.Remaining, order.Room, Outlet.LastRestock.Ticks, Stall.City.CityTreasury);
+            foreach (Item goods in Stall.Backpack.Items)
+            {
+                VendorItem offer = Stall.GetVendorItem(goods);
+                Require(offer != null && offer.Item == goods && goods is IronIngot, "unknown goods");
+                Note("row", mark, goods.Serial.Value, goods.Amount, offer.Price, offer.Valid,
+                    StallOrder.Mature(offer), goods.Parent == Stall.Backpack, offer.Created.Ticks);
+            }
+            for (int i = 0; i < 2; ++i)
+            {
+                ResidentMobile b = Buyers[i];
+                ResidentRecord p = Person(b);
+                Note("buyer", mark, i, b.Serial.Value, p.Id, p.Job, b.Backpack.Serial.Value,
+                    b.Backpack.GetAmount(typeof(Gold)), b.FindBankNoCreate().GetAmount(typeof(Gold)),
+                    TownTrade.Balance(b), TradeBook.Reserve(p), p.Transactions.Count, p.Lots.Count,
+                    b.Backpack.GetAmount(typeof(IronIngot)), MerchantWork.Occasional(p));
+                foreach (SettlementRecord t in p.Transactions)
+                    Note("bill", mark, i, t.Id, t.Kind, t.State, t.Counterparty, t.Item,
+                        t.Quantity, t.Gold, t.Tax, t.CreatedUtc);
+                foreach (WorkLot l in p.Lots)
+                    Note("lot", mark, i, l.Serial, l.Source, l.Units, l.Cost, l.MadeUtc, WorkLots.Held(b,l), l.Type);
+                foreach (Item item in b.Backpack.FindItemsByType(typeof(IronIngot)))
+                    Note("held", mark, i, item.Serial.Value, item.Amount, item.Parent == b.Backpack);
+            }
+        }
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, Flags).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static bool Quiet()
+        {
+            if (Stopped || !ResidentRegistry.Healthy || ResidentEconomy.Busy || StandingSpots.Count != 0 ||
+                Count(typeof(ResidentTravel), "Pending") != 0 || World.Saving || World.Loading)
+                return false;
+            foreach (ResidentMobile b in Buyers)
+                if (b == null || b.Deleted || !b.Alive || ResidentTravel.Busy(b) || FieldWork.Busy(b) ||
+                    CraftWork.Busy(b) || b.Holding != null || b.Target != null || b.Spell != null ||
+                    b.Aggressed.Count != 0 || b.Aggressors.Count != 0 || b.Combatant != null ||
+                    (!ResidentRegistry.Paused && !ResidentTravel.FreeToTravel(b, Person(b))))
+                    return false;
+            return true;
+        }
+
+        internal static void Seal()
+        {
+            Require(Boot < 2 && !Sealed && Ready && ResidentRegistry.Paused && Quiet(), "unsafe write");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                Require(ResidentRegistry.Healthy && (Boot == 0 || ResidentRegistry.Paused), "paused opening");
+                if (Boot == 0)
+                    Setup();
+                else
+                {
+                    Identify();
+                    FindMarket();
+                    Snapshot("loaded");
+                }
+                if (Boot < 2)
+                {
+                    ResidentRegistry.Pause(false);
+                    DailyLife.Slice(true);
+                    typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+                    if (Boot == 0)
+                        Buy();
+                    else
+                        Sell();
+                    DailyLife.Slice(false);
+                    ResidentRegistry.Pause(true);
+                    Ready = true;
+                }
+                Snapshot("start");
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed write");
+                Snapshot(mark);
+                return;
+            }
+
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "unexpected sample");
+            Snapshot(mark == "pulse" ? "p"+(++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int pending = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile body in claims.Keys)
+            {
+                UmbraGuard.Owner(Array.IndexOf(Buyers, body) >= 0 && ResidentRegistry.ActiveProfile(body) != null);
+                Note("holder", Polls, body.Serial.Value);
+            }
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, pending, held, Loops, Lines-prior+1);
+            UmbraGuard.Census(waiting, pending, held, Lines-prior, Loops, 0);
+            Loops = 0;
+        }
+    }
+}
