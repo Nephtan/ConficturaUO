@@ -2650,3 +2650,7 @@ Preserve [lw388](evidence/lw388.json.gz) at 69414b2b. Closed server readings inc
 ## 2026-12-29 16:32 UTC · M4-83 · Check the collector before the interrupted return
 
 Pass args.label to double_stock.collect. The [offline cases](../../scripts/living-world/double_return.py) exercise the actual collector entry and retain the previous failed opening. The new registration is lw389 on the same M4-81 controls and compiled inputs. No calendar or game changes.
+
+## 2026-12-29 16:35 UTC · M4-84 · Both return handlers retired the right appearance and retained only the matching contact
+
+[lw389](evidence/lw389.json.gz), 116c80a7. Interrupted marker and bandaging, 14 exact replica item retirements, 400g payment returned, control and theft attempt denied. New appearances swapped serials while original/speaker stamps and 18 original items survived. Two exact saved generations, 66 matching final paths, no client or five-sample windows. [Scope and evidence](M4.md#m4-84--return-ends-both-interruptions).
