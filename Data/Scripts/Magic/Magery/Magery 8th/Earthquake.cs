@@ -91,7 +91,7 @@ namespace Server.Spells.Eighth
                     damage = damage + nBenefit;
 
                     Caster.DoHarmful(m);
-                    SpellHelper.Damage(TimeSpan.Zero, m, Caster, damage, 100, 0, 0, 0, 0);
+                    SpellHelper.Damage(this, TimeSpan.Zero, m, Caster, damage, 100, 0, 0, 0, 0, Server.Misc.DFAlgorithm.Standard);
                 }
             }
 

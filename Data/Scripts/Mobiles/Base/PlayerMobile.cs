@@ -1516,6 +1516,15 @@ namespace Server.Mobiles
             Server.Gumps.SkillListingGump.RefreshSkillList(this);
         }
 
+        public override void Attack(Mobile target)
+        {
+            base.Attack(target);
+            if (target != null && Party != null && NetState != null && Combatant == target &&
+                !TurnBasedCombatBridge.IsParticipant(this) && !TurnBasedCombatBridge.IsParticipant(target) &&
+                CheckAttack(target))
+                Server.Custom.Confictura.Shardfolk.CompanionParty.OrderedAttack(this, target);
+        }
+
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
         {
             if (

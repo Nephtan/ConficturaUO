@@ -214,8 +214,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 PartyHit hit;
                 foreach (DamageEntry damage in foe.DamageEntries)
                     if (damage.Damager == player && damage.DamageGiven > 0 && !damage.HasExpired &&
-                        m_PartyHits.TryGetValue(damage, out hit) && hit.At <= now &&
-                        now - hit.At <= TimeSpan.FromSeconds(15))
+                        m_PartyHits.TryGetValue(damage, out hit) && hit.Member == member &&
+                        hit.At <= now && now - hit.At <= AssistanceWindow)
                         return true;
             }
             return false;

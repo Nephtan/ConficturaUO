@@ -1908,6 +1908,7 @@ namespace Server.Custom.Confictura
                 }
 
                 participant.Pending.SettlingOwner = participant;
+                Server.Custom.Confictura.Shardfolk.CompanionParty.OrderedAttack(actor, target);
                 weapon.OnSwing(actor, target);
                 succeeded = true;
                 return true;

@@ -42,21 +42,63 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private sealed class PartyHit
         {
+            internal PartyMemberInfo Member;
             internal DateTime At;
         }
 
         private ConditionalWeakTable<DamageEntry, PartyHit> m_PartyHits;
 
+        private sealed class PartyOrder
+        {
+            internal Mobile Target;
+            internal DateTime When;
+        }
+
+        private ConditionalWeakTable<PartyMemberInfo, PartyOrder> m_Orders;
+        private static readonly TimeSpan AssistanceWindow = TimeSpan.FromSeconds(15);
+
+        // A combatant may be assigned automatically when attacked. Record only
+        // explicit real-time requests and committed turn-based swing attempts.
+        internal static void OrderedAttack(Mobile actor, Mobile target)
+        {
+            if (Seats.Count == 0 || target == null || actor == null || actor.NetState == null ||
+                !(target is BaseCreature) || ResidentRegistry.AsOriginal(actor) == null)
+                return;
+            Party group = Party.Get(actor);
+            PartyMemberInfo human = group == null ? null : group[actor];
+            if (human == null)
+                return;
+
+            foreach (PartyMemberInfo m in group.Members)
+            {
+                CompanionParty seat;
+                if (!Seats.TryGetValue(m.Mobile, out seat) || !seat.m_Double ||
+                    !seat.m_Joined || seat.m_Group != group)
+                    continue;
+                if (seat.m_Orders == null)
+                    seat.m_Orders = new ConditionalWeakTable<PartyMemberInfo, PartyOrder>();
+                PartyOrder order;
+                if (!seat.m_Orders.TryGetValue(human, out order))
+                {
+                    order = new PartyOrder();
+                    seat.m_Orders.Add(human, order);
+                }
+                order.Target = target;
+                order.When = DateTime.UtcNow;
+            }
+        }
+
         // An incoming blow can refresh both an aggression pair and the human's
         // damage entry (physical reflection). Only mark an actual outbound hit.
-        private static IDisposable HumanContact(Mobile from, BaseCreature foe)
+        private static IDisposable HumanContact(Mobile from, BaseCreature foe, bool cast)
         {
-            PlayerMobile player = from as PlayerMobile;
+            PlayerMobile player = ResidentRegistry.AsOriginal(from);
             if (player == null || player.NetState == null || foe == null || Seats.Count == 0 ||
                 !(player.Party is Party))
                 return null;
             Contact mark = new Contact();
             mark.Player = player;
+            mark.Spell = cast;
             mark.Foe = foe;
             mark.Previous = m_Contact;
             m_Contact = mark;
@@ -65,20 +107,32 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static IDisposable CastingAt(Spells.Spell spell, Mobile from, Mobile defender)
         {
-            return spell != null && spell.Caster == from ? HumanContact(from, defender as BaseCreature) : null;
+            return spell != null && spell.Caster == from ? HumanContact(from, defender as BaseCreature, true) : null;
         }
 
-        private static void Outgoing(PlayerMobile player, DamageEntry entry)
+        private static void Outgoing(Contact mark, DamageEntry entry)
         {
-            Party party = Party.Get(player);
-            if (entry.Damager != player || party == null || !party.Contains(player))
+            Party party = Party.Get(mark.Player);
+            PartyMemberInfo human = party == null ? null : party[mark.Player];
+            if (entry.Damager != mark.Player || human == null)
                 return;
+            DateTime now = DateTime.UtcNow;
             foreach (PartyMemberInfo member in party.Members)
             {
                 CompanionParty seat;
                 if (!Seats.TryGetValue(member.Mobile, out seat) || !seat.m_Double ||
                     !seat.m_Joined || seat.m_Group != party)
                     continue;
+                DateTime at = now;
+                if (!mark.Spell)
+                {
+                    PartyOrder order;
+                    if (seat.m_Orders == null || !seat.m_Orders.TryGetValue(human, out order) ||
+                        order.Target != mark.Foe || now < order.When || now - order.When > AssistanceWindow)
+                        continue;
+                    // Hitting again on the automatic swing timer never extends the request.
+                    at = order.When;
+                }
                 if (seat.m_PartyHits == null)
                     seat.m_PartyHits = new ConditionalWeakTable<DamageEntry, PartyHit>();
                 PartyHit hit;
@@ -87,7 +141,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     hit = new PartyHit();
                     seat.m_PartyHits.Add(entry, hit);
                 }
-                hit.At = DateTime.UtcNow;
+                hit.Member = human;
+                hit.At = at;
             }
         }
         private DateTime m_LastWrap, m_LastRemedy, m_LowMana;
@@ -118,8 +173,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static IDisposable ContactWith(Mobile from, Mobile defender, BaseWeapon weapon)
         {
             BaseCreature foe = defender as BaseCreature;
-            if (weapon != null && from is PlayerMobile)
-                return HumanContact(from, foe);
+            if (weapon != null && ResidentRegistry.AsOriginal(from) != null)
+                return HumanContact(from, foe, false);
             CompanionParty seat;
             if (!(from is ResidentMobile) || !Teaches(foe) ||
                 !Seats.TryGetValue(from, out seat) || !seat.LiveOrder(foe))
@@ -141,7 +196,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             if (mark.Player != null)
             {
-                Outgoing(mark.Player, entry);
+                Outgoing(mark, entry);
                 return;
             }
             if (entry.Damager != mark.Seat.m_Body)
