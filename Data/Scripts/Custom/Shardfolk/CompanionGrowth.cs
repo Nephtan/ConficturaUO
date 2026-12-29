@@ -58,7 +58,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly TimeSpan AssistanceWindow = TimeSpan.FromSeconds(15);
 
         // A combatant may be assigned automatically when attacked. Record only
-        // explicit real-time requests and committed turn-based swing attempts.
+        // explicit real-time requests and authorized turn-based swing attempts.
         internal static void OrderedAttack(Mobile actor, Mobile target)
         {
             if (Seats.Count == 0 || target == null || actor == null || actor.NetState == null ||
@@ -141,8 +141,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     hit = new PartyHit();
                     seat.m_PartyHits.Add(entry, hit);
                 }
-                hit.Member = human;
-                hit.At = at;
+                // A later auto-swing can still belong to an older request than a fresh spell.
+                if (hit.Member != human || hit.At < at)
+                {
+                    hit.Member = human;
+                    hit.At = at;
+                }
             }
         }
         private DateTime m_LastWrap, m_LastRemedy, m_LowMana;
