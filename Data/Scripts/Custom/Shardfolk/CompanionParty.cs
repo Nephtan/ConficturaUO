@@ -126,6 +126,12 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Request(Mobile owner, Mobile body)
         {
             Party group = Party.Get(owner);
+            if (body is CharacterClone && group != null && group.Leader == owner &&
+                group.Count + group.Candidates.Count >= Party.Capacity)
+            {
+                owner.SendLocalizedMessage(1008095);
+                return;
+            }
             if (group != null && group.Leader != owner)
             {
                 if (body is ResidentMobile || body is CharacterClone || !group.Contains(owner) || !Employed(owner, body as BaseCreature))
