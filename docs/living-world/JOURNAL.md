@@ -2554,3 +2554,7 @@ lw378 at 1c3c5325 demonstrated a real paired drain during the manifest stall. Th
 ## 2026-12-29 13:36 UTC · M4-59 · Register the unlinked original quest, current ownership and actual regional clocks
 
 One sterile old-to-current save test exercises old unbound and new bound encounters in the same world. Require actual native holder and paired XML, exact withdrawal, live pedestal timeout and a genuine regional spawn. Record any missed opportunity. See M4.md. No character login, current player records or repeated fight.
+
+## 2026-12-29 13:44 UTC · M4-60 · Quest departure keeps the older creature and restores both kinds of timer
+
+lw379 passed five forced-compile boots on the two registered builds. The older same-name ogre lord stayed outside the second tome’s claim. Character 2 left after restart, only creature 4 was removed. Six untouched chests survived both candidate generations. Relative spawn delay and the absolute pedestal deadline held independently. Restored the original package and its untouched save. All 26 state cuts and seven changed-copy refusals reconciled. No player session or pressure claim. See M4-60 for exact identities and limits.

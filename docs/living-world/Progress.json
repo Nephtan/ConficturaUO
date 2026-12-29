@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T13:36:23Z",
-  "resume": "Run lw379 on the registered sources once and retain all outcomes. Keep pressure holds and continue M4.",
+  "updated": "2026-12-29T13:44:30Z",
+  "resume": "Continue the single-resident recovery cases for a moving worker, paid ticket replay and repeated bootstrap. No population growth or retry of stopped labs.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -150,14 +150,15 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "Distinguish old independent encounters, exact new quest association, absolute decay and relative regional spawn clocks. Keep regional coverage separate.",
+      "next": "Reconcile the verified regional timer with the full historical facet and source census. Keep the directed quest links separate from ordinary travel.",
       "reports": [
         "P2",
         "P4",
         "R3",
         "R4",
         "R5",
-        "M4-59"
+        "M4-59",
+        "M4-60"
       ]
     },
     {
@@ -656,7 +657,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Seven suites passed on the pinned build. Reconcile timer and quest evidence including persistence under staged original and current readers.",
+      "next": "Preserve the seven suite results and lw379. Reconcile the outstanding stories with player evidence.",
       "reports": [
         "E3",
         "E5",
@@ -689,7 +690,8 @@
         "M4-51",
         "M4-52",
         "M4-56",
-        "M4-58"
+        "M4-58",
+        "M4-60"
       ]
     },
     {
@@ -934,7 +936,8 @@
         "R4",
         "R5",
         "HE1b",
-        "M4-59"
+        "M4-59",
+        "M4-60"
       ]
     },
     "nativeNPCs": {
@@ -2439,7 +2442,8 @@
         "M4-56",
         "M4-57",
         "M4-58",
-        "M4-59"
+        "M4-59",
+        "M4-60"
       ]
     },
     "cleanShutdown": {
@@ -2641,7 +2645,8 @@
         "Iron-41",
         "Iron-42",
         "M4-56",
-        "M4-58"
+        "M4-58",
+        "M4-60"
       ]
     },
     "coverageReconciliation": {
@@ -14732,6 +14737,13 @@
       "utc": "2026-12-29T13:36:23Z",
       "summary": "Register the unlinked original quest, current ownership and actual regional clocks",
       "receipts": []
+    },
+    "M4-60": {
+      "utc": "2026-12-29T13:44:30Z",
+      "summary": "Quest departure keeps the older creature and restores both kinds of timer",
+      "receipts": [
+        "lw379.json.gz"
+      ]
     }
   }
 }
