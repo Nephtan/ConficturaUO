@@ -1,0 +1,288 @@
+// One shared public practice lane. Observe the native use handler and skill checks.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Engines.XmlSpawner2;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class VisitStations
+    {
+        private const string Log = "_lw/stations.tsv";
+        private static readonly Map Land = Map.Sosaria;
+        private static PlayerMobile Player;
+        private static ResidentMobile Learner;
+        private static int Boot, Lines, Uses, Rolls;
+        private static TrainingDaemon Daemon;
+        private static PickpocketDip Dip;
+        private static ArcheryButte Target;
+        private static Item Pending;
+        private static Mobile Practicing;
+        private static Point3D Lane;
+        private static bool Ready, Broken, Sealed;
+
+        private static void Check(bool ok)
+        {
+            if (!ok)
+            {
+                Broken = true;
+                throw new InvalidOperationException("Practice lane");
+            }
+        }
+
+        private static void Write(params object[] fields)
+        {
+            Check(++Lines <= 2000);
+            File.AppendAllText(Log, String.Join("\t",fields)+Environment.NewLine);
+        }
+
+        private static Point3D At(int dx, int dy)
+        {
+            return new Point3D(Lane.X+dx,Lane.Y+dy,Lane.Z);
+        }
+
+        private static bool Clear()
+        {
+            for (int i = -6; i <= 0; ++i)
+                if (!Land.CanFit(At(i,0),16,true,true) || !RoadGraph.PublicFloor(Land,At(i,0)))
+                    return false;
+            return Land.CanFit(At(0,-1),16,true,true) && Land.CanFit(At(-1,1),16,true,true) &&
+                RoadGraph.PublicFloor(Land,At(0,-1)) && RoadGraph.PublicFloor(Land,At(-1,1)) &&
+                SiteScan.Home(Land,At(-1,0)) &&
+                Land.LineOfSight(new Point3D(Lane.X,Lane.Y,Lane.Z+14),new Point3D(Lane.X-6,Lane.Y,Lane.Z+8));
+        }
+
+        private static void Place()
+        {
+            foreach (Point3D center in new Point3D[] { new Point3D(3579,3423,0), new Point3D(2690,3269,0),
+                new Point3D(3003,973,0) })
+            {
+                for (int n = 0; n < 81; ++n)
+                {
+                    Lane = new Point3D(center.X+n%9-4, center.Y+n/9-4, center.Z);
+                    if (!Clear())
+                        continue;
+                    new ArcheryButteAddon().MoveToWorld(At(-6,0),Land);
+                    new PickpocketDipEastAddon().MoveToWorld(At(0,-1),Land);
+                    new TrainingDaemonEastAddon().MoveToWorld(At(-1,1),Land);
+                    return;
+                }
+            }
+            Check(false);
+        }
+
+        private static void Identify()
+        {
+            foreach (Item i in World.Items.Values)
+            {
+                if (i is TrainingDaemon)
+                {
+                    Check(Daemon == null);
+                    Daemon = (TrainingDaemon)i;
+                }
+                if (i is ArcheryButte)
+                {
+                    Check(Target == null);
+                    Target = (ArcheryButte)i;
+                }
+                if (i is PickpocketDip)
+                {
+                    Check(Dip == null);
+                    Dip = (PickpocketDip)i;
+                }
+            }
+            Check(Target != null && Dip != null && Daemon != null && Target.FacingEast);
+            if (Boot != 0)
+                Lane = new Point3D(Target.X+6,Target.Y,Target.Z);
+            Check(Target.Location == At(-6,0) && Dip.Location == At(0,-1) && Daemon.Location == At(-1,1) &&
+                Target.Map == Land && Dip.Map == Land && Daemon.Map == Land);
+        }
+
+        private static void Prepare(Account account)
+        {
+            Check(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0);
+            Place();
+            Identify();
+            Player = new PlayerMobile();
+            account[0] = Player;
+            using (new Server.Misc.RegenRates.RatePreview(Player))
+                Player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Player);
+            Player.Name = "Alric";
+            Player.Race = Race.Human;
+            Player.Body = 400;
+            Player.Hunger = Player.Thirst = 20;
+            Player.InitStats(60, 10, 10);
+            Player.AddItem(new Shirt());
+            Player.AddItem(new LongPants());
+            Player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Player.AddItem(pack);
+            pack.DropItem(new Gold(100));
+            Player.Skills[SkillName.Healing].Base = 50;
+            Player.Skills[SkillName.Swords].Base = 50;
+            Player.LogoutMap = Land;
+            Player.LogoutLocation = Lane;
+            Check(Player.Map == Map.Internal && Land.CanFit(Lane,16,true,true));
+            Player.AddItem(new Bow());
+            pack.DropItem(new Arrow(3));
+
+            ResidentRegistry.Pause(false);
+            System.Reflection.MethodInfo admit = typeof(ResidentRegistry).GetMethod("Admit",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, null,
+                new Type[] { typeof(Map), typeof(Point3D), typeof(string), typeof(string) }, null);
+            admit.Invoke(null,new object[] { Land, At(-1,0), "Miner", "lane-learner" });
+            Learner = ResidentRegistry.DirectoryBodies()[0];
+            ResidentRegistry.Pause(true);
+            Learner.Backpack.DropItem(new Bow());
+            Learner.Backpack.DropItem(new Arrow(3));
+            Check(Owner(Learner) && Learner.Location == At(-1,0) && Player.Weapon is Bow);
+        }
+
+        internal static bool Owner(ResidentMobile actor)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+            return actor == Learner && p != null && p.Job == "Miner" && p.Request == "lane-learner";
+        }
+
+        private static void State(string kind, PlayerMobile b)
+        {
+            Item bow = b.Weapon as Bow ?? b.Backpack.FindItemByType(typeof(Bow));
+            Check(bow != null && bow.RootParent == b && b.Holding == null);
+            BankBox bank = b.FindBankNoCreate();
+            Write("state",kind,b.Serial.Value,b == Player,b.Backpack.Serial.Value,bow.Serial.Value,Object.ReferenceEquals(b.Weapon,bow),
+                b.Backpack.GetAmount(typeof(Arrow)), b.Backpack.GetAmount(typeof(Bolt)),
+                b.Backpack.GetAmount(typeof(Gold)),bank == null ? 0 : bank.GetAmount(typeof(Gold)),
+                b.Skills.FistFighting.BaseFixedPoint,b.Skills.Stealing.BaseFixedPoint,b.Skills.Marksmanship.BaseFixedPoint,
+                b.Skills.FistFighting.Lock,b.Skills.Stealing.Lock,b.Skills.Marksmanship.Lock,b.RawStr,b.RawDex,b.RawInt);
+        }
+
+        private static void Snapshot(string kind)
+        {
+            Check(Owner(Learner) && Learner.Map == Land && Learner.Location == At(-1,0));
+            Write("lane",kind,DateTime.UtcNow.Ticks,Uses,Rolls,ResidentRegistry.ActiveProfile(Learner).Id,
+                Lane.X,Lane.Y,Lane.Z,Daemon.Serial.Value,Dip.Serial.Value,Target.Serial.Value,
+                Target.Arrows,Target.Bolts,(int)Daemon.MaxSkill,(int)Dip.MaxSkill,(int)Target.MaxSkill);
+            State(kind,Player);
+            State(kind,Learner);
+        }
+
+        private static void Action(string phase, Item station, Mobile actor)
+        {
+            BaseWeapon weapon = actor.Weapon as BaseWeapon;
+            Write(phase,Uses,DateTime.UtcNow.Ticks,actor.Serial.Value,station.Serial.Value,station.GetType().Name,
+                actor.X,actor.Y,station.X,station.Y,actor.Mounted,weapon == null ? "None" : weapon.GetType().Name,
+                actor.Backpack.GetAmount(typeof(Arrow)),Target.Arrows,Target.Bolts,Daemon.Swinging,Dip.Swinging,
+                actor.NetState != null,Visit.From(typeof(XmlAttach),"UseReq"),Visit.From(typeof(Mobile),"Use"),
+                Target.LastUse.Ticks,Rolls);
+        }
+
+        internal static void Enter(Item station, Mobile actor)
+        {
+            Check(Pending == null && !Sealed && (station == Daemon || station == Dip || station == Target) &&
+                ((Boot == 0 && actor == Learner) || (Boot == 1 && actor == Player && Player.NetState != null)));
+            Pending = station;
+            Practicing = actor;
+            ++Uses;
+            Action("enter",station,actor);
+        }
+
+        internal static void Leave(Item station, Mobile actor)
+        {
+            Check(Pending == station && Practicing == actor);
+            Action("leave",station,actor);
+            Pending = null;
+            Practicing = null;
+        }
+
+        private static void Observe()
+        {
+            SkillCheckLocationHandler check = Mobile.SkillCheckLocationHandler;
+            Check(check != null);
+            Mobile.SkillCheckLocationHandler = delegate(Mobile actor, SkillName skill, double lo, double hi)
+            {
+                if (Pending == null)
+                    return check(actor,skill,lo,hi);
+                Check(Practicing == actor);
+                int initial = actor.Skills[skill].BaseFixedPoint;
+                bool result = check(actor,skill,lo,hi);
+                Write("roll",Uses,DateTime.UtcNow.Ticks,actor.Serial.Value,Pending.Serial.Value,skill,(int)lo,(int)hi,
+                    initial,actor.Skills[skill].BaseFixedPoint,result,++Rolls);
+                return result;
+            };
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available);
+            if (Boot == 0)
+                Prepare(account);
+            else
+            {
+                Player = (PlayerMobile)account[0];
+                Learner = ResidentRegistry.DirectoryBodies()[0];
+                Identify();
+                Ready = true;
+            }
+            Check(account.Count == 1 && Player.Account == account && Player.AccessLevel == AccessLevel.Player &&
+                Player.NetState == null && Player.Player && !Player.Blessed && ResidentRegistry.Paused &&
+                ResidentRegistry.Count == 1 && Learner.Alive && !Learner.Player && Learner.Account == null &&
+                Learner.NetState == null);
+            Observe();
+            Snapshot(Boot == 0 ? "prepared" : "loaded");
+            if (Boot == 0)
+            {
+                Timer.DelayCall(TimeSpan.FromSeconds(0.7),delegate { Learner.Use(Daemon); });
+                Timer.DelayCall(TimeSpan.FromSeconds(1.8),delegate { Learner.Use(Dip); });
+                Timer.DelayCall(TimeSpan.FromSeconds(3.1),delegate
+                {
+                    Item bow = Learner.Backpack.FindItemByType(typeof(Bow));
+                    Check(bow != null && Learner.EquipItem(bow));
+                    Learner.Use(Target);
+                    Snapshot("worked");
+                    Ready = true;
+                });
+            }
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Check(Boot == 1 && Player == e.Mobile && NetState.Instances.Count == 1 && Player.Alive &&
+                    Player.Location == Lane && Player.Map == Land);
+                Snapshot("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Check(Boot == 1 && Player == e.Mobile);
+                Snapshot("disconnect");
+            };
+            Session.Observed += delegate(string kind)
+            {
+                if (kind == "end" || kind == "saved")
+                {
+                    Check(ResidentRegistry.Paused);
+                    Snapshot(kind);
+                }
+            };
+        }
+
+        internal static void BeforeWrite()
+        {
+            Check(Boot < 2 && !Sealed && Ready && !Broken && Pending == null && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Paused && ResidentRegistry.Healthy && Owner(Learner) && !ResidentEconomy.Busy &&
+                Player.Spell == null && Learner.Spell == null && !ResidentTravel.Busy(Learner));
+            Snapshot("seal");
+            Sealed = true;
+        }
+    }
+}

@@ -27,6 +27,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_music"):
         import visit_music
         visit_music.install(lab, meta)
+    if meta["args"].get("visit_stations"):
+        import visit_stations
+        visit_stations.install(lab, meta)
     if meta["args"].get("visit_plots"):
         import home_plots
         home_plots.install(lab, meta)
@@ -354,6 +357,9 @@ def series(lab, args, meta, env):
     if getattr(args, "visit_music", False):
         import visit_music
         return visit_music.series(lab, args, meta, env)
+    if getattr(args, "visit_stations", False):
+        import visit_stations
+        return visit_stations.series(lab, args, meta, env)
     if getattr(args, "visit_hire", False):
         import visit_hire
         return visit_hire.series(lab, args, meta, env)
