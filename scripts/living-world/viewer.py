@@ -24,6 +24,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_hire"):
         import visit_hire
         visit_hire.install(lab, meta)
+    if meta["args"].get("visit_saves"):
+        import visit_saves
+        visit_saves.install(lab, meta)
     if meta["args"].get("visit_music"):
         import visit_music
         visit_music.install(lab, meta)
@@ -153,7 +156,7 @@ def prepare(lab, meta, env):
                           authoritative=len(assets["comparison"]), exe=files["ClassicUO.exe"],
                           driver=lab.sha(Path(__file__)), settings=lab.sha(lab.here / "VisitorSettings.ps1"),
                           plugins=0, originalProfiles=0,
-                          access="Administrator" if meta["args"].get("visit_plots") else "Player")
+                          access="Administrator" if meta["args"].get("visit_plots") or meta["args"].get("visit_saves") else "Player")
 
 
 def check_engine(lab, files):
@@ -354,6 +357,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_saves", False):
+        import visit_saves
+        return visit_saves.series(lab, args, meta, env)
     if getattr(args, "visit_music", False):
         import visit_music
         return visit_music.series(lab, args, meta, env)

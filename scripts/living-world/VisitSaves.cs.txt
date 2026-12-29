@@ -1,0 +1,154 @@
+// Disposable administrator only. No additional commands, login automation or production hook.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Commands;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class VisitSaves
+    {
+        private const string FileName = "_lw/staff.tsv";
+        private static int Boot, Phase;
+        private static PlayerMobile Staff;
+        private static Board Marker;
+        private static CommandEventArgs Request;
+        private static Action Handler;
+        private static bool Arrived;
+
+        internal static bool CommandBoot { get { return Boot == 1 || Boot == 2; } }
+
+        private static void Require(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Unverified staff save");
+        }
+
+        private static void State(string cut)
+        {
+            Require(Staff != null && Staff.Alive && Staff.Player && !Staff.Deleted &&
+                Staff.AccessLevel == AccessLevel.Administrator && Staff.Backpack != null &&
+                Marker != null && !Marker.Deleted && Marker.Parent == Staff.Backpack &&
+                ResidentRegistry.Count == 0 && ResidentRegistry.Healthy);
+            File.AppendAllText(FileName, String.Join("\t", "state", cut, DateTime.UtcNow.Ticks, Boot, Phase,
+                Staff.Serial.Value, Staff.Backpack.Serial.Value, Marker.Serial.Value, Marker.Amount,
+                Staff.Map == Map.Internal, Staff.NetState != null, NetState.Instances.Count) + Environment.NewLine);
+        }
+
+        internal static void Start(Account account)
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && !File.Exists(FileName) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 &&
+                Boot <= 4 && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 3 ? "1" : "0") &&
+                account != null && account.AccessLevel == AccessLevel.Administrator && !account.Banned &&
+                Accounts.Count == 1 && NetState.Instances.Count == 0 && ResidentRegistry.Healthy &&
+                !DialogueProvider.Available && ResidentRegistry.Count == 0);
+            if (Boot == 0)
+            {
+                Require(account.Count == 0 && World.Mobiles.Count == 0);
+                Staff = new PlayerMobile();
+                account[0] = Staff;
+                using (new Server.Misc.RegenRates.RatePreview(Staff))
+                    Staff.Player = true;
+                Server.Misc.CharacterCreation.ApplyStartingCaps(Staff);
+                Staff.AccessLevel = AccessLevel.Administrator;
+                Staff.Name = "Orin";
+                Staff.Race = Race.Human;
+                Staff.Body = 400;
+                Staff.Hunger = Staff.Thirst = 20;
+                Staff.InitStats(60, 10, 10);
+                Staff.AddItem(new Shirt());
+                Staff.AddItem(new LongPants());
+                Staff.AddItem(new Shoes());
+                Staff.AddItem(new Backpack { Movable = false });
+                Staff.Backpack.DropItem(new Board(3));
+                Staff.LogoutMap = Map.Sosaria;
+                Staff.LogoutLocation = new Point3D(3290, 1240, 0);
+            }
+            Staff = account[0] as PlayerMobile;
+            Require(account.Count == 1 && Staff != null && Staff.Account == account && Staff.NetState == null &&
+                Staff.Map == Map.Internal && Staff.Backpack != null);
+            Marker = Staff.Backpack.FindItemByType(typeof(Board)) as Board;
+            State("opening");
+            Require(Marker.Amount == (CommandBoot ? 4 - Boot : Boot == 3 ? 1 : 3));
+            if (CommandBoot)
+            {
+                // Distinguish the three generations even if the same account logs back in.
+                Marker.Consume(1);
+                State("mark");
+            }
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Require(CommandBoot && e.Mobile == Staff && !Arrived && Staff.Map == Map.Sosaria);
+                Arrived = true;
+                State("login");
+            };
+            EventSink.Command += delegate(CommandEventArgs e)
+            {
+                if (e != Request)
+                    return;
+                Require(CommandBoot && Phase == 5 && Handler == null);
+                State("completed");
+                Core.Kill(false);
+            };
+            Session.Observed += delegate(string cut)
+            {
+                if (cut == "end" || cut == "saved")
+                    State(cut);
+            };
+        }
+
+        // Called only by the original handlers after native command parsing and authorization.
+        internal static void Run(CommandEventArgs command, bool background, Action save)
+        {
+            Require(CommandBoot && background == (Boot == 2) && Arrived && Phase == 0 && Request == null &&
+                command.Mobile == Staff && command.Length == 0 && String.Equals(command.Command,
+                    background ? "BGSave" : "Save", StringComparison.OrdinalIgnoreCase) && save != null);
+            Request = command;
+            Handler = save;
+            Phase = 1;
+            State(background ? "bgsave" : "save");
+            Session.End();
+            Require(Phase == 5);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Require(Boot == 0 ? Phase == 0 && !Arrived && Request == null && Handler == null :
+                CommandBoot && Phase == 1 && Request != null && Handler != null && Arrived &&
+                NetState.Instances.Count == 1 && Staff.NetState != null && Staff.NetState.Mobile == Staff);
+            State("seal");
+        }
+
+        internal static void Issue()
+        {
+            Action native = Handler;
+            Require(CommandBoot && native != null && Phase == 1);
+            Handler = null;
+            Phase = 2;
+            native();
+            Require(Phase == 5);
+        }
+
+        internal static void Backup(bool moved, int info, int rotated)
+        {
+            Require(CommandBoot && Phase == 2);
+            File.AppendAllText(FileName, String.Join("\t", "backup", DateTime.UtcNow.Ticks,
+                moved, info, rotated) + Environment.NewLine);
+            Phase = 3;
+        }
+
+        internal static void Write(bool background, bool returned)
+        {
+            Require(CommandBoot && background == (Boot == 2) && Phase == (returned ? 4 : 3));
+            ++Phase;
+            State(returned ? "returned" : "saving");
+        }
+    }
+}

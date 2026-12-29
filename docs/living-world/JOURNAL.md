@@ -2566,3 +2566,7 @@ One synthetic bowyer, ordinary fletcher tools, issued money and two generations.
 ## 2026-12-29 13:56 UTC · M4-62 · Keep the paid fletcher tools and invalidate the old walk once
 
 lw380 completed. Six real steps, paid exactly 11g, two vetoes while pending and two refused ticket retries before effects. Both cold openings kept eight asset rows including 989g and a 68-use kit at the saved position. Same body, single epoch increment, no stale claim, grant or duplicate startup addition. Final 66 files intact. See M4-62 for the bounded setup.
+
+## 2026-12-29 14:13 UTC · M4-63 · Register native staff saves and multigeneration recovery
+
+Register one disposable administrator's Save and BGSave through the standard client. Preserve each paired cut and test whether the older rotated native backup matches its separately held profile. Five test states and twelve adverse offline cases passed. See M4.md for the exact boundaries. Native observations pending.
