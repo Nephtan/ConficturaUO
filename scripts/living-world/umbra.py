@@ -177,14 +177,17 @@ def pin(meta, event, env, seconds):
                  observer={"active": True, "passive": True})
 
 
-def retain(lab, event, folder):
+def retain(lab, event, folder, *, native=False):
+    if native:
+        lab.require(lab.native_control, "Unexpected original observer")
+    health = "absent" if native else "(?:True|False)"
     # Capture the entire closed numeric prefix even if the host stopped at an earlier alarm.
     event["writeReturned"] = (folder / "save.tsv").is_file()
     event["guard"] = []
     for key, file, pattern in (
         ("guard", "umbra", r"\d+\t\d+\t(?:started|pulse|end|saved)(?:\t\d+){10}\t(?:-|queue|handles|waiting|routes|reserved|incomplete)"),
         ("queues", "queues", r"\d+(?:\t\d+){3}"),
-        ("closedCounts", "counts", r"(?:started|pulse|end|saved)(?:\t\d+){9}\t(?:True|False)(?:\t\d+){18}")):
+        ("closedCounts", "counts", r"(?:started|pulse|end|saved)(?:\t\d+){9}\t" + health + r"(?:\t\d+){18}")):
         path = lab.safe(folder / (file + ".tsv"))
         if path.exists():
             raw = path.read_text("utf-8-sig")

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T12:43:52Z",
-  "resume": "Cross-version integrated synthetic player property, access, pets, vendor and corpse, plus exact old software and old save restore. Preserve all guard stops, the frozen regression receipts and prior functional evidence.",
+  "updated": "2026-12-29T12:58:57Z",
+  "resume": "Run registered lw376 in the exclusive lab, retain every result and stop on any true alarm. Keep the candidate regressions and existing approvals separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -74,14 +74,15 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Current candidate loaded and all 28 command presences or exclusions matched. Verify the integrated game inputs and actual runners on a single frozen revision.",
+      "next": "Inspect ownership and access in both directions under M4-53.",
       "reports": [
         "L1",
         "I1",
         "I3",
         "M4-46",
         "M4-47",
-        "M4-50"
+        "M4-50",
+        "M4-53"
       ]
     },
     {
@@ -2416,7 +2417,8 @@
         "M4-46",
         "M4-48",
         "M4-49",
-        "M4-50"
+        "M4-50",
+        "M4-53"
       ]
     },
     "cleanShutdown": {
@@ -14664,6 +14666,11 @@
         "reg21.json.gz",
         "reg22.json.gz"
       ]
+    },
+    "M4-53": {
+      "utc": "2026-12-29T12:58:57Z",
+      "summary": "Register one original save through upgrade, two cold reads and matched software rollback",
+      "receipts": []
     }
   }
 }

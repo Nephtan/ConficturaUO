@@ -1,0 +1,456 @@
+// In a sterile lab only. Create property once on the original software, never repair it on read.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Network;
+using Server.Custom.Confictura.Stabling;
+#if !NATIVE_CONTROL
+using Server.Custom.Confictura.Shardfolk;
+#endif
+
+namespace LW
+{
+    public static class EstateBridge
+    {
+        private const string Log = "_lw/estate.tsv";
+        private static readonly Map Land = Map.Sosaria;
+        private static readonly Point3D Site = new Point3D(3696, 1136, 0);
+        private static readonly Account[] Slots = new Account[2];
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static PlayerMobile Owner, Guest;
+        private static int Boot, Lines, Polls, Loops;
+        private static bool Stopped, Sealed;
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/estate-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("Estate " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 1000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT")
+                && Environment.GetEnvironmentVariable("LW_STERILE") == "1"
+                && Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !File.Exists(Log)
+                && Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot)
+                && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 3 ? "1" : "0"), "entry");
+#if NATIVE_CONTROL
+            Require((Boot == 0 || Boot == 4) && !Directory.Exists("ShardfolkState")
+                && ScriptCompiler.FindTypeByFullName("Server.Custom.Confictura.Shardfolk.ResidentMobile") == null,
+                "unexpected registry");
+#else
+            Require(Boot >= 1 && Boot <= 3 && ResidentRegistry.Healthy && ResidentRegistry.Count == 0,
+                "candidate registry");
+#endif
+            Require(Accounts.Count == (Boot == 0 ? 0 : 2) && NetState.Instances.Count == 0 &&
+                (Boot != 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 0; i < Slots.Length; ++i)
+            {
+                string name = "lw-estate-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(name, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(name) as Account;
+                Require(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "locked slot");
+            }
+            Session.Locked = 2;
+            File.WriteAllText("_lw/locked.tsv", "2");
+            Session.Observed += Observe;
+        }
+
+#if NATIVE_CONTROL
+        private static PlayerMobile Make(int index)
+        {
+            PlayerMobile actor = new PlayerMobile();
+            actor.Player = true;
+            actor.Name = index == 0 ? "Estate owner" : "Estate guest";
+            actor.Body = 400;
+            actor.RawStr = actor.RawDex = actor.RawInt = 80;
+            actor.Hits = actor.HitsMax;
+            actor.Mana = actor.ManaMax;
+            actor.Stam = actor.StamMax;
+            Slots[index][0] = actor;
+            if (actor.Backpack == null)
+                actor.AddItem(new Backpack());
+            actor.MoveToWorld(new Point3D(3706, 1139 + index, 0), Land);
+            return actor;
+        }
+
+        private static void Nest(Container bag, int gold)
+        {
+            Bag first = new Bag();
+            Bag next = new Bag();
+            next.DropItem(new Gold(gold));
+            first.DropItem(next);
+            bag.DropItem(first);
+        }
+
+        private static void Control(BaseCreature pet)
+        {
+            pet.MoveToWorld(Owner.Location, Land);
+            Require(pet.SetControlMaster(Owner), "assign owner");
+            pet.ControlOrder = OrderType.Stay;
+        }
+
+        private static void Populate()
+        {
+            Require(Boot == 0 && World.Mobiles.Count == 0, "seed once");
+            Owner = Make(0);
+            Guest = Make(1);
+            Owner.Skills[SkillName.Swords].Base = 50;
+            Owner.Skills[SkillName.Swords].SetLockNoRelay(SkillLock.Locked);
+            Owner.Skills[SkillName.Mining].Base = 20;
+            Owner.Skills[SkillName.Mining].SetLockNoRelay(SkillLock.Down);
+            Require(Owner.EquipItem(new Longsword()), "gear");
+            Nest(Owner.Backpack, 119);
+            Nest(Owner.BankBox, 11);
+
+            ArrayList displaced;
+            Require(HousePlacement.Check(Owner, 0x64, Site, out displaced) == HousePlacementResult.Valid &&
+                displaced != null && displaced.Count == 0, "site");
+            SmallOldHouse house = new SmallOldHouse(Owner, 0x64);
+            house.MoveToWorld(Site, Land);
+            house.Public = true;
+            BaseHouseDoor door = (BaseHouseDoor)house.Doors[0];
+            door.Level = SecureLevel.Owner;
+            MetalChest chest = new MetalChest();
+            chest.MoveToWorld(new Point3D(Site.X - 1, Site.Y, Site.Z + 7), Land);
+            chest.DropItem(new IronIngot(13));
+            chest.LockLevel = 30;
+            chest.KeyValue = Key.RandomValue();
+            chest.Locked = true;
+            Owner.Backpack.DropItem(new Key(KeyType.Gold, chest.KeyValue, chest));
+            Guest.Backpack.DropItem(new Key(KeyType.Gold, Key.RandomValue()));
+            house.AddSecure(Owner, chest);
+
+            PlayerVendor shop = new PlayerVendor(Owner, house);
+            shop.MoveToWorld(new Point3D(Site.X + 1, Site.Y, Site.Z + 7), Land);
+            Gold funding = new Gold(37);
+            Require(shop.OnDragDrop(Owner, funding) && funding.Deleted, "fund shop");
+            IronIngot iron = new IronIngot(9);
+            shop.Backpack.DropItem(iron);
+            MethodInfo price = typeof(PlayerVendor).GetMethod("SetVendorItem", BindingFlags.Instance | BindingFlags.NonPublic,
+                null, new Type[] { typeof(Item), typeof(int), typeof(string) }, null);
+            price.Invoke(shop, new object[] { iron, 23, "nine iron" });
+
+            Board boards = new Board(6);
+            shop.Backpack.DropItem(boards);
+            // Only the test listing's one-minute purchase gate is pre-aged.
+            MethodInfo earlier = typeof(PlayerVendor).GetMethod("SetVendorItem", BindingFlags.Instance | BindingFlags.NonPublic,
+                null, new Type[] { typeof(Item), typeof(int), typeof(string), typeof(DateTime) }, null);
+            earlier.Invoke(shop, new object[] { boards, 6, "six boards", DateTime.Now.AddSeconds(-65) });
+            Guest.Backpack.DropItem(new Gold(19));
+            Guest.MoveToWorld(new Point3D(Site.X + 1, Site.Y + 1, Site.Z + 7), Land);
+
+            PackHorse horse = new PackHorse();
+            Control(horse);
+            Nest(horse.Backpack, 321);
+            Require(StableService.StableManually(Owner, horse, AnimalTrainer.GetMaxStabled(Owner), null), "stable");
+            StableAccount charge = StableService.FindAccount(Owner, horse);
+            Require(charge != null, "bill");
+            charge.Accrue(charge.NextBillUtc.AddDays(7));
+            PackLlama llama = new PackLlama();
+            Control(llama);
+            Nest(llama.Backpack, 217);
+            Horse mount = new Horse();
+            Control(mount);
+            mount.Rider = Owner;
+
+            Bandage linen = new Bandage(7);
+            Owner.Backpack.DropItem(linen);
+            Corpse.Mobile_CreateCorpseHandler(Owner, null, null, new List<Item> { linen }, new List<Item>());
+            Note("seed", Boot, Owner.Serial.Value, Guest.Serial.Value, house.Serial.Value,
+                shop.Serial.Value, horse.Serial.Value, llama.Serial.Value, mount.Serial.Value,
+                shop.CanInteractWith(Owner, true), shop.CanInteractWith(Guest, true), shop.CanInteractWith(Guest, false));
+            foreach (PlayerMobile actor in new PlayerMobile[] { Owner, Guest })
+            {
+                actor.LogoutMap = actor.Map;
+                actor.LogoutLocation = actor.Location;
+                actor.Internalize();
+            }
+        }
+#endif
+
+        private static T Only<T>(IEnumerable items) where T : class
+        {
+            T found = null;
+            foreach (object o in items)
+                if (o is T)
+                {
+                    Require(found == null, "duplicate item");
+                    found = (T)o;
+                }
+            Require(found != null, "missing " + typeof(T).Name);
+            return found;
+        }
+
+        private static void BagRow(string mark, string place, Container pack, Mobile holder)
+        {
+            Require(pack != null && pack.Parent == holder, "bag root");
+            Bag one = Only<Bag>(pack.Items);
+            Bag two = Only<Bag>(one.Items);
+            Gold gold = Only<Gold>(two.Items);
+            Require(one.Parent == pack && two.Parent == one && gold.Parent == two &&
+                gold.RootParent == holder && one.Items.Count == 1 && two.Items.Count == 1, "bag links");
+            Note("bag", mark, place, holder.Serial.Value, pack.Serial.Value, pack.Items.Count,
+                one.Serial.Value, two.Serial.Value, gold.Serial.Value, gold.Amount);
+        }
+
+        private static void Characters(string mark)
+        {
+            Require(NetState.Instances.Count == 0 && Owner != null && Guest != null && Owner != Guest &&
+                Session.Locked == 2 && Accounts.Count == 2, "owners");
+            for (int i = 0; i < Slots.Length; ++i)
+            {
+                PlayerMobile p = i == 0 ? Owner : Guest;
+                Account slot = Slots[i];
+                Require(p.Account == slot && slot[0] == p && slot.Count == 1 && slot.Banned && !slot.Young &&
+                    p.Player && p.Alive && !p.Deleted && p.AccessLevel == AccessLevel.Player && p.NetState == null &&
+                    p.Map == Map.Internal && p.LogoutMap == Land && p.Backpack != null && p.Backpack.Parent == p &&
+                    p.Name == (i == 0 ? "Estate owner" : "Estate guest"), "identity");
+                Skill blade = p.Skills[SkillName.Swords], mining = p.Skills[SkillName.Mining];
+                Note("person", mark, i, p.Serial.Value, p.Body.BodyID, p.LogoutLocation.X, p.LogoutLocation.Y,
+                    p.LogoutLocation.Z, p.LogoutMap.MapIndex, p.RawStr, p.RawDex, p.RawInt, p.Skills.Cap,
+                    p.Skills.Total, blade.BaseFixedPoint, blade.Lock, mining.BaseFixedPoint, mining.Lock,
+                    p.Backpack.Serial.Value, p.Followers, p.FollowersMax, p.Stabled.Count, p.StableAccounts.Count,
+                    p.AutoStabled.Count);
+            }
+            Longsword sword = Only<Longsword>(Owner.Items);
+            Require(Owner.FindItemOnLayer(sword.Layer) == sword && sword.Parent == Owner, "equipped");
+            Note("weapon", mark, sword.Serial.Value, sword.Layer, sword.HitPoints, sword.MaxHitPoints,
+                sword.Hue, sword.Quality, sword.LootType);
+            BagRow(mark, "pack", Owner.Backpack, Owner);
+            BankBox bank = Owner.FindBankNoCreate();
+            Require(bank != null && bank.Owner == Owner, "bank");
+            BagRow(mark, "bank", bank, Owner);
+        }
+
+        private static void Pets(string mark)
+        {
+            PackHorse stabled = Only<PackHorse>(World.Mobiles.Values);
+            PackLlama active = Only<PackLlama>(World.Mobiles.Values);
+            Horse mount = Only<Horse>(World.Mobiles.Values);
+            StableAccount bill = StableService.FindAccount(Owner, stabled);
+            Require(stabled.Map == Map.Internal && stabled.ControlMaster == null && stabled.IsStabled &&
+                Owner.Stabled.Count == 1 && Owner.Stabled.Contains(stabled) && !Guest.Stabled.Contains(stabled) &&
+                bill != null && bill.Pet == stabled && Owner.StableAccounts.Count == 1 && bill.City == null &&
+                StableService.FindAccount(Guest, stabled) == null && bill.WeeklyRate >= 30 &&
+                bill.Outstanding == 2L * bill.WeeklyRate, "stable custody");
+            Require(Owner.Mount == mount && mount.Rider == Owner && mount.Map == Map.Internal &&
+                mount.ControlMaster == Owner && !mount.IsStabled && active.Map == Land &&
+                active.ControlMaster == Owner && !active.IsStabled && active.Controlled && mount.Controlled &&
+                Owner.Followers == active.ControlSlots + mount.ControlSlots && Owner.Followers <= Owner.FollowersMax,
+                "pet authority");
+            Note("bill", mark, Owner.Serial.Value, stabled.Serial.Value, bill.WeeklyRate, bill.Outstanding, bill.NextBillUtc.Ticks);
+            Note("pets", mark, active.Serial.Value, active.ControlSlots, active.ControlOrder, stabled.Serial.Value,
+                stabled.ControlSlots, mount.Serial.Value, mount.ControlSlots, Owner.FindItemOnLayer(Layer.Mount).Serial.Value);
+            BagRow(mark, "active", active.Backpack, active);
+            BagRow(mark, "stable", stabled.Backpack, stabled);
+#if !NATIVE_CONTROL
+            Note("custodian", mark, stabled.StableCustodian == Owner);
+            if (mark == "end" || mark == "seal" || mark == "saved")
+                Require(stabled.StableCustodian == Owner, "stable identity");
+#endif
+        }
+
+        private static void Home(string mark, SmallOldHouse house)
+        {
+            Require(house.Owner == Owner && house.IsOwner(Owner) && !house.IsOwner(Guest) &&
+                BaseHouse.GetHouses(Owner).Count == 1 && BaseHouse.GetHouses(Owner).Contains(house) &&
+                !BaseHouse.GetHouses(Guest).Contains(house) && house.Map == Land && house.Location == Site &&
+                house.Sign != null && house.Sign.Owner == house && house.Doors.Count == 1 &&
+                house.Secures.Count == 1 && house.PlayerVendors.Count == 1 && house.Public, "title");
+            BaseHouseDoor door = (BaseHouseDoor)house.Doors[0];
+            Require(door.FindHouse() == house && door.CheckAccess(Owner) && !door.CheckAccess(Guest) &&
+                door.Level == SecureLevel.Owner && !door.Open && house.IsAosRules, "door rights");
+            Note("house", mark, house.Serial.Value, Owner.Serial.Value, house.ItemID, house.X, house.Y, house.Z,
+                house.Map.MapIndex, house.Sign.Serial.Value, house.Sign.X, house.Sign.Y, house.Sign.Z, house.Public,
+                house.HasAccess(Owner), house.HasAccess(Guest), house.IsBanned(Guest));
+            Note("door", mark, door.Serial.Value, door.ItemID, door.X, door.Y, door.Z, door.Level, door.Locked,
+                door.UseLocks(), door.CheckAccess(Owner), door.CheckAccess(Guest));
+            SecureInfo info = (SecureInfo)house.Secures[0];
+            MetalChest box = (MetalChest)info.Item;
+            IronIngot goods = Only<IronIngot>(box.Items);
+            Key right = Only<Key>(Owner.Backpack.Items), wrong = Only<Key>(Guest.Backpack.Items);
+            SecureAccessResult allowed = house.CheckSecureAccess(Owner, box);
+            SecureAccessResult denied = house.CheckSecureAccess(Guest, box);
+            Require(allowed == SecureAccessResult.Accessible && denied == SecureAccessResult.Inaccessible &&
+                BaseHouse.FindHouseAt(box) == house && box.IsSecure && !box.Movable && box.Items.Count == 1 &&
+                goods.Amount == 13 && goods.Parent == box && box.Locked && right.Link == box &&
+                right.KeyValue != 0 && right.KeyValue == box.KeyValue && wrong.KeyValue != box.KeyValue,
+                "secure rights");
+            Note("secure", mark, box.Serial.Value, box.X, box.Y, box.Z, info.Level, allowed, denied,
+                right.Serial.Value, wrong.Serial.Value, box.Locked, box.LockLevel, goods.Serial.Value, goods.Amount);
+            if (mark == "opened")
+            {
+                bool refused = !wrong.UseOn(Guest, box) && box.Locked;
+                bool opened = right.UseOn(Owner, box) && !box.Locked;
+                bool closed = right.UseOn(Owner, box) && box.Locked;
+                Note("keys", mark, box.Serial.Value, refused, opened, closed);
+                Require(refused && opened && closed, "key operation");
+            }
+        }
+
+        private static void Business(string mark, SmallOldHouse house, PlayerVendor shop)
+        {
+            Require(shop.Owner == Owner && shop.House == house && BaseHouse.FindHouseAt(shop) == house &&
+                house.PlayerVendors.Contains(shop) && shop.IsOwner(Owner) && !shop.IsOwner(Guest) &&
+                shop.Backpack != null && shop.Backpack.Parent == shop, "vendor title");
+            IronIngot iron = Only<IronIngot>(shop.Backpack.Items);
+            VendorItem entry = shop.GetVendorItem(iron);
+            Require(entry != null && entry.Item == iron && entry.IsForSale && entry.Valid &&
+                entry.Description == "nine iron" && entry.Price == 23 && iron.Amount == 9, "iron listing");
+            Note("listing", mark, shop.Serial.Value, Owner.Serial.Value, shop.X, shop.Y, shop.Z,
+                shop.Backpack.Serial.Value, iron.Serial.Value, iron.Amount, entry.Price, entry.Created.Ticks,
+                shop.IsOwner(Owner), shop.IsOwner(Guest));
+            bool sold = Boot == 2 || Boot == 3 || (Boot == 1 && mark != "opened");
+            Container destination = sold ? Guest.Backpack : shop.Backpack;
+            Board boards = Only<Board>(destination.Items);
+            VendorItem order = shop.GetVendorItem(boards);
+            Gold money = Only<Gold>(Guest.Backpack.Items);
+            Require(boards.Parent == destination && boards.Amount == 6 && shop.Backpack.Items.Count == (sold ? 1 : 2) &&
+                (sold ? order == null : order != null && order.Valid && order.Item == boards && order.Price == 6 &&
+                 order.Description == "six boards" && order.IsForSale), "parcel custody");
+            Require(shop.BankAccount == 0 && shop.HoldGold == (sold ? 47 : 41)
+                && money.Amount == (sold ? 13 : 19), "cash");
+            Note("sale", mark, shop.Serial.Value, shop.BankAccount, shop.HoldGold, money.Serial.Value, money.Amount,
+                boards.Serial.Value, boards.Amount, destination.Serial.Value, order == null ? -1 : order.Price,
+                order == null ? 0 : order.Created.Ticks);
+        }
+
+        private static void Body(string mark, PlayerVendor shop)
+        {
+            Corpse corpse = Owner.Corpse as Corpse;
+            Require(corpse != null && corpse.Owner == Owner && corpse.Map == Land && corpse.Items.Count == 1,
+                "corpse");
+            Bandage linen = Only<Bandage>(corpse.Items);
+            Require(linen.Amount == 7 && linen.Parent == corpse && !corpse.IsCriminalAction(Owner) &&
+                corpse.CanLoot(Owner, linen), "corpse rights");
+            Note("corpse", mark, corpse.Serial.Value, corpse.X, corpse.Y, corpse.Z, corpse.Map.MapIndex,
+                corpse.Owner.Serial.Value, corpse.Killer == null, corpse.Aggressors.Count,
+                linen.Serial.Value, linen.Amount, corpse.IsCriminalAction(Owner), corpse.CanLoot(Owner, linen),
+                corpse.IsCriminalAction(Guest), corpse.CanLoot(Guest, linen));
+            DateTime now = DateTime.Now;
+            Note("time", mark, now.Ticks, corpse.TimeOfDeath.Ticks, shop.NextPayTime.Ticks);
+        }
+
+        private static void Snapshot(string mark)
+        {
+            Require(!Stopped && !World.Saving && !World.Loading, "world unavailable");
+#if !NATIVE_CONTROL
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && !ResidentStore.Writing &&
+                !ResidentEconomy.Busy && !StallOrder.Busy, "pending write");
+#endif
+            Note("cut", mark, Boot, Clock.ElapsedMilliseconds);
+            Characters(mark);
+            Pets(mark);
+            SmallOldHouse house = Only<SmallOldHouse>(BaseHouse.GetHouses(Owner));
+            Home(mark, house);
+            PlayerVendor shop = Only<PlayerVendor>(house.PlayerVendors);
+            Business(mark, house, shop);
+            Body(mark, shop);
+        }
+
+        private static void Visit()
+        {
+            PlayerVendor shop = Only<PlayerVendor>(World.Mobiles.Values);
+            Owner.MoveToWorld(Owner.LogoutLocation, Owner.LogoutMap);
+            Guest.MoveToWorld(Guest.LogoutLocation, Guest.LogoutMap);
+            bool manage = shop.CanInteractWith(Owner, true);
+            bool privateVisit = shop.CanInteractWith(Guest, true);
+            bool publicVisit = shop.CanInteractWith(Guest, false);
+            Note("access", Boot, manage, privateVisit, publicVisit, Guest.InRange(shop, 1));
+            Require(manage && !privateVisit && publicVisit && Guest.InRange(shop, 1), "shop rights");
+#if !NATIVE_CONTROL
+            if (Boot == 1)
+            {
+                Board parcel = Only<Board>(shop.Backpack.Items);
+                VendorItem order = shop.GetVendorItem(parcel);
+                StallOrder.Result result = new StallOrder(shop, order).Purchase(Guest, null, null);
+                Note("checkout", Boot, Guest.Serial.Value, shop.Serial.Value, parcel.Serial.Value, result,
+                    order.Valid, shop.HoldGold, Only<Gold>(Guest.Backpack.Items).Amount);
+                Require(result == StallOrder.Result.Sold && !order.Valid, "settlement");
+            }
+#endif
+            Owner.Internalize();
+            Guest.Internalize();
+        }
+
+        internal static void Seal()
+        {
+            Require(!Sealed && Boot < 3 && Polls > 0, "write boundary");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+#if !NATIVE_CONTROL
+        private static int Count(Type type, string name)
+        {
+            object queue = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            return (int)queue.GetType().GetProperty("Count").GetValue(queue, null);
+        }
+#endif
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+#if NATIVE_CONTROL
+                if (Boot == 0)
+                    Populate();
+#endif
+                Owner = Slots[0][0] as PlayerMobile;
+                Guest = Slots[1][0] as PlayerMobile;
+                Snapshot("opened");
+                Visit();
+                Snapshot("checked");
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed");
+                Snapshot(mark);
+                return;
+            }
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "report");
+            Snapshot(mark == "pulse" ? "p" + (++Polls) : mark);
+            int waiting = 0, routes = 0, held = 0;
+#if !NATIVE_CONTROL
+            waiting = Count(typeof(ActorRoutine), "Waiting");
+            routes = Count(typeof(ResidentTravel), "Pending");
+            held = StandingSpots.Count;
+#endif
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + routes + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, routes, held, Loops, Lines - prior + 1);
+            UmbraGuard.Census(waiting, routes, held, Lines - prior, Loops, 0);
+            Require(waiting == 0 && routes == 0 && held == 0, "unexpected work");
+            Loops = 0;
+        }
+    }
+}
