@@ -2562,3 +2562,7 @@ lw379 passed five forced-compile boots on the two registered builds. The older s
 ## 2026-12-29 13:53 UTC · M4-61 · Register an interrupted walk after checkout and replay the saved ticket
 
 One synthetic bowyer, ordinary fletcher tools, issued money and two generations. Save only after completed payment with movement still underway. Test duplicate creation, startup target, old ticket and grant on each cold opening. No clearance for growth or previous stops. See M4-61 for the exact observation and corrected destination hint.
+
+## 2026-12-29 13:56 UTC · M4-62 · Keep the paid fletcher tools and invalidate the old walk once
+
+lw380 completed. Six real steps, paid exactly 11g, two vetoes while pending and two refused ticket retries before effects. Both cold openings kept eight asset rows including 989g and a 68-use kit at the saved position. Same body, single epoch increment, no stale claim, grant or duplicate startup addition. Final 66 files intact. See M4-62 for the bounded setup.

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T13:53:42Z",
-  "resume": "Use the exact lw380 registration once. Keep all results. Prepare the requested clone design as a read-only assessment.",
+  "updated": "2026-12-29T13:56:43Z",
+  "resume": "Continue release recovery and player-visible M4 cases on frozen Data while blocked on scale and connected custody. No re-enrollment or guard change. Offline-clone policy remains design-only.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -96,7 +96,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Keep native paired-save rejection and clean reopening credit. Distinguish interrupted resident actions and nonresident quest, spawn and event state.",
+      "next": "Keep paired custody, in-flight step invalidation, funding, settlement and bootstrap checks. Reconcile earlier role and deletion cases against release sources.",
       "reports": [
         "L1",
         "P2",
@@ -112,7 +112,8 @@
         "M4-45",
         "M4-50",
         "M4-57",
-        "M4-58"
+        "M4-58",
+        "M4-62"
       ]
     },
     {
@@ -705,7 +706,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Preserve all earlier pressure stops. Include explicitly delayed paired flush and failed pointer replacement in the recovery instructions. Retain original-reader follower risk.",
+      "next": "Verify shutdown and the native save/backup sequence. Preserve all pressure and enrollment holds.",
       "reports": [
         "L1",
         "E2",
@@ -754,7 +755,8 @@
         "M4-14",
         "M4-54",
         "M4-56",
-        "M4-58"
+        "M4-58",
+        "M4-62"
       ]
     }
   ],
@@ -890,7 +892,8 @@
         "M4-49",
         "M4-50",
         "M4-58",
-        "M4-61"
+        "M4-61",
+        "M4-62"
       ]
     },
     "baseAndOmniAI": {
@@ -2445,7 +2448,8 @@
         "M4-58",
         "M4-59",
         "M4-60",
-        "M4-61"
+        "M4-61",
+        "M4-62"
       ]
     },
     "cleanShutdown": {
@@ -2649,7 +2653,8 @@
         "M4-56",
         "M4-58",
         "M4-60",
-        "M4-61"
+        "M4-61",
+        "M4-62"
       ]
     },
     "coverageReconciliation": {
@@ -14752,6 +14757,13 @@
       "utc": "2026-12-29T13:53:42Z",
       "summary": "Register an interrupted walk after checkout and replay the saved ticket",
       "receipts": []
+    },
+    "M4-62": {
+      "utc": "2026-12-29T13:56:43Z",
+      "summary": "Keep the paid fletcher tools and invalidate the old walk once",
+      "receipts": [
+        "lw380.json.gz"
+      ]
     }
   }
 }
