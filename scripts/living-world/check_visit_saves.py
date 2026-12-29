@@ -248,6 +248,68 @@ def offline():
     print("Five synthetic cuts and twelve rejections")
 
 
+def closed():
+    from copy import deepcopy
+    from subprocess import check_output
+    import settings
+
+    archive = lab.root/"docs/living-world/evidence/lw381.json.gz"
+    raw = gzip.decompress(archive.read_bytes()) if archive.is_file() else (lab.scratch/"lw381.json").read_bytes()
+    meta = json.loads(raw)
+    assert sha256(raw).hexdigest() == "bd7109a107cbd03e94794595d149e117e56c9ba172759c0e9dfae3c9a4c94b9c"
+    source = "8f2ddc2dcb837c2acc6551faa6ce94a4194c69c4"
+    assert meta["success"] and meta["head"] == meta["source"] == source and not meta["edits"]
+    assert meta["dataTree"] == trial.TREE == lab.git("rev-parse",source+":Data")
+    for name,digest in {**meta["savesInputs"]["drivers"],"VisitSaves.cs.txt":meta["probes"]["VisitSaves"]}.items():
+        content = check_output(["git","show",source+":scripts/living-world/"+name],cwd=lab.root)
+        assert sha256(content).hexdigest() == digest
+    xml = check_output(["git","show",source+":"+settings.document],cwd=lab.root)
+    settings.pinned(settings.document,xml)
+    for slot in meta["rotations"][2]:
+        assert slot["files"][settings.document] == sha256(xml.replace(b"\n",b"\r\n")).hexdigest()
+        assert slot["files"][settings.marker] == sha256(b"").hexdigest()
+        assert len(slot["files"]) == 23
+    identity = verify(meta)
+    for b in meta["boots"][1:3]:
+        assert b["client"]["watchdog"] and b["client"]["held"] == meta["viewer"]["count"]
+        evidence = [s.split("\t") for s in b["staff"] if s.startswith("state\t")]
+        times = {row[1]:int(row[2]) for row in evidence}
+        pos = next(int(row.split("\t")[1]) for row in b["steps"] if row.startswith("save\t"))
+        assert times["saving"] <= pos <= times["returned"]
+        print(evidence[3][1], "through command and drain ms", b["pauseMs"], b["drainMs"],
+              "writer us", b["publication"]["writerUs"])
+    for n in range(10):
+        altered = deepcopy(meta)
+        a = altered["boots"][1]
+        t = altered["boots"][2]
+        if n == 0:
+            a["visit"] = [r for r in a["visit"] if not r.startswith("login\t")]
+        if n == 1:
+            a["steps"] = [r for r in a["steps"] if not r.startswith("save\t")]
+        if n == 2:
+            t["previous"] = altered["boots"][0]["pair"]
+        if n == 3:
+            altered["rotations"][2][1]["files"] = altered["rotations"][2][0]["files"]
+        if n == 4:
+            altered["saveImages"][4] = altered["saveImages"][2]
+        if n == 5:
+            altered["saveImages"][3]["ShardfolkState/HEAD"] = "0"*64
+        if n == 6:
+            t["publication"]["sequence"] = 2
+        if n == 7:
+            t["guard"].pop()
+        if n == 8:
+            t["rows"][-1]["clients"] = 0
+        if n == 9:
+            a["staff"] = [s.replace("\tsave\t","\tbgsave\t") for s in a["staff"]]
+        try:
+            verify(altered)
+        except (AssertionError,ValueError):
+            continue
+        raise AssertionError(n)
+    print(sha256(raw).hexdigest(),identity,"ten altered receipts rejected")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions required")
@@ -255,5 +317,7 @@ if __name__ == "__main__":
         preflight()
     elif sys.argv[1:] == ["--offline"]:
         offline()
+    elif sys.argv[1:] == ["--closed"]:
+        closed()
     else:
-        raise SystemExit("Use --offline or --preflight")
+        raise SystemExit("Use --offline, --closed or --preflight")

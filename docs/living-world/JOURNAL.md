@@ -2570,3 +2570,7 @@ lw380 completed. Six real steps, paid exactly 11g, two vetoes while pending and 
 ## 2026-12-29 14:13 UTC · M4-63 · Register native staff saves and multigeneration recovery
 
 Register one disposable administrator's Save and BGSave through the standard client. Preserve each paired cut and test whether the older rotated native backup matches its separately held profile. Five test states and twelve adverse offline cases passed. See M4.md for the exact boundaries. Native observations pending.
+
+## 2026-12-29 14:19 UTC · M4-64 · Two ClassicUO staff saves and a recovered second backup
+
+Both directed staff commands on 8f2ddc2d finished their native write and paired drain with the administrator still connected. The newest and independently reconstructed oldest pairs reopened unchanged at one and three boards. Archived directories contained the native image and Info files only. Preserve matching profiles separately. See M4.md for scope and timing. No resident activity, ordinary logout, population or long-stride credit.
