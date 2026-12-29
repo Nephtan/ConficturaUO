@@ -1,5 +1,7 @@
 # Development contract · LivingWorld
 
+**Active work.** Jeremy started [M4 release-candidate verification](M4.md) on 29 December at 00:28 CT. Preserve the earlier milestone decisions and all safety stops.
+
 **Current checkpoint · 2026-12-29.** M1, M2 and [functional M3](EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects) passed. Jeremy accepted [combined verified evidence](EXPEDITIONS.md#m3-9--one-local-party-encounter). The original linked attempts remain incomplete. Preserve the post-load assertion failure and the [connection diagnostic](EXPEDITIONS.md#review-disposition). No fourth expedition, repeated party fight or change to safeguards. The 17-tile pursuit defect is separate work. M4 and release remain open.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.

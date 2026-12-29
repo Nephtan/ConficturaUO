@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T05:16:17Z",
-  "resume": "M1 2/2, M2 and M3 functional milestones passed. Preserve all previous stops and the failed lw355 read-end assertion. The M3-13 pursuit candidate passed offline only. Keep it separate until native verification in scope. No repeat expedition or fight. M4 and release remain open.",
+  "updated": "2026-12-29T06:36:51Z",
+  "resume": "M1 through functional M3 closed. M4 active, starting from c2365489. Follow M4.md, COVERAGE and original P13/P14. No release.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -654,7 +654,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "P13-H6 closed after both reviews. Preserve P13 and P14, all prior stops and the separate M3 acceptance boundary. No new probe or expedition.",
+      "next": "Verify continuous Town history, admission gates and pre-write protection before observing the first staged population.",
       "reports": [
         "L1",
         "E2",
@@ -696,7 +696,8 @@
         "Iron-52",
         "P13-H4",
         "P13-H5",
-        "P13-H6"
+        "P13-H6",
+        "M4-1"
       ]
     }
   ],
@@ -1600,7 +1601,8 @@
         "M2-M22",
         "M2-M23",
         "M2-M24",
-        "M2-M25"
+        "M2-M25",
+        "M4-1"
       ]
     },
     "residentExchange": {
@@ -2112,7 +2114,8 @@
         "P13-H3a",
         "P13-H4",
         "P13-H5",
-        "P13-H6"
+        "P13-H6",
+        "M4-1"
       ]
     },
     "restoreRollback": {
@@ -14182,6 +14185,11 @@
       "activated": false,
       "live": false,
       "release": false
+    },
+    "M4-1": {
+      "utc": "2026-12-29T06:36:51Z",
+      "summary": "Open mixed-community verification at the existing guard limits",
+      "receipts": []
     }
   }
 }

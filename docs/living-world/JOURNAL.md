@@ -2291,3 +2291,7 @@ Jeremy accepted combining the verified expedition and a distinct continuous part
 ## 2026-12-29 05:16 UTC · M3-13 · Continuing a retreat past sight
 
 [Offline comparison](EXPEDITIONS.md#m3-13--continuing-a-retreat-past-sight) joined all 445 paid moves to their next opponent turn. A short memory of the last perceived point let a fleeing resident keep moving on synthetic terrain. The existing escape check refused at 18, with sight or with another nearby hostile. The full compilation and 64 projected assertions passed. Native execution and adoption remain open. No gameplay launch, change to P13/P14 or reopening of M3.
+
+## 2026-12-29 06:36 UTC · M4-1 · Open mixed-community verification at the existing guard limits
+
+See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the existing in-process Town guard and a continuous staged community with a separate admission clock. The first objective is a service and custody observation across five towns, contingent on the smaller steps. M3-13 remains pending native verification. No population result, capacity approval, rollout or external service authorization.
