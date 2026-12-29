@@ -21,6 +21,9 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_watch"):
+        import watch_britain
+        watch_britain.install(lab, meta)
     if meta["args"].get("visit_hire"):
         import visit_hire
         visit_hire.install(lab, meta)
@@ -162,7 +165,8 @@ def prepare(lab, meta, env):
                           authoritative=len(assets["comparison"]), exe=files["ClassicUO.exe"],
                           driver=lab.sha(Path(__file__)), settings=lab.sha(lab.here / "VisitorSettings.ps1"),
                           plugins=0, originalProfiles=0,
-                          access="Administrator" if meta["args"].get("visit_plots") or meta["args"].get("visit_saves") else "Player")
+                          access="GameMaster" if meta["args"].get("visit_watch") else
+                          "Administrator" if meta["args"].get("visit_plots") or meta["args"].get("visit_saves") else "Player")
 
 
 def check_engine(lab, files):
@@ -368,6 +372,8 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_watch", False):
+        return lab.launch(meta, args, env, 0, False)
     if getattr(args, "visit_saves", False):
         import visit_saves
         return visit_saves.series(lab, args, meta, env)

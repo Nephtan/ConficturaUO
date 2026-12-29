@@ -1,0 +1,165 @@
+// One synthetic observer in an otherwise account-free Britain. No task assignment or saved output.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Server;
+using Server.Accounting;
+using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    internal static class WatchBritain
+    {
+        private static readonly Point3D Square = new Point3D(3010, 1010, 5);
+        private static Map Land { get { return Map.Maps[1]; } }
+        private static readonly string[] Trades = { "carpenter", "blacksmith", "tailor", "tinker" };
+        private static readonly ResidentMobile[] Bodies = new ResidentMobile[4];
+        private static readonly ResidentRecord[] People = new ResidentRecord[4];
+        private static readonly string[] Keys = new string[4];
+        private static PlayerMobile Guest;
+        private static int Shops, Logins;
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                File.AppendAllText("_lw/watching.tsv", "stop\t" + reason + Environment.NewLine);
+                throw new InvalidOperationException("Observation " + reason);
+            }
+        }
+
+        // Ordinary shop constructors, at or immediately beside recorded Britain counters.
+        private static void Place(BaseVendor shop, int x, int y, int z)
+        {
+            for (int ring = 0; ring <= 3; ++ring)
+                for (int dx = -ring; dx <= ring; ++dx)
+                    for (int dy = -ring; dy <= ring; ++dy)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
+                            continue;
+                        Point3D p = new Point3D(x + dx, y + dy, z);
+                        if (!Land.CanSpawnMobile(p))
+                            continue;
+                        shop.Home = p;
+                        shop.RangeHome = 1;
+                        shop.MoveToWorld(p, Land);
+                        shop.OnAfterSpawn();
+                        ++Shops;
+                        File.AppendAllText("_lw/watching.tsv", String.Join("\t", "shop", shop.GetType().Name,
+                            p.X, p.Y, p.Z, shop.Serial.Value, shop.IsActiveSeller) + Environment.NewLine);
+                        return;
+                    }
+            shop.Delete();
+        }
+
+        internal static void Start(Account account)
+        {
+            Need(Environment.GetEnvironmentVariable("LW_SAVE") == "0" && Session.Locked == 1 &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0" && account.Count == 0 &&
+                account.AccessLevel == AccessLevel.GameMaster && World.Mobiles.Count == 0 &&
+                ResidentRegistry.Count == 0 && !DialogueProvider.Available && Land == Map.Sosaria, "opening");
+            World.CheckSaveAllowed += delegate { return false; };
+            PlayerMobile p = Guest = new PlayerMobile();
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.AccessLevel = AccessLevel.GameMaster;
+            p.Name = "Observer";
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            p.AddItem(new Backpack { Movable = false });
+            p.LogoutMap = Land;
+            p.LogoutLocation = Square;
+            p.Hidden = true;
+            Need(Land.CanFit(Square, 16, true, true), "square");
+            Place(new Carpenter(), 3042, 1049, 5);
+            Place(new Blacksmith(), 2977, 1026, 0);
+            Place(new Tinker(), 2991, 1096, 5);
+            Place(new Tailor(), 3037, 1100, 0);
+            Place(new Weaponsmith(), 2974, 1012, 0);
+            Place(new LeatherWorker(), 3024, 1025, 5);
+            Place(new Weaver(), 3034, 1103, 1);
+            Place(new Provisioner(), 3008, 1105, 0);
+            Need(Shops >= 4, "vendors");
+
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            try
+            {
+                staff.MoveToWorld(Square, Land);
+                ResidentRegistry.Pause(false);
+                for (int i = 0; i < Trades.Length; ++i)
+                    Need(ResidentRegistry.Create(staff, Trades[i], "watch-" + i).StartsWith("Created."), "admission-" + i);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            ResidentRegistry.Pause(true);
+            foreach (ResidentMobile b in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord r = ResidentRegistry.ActiveProfile(b);
+                int k = Int32.Parse(r.Request.Substring(6));
+                Need(b.Map == Land && Bodies[k] == null && r.Request == "watch-" + k, "identity");
+                Bodies[k] = b;
+                People[k] = r;
+                Keys[k] = Identity(b);
+                File.AppendAllText("_lw/watching.tsv", String.Join("\t", "resident", b.Serial.Value, Trades[k],
+                    b.Name, b.X, b.Y, b.Z) + Environment.NewLine);
+            }
+            Need(ResidentRegistry.Paused && ResidentRegistry.Count == 4 && ResidentRegistry.Healthy &&
+                CommandSystem.Entries.ContainsKey("Go") && CommandSystem.Entries.ContainsKey("BotList") &&
+                CommandSystem.Entries.ContainsKey("BotWatch"), "ready");
+            EventSink.Login += Login;
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(e.Mobile == Guest, "exit");
+                ResidentRegistry.Pause(true);
+            };
+        }
+
+        private static void Login(LoginEventArgs e)
+        {
+            Need(e.Mobile == Guest && ++Logins == 1 && Guest.Map == Land && Guest.NetState != null &&
+                Guest.AccessLevel == AccessLevel.GameMaster && Accounts.Count == 1 && NetState.Instances.Count == 1, "login");
+            ResidentRegistry.Pause(false);
+            Need(!ResidentRegistry.Paused, "resume");
+            Guest.SendMessage(1153, "Local Britain only. [BotList   [Where   [Go 3010 1010 5 to return.");
+            for (int i = 0; i < Trades.Length; ++i)
+                Guest.SendMessage(68, "[Go {0}     {1}    {2}", Bodies[i].Serial.Value, Trades[i], Bodies[i].Name);
+            File.AppendAllText("_lw/watching.tsv", "online\t" + DateTime.UtcNow.Ticks + Environment.NewLine);
+        }
+
+        private static string Identity(ResidentMobile b)
+        {
+            return b.WorldKey + "/" + b.ProfileKey + "/" + b.Incarnation;
+        }
+
+        internal static bool Same(ResidentMobile b)
+        {
+            int i = Array.IndexOf(Bodies, b);
+            return b != null && i >= 0 && !b.Deleted && People[i] != null &&
+                Object.ReferenceEquals(People[i], ResidentRegistry.ActiveProfile(b)) &&
+                People[i].Request == "watch-" + i && Keys[i] == Identity(b);
+        }
+
+        internal static bool Check()
+        {
+            foreach (ResidentMobile b in Bodies)
+                if (!Same(b))
+                    return false;
+            return Guest != null && Guest.AccessLevel == AccessLevel.GameMaster &&
+                (Guest.NetState == null || Guest.NetState.Mobile == Guest);
+        }
+    }
+}

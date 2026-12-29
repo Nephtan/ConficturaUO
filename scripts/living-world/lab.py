@@ -621,6 +621,9 @@ def prepare(meta, args, predecessor=None):
         supply_terms.install(sys.modules[__name__], meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
+    if getattr(args, "visit_watch", False):
+        require(meta["registryProof"]["inputs"] == "8052c09c6ce68cbd939a9b87e855943f19c2cd69846c1f1db6cb22f08f8e1fb2",
+                "Different observer inputs")
     if args.probe == "RetreatTown":
         require(meta["registryProof"]["inputs"] == retreat_trial.REGISTRY, "Changed retreat sources")
     if args.probe == "RoleStudy":
@@ -736,7 +739,7 @@ def pressure(meta, event, folder, stamped=None):
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
-                                    "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves"))
+                                    "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_watch"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
@@ -780,7 +783,7 @@ def pressure(meta, event, folder, stamped=None):
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations")
                  or meta["args"].get("visit_doubles") or meta["args"].get("visit_aid")
-                 or meta["args"].get("visit_saves"))
+                 or meta["args"].get("visit_saves") or meta["args"].get("visit_watch"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -1183,7 +1186,7 @@ def launch(meta, args, env, index, write):
                     import visit_saves
                     visit_saves.collect(sys.modules[__name__], event, folder)
                 viewer.collect(sys.modules[__name__], event)
-                if viewer_once(args) or getattr(args, "visit_hire", False):
+                if viewer_once(args) or getattr(args, "visit_hire", False) or getattr(args, "visit_watch", False):
                     import umbra
                     umbra.retain(sys.modules[__name__], event, folder)
                     event["watchMs"] = watch
@@ -1286,6 +1289,9 @@ def launch(meta, args, env, index, write):
     if getattr(args, "visit_saves", False):
         import visit_saves
         visit_saves.seal(sys.modules[__name__], event, index)
+    elif getattr(args, "visit_watch", False):
+        import watch_britain
+        watch_britain.seal(sys.modules[__name__], event, folder)
     elif args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False),
                     display=getattr(args, "visit_display", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False),
@@ -1771,6 +1777,7 @@ def main():
     parser.add_argument("--visit-music", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-doubles", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-aid", type=str, default=argparse.SUPPRESS)
+    parser.add_argument("--visit-watch", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-stations", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-saves", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
@@ -1862,7 +1869,10 @@ def main():
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies, getattr(args, "visit_tailor", False),
                    getattr(args, "visit_display", False), getattr(args, "visit_plots", False)))
-    if getattr(args, "visit_saves", False):
+    if getattr(args, "visit_watch", False):
+        import watch_britain
+        watch_britain.lock(sys.modules[__name__])
+    elif getattr(args, "visit_saves", False):
         import visit_saves
         visit_saves.lock(sys.modules[__name__])
     elif getattr(args, "visit_hire", False):
@@ -2086,7 +2096,7 @@ def main():
                 args.arch == "x86" and args.source == "HEAD" and not args.slots and not args.overlay and
                 not args.profile, "Sterile practice limits")
     if args.probe == "Visit":
-        require(args.world == "empty" and args.cold and
+        require(args.world == "empty" and args.cold == (not getattr(args, "visit_watch", False)) and
                 args.seconds == (480 if args.visit_party or markets else 300) and
                 args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
@@ -2249,7 +2259,7 @@ def main():
         if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
-                getattr(args, "visit_saves", False) or
+                getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
