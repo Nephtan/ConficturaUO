@@ -1,0 +1,204 @@
+// Only linked to the locked DoubleStock fixture in this disposable assembly.
+// Invoke the registered handlers directly. There is no socket or claim of a login.
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static partial class DoubleStock
+    {
+        private static int Offers;
+
+        internal static void OfferSeen(CharacterClone body, Mobile visitor, Item item)
+        {
+            ++Offers;
+            Note("offer", Id(body), Id(visitor), Id(item), item.Amount, body.Available,
+                body.CheckTeachingMatch(visitor));
+        }
+
+        private static ServiceRecord Conversation(long now)
+        {
+            ServiceRecord record = new ServiceRecord { Kind = "DoubleContact1", Id = CompanionMemory.Stamp(Owners[1]),
+                Original = Id(Owners[1]), ExpiresUtc = now + TimeSpan.FromHours(12).Ticks };
+            record.Memories.Add(new ExperienceRecord { Key = CompanionMemory.Stamp(Owners[0]), Subject = Id(Owners[0]),
+                Fact = "spoke", SeenUtc = now, ExpiresUtc = record.ExpiresUtc });
+            return record;
+        }
+
+        private static List<ServiceRecord> Recall(long now)
+        {
+            List<ServiceRecord> records = new List<ServiceRecord>();
+            CompanionMemory.Capture(records, now);
+            return records;
+        }
+
+        private static void MemoryCases()
+        {
+            // Only the matching conversation can survive. Do not record visits that did not happen.
+            long now = DateTime.UtcNow.Ticks;
+            foreach (string tag in new string[] { "wrongOwner", "wrongSpeaker", "gift", "expired", "future", "thirteen", "duplicate", "match" })
+            {
+                ResidentState state = new ResidentState { SavedUtc = now };
+                ServiceRecord row = Conversation(now);
+                if (tag == "wrongOwner")
+                    row.Id += "9";
+                if (tag == "wrongSpeaker")
+                    row.Memories[0].Key += "9";
+                if (tag == "gift")
+                    row.Memories[0].Fact = "bandages";
+                if (tag == "expired")
+                    row = Conversation(now - TimeSpan.FromHours(12).Ticks);
+                if (tag == "future")
+                    row = Conversation(now + TimeSpan.TicksPerDay);
+                if (tag == "thirteen")
+                    for (int i = 0; i < 12; ++i)
+                        row.Memories.Add(row.Memories[0].Snapshot());
+                if (tag == "duplicate")
+                    state.Services.Add(row.Snapshot());
+                state.Services.Add(row);
+                CompanionMemory.Restore(state);
+                int saved = Recall(now).Count;
+                Note("filter", tag, saved, state.Services.Count);
+                Require(state.Services.Count == 0 && saved == (tag == "match" ? 1 : 0), "contact filter");
+            }
+        }
+
+        private static void Inspect(string cut)
+        {
+            List<ServiceRecord> records = Recall(DateTime.UtcNow.Ticks);
+            Require(records.Count == 1 && records[0].Memories.Count == 1, "contact count");
+            ServiceRecord row = records[0];
+            ExperienceRecord entry = row.Memories[0];
+            Note("contact", cut, row.Kind, row.Id, row.Original, row.Body, row.Contract, row.Earned,
+                entry.Subject, entry.Key, entry.Fact, entry.SeenUtc, entry.ExpiresUtc,
+                Recall(entry.ExpiresUtc - 1).Count, Recall(entry.ExpiresUtc).Count);
+            Require(row.Id == CompanionMemory.Stamp(Owners[1]) && entry.Key == CompanionMemory.Stamp(Owners[0]),
+                "conversation binding");
+            for (int i = 0; i < 2; ++i)
+            {
+                CharacterClone c = Actors[i];
+                Require(c != null && c.Available && c.AIObject != null && !CompanionParty.HasSeat(c), "free double");
+                string interest = CompanionLife.Work(c);
+                Note("interest", cut, i, Id(c), c.CreationTime.Ticks, c.AIObject.GetType().Name, interest,
+                    Owners[i].CreationTime.Ticks, Owners[i].Skills[SkillName.Healing].BaseFixedPoint,
+                    c.Skills[SkillName.Healing].BaseFixedPoint);
+            }
+        }
+
+        private static void CollectItems(Item item, List<Item> list)
+        {
+            list.Add(item);
+            foreach (Item child in item.Items)
+                CollectItems(child, list);
+        }
+
+        private static void Handler(string name, object args)
+        {
+            typeof(Copies).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { args });
+        }
+
+        private static void Withdraw(int i)
+        {
+            PlayerMobile player = Owners[i];
+            CharacterClone old = Actors[i];
+            DoubleTombstone stone = old.Memorial;
+            List<Item> stock = new List<Item>();
+            foreach (Item item in old.Items)
+                CollectItems(item, stock);
+            int marker = Id(stone);
+            Handler("OnConnected", new ConnectedEventArgs(player));
+            bool retired = old.Deleted && Find(i) == null && !Copies.IsPresent(old);
+            int held = stock.FindAll(x => !x.Deleted || World.FindItem(x.Serial) == x).Count;
+            bool free = !CharacterClone.LostDuringAbsence(player);
+            bool detached = stone == null || (stone.Deleted && !stone.Current && World.FindItem(stone.Serial) != stone);
+            bool clear = BandageContext.GetClockContext(old) == null && old.Target == null && old.Spell == null;
+            Note("withdraw", i, Id(player), Id(old), marker, retired, stock.Count, held, free, detached, clear);
+            Require(retired && held == 0 && free && detached && clear, "unfinished withdrawal");
+            player.MoveToWorld(player.LogoutLocation, player.LogoutMap);
+            Handler("OnLogin", new LoginEventArgs(player));
+            Require(Find(i) == null && !old.Available, "login");
+        }
+
+        private static void Absent(int i)
+        {
+            CharacterClone prior = Actors[i];
+            PlayerMobile player = Owners[i];
+            Handler("OnLogout", new LogoutEventArgs(player));
+            player.LogoutLocation = player.Location;
+            player.LogoutMap = player.Map;
+            player.Internalize();
+            CharacterClone current = Actors[i] = Find(i);
+            Copies.CreateCloneOf(player);
+            Require(current != null && current != prior && current == Find(i) && current.Available &&
+                current.Original == player && current.CreationTime > prior.CreationTime, "absent");
+            Note("absent", i, Id(player), Id(prior), Id(current), prior.CreationTime.Ticks, current.CreationTime.Ticks);
+        }
+
+        private static void Challenge()
+        {
+            PlayerMobile from = Owners[0];
+            CharacterClone body = Actors[1];
+            Require(from.Map == body.Map && from.InRange(body,1) && from.CanSee(body) && from.InLOS(body),
+                "contact");
+            Gold tender = (Gold)from.BankBox.FindItemByType(typeof(Gold));
+            Require(tender.Amount == 400, "payment amount");
+            from.Backpack.DropItem(tender);
+            bool rejected;
+            LRReason reason;
+            from.Lift(tender, tender.Amount, out rejected, out reason);
+            Require(!rejected && from.Holding == tender, "lift");
+            bool paid = from.Drop(body, Point3D.Zero);
+            bool control = body.SetControlMaster(from);
+            Note("returned", Id(body), Id(from), Id(tender), paid, Offers, tender.Amount, Id(tender.Parent as Item),
+                body.Controlled, control, from.Followers, Id(body.ControlMaster), Id(from.Backpack));
+            Require(!paid && !tender.Deleted && tender.Parent == from.Backpack && tender.Amount == 400 &&
+                from.Holding == null && Offers == 1 && !control && !body.Controlled && body.ControlMaster == null &&
+                from.Followers == 0, "unearned transfer");
+            from.BankBox.DropItem(tender);
+
+            Diamond original = (Diamond)Owners[1].Backpack.FindItemByType(typeof(Diamond));
+            Bag inner = (Bag)body.Backpack.FindItemByType(typeof(Bag));
+            Item replica = inner.Items.Find(x => x.ItemID == original.ItemID);
+            Require(replica != null && replica.GetType() == typeof(Item) && replica.Amount == original.Amount &&
+                !replica.Movable && replica.RootParent == body && !body.Backpack.IsAccessibleTo(from), "replica");
+            Item shirt = body.FindItemOnLayer(Layer.Shirt);
+            bool access = shirt.VerifyMove(from);
+            bool lift = body.CheckLift(from, shirt, ref reason);
+            Server.SkillHandlers.Stealing.OnUse(from);
+            Require(from.Target != null, "theft cursor");
+            string kind = from.Target.GetType().Name;
+            from.Target.Invoke(from, replica);
+            Note("custody", Id(original), Id(replica), Id(replica.Parent as Item), replica.Amount,
+                Id(shirt), access, lift, kind, from.Target == null, Id(replica.RootParent as Mobile));
+            Require(!access && !lift && replica.RootParent == body && !replica.Deleted && from.Target == null &&
+                original.RootParent == Owners[1], "replica custody");
+        }
+
+        private static void ReturnCycle()
+        {
+            Actors[0].Kill();
+            DoubleTombstone memorial = Actors[0].Memorial;
+            Require(memorial != null && memorial.Current, "missing marker");
+            Note("interrupted", Id(Actors[0]), Id(memorial), memorial.ItemID, memorial.Current, Id(Actors[0].Corpse));
+            Withdraw(0);
+            Challenge();
+            CharacterClone healer = Actors[1];
+            healer.Hits = Math.Max(1, healer.HitsMax / 2);
+            Bandage cloth = healer.Cloth();
+            BandageContext care = healer.TreatSelf();
+            Note("pending", Id(healer), Id(cloth), cloth.Amount, care != null && care.Patient == healer);
+            Require(care != null && care.Patient == healer && cloth.Amount == 1, "pending treatment");
+            Withdraw(1);
+            Absent(1);
+            Absent(0);
+        }
+    }
+}

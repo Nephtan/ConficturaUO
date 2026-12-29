@@ -2638,3 +2638,7 @@ At 0d454913, lw387 preserved four marked patients and all 48 original and replic
 ## 2026-12-29 16:20 UTC · M4-80 · Independent backup pairing and first-step fixtures
 
 Imported the two reviewed test files without modifying their contents. [check_backup_package.py](../../scripts/living-world/check_backup_package.py) from 17f4828e checked five lw381 inventories and recombined G1 against the saved manifest pins, refusing eight broken packages with --closed. This does not exercise profile parsing, restore a lost generation or retain one automatically. [check_first_step_cases.py](../../scripts/living-world/check_first_step_cases.py) from cabb4169 verified 31 fixture histories covering both strides. The unchanged archive watcher still stops on each. Neither test authorizes admission. M4-67 still requires matching offline and in-process decisions, pre-write checks and both reviews. Test & Integration also matched d84f96a1 against the 123 raw core inputs, four dependencies and the same uninstrumented executable in both lw385 boots.
+
+## 2026-12-29 16:28 UTC · M4-81 · Register a locked check of interrupted appearances and separated property
+
+The interrupted cases use the clone handlers themselves, two synthetic builds and exact native custody, independently of the stopped client series. The prepared contact is a profile fixture. The 400g test uses an ordinary item drop. No actual human login, witnessed speech, rewards or new pressure policy. See [M4-81](M4.md#m4-81--returning-while-aid-is-pending).

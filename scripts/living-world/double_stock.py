@@ -14,14 +14,23 @@ TREE = "a810ddef675720508f662a135e91259047078fb0"
 REGISTRY = "4e25647163c00929052700b33b5b2d8b3264b321182c2f58e8c50173d059823e"
 
 
+def registration(label):
+    if label == "lw388":
+        import double_return
+        return double_return
+    return sys.modules[__name__]
+
+
 def lock(lab):
-    receipt = lab.root / "docs/living-world/evidence" / (ARGS[0]+".json.gz")
-    lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse","HEAD:Data") == TREE
+    spec = registration(sys.argv[1])
+    receipt = lab.root / "docs/living-world/evidence" / (spec.ARGS[0]+".json.gz")
+    lab.require(__debug__ and sys.argv[1:] == spec.ARGS and lab.git("rev-parse","HEAD:Data") == spec.TREE
                 and not receipt.exists() and not lab.git("status","--porcelain"), "Only registered locked double supply case")
 
 
 def install(lab, meta):
-    lab.require(lab.git("rev-parse","HEAD:Data") == TREE, "Changed integrated tree")
+    spec = registration(meta["args"]["label"])
+    lab.require(lab.git("rev-parse","HEAD:Data") == spec.TREE, "Changed integrated tree")
     lab.install(meta, "UmbraGuard")
     base = lab.stage/lab.SCRIPT
     session = lab.safe(base/"LWSession.cs")
@@ -31,9 +40,11 @@ def install(lab, meta):
     before = "            UmbraGuard.BeforeWrite(name);"
     lab.atomic(session, one(guarded, before, before+"\n            DoubleStock.Seal();").encode())
     meta["probes"]["Session"] = lab.sha(session)
-    meta["double_stockInputs"] = dict(tree=TREE, seconds=SECONDS, driver=lab.sha(Path(__file__)),
+    meta["double_stockInputs"] = dict(tree=spec.TREE, seconds=SECONDS, driver=lab.sha(Path(__file__)),
                               checker=lab.sha(lab.here/"check_double_stock.py"), lab=lab.sha(lab.here/"lab.py"),
                               observations=lab.sha(lab.here/"DoubleStock.cs.txt"))
+    if spec is not sys.modules[__name__]:
+        spec.install(lab, meta)
 
 
 def collect(lab, boot, folder):
@@ -51,6 +62,8 @@ def collect(lab, boot, folder):
     raw = path.read_text("utf-8-sig")
     lines = raw.splitlines()
     allowed = r"(?:cut|actor|asset|poll|grave|mounted|shot|death|aid|spell|expired)"
+    if meta["args"]["label"] == "lw388":
+        allowed = r"(?:cut|actor|asset|poll|filter|contact|interest|interrupted|withdraw|offer|returned|custody|pending|absent)"
     boot["double_stock"] = [s for s in lines if re.fullmatch(allowed + r"(?:\t[-A-Za-z0-9_./ +]{0,80}){1,35}",s)]
     if not raw.endswith("\n") or lines != boot["double_stock"] or len(lines) > 5000:
         boot["incomplete"] = True
@@ -78,6 +91,9 @@ def verify_closed(lab, meta):
     if index == 2:
         boot["sameImage"] = files == meta["boots"][1]["double_stockImage"]
         assert boot["sameImage"]
-    from check_double_stock import verify
+    if meta["args"]["label"] == "lw388":
+        from double_return import verify
+    else:
+        from check_double_stock import verify
     verify(meta)
     boot["double_stockVerified"] = True

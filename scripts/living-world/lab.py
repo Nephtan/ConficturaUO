@@ -636,7 +636,7 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "ReturnWalk":
         require(meta["registryProof"]["inputs"] == return_walk.REGISTRY, "Changed return_walk sources")
     if args.probe == "DoubleStock":
-        require(meta["registryProof"]["inputs"] == double_stock.REGISTRY, "Changed double_stock sources")
+        require(meta["registryProof"]["inputs"] == double_stock.registration(args.label).REGISTRY, "Changed double_stock sources")
     if args.probe == "MarkerFit":
         require(meta["registryProof"]["inputs"] == marker_fit.REGISTRY, "Changed marker fit sources")
     if args.probe == "PairRestore":

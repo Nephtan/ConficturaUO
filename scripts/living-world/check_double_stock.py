@@ -16,7 +16,7 @@ from check_seller_inputs import StopSource, no_io
 from check_tool_town import compile_stage
 
 
-def preflight():
+def preflight(trial=trial):
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
     options = []
@@ -87,7 +87,7 @@ def only(log, kind):
     return row
 
 
-def state(log, name):
+def state(log, name, banks=(7,8)):
     cut, = [r for r in log if r[:2] == ["cut", name]]
     cast = [r for r in log if r[:2] == ["actor", name]]
     items = [r for r in log if r[:2] == ["asset", name]]
@@ -103,7 +103,7 @@ def state(log, name):
         assert owner[3]==owner[4] and owner[9]=="True" and owner[14:19]==["0","0","-1","False","0"]
         assert stock[owner[12]][5] == "Backpack" and stock[owner[13]][5] == "BankBox"
         cash, = [r for r in items if r[2] == owner[3] and r[5] == "Gold"]
-        assert cash[4] == owner[13] and int(cash[7]) == 7 + int(i)
+        assert cash[4] == owner[13] and int(cash[7]) == banks[int(i)]
         copies = [r for r in cast if r[2] == i and r[11] == "False"]
         if i == "0" and lost:
             assert not copies and not stones
