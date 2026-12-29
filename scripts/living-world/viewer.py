@@ -24,6 +24,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_hire"):
         import visit_hire
         visit_hire.install(lab, meta)
+    if meta["args"].get("visit_doubles"):
+        import visit_doubles
+        visit_doubles.install(lab, meta)
     if meta["args"].get("visit_saves"):
         import visit_saves
         visit_saves.install(lab, meta)
@@ -316,9 +319,14 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False, plots=False):
+def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False, plots=False, doubles=False):
     logged_in = "True"
     last = 3 if community else 2
+    if doubles:
+        import visit_tailor
+        import check_visit_doubles
+        visit_tailor.session(event, index, guard=check_visit_doubles.pressure)
+        logged_in = str(index == 1)
     if plots:
         import home_plots
         import visit_tailor
@@ -363,6 +371,9 @@ def series(lab, args, meta, env):
     if getattr(args, "visit_music", False):
         import visit_music
         return visit_music.series(lab, args, meta, env)
+    if getattr(args, "visit_doubles", False):
+        import visit_doubles
+        return visit_doubles.series(lab, args, meta, env)
     if getattr(args, "visit_stations", False):
         import visit_stations
         return visit_stations.series(lab, args, meta, env)

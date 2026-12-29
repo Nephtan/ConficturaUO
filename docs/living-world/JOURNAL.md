@@ -2598,3 +2598,7 @@ The first compile caught a runtime assembly mismatch before server admission. Th
 ## 2026-12-29 15:12 UTC · M4-70 · Keep exhausted copies and one expiring grave across a restart
 
 lw382 passed its bounded native component. One arrow, one bandage and one nested ingredient set were spent. Neither original paid. The first cold opening retained all 29 item rows and the exact marker deadline. Preparing only that deadline for expiry retired the copy. The next cold check found 24 items and the original loss state, with 66 stable file hashes. No client, heal completion, rescue or five-sample pressure claim.
+
+## 2026-12-29 15:29 UTC · M4-71 · Register full-party feedback and a voluntary double invitation
+
+One isolated free-party visit at b563474e. IDE10 built and staged scripts compiled after correcting two fixture skill names. Nine synthetic false reports rejected. Keep combat out of this case. Prior native stock, cold custody and expiry stand. Corrected the superseded M4-69 registry reference from the actual pinned admission.

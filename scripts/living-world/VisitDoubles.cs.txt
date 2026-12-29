@@ -1,0 +1,261 @@
+// Disposable account and client only. A full leader, one wounded double and one fit double.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Engines.PartySystem;
+using Server.Mobiles;
+using Server.Network;
+using Doubles = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class VisitDoubles
+    {
+        private const string Log = "_lw/doubles.tsv";
+        private static Account Artist;
+        private static PlayerMobile Visitor;
+        private static PlayerMobile Source, Other;
+        private static CharacterClone First, Second;
+        private static PackMule Mule;
+        private static int Boot, Cuts, Logins, Exits;
+        private static Mobile[] Pending;
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                Write("stop", DateTime.UtcNow.Ticks, reason);
+                throw new InvalidOperationException("Isolated doubles visit " + reason);
+            }
+        }
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void OfflineAccount()
+        {
+            Need(Accounts.Count == 1 && Environment.GetEnvironmentVariable("LW_INDEX") == "0", "account");
+            Artist = new Account("lw-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+                Guid.NewGuid().ToString("N"));
+            Artist.Young = false;
+            Artist.Banned = true;
+        }
+
+        private static PlayerMobile Create(Account account, bool offline, int slot)
+        {
+            Need(account.Count == slot && account.AccessLevel == AccessLevel.Player && account.Banned == offline, "role");
+            PlayerMobile p = new PlayerMobile();
+            account[slot] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = offline ? (slot == 0 ? "Mira" : "Nola") : "Alric";
+            p.Race = Race.Human;
+            p.Female = offline;
+            p.Body = offline ? 401 : 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            Shirt shirt = new Shirt();
+            shirt.Hue = offline ? (slot == 0 ? 33 : 5) : 1150;
+            p.AddItem(shirt);
+            if (offline)
+                p.AddItem(new Skirt());
+            else
+                p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            if (offline)
+            {
+                p.Skills[SkillName.Healing].Base = 50;
+                p.Skills[SkillName.Tactics].Base = 50;
+                if (slot == 0)
+                    pack.DropItem(new Bandage(2));
+                p.BankBox.DropItem(new Gold(7));
+            }
+            else
+            {
+                p.Skills[SkillName.Taming].Base = 50;
+                p.Skills[SkillName.Druidism].Base = 50;
+                pack.DropItem(new Gold(100));
+            }
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = new Point3D(offline ? (slot == 0 ? 960 : 962) : 961, 1030, 0);
+            Need(p.Map == Map.Internal && p.LogoutMap.CanFit(p.LogoutLocation, 16, true, true), "floor");
+            return p;
+        }
+
+        private static CharacterClone CopyOf(PlayerMobile original)
+        {
+            CharacterClone found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c == null || c.Original != original)
+                    continue;
+                Need(found == null && !c.Deleted, "duplicate");
+                found = c;
+            }
+            return found;
+        }
+
+        internal static void Start(Account visitor)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Boot >= 0 && Boot <= 2 && Accounts.Count == 2 && ResidentRegistry.Count == 0 &&
+                NetState.Instances.Count == 0 && visitor.AccessLevel == AccessLevel.Player && !visitor.Banned, "world");
+            if (Boot == 0)
+            {
+                Need(World.Mobiles.Count == 0 && Artist != null && visitor != Artist, "fresh");
+                Source = Create(Artist, true, 0);
+                Other = Create(Artist, true, 1);
+                Visitor = Create(visitor, false, 0);
+                ResidentRegistry.Pause(true);
+                Doubles.CreateCloneOf(Source);
+                Doubles.CreateCloneOf(Other);
+            }
+            else
+            {
+                Visitor = visitor[0] as PlayerMobile;
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (m is PackMule)
+                    {
+                        Need(Mule == null, "mule");
+                        Mule = (PackMule)m;
+                    }
+                    if (!m.Player || m == Visitor)
+                        continue;
+                    Need(m is PlayerMobile && (Artist == null || Artist == m.Account), "ambiguous");
+                    Artist = m.Account as Account;
+                }
+                Need(Artist != null && Artist.Count == 2, "absent");
+                Source = Artist[0] as PlayerMobile;
+                Other = Artist[1] as PlayerMobile;
+            }
+            Need(Visitor != null && Visitor.Account == visitor && Source != null && Other != null &&
+                Artist != visitor && Artist.Banned && Source.Name == "Mira" && Other.Name == "Nola" &&
+                (Mule == null) == (Boot < 2) && ResidentRegistry.Paused, "source");
+            First = CopyOf(Source);
+            Second = CopyOf(Other);
+            Observe("ready");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && ++Logins == 1 && CopyOf(Visitor) == null &&
+                    Visitor.Party == null && Visitor.Followers == 0, "identity");
+                Point3D post = new Point3D(961, 1028, 0);
+                Need(Visitor.Map == Map.Sosaria && Visitor.Map.CanFit(post, 16, true, true), "post");
+                Mule = new PackMule();
+                Mule.MoveToWorld(post, Visitor.Map);
+                Need(Mule.SetControlMaster(Visitor) && Visitor.Followers == Visitor.FollowersMax, "followers");
+                Mule.ControlOrder = OrderType.Stay;
+                Second.Hits = 1;
+                // Nine inert pending seats. Normal invitation timeouts free the party.
+                Party waiting = new Party(Visitor);
+                Visitor.Party = waiting;
+                Pending = new Mobile[Party.Capacity - 1];
+                for (int i = 0; i < Pending.Length; ++i)
+                {
+                    Mobile absent = Pending[i] = new Mobile();
+                    absent.Name = "Away";
+                    waiting.Candidates.Add(absent);
+                    absent.Party = Visitor;
+                    DeclineTimer.Start(absent, Visitor);
+                    Need(DeclineTimer.Current(absent) != null, "offer");
+                }
+                ResidentRegistry.Pause(false);
+                Need(!ResidentRegistry.Paused, "resume");
+                Observe("online");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(e.Mobile == Visitor && ++Exits == 1, "unexpected");
+                Observe("detached");
+                ResidentRegistry.Pause(true);
+            };
+            Session.Observed += Observe;
+        }
+
+        private static int Id(Mobile m)
+        {
+            return m == null ? 0 : m.Serial.Value;
+        }
+
+        internal static void Action(string kind, Mobile owner, Mobile body, string answer)
+        {
+            if (owner != Visitor || (body != First && body != Second))
+                return;
+            Party p = Party.Get(Visitor);
+            Write("decision", DateTime.UtcNow.Ticks, kind, Id(owner), Id(body), p == null ? 0 : p.Count,
+                p == null ? 0 : p.Candidates.Count, body.Hits, body.HitsMax, Visitor.Followers, Visitor.FollowersMax,
+                CompanionParty.HasSeat(body), p != null && p.Contains(body),
+                answer == null ? "-" : Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(answer)));
+        }
+
+        private static void Stock(Mobile who, Item item, int parent)
+        {
+            Write("item", Cuts, Id(who), item.Serial.Value, parent, item.GetType().Name, item.Hue,
+                item.Amount, (int)item.Layer, item.RootParent == who);
+            foreach (Item sub in item.Items)
+                Stock(who, sub, item.Serial.Value);
+        }
+
+        private static void Actor(PlayerMobile source, CharacterClone c)
+        {
+            Need(source.Map == Map.Internal && source.NetState == null && source.BankBox.TotalGold == 7 &&
+                c != null && c.Available && c.Original == source && !c.Player && c.Followers == 0, "isolation");
+            Write("double", Cuts, Id(source), Id(c), c.Name == source.Name, c.X, c.Y, c.Map.MapID, c.Hits,
+                c.HitsMax, c.Controlled, Id(c.ControlMaster), c.ControlSlots, Id(CompanionParty.Guide(c)),
+                CompanionParty.HasSeat(c), source.BankBox.TotalGold, source.Skills.GetBaseTotal(),
+                c.Skills[SkillName.Healing].BaseFixedPoint, c.Skills[SkillName.Tactics].BaseFixedPoint);
+            foreach (Item item in source.Items)
+                Stock(source, item, Id(source));
+            foreach (Item item in c.Items)
+                Stock(c, item, Id(c));
+        }
+
+        private static void Observe(string kind)
+        {
+            if (Pending != null)
+            {
+                int open = 0;
+                foreach (Mobile away in Pending)
+                    if (DeclineTimer.Current(away) != null || away.Party != null)
+                        ++open;
+                if (open == 0)
+                {
+                    Write("expired", DateTime.UtcNow.Ticks, Pending.Length);
+                    foreach (Mobile away in Pending)
+                        away.Delete();
+                    Pending = null;
+                }
+            }
+            Party p = Party.Get(Visitor);
+            Write("cut", ++Cuts, DateTime.UtcNow.Ticks, kind, Id(Visitor), Visitor.NetState != null,
+                Visitor.TotalGold, Visitor.Followers, Visitor.FollowersMax, Id(Mule),
+                Mule == null ? 0 : Id(Mule.ControlMaster), Mule == null ? 0 : Mule.ControlSlots,
+                p == null ? 0 : p.Count, p == null ? 0 : p.Candidates.Count, Id(CopyOf(Visitor)),
+                Visitor.X, Visitor.Y, ResidentRegistry.Paused);
+            Actor(Source, First);
+            Actor(Other, Second);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Observe("prewrite");
+            Need(Boot < 2 && Logins == Boot && Exits == Boot && Pending == null && Visitor.Party == null &&
+                !CompanionParty.HasSeat(First) && !CompanionParty.HasSeat(Second) &&
+                Session.Locked == 2 && Accounts.Count == 2 && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 0 &&
+                Visitor.NetState == null && Visitor.Holding == null && !Visitor.HasTrade && Visitor.TotalGold == 100 &&
+                (Boot == 0 || (Mule.ControlMaster == Visitor && Visitor.Followers == Visitor.FollowersMax)), "custody");
+        }
+    }
+}
