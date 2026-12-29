@@ -158,10 +158,24 @@ namespace LW
         {
             Point3D p = new Point3D(Home.X + x, Home.Y + y, Home.Z);
             Map.Sosaria.GetSector(p).Activate();
-            actor.Team = team;
+            Spawn("new", actor);
+            actor.OnBeforeSpawn(p, Map.Sosaria);
             actor.MoveToWorld(p, Map.Sosaria);
+            actor.Home = p;
+            actor.RangeHome = 4;
+            actor.Team = team;
+            Spawn("placed", actor);
+            actor.OnAfterSpawn();
+            Spawn("spawned", actor);
             Cast.Add(actor);
             return actor;
+        }
+
+        private static void Spawn(string at, BaseCreature body)
+        {
+            Row("spawn", at, Id(body), Kind(body), body.AI, Kind(body.AIObject), body.Team, body.Hits,
+                body.HitsMax, body.Mana, body.ManaMax, body.Skills[SkillName.Magery].BaseFixedPoint,
+                body.Alive, body.Deleted);
         }
 
         private static void View(string phase)
@@ -256,8 +270,6 @@ namespace LW
             else
             {
                 body = new Daemon();
-                Row("switch", Id(body), body.AI, Kind(body.AIObject));
-                body.AI = AIType.AI_Healer;
             }
             Actor = Place(body, 0, 0, 17);
             if (!aid)
@@ -271,10 +283,12 @@ namespace LW
             }
             else
             {
+                Row("switch", Id(body), body.AI, Kind(body.AIObject));
+                body.AI = AIType.AI_Healer;
                 Near = Place(new Orc(), 3, 0, 17);
                 Far = Place(new Orc(), 3, 1, 17);
-                Near.Hits = Near.HitsMax - 11;
-                Far.Hits = Far.HitsMax - 41;
+                Near.Hits = Near.HitsMax - 20;
+                Far.Hits = Far.HitsMax - 50;
             }
             Row("pair", Pilot, Actor.X, Actor.Y, Near.X, Near.Y, Far.X, Far.Y,
                 Near.Team, Far.Team, Near.HitsMax, Far.HitsMax, Actor.Controlled, Actor.Summoned,
@@ -290,7 +304,7 @@ namespace LW
             }
             finally { Opening = false; }
             View("selected");
-            Timer.DelayCall(TimeSpan.FromSeconds(9), Next);
+            Timer.DelayCall(TimeSpan.FromSeconds(14), Next);
         }
 
         private static int Size(Type owner, string field)
@@ -307,7 +321,8 @@ namespace LW
                 Core.Slice += delegate { ++Loops; };
                 Home = Ground();
                 Row("floor", Home.X, Home.Y, Home.Z, System.Diagnostics.Stopwatch.Frequency);
-                Exclusions();
+                // lw367 closed the combat and opt-out comparisons. Only the two support arms remain.
+                Case = 6;
                 Next();
                 return;
             }

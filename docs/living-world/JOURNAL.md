@@ -2419,3 +2419,7 @@ Use fresh control and alternative openings on the same geometry for RatmanMage, 
 ## 2026-12-29 10:32 UTC · M4-32 · See both hostile mage choices carried through to real spell targeting
 
 lw367 changed the initial opponent in three of three paired hostile comparisons. Both mages used real spells. Support patient choice changed with no mana available. Include normal initialization for the missing cast. Keep stock profiles unchanged. 104 pressure windows clear.
+
+## 2026-12-29 10:35 UTC · M4-33 · Register the missing healer effect after normal spawn callbacks
+
+Only the two support arms remain. Record baseline and native after-spawn stats, exact patient and mana at the independent recipient recheck. Preserve any failure. Offline preflight compiled 6,770 scripts.

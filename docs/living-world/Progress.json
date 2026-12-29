@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:32:56Z",
-  "resume": "Complete the prepared support check using native before/after spawn. Retain the five existing profiles. Leave prior growth and connected stops intact.",
+  "updated": "2026-12-29T10:35:47Z",
+  "resume": "Run the registered sterile lw368 support comparison only. Preserve original pressure stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -114,7 +114,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Follow only the missing support action through normal spawn, native cursor, mana cost and observed effect. No expansion.",
+      "next": "Read the two support cases, including native mana and within-cursor recipient change.",
       "reports": [
         "A1",
         "I3",
@@ -126,7 +126,8 @@
         "M4-29",
         "M4-30",
         "M4-31",
-        "M4-32"
+        "M4-32",
+        "M4-33"
       ]
     },
     {
@@ -876,7 +877,8 @@
         "M4-29",
         "M4-30",
         "M4-31",
-        "M4-32"
+        "M4-32",
+        "M4-33"
       ]
     },
     "spawnsAndFacets": {
@@ -2400,7 +2402,8 @@
         "M4-29",
         "M4-30",
         "M4-31",
-        "M4-32"
+        "M4-32",
+        "M4-33"
       ]
     },
     "AIOverhaul6": {
@@ -14469,6 +14472,11 @@
       "receipts": [
         "lw367.json.gz"
       ]
+    },
+    "M4-33": {
+      "utc": "2026-12-29T10:35:47Z",
+      "summary": "Register the missing healer effect after normal spawn callbacks",
+      "receipts": []
     }
   }
 }

@@ -7,14 +7,16 @@ import sys
 
 import umbra
 
-ARGS = ["lw367", "--world", "empty", "--cpu", "dual", "--probe", "RoleStudy", "--seconds", "90"]
-TREE = "9f5be513b2376bf2ec90c3b20634a635e0075520"
-INPUTS = "af146dc0ae5af45b79869afcefe2348d390e15c5a16f212ba7eccc86022e970d"
-REGISTRY = "792414593e30d1ced6b80472443187c564a57326d87737ccfe6735d2cc819cb4"
+ARGS = ["lw368", "--world", "empty", "--cpu", "dual", "--probe", "RoleStudy", "--seconds", "35"]
+TREE = "5857b43d8db07da2df9943cbcc674c1e340a30b1"
+INPUTS = "5ceae0fc4bf091bdabe618dde0309edf5d9e3996ed7f911ab82ac2f913da1ff5"
+REGISTRY = "5aa63b9b5933fb269e2854ac9867584767d91f28326545d868c3c2e32af8067c"
+PRIOR = ("af146dc0ae5af45b79869afcefe2348d390e15c5a16f212ba7eccc86022e970d",
+         "792414593e30d1ced6b80472443187c564a57326d87737ccfe6735d2cc819cb4")
 
 
 def lock(lab):
-    receipt = lab.root / "docs/living-world/evidence/lw367.json.gz"
+    receipt = lab.root / "docs/living-world/evidence/lw368.json.gz"
     lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse", "HEAD:Data") == TREE
                 and not receipt.exists() and not lab.git("status", "--porcelain")
                 and bool(re.fullmatch("[0-9a-f]{128}", INPUTS+REGISTRY)), "Registered role study only")
@@ -80,7 +82,8 @@ def collect(lab, boot, folder):
 
 
 def verify(lab, meta):
-    assert __debug__ and digest(meta) == INPUTS and meta["registryProof"]["inputs"] == REGISTRY
+    inputs, registry = {"lw367": PRIOR, "lw368": (INPUTS, REGISTRY)}[meta["args"]["label"]]
+    assert __debug__ and digest(meta) == inputs and meta["registryProof"]["inputs"] == registry
     boot, = meta["boots"]
     assert boot["index"] == 0 and not boot["save"] and not boot["writeReturned"] and not boot.get("incomplete")
     assert not list(umbra.alarms(boot))
