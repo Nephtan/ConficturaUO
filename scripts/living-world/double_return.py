@@ -9,7 +9,7 @@ import double_stock
 import lab
 from umbra import one
 
-ARGS = ["lw388", *double_stock.ARGS[1:]]
+ARGS = ["lw389", *double_stock.ARGS[1:]]
 TREE = "d57a984620bc41bd109fc85e6642931a39965a84"
 REGISTRY = "4977bfb474b188acc570956b9fdfb86065cb2f8bd6134268a29ed9cf70dc789b"
 
@@ -92,6 +92,7 @@ def transitions(log, opening, closing):
     assert base.only(log,"returned")[1:]==[double,giver,gold[1],"False","1","400",owners["0"][10],
                                           "False","False","0","0",owners["0"][10]]
     _,diamond,copy,parent,qty,shirt,move,lift,cursor,done,root = base.only(log,"custody")
+    assert all(serial in gear for serial in (diamond,copy,parent,shirt))
     assert gear[diamond][0]==owners["1"][1] and gear[diamond][3]=="Diamond"
     assert gear[copy][0]==root==double and gear[copy][3]=="Item" and gear[copy][2]==parent
     assert gear[copy][4:6]==gear[diamond][4:6] and qty==gear[copy][5]=="3"
@@ -143,14 +144,54 @@ def verify(meta):
     return len(meta["boots"]),len(prior[0][1]),prior[1]
 
 
+def collector_check():
+    # Replay only the preserved numeric rows. The old item file was never retained.
+    from tempfile import TemporaryDirectory
+    from types import SimpleNamespace
+    from pathlib import Path
+    raw=gzip.decompress((lab.root/"docs/living-world/evidence/lw388.json.gz").read_bytes())
+    assert sha256(raw).hexdigest()=="759c8697bcd7e908003d44b7985159b990e323f5d1d921db8163500d8dc4355e"
+    m=json.loads(raw)
+    b,=m["boots"]
+    assert m["head"]=="69414b2b32948bfbc632ea7037eaa6535a4864bf"
+    assert not m["success"] and m["failure"]=="NameError" and "double_stock" not in b and "pair" not in b
+    assert b["writeReturned"] and [r["kind"] for r in b["rows"]]==["started","pulse"]
+    assert [r.split("\t")[0] for r in b["closedCounts"]]==["started","pulse","end","saved"]
+    assert b["closedCounts"][:2]==["\t".join(str(row[k]) for k in lab.fields) for row in b["rows"]]
+    assert all(row.endswith("\t-") for row in b["guard"])
+    with TemporaryDirectory() as tmp:
+        root=Path(tmp)
+        def safe(path):
+            assert path.parent==root
+            return path
+        host=SimpleNamespace(safe=safe)
+        (root/"save.tsv").touch()
+        for tag,name in (("guard","umbra"),("queues","queues"),("closedCounts","counts")):
+            lines=[r if isinstance(r,str) else "\t".join(map(str,r)) for r in b[tag]]
+            (root/(name+".tsv")).write_text("\n".join(lines)+"\n",encoding="utf8")
+        rows=["contact\tx\tDoubleContact1\t3/123\t3\t0\t0\t0\t1\t1/5\tspoke\t90\t432000000090\t1\t0",
+              "interest\tx\t0\t2\t1\tOmniAI\tI take a particular interest in bows and arrows.\t5\t0\t0",
+              "withdraw\t1\t3\t4\t0\tTrue\t10\t0\tTrue\tTrue\tTrue"]
+        for label,lines,valid in ((ARGS[0],rows,True),(double_stock.ARGS[0],rows,False),
+                                  (ARGS[0],rows+["bad\t0"],False),(ARGS[0],["poll\tend"],True)):
+            (root/"double_stock.tsv").write_text("\n".join(lines)+"\n",encoding="utf8")
+            event={}
+            double_stock.collect(host,event,root,label)
+            assert all(event[k]==b[k] for k in ("guard","queues","closedCounts","writeReturned"))
+            assert (not event.get("incomplete"))==valid and (event["double_stock"]==lines)==valid
+    print("lw388 first write only. Two accepted and two rejected collector cases.")
+
+
 if __name__=="__main__":
     assert __debug__
     if sys.argv[1:]==["--preflight"]:
         preflight()
+    elif sys.argv[1:]==["--collector"]:
+        collector_check()
     elif sys.argv[1:]==["--closed"]:
-        raw=gzip.decompress((lab.root/"docs/living-world/evidence/lw388.json.gz").read_bytes())
+        raw=gzip.decompress((lab.root/"docs/living-world/evidence/lw389.json.gz").read_bytes())
         data=json.loads(raw)
         assert data["success"] and all(b["double_stockVerified"] for b in data["boots"]) and len(data["boots"])==3
         print(sha256(raw).hexdigest(),verify(data))
     else:
-        raise SystemExit("Choose --preflight or --closed")
+        raise SystemExit("Choose --collector, --preflight or --closed")

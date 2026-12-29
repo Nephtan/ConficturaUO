@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T16:28:42Z",
-  "resume": "Run only lw388 on the signed DoubleStock return registration. Check both interrupted appearances and profile identity. Retain the stopped visits.",
+  "updated": "2026-12-29T16:32:16Z",
+  "resume": "Run lw389 after checked collection fix, only the registered locked case. Keep prior custody failure. No client replay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -2020,7 +2020,9 @@
         "M4-77",
         "M4-78",
         "M4-79",
-        "M4-81"
+        "M4-81",
+        "M4-82",
+        "M4-83"
       ]
     },
     "allHenchmen": {
@@ -2700,7 +2702,8 @@
         "M4-63",
         "M4-64",
         "M4-80",
-        "M4-81"
+        "M4-81",
+        "M4-82"
       ]
     },
     "coverageReconciliation": {
@@ -14926,6 +14929,18 @@
     "M4-81": {
       "utc": "2026-12-29T16:28:42Z",
       "summary": "Register a locked check of interrupted appearances and separated property",
+      "receipts": []
+    },
+    "M4-82": {
+      "utc": "2026-12-29T16:31:17Z",
+      "summary": "First write returned without collected custody",
+      "receipts": [
+        "lw388.json.gz"
+      ]
+    },
+    "M4-83": {
+      "utc": "2026-12-29T16:32:16Z",
+      "summary": "Check the collector before the interrupted return",
       "receipts": []
     }
   }

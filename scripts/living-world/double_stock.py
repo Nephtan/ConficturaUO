@@ -15,7 +15,7 @@ REGISTRY = "4e25647163c00929052700b33b5b2d8b3264b321182c2f58e8c50173d059823e"
 
 
 def registration(label):
-    if label == "lw388":
+    if label == "lw389":
         import double_return
         return double_return
     return sys.modules[__name__]
@@ -47,7 +47,7 @@ def install(lab, meta):
         spec.install(lab, meta)
 
 
-def collect(lab, boot, folder):
+def collect(lab, boot, folder, label):
     umbra.retain(lab, boot, folder)
     fault = lab.safe(folder/"double_stock-stop.txt")
     if fault.is_file():
@@ -62,7 +62,7 @@ def collect(lab, boot, folder):
     raw = path.read_text("utf-8-sig")
     lines = raw.splitlines()
     allowed = r"(?:cut|actor|asset|poll|grave|mounted|shot|death|aid|spell|expired)"
-    if meta["args"]["label"] == "lw388":
+    if label == "lw389":
         allowed = r"(?:cut|actor|asset|poll|filter|contact|interest|interrupted|withdraw|offer|returned|custody|pending|absent)"
     boot["double_stock"] = [s for s in lines if re.fullmatch(allowed + r"(?:\t[-A-Za-z0-9_./ +]{0,80}){1,35}",s)]
     if not raw.endswith("\n") or lines != boot["double_stock"] or len(lines) > 5000:
@@ -91,7 +91,7 @@ def verify_closed(lab, meta):
     if index == 2:
         boot["sameImage"] = files == meta["boots"][1]["double_stockImage"]
         assert boot["sameImage"]
-    if meta["args"]["label"] == "lw388":
+    if meta["args"]["label"] == "lw389":
         from double_return import verify
     else:
         from check_double_stock import verify

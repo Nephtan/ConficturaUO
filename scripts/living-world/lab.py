@@ -1101,7 +1101,7 @@ def launch(meta, args, env, index, write):
             if args.probe == "ReturnWalk":
                 return_walk.collect(sys.modules[__name__], event, folder)
             if args.probe == "DoubleStock":
-                double_stock.collect(sys.modules[__name__], event, folder)
+                double_stock.collect(sys.modules[__name__], event, folder, args.label)
             if args.probe == "MarkerFit":
                 marker_fit.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch

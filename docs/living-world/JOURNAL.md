@@ -2642,3 +2642,11 @@ Imported the two reviewed test files without modifying their contents. [check_ba
 ## 2026-12-29 16:28 UTC · M4-81 · Register a locked check of interrupted appearances and separated property
 
 The interrupted cases use the clone handlers themselves, two synthetic builds and exact native custody, independently of the stopped client series. The prepared contact is a profile fixture. The 400g test uses an ordinary item drop. No actual human login, witnessed speech, rewards or new pressure policy. See [M4-81](M4.md#m4-81--returning-while-aid-is-pending).
+
+## 2026-12-29 16:31 UTC · M4-82 · First write returned without collected custody
+
+Preserve [lw388](evidence/lw388.json.gz) at 69414b2b. Closed server readings include startup, pulse, end and saved with no alarm. Four process samples provide no growth window. The host collector then referenced an undefined meta variable. The NameError lost the item log before pairing. No credited save, return or client activity. This was a fixture defect, with no evidence against the clone itself.
+
+## 2026-12-29 16:32 UTC · M4-83 · Check the collector before the interrupted return
+
+Pass args.label to double_stock.collect. The [offline cases](../../scripts/living-world/double_return.py) exercise the actual collector entry and retain the previous failed opening. The new registration is lw389 on the same M4-81 controls and compiled inputs. No calendar or game changes.
