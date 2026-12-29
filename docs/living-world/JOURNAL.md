@@ -2395,3 +2395,7 @@ M4.md records the two-account agreement, original bank, change and two guarded d
 ## 2026-12-29 09:56 UTC · M4-26 · One real ClassicUO hire and correct change, stopped before departure
 
 On 54078b15 Alric paid the offline source 400g, received 19g change and acquired Mira's service. One handle alarm at 61.756s among 44 windows. No observed departure or save. Keep lw366 failed and the lab free. Both reviews accepted the scope of the property and source-integration work.
+
+## 2026-12-29 09:57 UTC · M4-27 · Adopt the reviewed regression manifest generator
+
+Exact e11dbb1f suite and suite_inputs, approved by Design and Independent Review. Source archive selection shared. Verify all seven executions separately after candidate freeze and independent approval of input bytes.

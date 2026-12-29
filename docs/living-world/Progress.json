@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T09:56:34Z",
+  "updated": "2026-12-29T09:57:54Z",
   "resume": "Maintain P13 and P14. Retain all stops. Continue independent companion ownership and recovery obligations and the candidate inventory.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -631,7 +631,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Pin all independently approved suite bytes and manifest digest before the release runs. Validate the candidate, adapted runners and outputs separately.",
+      "next": "Use the approved archive generator at freeze. Independently pin the JSON digest, check adapted runners and external inputs, then bind seven native receipts.",
       "reports": [
         "E3",
         "E5",
@@ -658,7 +658,8 @@
         "Iron-55",
         "M3-7",
         "M4-18",
-        "M4-23"
+        "M4-23",
+        "M4-27"
       ]
     },
     {
@@ -2046,7 +2047,8 @@
         "QA3",
         "QA4",
         "M4-18",
-        "M4-23"
+        "M4-23",
+        "M4-27"
       ]
     },
     "connectedStories": {
@@ -14406,6 +14408,11 @@
       "receipts": [
         "lw366.json.gz"
       ]
+    },
+    "M4-27": {
+      "utc": "2026-12-29T09:57:54Z",
+      "summary": "Adopt the reviewed regression manifest generator",
+      "receipts": []
     }
   }
 }

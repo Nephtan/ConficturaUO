@@ -23,21 +23,34 @@ fixtures = {
 world = ["world-fixture-build", "world-write", "world-read", "startup-smoke"]
 
 
-def snapshot(meta, args):
-    base = lab.stage
+def source_inputs(args):
     source = git("rev-parse", "HEAD")
     fixed = "Data", "tests", "Spawns", "Info/settings.xml", "Info/colors.set", "*.dll", "scripts/Test-*.ps1", runner
     keys = set(filter(None, git("diff", "--name-only", "HEAD", "--", *fixed).splitlines()))
     keys.update(git("ls-files", "--others", "--exclude-standard", "--", *fixed).splitlines())
     require(keys == set(args.fixture), "Declare each modified test")
+    return source, fixed, keys
+
+
+def source_archive(path, source, fixed):
+    git("archive", "--format=zip", "-0", "-o", str(path), source, *fixed)
+
+
+def validate_entries(z):
+    for entry in z.namelist():
+        require(not Path(entry).anchor and ".." not in Path(entry).parts and
+                not set(entry.lower().split("/")).intersection({"saves", "logs", "backups", "accounts.xml"}),
+                "Unexpected source file")
+
+
+def snapshot(meta, args):
+    base = lab.stage
+    source, fixed, keys = source_inputs(args)
     archive = safe(base / "input.zip")
-    git("archive", "--format=zip", "-0", "-o", str(archive), source, *fixed)
+    source_archive(archive, source, fixed)
     meta.update(commit=source, archive=sha(archive), overlays={})
     with zipfile.ZipFile(archive) as z:
-        for entry in z.namelist():
-            require(not Path(entry).anchor and ".." not in Path(entry).parts and
-                    not set(entry.lower().split("/")).intersection({"saves", "logs", "backups", "accounts.xml"}),
-                    "Unexpected source file")
+        validate_entries(z)
         z.extractall(base)
     archive.unlink()
     for key in keys:
