@@ -134,6 +134,7 @@ class Job:
         require(c.sizeof(P) == 8 and c.sizeof(Limits) == 144 and c.sizeof(Startup) == 112, "Windows ABI")
         self.handle = check(make_job(None, None))
         self.children = {}
+        self.admitted_total = None
         try:
             limits = Limits(flags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, no breakaway
             check(set_job(self.handle, 9, c.byref(limits), c.sizeof(limits)))
@@ -156,8 +157,18 @@ class Job:
         require(found.assigned == found.listed <= 24, "job-inventory")
         return set(found.ids[:found.listed])
 
+    def total(self):
+        # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION.TotalProcesses counts
+        # even a replacement that exited between two membership samples.
+        data = (D*12)()
+        check(query_job(self.handle, 1, c.byref(data), c.sizeof(data), None))
+        require(data[9] >= data[10], "job-accounting")
+        return data[9]
+
     def audit(self, compiling=False):
         self.verify()
+        if self.admitted_total is not None:
+            require(self.total() == self.admitted_total, "unexpected-child-generation")
         actual = self.members()
         for child in self.children.values():
             if child.poll() is None:
@@ -192,6 +203,8 @@ class Job:
                 (role == "client") == ("server" in self.children), "child-order")
         self.verify()
         exe = Path(command[0])
+        if role == "client":
+            self.admitted_total = self.total()+1
         require(exe.is_absolute() and exe.resolve() == exe and exe.parent == cwd and
                 exe.name == ("ClassicUO.exe" if role == "client" else "ConficturaServer.exe"), "child-image")
         args = c.create_unicode_buffer(subprocess.list2cmdline(list(map(str, command))))
@@ -278,7 +291,7 @@ def peers(pids, port, *, idle=False):
 
 
 def endpoint(server, client, port, started, online, closing):
-    owners = {server.pid: "server"}
+    owners = {server.pid: "server"} if server else {}
     if client:
         owners[client.pid] = "client"
     rows = peers(owners, port)

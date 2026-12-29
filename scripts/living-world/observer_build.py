@@ -25,6 +25,7 @@ GRAMS = """
         private void ReleaseObserved(Gram next, bool drop)
         {
             ObserverIO.Check(next.ObserverId == consumed + discarded + 1, "gram-order");
+            ObserverIO.Check(ObserverIO.Now - next.ObserverAt < 20000, "gram-release");
             if (drop) ++discarded;
             else ++consumed;
             next.Release();
@@ -143,6 +144,8 @@ def core(meta):
                     NetState ns = new NetState(accepted[i], this);
                     ObserverIO.Admit(accepted[i], ns);''')])
     rewrite(meta, NETWORK+"NetState.cs", [
+        ('queued = ThreadPool.QueueUserWorkItem(WriteWorldSendDiagnostic, message);',
+         '// No background file writer in the disposable observer. The finally branch clears the latch.'),
         ('m_Socket.BeginReceive(', 'ObserverIO.Receive(m_Socket, '),
         ('int byteCount = s.EndReceive(', 'int byteCount = ObserverIO.Received(s, '),
         ('int bytes = s.EndSend(', 'int bytes = ObserverIO.Sent(s, '),
@@ -159,9 +162,14 @@ def core(meta):
             m_WorldSendQueue.Enqueue(entry);'''),
         ('entry = m_WorldSendQueue.Dequeue();',
          '''entry = m_WorldSendQueue.Dequeue();
-                        ObserverIO.Check(entry.ObserverId == ++drainedView + droppedView, "view-order");'''),
+                        ObserverIO.Check(entry.ObserverId == ++drainedView + droppedView, "view-order");
+                        ObserverIO.Check(ObserverIO.Now - entry.ObserverAt < 20000, "view-release");'''),
         ('m_WorldSendQueue = null;', '''if (m_WorldSendQueue != null)
-                    droppedView += m_WorldSendQueue.Count;
+                {
+                    foreach (WorldSendEntry removed in m_WorldSendQueue)
+                        ObserverIO.Check(removed.ObserverId == drainedView + ++droppedView &&
+                            ObserverIO.Now - removed.ObserverAt < 20000, "view-discard");
+                }
                 m_WorldSendQueue = null;''')])
     rewrite(meta, NETWORK+"SendQueue.cs", [
         ('private byte[] _buffer;', 'internal long ObserverId, ObserverAt;\n            private byte[] _buffer;'),

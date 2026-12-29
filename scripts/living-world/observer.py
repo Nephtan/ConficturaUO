@@ -16,7 +16,7 @@ import connection_lifetime as h6
 import lab
 import observer_files as files
 import observer_policy as policy
-from observer_records import Census, Fault, Inbox, Journal, Pilot, Stream, encode, fingerprint, need, types
+from observer_records import Fault, Inbox, Journal, Pilot, Stream, encode, fingerprint, need, types, read_record
 import observer_win as win
 from observer_win import clock
 import viewer
@@ -74,10 +74,15 @@ def guardian(request):
                 if limit not in (1000, 3000, 20000) or now - previous >= limit:
                     parent.terminate_guarded()
                     files.publish(HOME / "guardian.json", dict(reason="supervisor-timeout", stamp=now,
-                                                             partner=request["owner"]))
+                                                             partner=request["owner"], state="unknown",
+                                                             quarantine=True))
                     return
                 put(link, 1, now)
                 time.sleep(.035)
+            # The supervisor never acknowledged a clean watchdog stop. The job
+            # closes on process death, but its prior receipt cannot certify cleanup.
+            files.publish(HOME / "guardian.json", dict(reason="supervisor-lost", stamp=clock(),
+                                                      partner=request["owner"], state="unknown", quarantine=True))
     finally:
         parent.close()
 
@@ -158,9 +163,14 @@ def verify_ready(request, value):
     return body
 
 
-def watchdog_limits(previous, now, client, closing=False):
+def watchdog_limits(previous, now, client):
     need(previous is None or 0 <= now-previous < (1000 if client else 3000), "audit-gap")
     return 1000 if client else 3000
+
+
+def freshness(state, start, at):
+    if state.model.silence(at-(state.last if state.started else start)):
+        raise Fault("heartbeat")
 
 
 def closure(model, details, result, elapsed, facts, forced):
@@ -169,6 +179,18 @@ def closure(model, details, result, elapsed, facts, forced):
         evidence = policy.ManualExit(bool(details.pilot.login), not forced,
                                      details.pilot.disconnect-details.first_exit, details.zero-details.first_exit)
     return model.finish(result, elapsed, facts, evidence)
+
+
+def publish_verdict(result, first):
+    files.publish(SUMMARY, result)
+    need(json.loads(SUMMARY.read_bytes()) == result, "verdict-readback")
+    through = clock()-first
+    if through > 20000 and result["elapsedToSeal"] <= 20000:
+        result.update(qualified=False, outcome="unhealthy", elapsedToSeal=through,
+                      issues=result["issues"]+["late-publication"])
+        files.publish(SUMMARY, result)
+        need(json.loads(SUMMARY.read_bytes()) == result, "late-verdict-readback")
+    return result["qualified"]
 
 
 class Supervision:
@@ -189,13 +211,8 @@ class Supervision:
         self.forced = False
         self.last_hot = self.audit_max = self.audit_count = self.max_cost = 0
         self.closed = {}
-        self.first_sample = False
         self.proven_gui = False
-        self.last_gui = self.active_ms = self.last_volume = 0
-        self.began = clock()
-        self.deadlines = {}
-        self.readings = {}
-        self.deductions = []
+        self.last_gui = self.active_ms = 0
         self.cpu = time.process_time_ns()
 
     def alive(self):
@@ -239,7 +256,7 @@ class Supervision:
         self.client = self.job.start("client", files.private_client(), files.CLIENT, self.local, before=identify)
         self.local.clear()
 
-    def handoff(self, linked):
+    def handoff(self, linked, window):
         state = self.stream
         if not self.client or state.first_exit:
             return
@@ -247,9 +264,9 @@ class Supervision:
         if not self.ready:
             need(self.launcher.poll() is None, "launcher-left-early")
             need(now-self.client_start < 120000, "login-deadline")
-        if state.pilot.login and linked and now-self.last_gui >= 500:
+        if state.pilot.login and linked and window is not None:
             self.last_gui = now
-            self.proven_gui = win.visible(self.client)
+            self.proven_gui = window
             if self.proven_gui:
                 self.visible = now
             if self.ready:
@@ -270,7 +287,7 @@ class Supervision:
 
     def report(self):
         state = self.stream
-        if not self.status or clock()-self.status >= 5000 or state.first_exit:
+        if not self.status or clock()-self.status >= 5000 or (state.first_exit and self.status < state.first_exit):
             now = self.status = clock()
             files.publish(STATUS, dict(state="stopping" if state.first_exit else "observing" if self.ready else "setup",
                 session=self.tag, health=state.model.ordinal, ms=now, age=now-state.pilot.login if state.pilot.login else 0,
@@ -282,6 +299,51 @@ class Supervision:
                 lateComparison=state.pilot.eligible(state.opening) if state.pilot.disconnect else None,
                 pendingCollection=state.pilot.pending, auditGap=self.audit_max, mutable=self.storage.high))
 
+    def drain(self, flags, extra):
+        # Sample exits BEFORE the high-water read. A dead producer's last committed
+        # record must already be visible, including any fault published after the last pulse.
+        for kind, when, fields in self.inbox.poll(clock):
+            checks = flags
+            if kind == "pulse":
+                previous = self.stream.last if self.stream.started else self.start
+                age = clock()-previous
+                if when < previous or not 0 <= age < (20000 if self.stream.started else 150000):
+                    # Evaluate a trusted row's budgets too. A late row must
+                    # never acquire a new deadline or clear a known breach.
+                    checks = dict(flags, supervisor=None)
+            self.stream.feed(kind, when, fields, checks, clock, extra)
+        alarm = STAGE/"_lw/fault"
+        if alarm.is_file():
+            code = alarm.read_text("ascii")[:180].split()
+            self.errors.append(code[-1] if code and code[-1].replace("-", "").replace(",", "").isalpha()
+                               else "native-failure")
+            raise Fault("native-stop", True)
+
+    def cycle(self, before):
+        state = self.stream
+        self.job.audit(not state.started)
+        server_end = self.server.poll()
+        client_end = self.client.poll() if self.client else None
+        was_online = bool(state.pilot.login)
+        bound, linked, sockets = win.endpoint(self.server if server_end is None else None,
+                                             self.client if client_end is None else None,
+                                             lab.port, False, False, True)
+        window = None
+        if self.client and client_end is None and was_online and not state.first_exit and before-self.last_gui >= 500:
+            window = win.visible(self.client)
+        self.last_hot = self.storage.sample()
+        flags = dict(inputs=True, containment=True, loopback=True,
+                     no_write=True, no_restart=True, host_reserve=True, supervisor=True)
+        extra = [self.audit_count, self.audit_max, self.last_hot, self.max_cost, bound, linked, sockets,
+                 (time.process_time_ns()-self.cpu)//1000000]
+        self.drain(flags, extra)
+        if not state.first_exit and (state.pilot.login and not was_online or state.started and not bound):
+            # A login/opening may have happened after the endpoint snapshot. Pair the
+            # new phase with current evidence and first reconcile any published close.
+            bound, linked, sockets = win.endpoint(self.server, self.client, lab.port, False, False, True)
+            self.drain(flags, extra[:4]+[bound, linked, sockets]+extra[-1:])
+        return server_end, client_end, bound, linked, window
+
     def monitor(self):
         while True:
             before = clock()
@@ -292,23 +354,7 @@ class Supervision:
             self.last_audit = before
             self.audit_count += 1
             state = self.stream
-            self.job.audit(not state.started)
-            bound, linked, sockets = win.endpoint(self.server, self.client, lab.port, False, False, True)
-            self.last_hot = self.storage.sample()
-            alarm = STAGE/"_lw/fault"
-            if alarm.is_file():
-                # Drain only already-published rows. No extra poll or shutdown census on alarm.
-                code = alarm.read_text("ascii")[:180].split()
-                self.errors.append(code[-1] if code and code[-1].replace("-", "").replace(",", "").isalpha()
-                                   else "native-failure")
-            flags = dict(inputs=not self.storage.changed, containment=True, loopback=True,
-                         no_write=True, no_restart=True, host_reserve=True, supervisor=True)
-            extra = [self.audit_count, self.audit_max, self.last_hot, self.max_cost, bound, linked, sockets,
-                     (time.process_time_ns()-self.cpu)//1000000]
-            for kind, when, fields in self.inbox.poll(clock):
-                state.feed(kind, when, fields, flags, clock, extra)
-            if self.errors:
-                raise Fault("native-stop", True)
+            server_end, client_end, bound, linked, window = self.cycle(before)
             now = clock()
             if state.first_exit:
                 self.first = state.first_exit
@@ -316,8 +362,7 @@ class Supervision:
                 need(now-self.first < 20000, "teardown-bound", True)
                 if state.reason == "validation-limit":
                     raise Fault("validation-limit")
-            if self.model.silence(now-(state.last or self.start)):
-                raise Fault("heartbeat")
+            freshness(state, self.start, now)
             if state.pilot.login and not self.first and now-state.pilot.login >= LIMIT:
                 self.reason = "validation-limit"
                 raise Fault("validation-limit")
@@ -326,8 +371,6 @@ class Supervision:
                 if state.pilot.login:
                     need(linked == 1, "connection-lost")
                     need(now-state.pilot.login < LIMIT, "validation-limit")
-            server_end = self.server.poll()
-            client_end = self.client.poll() if self.client else None
             if server_end is not None and self.server_exit is None:
                 need(state.settled and server_end == 0xffffffff, "unexpected-server-exit", True)
                 self.server_exit = [now, server_end]
@@ -336,7 +379,7 @@ class Supervision:
                 self.client_exit = [now, client_end]
             if state.started and not self.client:
                 self.launch_client()
-            self.handoff(linked)
+            self.handoff(linked, window)
             self.report()
             done = self.server_exit and self.client_exit
             if done:
@@ -353,7 +396,7 @@ class Supervision:
     def error(self, exc, fallback):
         self.errors.append(safe_cause(exc))
         if self.first is None:
-            self.first = clock()
+            self.first = (self.stream and self.stream.first_exit) or clock()
         if self.reason is None:
             self.reason = fallback
         if self.model and self.model.stop is None:
@@ -374,6 +417,8 @@ class Supervision:
                         break
                     time.sleep(.01)
                 need(self.closed.get("owned_processes_gone"), "job-not-empty")
+                if not self.forced:
+                    self.job.audit()
                 self.closed["port_free"] = files.endpoint_free()
                 need(self.closed["port_free"], "port-in-use")
             else:
@@ -413,20 +458,12 @@ class Supervision:
         summary = state.terminal() if state else {}
         self.closed.update(stop_admissions=native, paused=native, isolated=native, no_write=native,
                            no_restart=native, operations_retired=native)
-        self.book.verify()
-        # Record feasibility first. No sealed result exists until the terminal slot and the
-        # separate receipt digest have both been written and verified after retirement.
-        self.closed["summary_sealed"] = True
         if not self.model:
             self.model = policy.Observer(None)
-        elapsed = clock()-self.first
-        decision = closure(self.model, state, self.reason, elapsed, self.closed, self.forced)
         sample_pass = bool(state and state.pilot.eligible(state.opening))
-        valid = bool(decision.state == policy.State.NORMAL and not self.errors and self.continued and
-                     self.reason == "owner-close" and sample_pass and self.book.next["health"] > 120 and
-                     self.book.next["minutes"] and self.closed.get("stage_removed"))
         summary.update(review=self.request["review"], build=self.meta["source"], launched=self.start,
                        childStart=self.client_start, launcher=self.request["launcher"], supervisor=list(self.owner),
+                       jobTotal=self.job.admitted_total if self.job else None,
                        launchReturned=self.parent_end, afterFive=self.continued, ready=self.ready,
                        server=list(self.server.key) if self.server else None, client=list(self.client.key) if self.client else None,
                        lastWindow=self.visible, serverExit=self.server_exit, clientExit=self.client_exit,
@@ -435,19 +472,23 @@ class Supervision:
                        minReserves=self.storage.low if self.storage else None,
                        audits=self.audit_count, longestAuditGap=self.audit_max, longestPoll=self.max_cost,
                        supervisorCPUms=(time.process_time_ns()-self.cpu)//1000000, pollMs=self.active_ms,
-                       reason=self.reason, errors=self.errors, forced=self.forced, cleanup=self.closed,
-                       elapsed=elapsed, decision=decision.state.value, issues=list(decision.why), qualified=valid)
+                       reason=self.reason, errors=self.errors, forced=self.forced, cleanup=dict(self.closed),
+                       phase="pre-seal-evidence")
         sealed = self.book.seal(summary)
-        done = clock()-self.first
-        if done > 20000:
-            valid = False
-        need(fingerprint(TRACE) == sealed["digest"], "seal-verification")
+        manifest = HOME/"sealed.json"
+        files.publish(manifest, sealed)
+        need(json.loads(manifest.read_bytes()) == sealed and fingerprint(TRACE) == sealed["digest"] and
+             read_record(TRACE, self.tag, "terminal", 0) == summary, "seal-verification")
+        self.closed["summary_sealed"] = True
+        elapsed = clock()-self.first
+        decision = closure(self.model, state, self.reason, elapsed, self.closed, self.forced)
+        valid = bool(decision.state == policy.State.NORMAL and not self.errors and self.continued and
+                     self.reason == "owner-close" and sample_pass and self.book.next["health"] > 120 and
+                     self.book.next["minutes"] and self.closed.get("stage_removed"))
         self.result = dict(**sealed, reason=self.reason, outcome=decision.state.value, qualified=valid,
-                           typedEligible=sample_pass, elapsedToSeal=done, errors=self.errors,
-                           pendingReview=True, sealedAt=clock())
-        files.publish(SUMMARY, self.result)
-        need(json.loads(SUMMARY.read_bytes()) == self.result, "seal-publication")
-        return valid
+                           typedEligible=sample_pass, elapsedToSeal=elapsed, errors=self.errors,
+                           issues=list(decision.why), pendingReview=True, sealedAt=clock())
+        return publish_verdict(self.result, self.first)
 
     def supervise(self):
         try:
@@ -524,10 +565,14 @@ def main(args):
         else:
             return 0 if supervise(request) else 1
     elif args == ["status"]:
-        for name in ("assigned", "status", "guardian", "incomplete", "result"):
+        for name in ("guardian", "incomplete", "result", "status", "assigned"):
             path = files.valid(HOME/(name+".json"))
             if path.is_file():
-                print(name, path.read_text("ascii"))
+                data = json.loads(path.read_text("ascii"))
+                if name == "status" and not 0 <= clock()-data["ms"] < 20000:
+                    data.update(state="unknown", stale=True)
+                print(name, data)
+                break
     else:
         raise SystemExit("Use prepare, pilot <reviewed digest> or status from the LivingWorld worktree.")
     return 0

@@ -240,6 +240,8 @@ namespace Server
                     lock (Gate)
                     {
                         Check(op.Done && !op.Left, "callback-end");
+                        Check(Now - op.Called < 20000 && (op.Kind != 2 || Now - op.Began < 20000),
+                            "overdue-callback");
                         ++Exited;
                         op.Left = true;
                         if (op.Returned)
@@ -270,6 +272,7 @@ namespace Server
             lock (Gate)
             {
                 Check(result != null && (op.Token == null || op.Token == result), "begin-result");
+                Check(Now - op.Began < 20000, "overdue-begin");
                 op.Token = result;
                 op.Returned = true;
                 ++Posted;
@@ -286,6 +289,7 @@ namespace Server
                 Operation op = Current;
                 Check(op != null && op.Socket == socket && op.Token == token && kind == op.Kind && !op.Done,
                     "end-owner");
+                Check(kind != 2 || Now - op.Began < 20000, "overdue-send");
                 op.Done = true;
                 ++Ended;
                 if (bytes < 0)
@@ -378,7 +382,9 @@ namespace Server
                         ++called;
                     if (op.Done && !op.Left)
                         ++leaving;
-                    live.Add(op.Serial + ":" + op.Kind + ":" + (op.Done ? 2 : op.Called == 0 ? 0 : 1));
+                    int owner = op.Kind == 0 ? 0 : Children.IndexOf(Lookup(op.Socket)) + 1;
+                    live.Add(String.Join(":", op.Serial, op.Kind, op.Done ? 2 : op.Called == 0 ? 0 : 1,
+                        owner, op.Began, op.Called, op.Size, op.Returned ? 1 : 0, op.Left ? 1 : 0));
                 }
                 Check(Next == Posted + entering + FailedBegin && Next == Ended + pending + FailedBegin &&
                     Callback == Exited + called && Ended == Exited + leaving && FailedBegin == 0 &&
@@ -412,7 +418,7 @@ namespace Server
                 Workers.Clear();
                 return String.Join(" ", Next, Posted, Callback, Ended, Exited, Canceled, Accepts, Inbound,
                     Outbound, Bytes, Delivered, Eof, attached, closed, removed, accepting, pumpSize, disposed,
-                    NetState.Instances.Count, String.Join(" ", totals), String.Join(",", ports),
+                    NetState.Instances.Count, String.Join(" ", totals), now, String.Join(",", ports),
                     String.Join(",", live), workers);
             }
         }

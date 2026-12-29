@@ -182,13 +182,14 @@ def storage(folder):
     packet("missing", clean.replace("|0|", "|1|"), 1, "frame-source")
 
 
-def io(phase=1):
+def io(phase=1, when=120000):
     # One accept, one game socket, 2 receives (one EOF), one exact send.
     if phase == 0:
-        return "1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0  1:0:0 "
+        return f"1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 {when}  1:0:0:0:99990:0:0:1:0 "
     if phase == 1:
-        return "5 5 3 3 3 0 1 1 1 50 50 0 1 0 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0 43210 2:0:0,5:1:0 1:2:300"
-    return "5 5 5 5 5 1 1 2 1 50 50 1 1 1 1 0 0 0 0 0 0 0 0 1 1 0 0 0 0 43210  "
+        return (f"5 5 3 3 3 0 1 1 1 50 50 0 1 0 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0 {when} "
+                "43210 2:0:0:0:101000:0:0:1:0,5:1:0:1:101005:0:512:1:0 1:2:300")
+    return f"5 5 5 5 5 1 1 2 1 50 50 1 1 1 1 0 0 0 0 0 0 0 0 1 1 0 0 0 0 {when} 43210  "
 
 
 def lifecycle(folder):
@@ -209,7 +210,7 @@ def lifecycle(folder):
         row = [i, t[0], h, 20, 78340000, 300000000, 3+int(i >= 30)+int(i >= 95), 40, i*2, 0,
                100, 500, 6432143, 432134, 6, 5, 3212321, 3, 1, 0, flags, floor, pilot.login or 0, 0, 0, 20000,
                1, 4, int(i == 0), 393, 14]
-        feed("pulse", " ".join(map(str, row))+("|0123||1|" if i else "||||")+io(int(i>0))+"|")
+        feed("pulse", " ".join(map(str, row))+("|0123||1|" if i else "||||")+io(int(i>0), t[0])+"|")
         if not i:
             t[0] += 2000
             feed("login", str(t[0])+" 3")
@@ -223,8 +224,14 @@ def lifecycle(folder):
     t[0] += 100
     feed("empty", "1313100")
     t[0] += 6002
-    feed("settled", "owner-close 102000 1311000 1313000 1313100 1319102|"+io(2))
+    feed("settled", "owner-close 102000 1311000 1313000 1313100 1319102|"+io(2, t[0]))
     assert stream.census.finished and pilot.eligible(stream.opening)
+    pilot.end = pilot.login+1196000
+    assert not pilot.eligible(stream.opening)
+    pilot.end = stream.first_exit
+    old = list(pilot.rows)
+    pilot.report(replace(BASE, ms=1320000, gc2=6), lambda:t[0], 0)
+    assert pilot.rows == old
     assert stream.book.next["minutes"] == 21 and stream.book.next["actor0"] == 21
     assert stream.book.next["pilot"] == 243 and len(pilot.cuts) == 2
     pilot.retired[1] = 1
@@ -233,7 +240,7 @@ def lifecycle(folder):
     eligibility = {k: True for k in policy.EXIT}
     outcome = observer.closure(stream.model, stream, stream.reason, 9877, eligibility, False)
     assert outcome.state == policy.State.NORMAL and sample.seal(stream.terminal())["size"] == records.Journal.SIZE
-    for row, fault in ((io(2).replace("50 50", "50 49"), "unretired-operations"),
+    for row, fault in ((io(2).replace("50 50", "50 49"), "io-reconciliation"),
                        (io(1), "unretired-operations"),
                        (io(2).replace("5 5 5 5 5", "6 6 6 6 6"), "io-reconciliation"),
                        (io(1).replace("5:1", "2:1"), "operation-order"),
@@ -244,6 +251,13 @@ def lifecycle(folder):
         assert observer.watchdog_limits(0, limit-1, bool(signal)) == limit
         with refuses("audit-gap"):
             observer.watchdog_limits(0, limit, lost)
+    for damage in (("5:1:0", "5:2:0"), ("101005", "101006"), ("512:1:0", "511:1:0")):
+        audit = records.Census()
+        audit.accept(io())
+        with refuses("operation-rebound"):
+            audit.accept(io(1, 120001).replace(*damage))
+    with refuses("operation-deadline"):
+        records.Census().accept(io(1, 121005).replace("5:1:0", "5:2:0").replace("50 50", "562 50"))
     sample = {"handles": [[1, 4, 0, 0], [2, 2, 8, 33], [3, 0, 0, 0]],
               "threads": [[33, 23223, 1]]}
     assert records.types(sample, 23220) == ((1, 1, 0, 0, 0, 1), [[33, 23223, 1, 1]])
@@ -267,14 +281,14 @@ def custody():
         launcher=SimpleNamespace(poll=lambda:0), client=True, parent_end=None, last_gui=0,
         visible=None, continued=None, audit_count=1200)
     with patch.object(win, "visible", return_value=True), patch.object(observer, "clock", return_value=25000):
-        observer.Supervision.handoff(fake, 1)
+        observer.Supervision.handoff(fake, 1, True)
     assert fake.parent_end == 25000 and fake.continued is None
     with patch.object(win, "visible", return_value=True), patch.object(observer, "clock", return_value=325005):
-        observer.Supervision.handoff(fake, 1)
+        observer.Supervision.handoff(fake, 1, True)
     assert fake.continued == [25000, 325001, 325005, 1200, 61]
     fake.parent_end = fake.ready = None
     with patch.object(observer, "clock", return_value=300000), refuses("launcher-left-early"):
-        observer.Supervision.handoff(fake, 1)
+        observer.Supervision.handoff(fake, 1, True)
     child = SimpleNamespace(pid=19)
     with patch.object(win, "peers", return_value=[("server", 2, 0), ("server", 5, 1800), ("client", 5, 1700)]):
         try:
@@ -311,6 +325,71 @@ def custody():
             patch.object(files, "publish", side_effect=lambda p,v:calls.append(v["reason"])):
         observer.guardian(dict(owner=KEY, tag=TAG, challenge=100))
     assert calls[-3:] == ["terminated", "supervisor-timeout", "parent-closed"]
+    parent.poll = lambda:75
+    with patch.object(observer, "filename_ok", return_value=True), patch.object(win, "Owner", return_value=parent), \
+            patch.object(observer, "channel", channel), \
+            patch.object(files, "publish", side_effect=lambda p,v:calls.append(v["reason"])):
+        observer.guardian(dict(owner=KEY, tag=TAG, challenge=100))
+    assert calls[-2:] == ["supervisor-lost", "parent-closed"]
+    job = SimpleNamespace(verify=lambda:None, total=lambda:4, admitted_total=3)
+    try:
+        win.Job.audit(job)
+    except RuntimeError as error:
+        assert str(error) == "unexpected-child-generation"
+    else:
+        raise AssertionError("unseen child accepted")
+
+
+def transitions(root):
+    # An observed process exit must precede the last read of its immutable rows.
+    calls = []
+    state = SimpleNamespace(started=True, pilot=SimpleNamespace(login=None), first_exit=None, settled=False)
+    def drain(flags, extra):
+        calls.append("read")
+        state.pilot.login = 22
+    subject = SimpleNamespace(stream=state, job=SimpleNamespace(audit=lambda compiling:None),
+                              server=SimpleNamespace(poll=lambda:None), client=SimpleNamespace(poll=lambda:None),
+                              storage=SimpleNamespace(sample=lambda:0), max_cost=0, last_gui=0, audit_max=0,
+                              audit_count=101, cpu=0, drain=drain)
+    with patch.object(win, "endpoint", side_effect=[(1, 0, 1), (1, 1, 3)]):
+        assert observer.Supervision.cycle(subject, 1200) == (None, None, 1, 1, None)
+    assert calls == ["read", "read"]
+    def finish(flags, extra):
+        calls.append("seal")
+        state.first_exit = 29
+        state.settled = True
+    subject.drain = finish
+    subject.server.poll = lambda: calls.append("exit") or 0xffffffff
+    subject.client.poll = lambda:0
+    with patch.object(win, "endpoint", return_value=(0, 0, 0)):
+        assert observer.Supervision.cycle(subject, 1500) == (0xffffffff, 0, 0, 0, None)
+    assert state.settled and calls[-2:] == ["exit", "seal"]
+    # First pulse can arrive before the loop's missing-heartbeat test.
+    for gap, handles in ((149999, 406), (150001, 406), (150001, 640)):
+        book = SimpleNamespace(add=lambda *args:None)
+        stream = records.Stream(book, records.Pilot(book, None), KEY)
+        stream.setup = stream.configured = True
+        ms = 100000+gap
+        row = [0, ms, handles, 20, 78000000, 300000000, 0, 0, 0, 0, 100, 500, 1, 1, 6, 5, 1,
+               3, 1, 0, 0, -1, 0, 0, 0, 20000, 1, 4, 1, 0, 0]
+        pulse = ("pulse", ms, " ".join(map(str, row))+"||||"+io(0, ms)+"|")
+        fake = SimpleNamespace(stream=stream, start=100000, inbox=SimpleNamespace(poll=lambda clock:[pulse]))
+        with patch.object(observer, "clock", return_value=ms), patch.object(observer, "STAGE", root):
+            if gap < 150000:
+                observer.Supervision.drain(fake, EXTERNAL, [])
+                assert stream.started and stream.model.stop is None
+            else:
+                with refuses("pulse-stop"):
+                    observer.Supervision.drain(fake, EXTERNAL, [])
+                assert "late-pulse" in stream.faults
+                assert (stream.model.stop.state == policy.State.UNHEALTHY) == (handles == 640)
+    with patch.object(observer, "SUMMARY", root/"result.json"), patch.object(files, "valid", lambda p:p):
+        for through in (20000, 20001):
+            verdict = dict(qualified=True, elapsedToSeal=19999, issues=[], outcome="normal")
+            with patch.object(observer, "clock", return_value=10000+through):
+                assert observer.publish_verdict(verdict, 10000) == (through == 20000)
+            assert json.loads(observer.SUMMARY.read_bytes()) == verdict
+            assert ("late-publication" in verdict["issues"]) == (through == 20001)
 
 
 def main():
@@ -320,6 +399,7 @@ def main():
         storage(root)
         lifecycle(root)
         custody()
+        transitions(root)
         if sys.argv[1] == "--offline":
             mirror(root / "mirror.txt")
     print("Offline lifecycle checks passed. Rejections", sum(COUNTS.values()), sorted(COUNTS.items()))

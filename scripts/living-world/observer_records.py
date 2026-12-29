@@ -150,14 +150,15 @@ def sparse(text, limit):
 class Census:
     def __init__(self):
         self.prior = None
+        self.outstanding, self.when = {}, 0
         self.workers = set()
         self.ports = ()
         self.finished = False
         self.max_pending = 0
 
-    def accept(self, row, final=False):
+    def accept(self, row, final=False, *, interval=None):
         parts = row.split(" ")
-        need(len(parts) == 32 and not self.finished, "ownership-fields")
+        need(len(parts) == 33 and not self.finished, "ownership-fields")
         values = list(map(int, parts[:29]))
         need(min(values) >= 0, "ownership-counts")
         (issues, posted, callbacks, ended, exits, canceled, accepts, incoming, outgoing, wanted, delivered, eof,
@@ -166,21 +167,40 @@ class Census:
         if self.prior:
             for i in (*range(15), *range(23, 29)):
                 need(values[i] >= self.prior[i], "operation-regression")
-        ports = tuple(map(int, parts[29].split(","))) if parts[29] else ()
+        at = int(parts[29])
+        need(at >= self.when and (interval is None or interval[0] <= at <= interval[1]), "ownership-time")
+        ports = tuple(map(int, parts[30].split(","))) if parts[30] else ()
         need(len(ports) == accepts <= 2 and ports[:len(self.ports)] == self.ports and
              all(0 < p < 65536 for p in ports), "socket-generations")
         self.ports = ports
-        operations = [numbers(s.replace(":", " "), 3) for s in parts[30].split(",") if s]
-        need(len({s[0] for s in operations}) == len(operations) and
-             all(1 <= i <= issues and k < 3 and phase < 3 for i, k, phase in operations), "operation-order")
-        pending = sum(phase != 2 for _, _, phase in operations)
-        need(issues == ended + pending and posted <= issues and issues-posted <= len(operations) and
-             exits <= ended <= callbacks <= issues and callbacks-exits <= len(operations) and
+        operations = [numbers(s.replace(":", " "), 9) for s in parts[31].split(",") if s]
+        seen = {}
+        for op in operations:
+            i, k, phase, owner, began, called, size, returned, left = op
+            need(1 <= i <= issues and i not in seen and k < 3 and phase < 3 and
+                 (0 < owner <= accepts if k else owner == 0) and (size > 0 if k else size == 0) and
+                 0 < began <= at and (began <= called <= at if phase else called == 0) and
+                 returned <= 1 and left <= 1 and (not left or phase == 2 and not returned), "operation-order")
+            if self.prior and i <= self.prior[0]:
+                prev = self.outstanding.get(i)
+                need(prev and (prev[1], prev[3], prev[4], prev[6]) == (k, owner, began, size) and
+                     prev[2] <= phase and (not prev[5] or prev[5] == called) and
+                     returned >= prev[7] and left >= prev[8], "operation-rebound")
+            need((k != 2 and returned or at-began < 20000) and (not called or at-called < 20000),
+                 "operation-deadline", True)
+            seen[i] = op
+        self.outstanding, self.when = seen, at
+        pending = sum(op[2] != 2 for op in operations)
+        need(issues == ended + pending and issues-posted == sum(not op[7] for op in operations) and
+             exits <= ended <= callbacks <= issues and
+             callbacks-exits == sum(bool(op[5]) and not op[8] for op in operations) and
+             ended-exits == sum(op[2] == 2 and not op[8] for op in operations) and
+             wanted-delivered == sum(op[6] for op in operations if op[1] == 2 and op[2] < 2) and
              ended == canceled+accepts+incoming+outgoing and delivered <= wanted and
              accepted <= accepts and retired <= closed <= accepts and instances == bound-retired and
              queued == released+discarded+grams and opened == drained+dropped+view, "io-reconciliation", True)
         self.max_pending = max(self.max_pending, pending)
-        for part in parts[31].split(","):
+        for part in parts[32].split(","):
             if part:
                 ident = tuple(numbers(part.replace(":", " "), 3))
                 need(min(ident) > 0, "thread-id")
@@ -193,7 +213,7 @@ class Census:
                       draining or discarded or dropped), "unretired-operations", True)
             self.finished = True
         self.prior = values
-        return [values, operations]
+        return [values, at, operations]
 
 
 def types(cut, birth):
@@ -220,7 +240,7 @@ class Pilot:
     """A compact independent ledger from login. A pilot can never retry a missing cut."""
     def __init__(self, journal, take):
         self.journal, self.take = journal, take
-        self.login = self.disconnect = self.pending = None
+        self.login = self.end = self.disconnect = self.pending = None
         self.rows, self.cuts, self.retired = [], [], []
         self.baseline = None
         self.threads = {}
@@ -233,7 +253,7 @@ class Pilot:
         self.journal.add("pilot", dict(ledger=[0, 0, gc]))
 
     def report(self, meter, clock, observed):
-        if not self.login or self.disconnect:
+        if not self.login or self.end or self.disconnect:
             return
         when = meter.ms - self.login
         number = len(self.rows)
@@ -277,12 +297,12 @@ class Pilot:
         self.journal.add("pilot", record)
 
     def eligible(self, opening):
-        if not self.disconnect or not self.login:
+        if not self.disconnect or not self.end or not self.login:
             return False
         # No increase in references to terminated threads over the first aligned census.
         return (not self.notes and self.pending is None and len(self.retired) >= 2 and
                 max(self.retired) == self.retired[0] and
-                policy.comparable(opening, self.disconnect-self.login, self.rows, self.cuts))
+                policy.comparable(opening, self.end-self.login, self.rows, self.cuts))
 
 
 class Stream:
@@ -304,6 +324,7 @@ class Stream:
         need(reason in ("owner-close", "disconnect", "validation-limit") and not self.first_exit and
              self.pilot.login and stamp >= self.pilot.login, "close-signal")
         self.first_exit, self.reason = stamp, reason
+        self.pilot.end = stamp
 
     def feed(self, kind, stamp, raw, facts, now, extra):
         need(not self.settled and (self.configured or kind == "configured"), "stream-order")
@@ -335,7 +356,7 @@ class Stream:
             need(self.zero and end == self.reason and list(map(int, [login, start, lost, zero])) ==
                  [self.pilot.login, self.first_exit, self.pilot.disconnect, self.zero] and
                  self.zero+6000 <= int(through) <= stamp and stamp-self.first_exit <= 20000, "settle-clock")
-            self.census.accept(io, final=True)
+            self.census.accept(io, final=True, interval=(int(through), stamp))
             self.settled, self.settle_time = True, int(through)
         elif kind == "decision":
             actor, label, *point = raw.split()
@@ -369,15 +390,18 @@ class Stream:
         need(self.setup and self.last is None or self.started, "premature-pulse")
         need(all(0 <= i or k == 21 and i == -1 for k, i in enumerate(data)), "negative-counter")
         meter = policy.Meter(*values[:9])
-        need(stamp >= meter.ms and now()-meter.ms < 20000, "late-pulse")
+        need(stamp >= meter.ms, "pulse-clock")
+        late = now()-meter.ms >= 20000 or facts.get("supervisor") is None
         need(all(len(v) <= 4 and not set(v)-set("0123") for v in (w, r, s)) and
              len(w) == len(set(w)) and len(s) == len(set(s)) and (n or not w+r+s), "queue-source")
         town = (len(w), len(r), len(s)) if n else None
-        census = self.census.accept(io)
+        census = self.census.accept(io, interval=(meter.ms, stamp))
         login, closing, lost, cap, accounts, bodies, pause = data[22:29]
         live = census[0][18]
         expected = (self.pilot.login or 0, self.first_exit or 0, self.pilot.disconnect or 0)
         checks = dict(facts)
+        if late:
+            checks["supervisor"] = None
         checks.update(ownership=True, queue_census=True, service=True, log_integrity=True,
                       roster=((login, closing, lost) == expected and cap > 0 and accounts == 1 and bodies == 4 and
                               pause == int(not login or bool(closing)) and live <= 1 and
@@ -395,7 +419,8 @@ class Stream:
             self.warnings = (self.warnings + [[n, flags]])[-120:]
         self.book.add("health", [data, w, r, s, census, extra, cause])
         if verdict.state != policy.State.NORMAL or cause:
-            self.faults = list(dict.fromkeys(list(verdict.why) + (cause.split(",") if cause else [])))
+            self.faults = list(dict.fromkeys(list(verdict.why) + (cause.split(",") if cause else []) +
+                                             (["late-pulse"] if late else [])))
             raise Fault("pulse-stop", verdict.state == policy.State.UNHEALTHY)
         need(flags == data[20] and floor == data[21], "policy-disagreement")
         self.pilot.report(meter, now, flags)

@@ -149,9 +149,9 @@ namespace LW
             EndReason = reason;
             ObserverIO.Freeze = true;
             ResidentRegistry.Pause(true);
-            Core.MessagePump.Listeners[0].Dispose();
             Check(ResidentRegistry.Paused, "freeze");
             Emit("freeze", Closing + " " + reason);
+            Core.MessagePump.Listeners[0].Dispose();
         }
 
         internal static void Disconnect()
