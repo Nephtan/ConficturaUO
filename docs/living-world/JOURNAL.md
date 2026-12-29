@@ -2447,3 +2447,7 @@ Parent 290be928. The first offline compilation stopped at the unfilled hash asse
 ## 2026-12-29 11:02 UTC · M4-38 · Keep music preparation inside the authorized work turn
 
 lw369 failed before the first world sample or client. The archived failure is a subsequent missing name file. The server stack points to the initial learning check. M4-38 records the corrected work callback, the reason and the one remaining registered execution on a new setup. No commercial or pressure credit.
+
+## 2026-12-29 11:07 UTC · M4-39 · Observe the zero-fee refusal and linked songbook across two saves
+
+lw370 at ee511fd4. Olinda answered Alric by name-directed regular speech in ClassicUO. Both balances, the sole 1,000g grant and the linked 173-use lute matched through the cold read. All 66 final hashes match. Independent recount from the raw rows found 34 eligible short metric windows clear and no eligible long windows. The disposable stage and port were released. Preserve lw369 as failed. Both reviews requested through the standing handback.

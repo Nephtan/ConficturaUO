@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T11:02:33Z",
-  "resume": "Run lw370 only after the corrected music preflight. Continue the changed player-stall path separately.",
+  "updated": "2026-12-29T11:07:05Z",
+  "resume": "Test the changed Socialite margin and withdrawal path once with real settlement and ownership. Keep the P14 population hold and every prior stop.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -161,7 +161,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Execute the corrected M4-38 registration. Keep paid service disabled and earlier failures separate.",
+      "next": "Keep the disabled song result. Follow changed pricing, lost buyers and contention for a Socialite selling a parcel from a private stall.",
       "reports": [
         "E2",
         "E10",
@@ -177,7 +177,8 @@
         "M4-34",
         "M4-36",
         "M4-37",
-        "M4-38"
+        "M4-38",
+        "M4-39"
       ]
     },
     {
@@ -974,7 +975,8 @@
         "M4-36",
         "M4-37",
         "M4-37a",
-        "M4-38"
+        "M4-38",
+        "M4-39"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -14527,6 +14529,13 @@
       "summary": "Keep music preparation inside the authorized work turn",
       "receipts": [
         "lw369.json.gz"
+      ]
+    },
+    "M4-39": {
+      "utc": "2026-12-29T11:07:05Z",
+      "summary": "Observe the zero-fee refusal and linked songbook across two saves",
+      "receipts": [
+        "lw370.json.gz"
       ]
     }
   }
