@@ -2407,3 +2407,7 @@ Read-only comparison with paid-control, el5, fp147 and fp176. Seven changed clon
 ## 2026-12-29 10:10 UTC · M4-29 · Refresh AI inventory and identify spell-reaction gap
 
 inv05 matches 4,064 upstream reference rows. ToolStock adds one declaration. No new family in the 1,450 decisions. Expanded scanner adds OnDamagedBySpell and an independent lexical check for new inventories. No behavior edits.
+
+## 2026-12-29 10:17 UTC · M4-30 · Classify the current AI exceptions and keep the exact five
+
+inv06 extends the earlier bound inventory with 33 spell damage records. All 1,450 family decisions reconcile. An explicit map now covers 47 current-shell reads and 129 lifetime or assignment sites. No expansion, controller change or gameplay credit. See M4.md and AI_HANDOFF.md.

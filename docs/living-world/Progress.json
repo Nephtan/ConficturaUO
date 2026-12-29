@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:10:36Z",
-  "resume": "Continue M4 on independent AI controller scope and release readiness. Leave P14 population admission held. No stopped-case replay.",
+  "updated": "2026-12-29T10:17:02Z",
+  "resume": "Continue the M4 hostile role comparison. Population remains stopped. Preserve all prior client and growth stops.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -114,7 +114,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Reconcile inherited spell and direct override sites, external control and role boundaries. Keep five-type whitelist.",
+      "next": "Keep the exact five. Evaluate native role selection and a guarded alternative with explicit opt-out and service exclusions on an isolated copy.",
       "reports": [
         "A1",
         "I3",
@@ -123,7 +123,8 @@
         "G3",
         "G4",
         "G5",
-        "M4-29"
+        "M4-29",
+        "M4-30"
       ]
     },
     {
@@ -869,7 +870,8 @@
         "M3-13",
         "M4-5",
         "M4-24",
-        "M4-29"
+        "M4-29",
+        "M4-30"
       ]
     },
     "spawnsAndFacets": {
@@ -2390,7 +2392,8 @@
         "I3",
         "I4",
         "I5",
-        "M4-29"
+        "M4-29",
+        "M4-30"
       ]
     },
     "AIOverhaul6": {
@@ -2400,7 +2403,8 @@
         "I3",
         "I4",
         "I5",
-        "M4-29"
+        "M4-29",
+        "M4-30"
       ]
     },
     "originalEleven": {
@@ -14434,6 +14438,16 @@
         "inv05.json",
         "inv05-actors.tsv.gz",
         "inv05-families.tsv.gz"
+      ]
+    },
+    "M4-30": {
+      "utc": "2026-12-29T10:17:02Z",
+      "summary": "Classify the current AI exceptions and keep the exact five",
+      "receipts": [
+        "inv06.json",
+        "inv06-actors.tsv.gz",
+        "inv06-families.tsv.gz",
+        "inv06-decisions.tsv.gz"
       ]
     }
   }

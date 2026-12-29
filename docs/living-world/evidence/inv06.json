@@ -1,0 +1,152 @@
+{
+  "source": "ed996bd50fd04a26902d612c91330c6532b217fb",
+  "started": "2026-12-29T10:10:59.710102+00:00",
+  "runner": "fa8f5b38d018be826effa681e2c00d84b6b4d233af8813e81007b1d2a8aeeb32",
+  "reference": {
+    "root": "b8bf3447024b0e706d9ec5d25541231ed6d71b5f1f5146c599796e39de1195c0",
+    "contracts": "13443fcdcfa89e7d4177b1c760a2d54f382afdef0b39afb1079c8dfae00a1206",
+    "sites": "655683145c9b03fdc3042e4814787c4d95ed3e087e22f9f180b528663038c50c",
+    "inputs": 52,
+    "phases": {
+      "11": 9,
+      "01": 1,
+      "07": 5,
+      "09": 7,
+      "10": 3,
+      "02": 8,
+      "04": 7,
+      "03": 2,
+      "05": 2,
+      "06": 8
+    },
+    "labels": "44ae6840c798478f1de83aa0b76fb8defc90b9274b27562d522a5abf37ce9ffb"
+  },
+  "exe": "b67fcd951088671fd2fd3f6fddcbe09c356aafc8442833608e39afee359addd4",
+  "truth": {
+    "runtime": 6767,
+    "project": 6760,
+    "duplicates": 0,
+    "missing": [],
+    "unlisted": [
+      "custom/quests/castledioexplorernote.cs",
+      "custom/quests/wishmastergrottofixtures.cs",
+      "custom/travel/alternatedecorationdoors.cs",
+      "custom/travel/maddukesmanorsidedoors.cs",
+      "custom/travel/ordainruinssidedoors.cs",
+      "custom/travel/serpentislandcastlesidedoors.cs",
+      "custom/travel/stormgianttowersidegate.cs"
+    ]
+  },
+  "driver": "2a510fdbb429a3f161dc18ef4a0eb41ec81a91c4872f3408f28535abd77db208",
+  "compiler": "cf32cb7e8e5691b962e1b6f92b03d87409dd9e7afbed71c5bf77b8203cc56ee1",
+  "actorDriver": {
+    "Discover.cs": "7be1b8d10765ee0812e0c1f75f98d18a9eed1b4b33cf152fa053dd9696de3c71",
+    "AISurvey.cs": "8424d536cfebc25fccc2dc58086f4e0d0dc356a2ba948aca8bae72385740a733"
+  },
+  "files": {
+    "core": 120,
+    "script": 6767,
+    "upstream": 45
+  },
+  "manifest": "32795645af7bba394f57fcd5c212de7a8c9eca8e7a751a344502af1b8b53d1dc",
+  "sites": {
+    "entries": 341900,
+    "sha256": "1f1a92e3f6f203b5fd99ce45210083e62cd8fdc48e6dd375a68ced8f0b81384a"
+  },
+  "calls": {
+    "entries": 292546,
+    "sha256": "b9f178fa97d93e778ad7530ae60f7cad4fbf23a78cf33d076940d68c0d37b819"
+  },
+  "kinds": {
+    "core": {
+      "type": 519,
+      "new": 1323,
+      "hook": 522,
+      "method": 1543,
+      "ctor": 477,
+      "property": 1333,
+      "attribute": 383,
+      "typeof": 16,
+      "identity": 1034,
+      "enum": 643,
+      "override": 302,
+      "delegate": 72,
+      "call": 437,
+      "eventField": 48,
+      "field": 134,
+      "subscription": 2,
+      "assignment": 1,
+      "unit": 1
+    },
+    "upstream": {
+      "type": 104,
+      "enum": 174,
+      "field": 931,
+      "typeof": 120,
+      "property": 155,
+      "identity": 417,
+      "new": 450,
+      "ctor": 11,
+      "hook": 220,
+      "method": 682,
+      "call": 616,
+      "case": 108,
+      "attribute": 59,
+      "override": 11,
+      "subscription": 6
+    },
+    "script": {
+      "type": 14307,
+      "identity": 15983,
+      "property": 33578,
+      "attribute": 18377,
+      "ctor": 24739,
+      "override": 31279,
+      "call": 44881,
+      "field": 4417,
+      "method": 10659,
+      "case": 2170,
+      "typeof": 27363,
+      "new": 94303,
+      "hook": 3504,
+      "enum": 3021,
+      "subscription": 183,
+      "assignment": 210,
+      "delegate": 49,
+      "eventField": 23
+    }
+  },
+  "callers": {
+    "other": 280724,
+    "Shardfolk": 11822
+  },
+  "representedFiles": {
+    "core": 120,
+    "script": 6767,
+    "upstream": 45
+  },
+  "referenceJoin": {
+    "original": 4064,
+    "rebuilt": 4064,
+    "classified": {
+      "registration": 28,
+      "option": 137,
+      "panel-enum": 9,
+      "panel-field": 173,
+      "panel-method": 53,
+      "panel-hook": 9,
+      "panel-call": 39,
+      "panel-override": 6,
+      "panel-case": 53
+    },
+    "missing": 0,
+    "added": 0
+  },
+  "actors": {
+    "file": "inv06-actors.tsv.gz",
+    "sha256": "f30066c041d067d8f0333ca43cc6659c58a32585665ced77248295cf8ee65dfe",
+    "rows": 7055
+  },
+  "peakObservedMiB": 2949.1,
+  "ended": "2026-12-29T10:12:30.677239+00:00"
+}
