@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 2026-12-29.** [M3-1](EXPEDITIONS.md#m3-1--one-hunter-and-a-returning-companion) starts Jeremy’s repeat expedition. Both earlier milestones remain closed. No deployment.
+**Current checkpoint · 2026-12-29.** [M3-2](EXPEDITIONS.md#m3-2--sherwood-returns-and-buys-two-more-bandages) records one paid solo return and a later refill. P13 stopped the player visit after an invitation refusal. M3 remains open. M1 and M2 remain closed.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

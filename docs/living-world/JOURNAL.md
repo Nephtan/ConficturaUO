@@ -2227,3 +2227,7 @@ Both reviewers independently passed row 2 in two passes. On 3de5950f, lw349 join
 ## 2026-12-29 01:11 UTC · M3-1 · One hunter and a returning companion
 
 Jeremy started the third milestone. Both independent preflights favor one ongoing resident, solo before party. See [the trial design](EXPEDITIONS.md). The prior economic milestones stay closed. No lab yet.
+
+## 2026-12-29 01:38 UTC · M3-2 · Sherwood returns and buys two more bandages
+
+lw350 on 09f1ad0f. Sole ordinary Ratman kill, two lawful pickups, 13g realized, 955+3g and all 38 rows matched after restart. Real 4g refill observed from the opening stack, 8+2, unsaved. One ClassicUO invitation refused. P13 handles at 61.952s. No second write, turn, membership, completed logout or footage. Lab released. [Details and limits](EXPEDITIONS.md#m3-2--sherwood-returns-and-buys-two-more-bandages).

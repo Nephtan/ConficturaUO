@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 2026-12-29.** [M3-1](EXPEDITIONS.md#m3-1--one-hunter-and-a-returning-companion) starts Jeremy’s repeat expedition. Both earlier milestones remain closed. No deployment.
+**Current checkpoint · 2026-12-29.** [M3-2](EXPEDITIONS.md#m3-2--sherwood-returns-and-buys-two-more-bandages) records one paid solo return and a later refill. P13 stopped the player visit after an invitation refusal. M3 remains open. M1 and M2 remain closed.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
