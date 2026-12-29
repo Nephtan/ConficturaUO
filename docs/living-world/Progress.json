@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T12:29:28Z",
-  "resume": "Freeze the current integrated game and applicable seven regression inputs, compare a pre-recorded independent manifest, then prove player asset continuity across the isolated software upgrade and rollback. Retain P13/P14 holds.",
+  "updated": "2026-12-29T12:29:54Z",
+  "resume": "Freeze the commit registering M4-51. Reproduce its source inputs independently and run the seven declared isolated regression suites. Then proceed with the existing owner safety and matched software rollback obligations.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -650,7 +650,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "At freeze record the independent input digest, verify original and adapted runners together and check actual invocation, external inputs and all seven same-build results.",
+      "next": "Record independently verified digest and run reg16–22 on this registration commit. Preserve all failures, isolate Stabling and inspect every command.",
       "reports": [
         "E3",
         "E5",
@@ -679,7 +679,8 @@
         "M4-18",
         "M4-23",
         "M4-27",
-        "M4-35"
+        "M4-35",
+        "M4-51"
       ]
     },
     {
@@ -2106,7 +2107,8 @@
         "M4-18",
         "M4-23",
         "M4-27",
-        "M4-35"
+        "M4-35",
+        "M4-51"
       ]
     },
     "connectedStories": {
@@ -14640,6 +14642,11 @@
       "receipts": [
         "lw375.json.gz"
       ]
+    },
+    "M4-51": {
+      "utc": "2026-12-29T12:29:54Z",
+      "summary": "Register one frozen seven-suite set and retain the actual argument vectors",
+      "receipts": []
     }
   }
 }

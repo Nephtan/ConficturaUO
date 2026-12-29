@@ -206,7 +206,10 @@ def run(meta, args):
                                   cwd=base, env=env, stdin=subprocess.DEVNULL, stdout=stream,
                                   stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         output = read(log)
-        meta["steps"].append(dict(code=proc.returncode, digest=sha(log)))
+        # Keep the invoked command separate from the original and adapted file hashes.
+        # Only the unique disposable path changes between invocations.
+        argv = [str(value).replace(str(base), "@stage") for value in proc.args]
+        meta["steps"].append(dict(code=proc.returncode, digest=sha(log), argv=argv))
         meta["passedStages"].update({key: int(code) for key, code in
             re.findall(r"(?m)^([a-z-]+) passed \(exit (\d+)\)\.", output)})
         meta.update(hashGuard="Original save hashes unchanged." in output, smoke="Startup smoke passed" in output)

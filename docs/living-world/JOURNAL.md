@@ -2518,3 +2518,7 @@ Registered lw374 in [M4](M4.md#m4-48--paired-save-and-resident-admission-under-f
 ## 2026-12-29 12:29 UTC · M4-50 · Both intact generations reopened and all six damaged children refused service
 
 [lw375](evidence/lw375.json.gz), raw SHA-256 c02b2a0766d3690f0e11e8b4823be4d9b3befa39d76afb0cf79feb2dcd6d93ba, isolated f2b2d08a. Actual pending grant veto, zero or one grant after restoration, 43/66 matching files, 25 bound commands and three exclusions, six explicit paused refusals. [Scope and timing](M4.md#m4-50--recovery-before-and-after-one-grant). Retain lw374 as failed. No client, sustained pressure or earlier binary rollback credit. Stage and port released.
+
+## 2026-12-29 12:29 UTC · M4-51 · Register one frozen seven-suite set and retain the actual argument vectors
+
+[Registration](M4.md#m4-51--one-candidate-for-the-seven-applicable-regressions). Clean tracked tests already include all five approved fixture corrections. The two external source hashes match the approved copies. Add the executed PowerShell arguments to each receipt, replacing only the unique stage path. Keep the historical approvals separate from the candidate. No release or gameplay changes.
