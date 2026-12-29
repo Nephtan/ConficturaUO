@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T13:23:28Z",
-  "resume": "Run the isolated lw378 sequence exactly once under M4-57. Keep old recovery and all growth or client stops closed.",
+  "updated": "2026-12-29T13:26:46Z",
+  "resume": "Reconcile quest, spawn and timer coverage and verify the smallest uncovered recovery link. Keep the current integrated candidate and pressure holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -96,7 +96,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "The launch-time asset and identity checks still bind when faults are induced. Reject subsequent save authorization on publication failure.",
+      "next": "Keep native paired-save rejection and clean reopening credit. Distinguish interrupted resident actions and nonresident quest, spawn and event state.",
       "reports": [
         "L1",
         "P2",
@@ -111,7 +111,8 @@
         "Iron-42",
         "M4-45",
         "M4-50",
-        "M4-57"
+        "M4-57",
+        "M4-58"
       ]
     },
     {
@@ -654,7 +655,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Verify delayed and interrupted native publication and invalid configuration under the frozen gameplay source. Keep original rollback slot risk visible.",
+      "next": "Seven suites passed on the pinned build. Reconcile timer and quest evidence including persistence under staged original and current readers.",
       "reports": [
         "E3",
         "E5",
@@ -686,7 +687,8 @@
         "M4-35",
         "M4-51",
         "M4-52",
-        "M4-56"
+        "M4-56",
+        "M4-58"
       ]
     },
     {
@@ -700,7 +702,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Preserve the old software and matching save together. Original control and restored read both charged an extra slot. Keep growth and longer client holds.",
+      "next": "Preserve all earlier pressure stops. Include explicitly delayed paired flush and failed pointer replacement in the recovery instructions. Retain original-reader follower risk.",
       "reports": [
         "L1",
         "E2",
@@ -748,7 +750,8 @@
         "M4-3",
         "M4-14",
         "M4-54",
-        "M4-56"
+        "M4-56",
+        "M4-58"
       ]
     }
   ],
@@ -882,7 +885,8 @@
         "M4-46",
         "M4-48",
         "M4-49",
-        "M4-50"
+        "M4-50",
+        "M4-58"
       ]
     },
     "baseAndOmniAI": {
@@ -2431,7 +2435,8 @@
         "M4-54",
         "M4-55",
         "M4-56",
-        "M4-57"
+        "M4-57",
+        "M4-58"
       ]
     },
     "cleanShutdown": {
@@ -2456,7 +2461,8 @@
         "Iron-46",
         "Iron-47",
         "M4-50",
-        "M4-57"
+        "M4-57",
+        "M4-58"
       ]
     }
   },
@@ -2631,7 +2637,8 @@
         "Iron-40a",
         "Iron-41",
         "Iron-42",
-        "M4-56"
+        "M4-56",
+        "M4-58"
       ]
     },
     "coverageReconciliation": {
@@ -14710,6 +14717,13 @@
       "utc": "2026-12-29T13:23:28Z",
       "summary": "Register a delayed manifest and denied pointer replacement",
       "receipts": []
+    },
+    "M4-58": {
+      "utc": "2026-12-29T13:26:46Z",
+      "summary": "Stop after a real pointer replacement failure and recover the unchanged parent",
+      "receipts": [
+        "lw378.json.gz"
+      ]
     }
   }
 }

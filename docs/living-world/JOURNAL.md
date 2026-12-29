@@ -2546,3 +2546,7 @@ lw377 compared the same synthetic original save under two verified copies of the
 ## 2026-12-29 13:23 UTC · M4-57 · Register a delayed manifest and denied pointer replacement
 
 Disposable staging only, candidate Data unchanged. Require a real wait, a vetoed publication, two rejected openings and restoration of the independent parent without carrying the child's action back. See M4.md and write_edge.py. No guard exception or service claim from the offline compile.
+
+## 2026-12-29 13:26 UTC · M4-58 · Stop after a real pointer replacement failure and recover the unchanged parent
+
+lw378 at 1c3c5325 demonstrated a real paired drain during the manifest stall. The second native save returned before error 32 stopped publication. G1 and its pointer survived, recovery rejected both the interrupted 67-file image and invalid population, and all 43 G1 files and five ingots came back. The test explicitly exited after refusal. Hardware, full-load and uninstrumented startup effects remain separate. No gameplay changes or pressure exceptions.
