@@ -184,3 +184,21 @@ def verify(meta):
     if len(meta["boots"]) == 2:
         assert final == reference
     return reference
+
+
+def verify_closed(lab, meta):
+    """Only after process exit and guard checks. Retain both results on a semantic failure."""
+    import matched
+    boot = meta["boots"][-1]
+    index = len(meta["boots"]) - 1
+    lab.require(__debug__ and index in (0, 1) and boot["index"] == index and
+                "lootImage" not in boot and (index == 1) == ("lootFiles" in meta), "Unexpected loot boundary")
+    files = {p.as_posix(): h for p, h in matched.stage_files(lab).items()}
+    if not index:
+        meta["lootFiles"] = files.copy()
+    boot["lootImage"] = files
+    boot["imageExact"] = len(files) == 43 and files == meta["lootFiles"]
+    boot["stateExact"] = False
+    verify(meta)
+    boot["stateExact"] = True
+    lab.require(boot["imageExact"], "Changed loot generation")

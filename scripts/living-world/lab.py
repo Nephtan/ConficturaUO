@@ -1447,10 +1447,7 @@ def launch(meta, args, env, index, write):
     if args.probe == "RetreatTown":
         retreat_trial.verify(meta)
     if args.probe == "LootTown":
-        loot_trial.verify(meta)
-        import matched
-        files = {p.as_posix():h for p,h in matched.stage_files(sys.modules[__name__]).items()}
-        require(len(files) == 43 and files == meta.setdefault("lootFiles", files), "Changed loot generation")
+        loot_trial.verify_closed(sys.modules[__name__], meta)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 

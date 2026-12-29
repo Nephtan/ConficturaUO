@@ -366,6 +366,55 @@ def closed_360():
     print("Club equipped. Criminal five withheld. No hunt, client or world reload.")
 
 
+def image_controls():
+    """Synthetic files only. Exercise the actual comparison path with independent semantic outcomes."""
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from types import SimpleNamespace
+    with TemporaryDirectory() as root:
+        stage = Path(root).resolve()
+        def safe(p):
+            assert p.resolve() == p and p.is_relative_to(stage)
+            return p
+        stub = SimpleNamespace(stage=stage, safe=safe, require=lab.require, sha=lab.sha)
+        (stage/"Saves").mkdir()
+        (stage/"ShardfolkState").mkdir()
+        for i in range(42):
+            (stage/"Saves"/str(i)).write_bytes(bytes([i]))
+        side = stage/"ShardfolkState"/"side"
+        for state in (True, False):
+            for disk in ("same","changed","missing","renamed"):
+                extra = side.with_name("other")
+                if extra.exists():
+                    extra.unlink()
+                side.write_bytes(b"A")
+                meta = {"boots":[{"index":0}]}
+                with patch.object(trial, "verify", return_value=None):
+                    trial.verify_closed(stub, meta)
+                before = meta["lootFiles"].copy()
+                if disk == "changed":
+                    side.write_bytes(b"B")
+                elif disk == "missing":
+                    side.unlink()
+                elif disk == "renamed":
+                    side.rename(extra)
+                boot = {"index":1}
+                meta["boots"].append(boot)
+                error = None
+                with patch.object(trial, "verify", side_effect=None if state else AssertionError("state")) as check:
+                    try:
+                        trial.verify_closed(stub, meta)
+                    except (AssertionError, RuntimeError) as ex:
+                        error = type(ex)
+                    check.assert_called_once_with(meta)
+                assert error is (AssertionError if not state else None if disk == "same" else RuntimeError)
+                assert meta["lootFiles"] == before and len(before) == 43
+                assert boot["stateExact"] == state and boot["imageExact"] == (disk == "same")
+                assert (boot["lootImage"] == before) == (disk == "same")
+                assert len(boot["lootImage"]) == 43 - int(disk == "missing")
+    print("Eight separate disk/state outcomes. Only matching state and all 43 named files passed.")
+
+
 if __name__ == "__main__":
     if __debug__ and sys.argv[1:] == ["--preflight"]:
         preflight()
@@ -375,5 +424,7 @@ if __name__ == "__main__":
         closed_359()
     elif __debug__ and sys.argv[1:] == ["--closed-360"]:
         closed_360()
+    elif __debug__ and sys.argv[1:] == ["--image-controls"]:
+        image_controls()
     else:
-        raise SystemExit("Use --closed-358, --closed-359, --closed-360 or --preflight with assertions")
+        raise SystemExit("Use --closed-358, --closed-359, --closed-360, --image-controls or --preflight with assertions")

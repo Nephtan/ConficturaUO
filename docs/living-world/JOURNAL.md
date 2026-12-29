@@ -2339,3 +2339,7 @@ Compiled the prepared bank, equipment and refusal controls on all 121 lw359 resi
 ## 2026-12-29 08:10 UTC · M4-12 · The bank paid 18g once and the resident refused a criminal lift
 
 lw360, prepared controls on a51f3edb. Six true DD redemption calls with two partial remainders and no second payment. A separate club kept its recorded source during equip, pack return and XML inspection. Another resident rejected five gold on a protected corpse despite CanLoot, and held the original funds through adverse bank conditions. Real encounter custody remains in lw359, separate from these controls. No service launch or new resident admission.
+
+## 2026-12-29 08:13 UTC · M4-13 · Retain file evidence independently of the cold-state verdict
+
+Both reviews of lw359 accepted the lawful pickups and cold entry. Cold actor callback coverage is absent. Preserve the failed observation and missing second image. The prospective post-exit recorder retains the file result before applying the same semantic equality and still requires both. Eight synthetic state/file combinations checked.
