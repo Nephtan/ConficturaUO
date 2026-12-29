@@ -145,7 +145,7 @@ def population(boot, seen, block, report):
     return count
 
 
-def service(boot):
+def service(boot, *, stopped=False):
     """Verify service within each rung. Counter growth and alarms span rungs."""
     stage = surveys = 0
     index = boot["index"]
@@ -189,7 +189,10 @@ def service(boot):
         if ready and stage < len(STAGES)-1:
             require(s[4] == "pulse", "Terminal enrollment")
             baseline, surveys, stage = raw, 0, stage+1
-    require(start == len(stream) and timeline and (index != 1 or stage == len(STAGES)-1 and ready),
+    if stopped:
+        require(index == 1 and not boot["writeReturned"] and list(umbra.alarms(boot))
+                and s[4] == "pulse" and stage < len(STAGES)-1, "Not a censored stage")
+    require(start == len(stream) and timeline and (stopped or index != 1 or stage == len(STAGES)-1 and ready),
             "Incomplete growth")
     return timeline
 
@@ -204,7 +207,7 @@ def bases(stream, phase):
     return values
 
 
-def registration(boot):
+def registration(boot, *, stopped=False):
     stream = rows(boot)
     homes = {}
     schools = {"Swords","Fencing","Bludgeoning","Marksmanship"}
@@ -230,6 +233,8 @@ def registration(boot):
                 expected = {name:500 for name in skills[role].split()}
             require(opening[serial] == expected, "Unexpected initial skills")
     count = 25 if boot["index"] else 0
+    if stopped:
+        count = service(boot, stopped=True)[-1]["count"]
     require(len(homes) == count and set(homes) == set(opening) and
             sorted(int(r[0]) for r in homes.values()) == list(range(count)), "Incomplete roster")
     for r in stream:

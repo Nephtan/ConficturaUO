@@ -268,6 +268,10 @@ def evidence(lab, boot, clean=True):
         at += n+1
     require(at == len(stream) and seen == len(counters) and tick == len(boot["ticks"]),
             "Unaccounted observation")
+    if mixed and not clean:
+        require(not boot["writeReturned"] and guard[-1][-1] != "-" and index == 1,
+                "Not a stopped mixed prefix")
+        jobs = jobs[:len(crew)]
     require([s[2:] for s in stream if s[1] == "admission"] ==
             ([[str(i), job, "True"] for i, job in enumerate(jobs)] if index == int(bool(mixed)) else []),
             "Unverified admission")

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T06:50:51Z",
-  "resume": "M4-2 registered. Check lw356 status before any action. Keep earlier credit, original P13/P14 and no deployment. Continue independent M4 coverage during stops.",
+  "updated": "2026-12-29T06:59:20Z",
+  "resume": "M4 active. lw356 is stopped at ten, no resumption, 25 remains unproved. Keep P13/P14 and prior milestones intact. Proceed on independent native retreat and remaining functional checks without increasing load.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -654,7 +654,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "One fresh M4-2 launch. Retain the exact first gate and every alarm without tuning population or pace.",
+      "next": "Preserve lw356 and the prior stops. Escalation blocked on P14. No rerun or safeguard adoption.",
       "reports": [
         "L1",
         "E2",
@@ -698,7 +698,8 @@
         "P13-H5",
         "P13-H6",
         "M4-1",
-        "M4-2"
+        "M4-2",
+        "M4-3"
       ]
     }
   ],
@@ -811,7 +812,8 @@
         "G6",
         "HE1a",
         "Iron-42",
-        "M4-2"
+        "M4-2",
+        "M4-3"
       ]
     },
     "baseAndOmniAI": {
@@ -1605,7 +1607,8 @@
         "M2-M24",
         "M2-M25",
         "M4-1",
-        "M4-2"
+        "M4-2",
+        "M4-3"
       ]
     },
     "residentExchange": {
@@ -2119,7 +2122,8 @@
         "P13-H5",
         "P13-H6",
         "M4-1",
-        "M4-2"
+        "M4-2",
+        "M4-3"
       ]
     },
     "restoreRollback": {
@@ -14199,6 +14203,13 @@
       "utc": "2026-12-29T06:50:51Z",
       "summary": "Register one guarded growing Town through 25, staffed only after service",
       "receipts": []
+    },
+    "M4-3": {
+      "utc": "2026-12-29T06:59:20Z",
+      "summary": "P14 stops the mixed community at ten during its first work boot",
+      "receipts": [
+        "lw356.json.gz"
+      ]
     }
   }
 }

@@ -152,9 +152,87 @@ def compile_inputs():
     print("Staged pilot",tool_town.pilot(meta),"registry",meta["registryProof"]["inputs"])
 
 
+def closed():
+    """Only the censored prefix. Never return a clean stage or authorize another admission."""
+    import timer_delay
+    from hashlib import sha256
+    from collections import Counter
+    from check_mixed_activity import reconcile, transfers, samples
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw356.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "aebef3fdc1ddc9d2fe0f18d173c898ee2fdde49e5de8c414bba24a485d85267b"
+    data = json.loads(raw)
+    first, boot = data["boots"]
+    trace = data["umbra"]
+    assert not data["success"] and data["stop"] == "Growth of reserved" and not trace["custodyCredit"]
+    assert data["head"] == data["source"] == "f302de814c1be68ca3e9a5f93375f868f02121f7"
+    assert tool_town.pilot(data) == study.PILOT and data["registryProof"]["inputs"] == study.REGISTRY
+    assert trace["originalIntact"] and trace["unchangedOnDisk"] and trace["unchangedLastImage"]
+    assert trace["finalHashes"] == first["savedHashes"] and len(trace["finalHashes"]) == 43
+    assert first["verified"] == umbra.evidence(lab, first) and first["savedTickets"] == 0
+    assert boot["guard"][-1].endswith("\treserved") and not boot["writeReturned"] and "pair" not in boot
+    assert check_umbra.windows(boot) == [(3,37,"reserved",[1,4,5,7,9])]
+    assert list(umbra.alarms(boot)) == trace["alarms"] and not any(r["carry"] for r in boot["rows"])
+    refused(umbra.evidence, lab, boot)
+    refused(study.service, boot)
+    proof = umbra.evidence(lab, boot, False)
+    groups = study.service(boot, stopped=True)
+    assert [r["count"] for r in groups] == [0,1,5,10] and [r["surveys"] for r in groups] == [13,13,7,5]
+    assert set(study.registration(boot,stopped=True)) == proof["people"].keys()
+    stream = umbra.rows(boot)
+    final = list(samples(stream))[-1]
+    assert final["mark"] == "pulse" and final["ms"] == 195346 and len(final["people"]) == 10
+    _, entries, bank = transfers(stream, set(), data["flow"]["articleAfterSale"])
+    accounts = reconcile({}, final["people"], entries, bank)
+    assert len(entries) == 21 and sum(a["closingLiquid"] for a in accounts.values()) == 9893
+    assert sum(a["earnedRevenue"] for a in accounts.values()) == 0
+    assert sum(a["paidCount"] for a in accounts.values()) == 10
+    print("Stopped partial observations only", proof, groups)
+    print("Open pulse",timer_delay.verify(boot,False))
+    stages = study.reason(stream,"stage")
+    print("Population, waiting, pending, held",
+          [[int(stages[k][7]), *boot["queues"][k][1:]] for k in range(25,38,3)])
+    # Only the current destination counts. A new segment cannot borrow a previous arrival.
+    facts = {}
+    for r in stream:
+        if r[1] == "spot" and r[3] in ("claim", "redirect"):
+            facts[r[2]] = dict(start=r, edges=[], arrival=None)
+        elif r[1] == "walk":
+            assert r[9] == r[20] == r[-1] == "True" and r[14:17] == r[22:25]
+            facts[r[2]]["edges"].append(r)
+        elif r[1] == "leg" and r[3] == "arrived":
+            facts[r[2]]["arrival"] = r
+    marks = Counter()
+    held = [r for r in stream if r[1] == "spot" and r[3] == "held" and int(r[0]) == final["ms"]]
+    assert len(held) == 9 and len({tuple(r[5:9]) for r in held}) == 9
+    for r in held:
+        actor = r[2]
+        opened, edges, arrival = (facts[actor][k] for k in ("start","edges","arrival"))
+        assert opened[4:9] == r[4:9] and int(r[9]) > int(r[10])
+        state = final["people"][int(actor)]
+        assert tuple(map(int,r[11:15])) == tuple(state[k] for k in ("facet","x","y","z"))
+        if arrival:
+            assert arrival[8:12] == r[11:15] == r[5:9] and int(arrival[0]) >= int(opened[0])
+            assert state["traveling"] == "False"
+            key = "arrived"
+        elif edges:
+            assert edges[-1][21:25] == r[11:15] and int(edges[-1][0]) > boot["queues"][-2][0]
+            assert state["traveling"] == "True"
+            key = "moved"
+        else:
+            key = "unresolved"
+            assert actor == "1198" and int(r[0])-int(opened[0]) == 220
+        marks[key] += 1
+        print(actor, key, len(edges), "steps since", opened[3], "age ms", int(r[0])-int(opened[0]))
+    assert marks == dict(arrived=2, moved=6, unresolved=1)
+    print("P14 remains binding. No work generation or continuation.")
+
+
 if __name__ == "__main__":
-    if not __debug__ or sys.argv[1:] not in (["--offline"],["--preflight"]):
-        raise SystemExit("--offline or --preflight, assertions required")
-    offline()
-    if sys.argv[1:] == ["--preflight"]:
-        compile_inputs()
+    if not __debug__ or sys.argv[1:] not in (["--offline"],["--preflight"],["--closed"]):
+        raise SystemExit("--offline, --preflight or --closed, assertions required")
+    if sys.argv[1:] == ["--closed"]:
+        closed()
+    else:
+        offline()
+        if sys.argv[1:] == ["--preflight"]:
+            compile_inputs()

@@ -2299,3 +2299,7 @@ See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the e
 ## 2026-12-29 06:50 UTC · M4-2 · Register one guarded growing Town through 25, staffed only after service
 
 [Plan, registration and controls](M4.md). Offline preflight compiled the disposable core (120 inputs) and scripts (6,775 files, existing warnings). Twenty rising histories caught by the host, two clean cases allowed and eight unsafe cases blocked by the compiled guard mirror. The seven-stage offline check rejects stale service carried from one to five. Ordered custody detects a changed item with identical money and count. No world launched in preflight. Removed only four ignored worktree output duplicates of lw314/317/319/320 after verifying the retained archives and Git objects. Original records and all stops stand.
+
+## 2026-12-29 06:59 UTC · M4-3 · P14 stops the mixed community at ten during its first work boot
+
+[lw356](evidence/lw356.json.gz) from f302de81. See the [stopped observation](M4.md). Empty G1 retained only as the matching 43-file evidence. At 195.361 seconds the five stride-three readings were 1, 4, 5, 7, 9 held. No write or continuation. No higher admission. The activity report from Test & Integration commit a70df7e6 supplements independent cohort and guard checks.
