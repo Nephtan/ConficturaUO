@@ -2578,3 +2578,7 @@ Both directed staff commands on 8f2ddc2d finished their native write and paired 
 ## 2026-12-29 14:23 UTC · M4-65 · Jeremy approved temporary party doubles for isolated development
 
 The approved plan in M4.md replaces paid double hiring and supersedes proposals for persistent livelihood, initial money or supplies. Preserve historical evidence, including lw366. Human players, real pets and actual henchman contracts keep their protections. No fresh real-world copy, implementation result or deployment in this record.
+
+## 2026-12-29 14:43 UTC · M4-66 · Rescue the same double at its tombstone
+
+Jeremy selected player rescue through every applicable form of player-to-player resurrection. The initial source matrix and timing choice are in M4.md. Keep M4-65's temporary inventory and no-hire boundary. No result, rollout or new population admission.
