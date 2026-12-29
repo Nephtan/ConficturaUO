@@ -316,8 +316,8 @@ def prepare(meta, args, predecessor=None):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots or args.probe == "ContractSave"))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies")
+    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn")))
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn")
                or args.visit_supplies or viewer_once(args)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
@@ -342,10 +342,11 @@ def prepare(meta, args, predecessor=None):
     elif args.probe == "Contracts":
         import contracts
         contracts.install(sys.modules[__name__], meta)
-    elif args.probe == "ContractSave":
+    elif args.probe in ("ContractSave", "StableReturn"):
         import contracts
         contracts.install(sys.modules[__name__], meta, helpers_only=True)
-        install(meta, args.probe)
+        if args.probe == "ContractSave":
+            install(meta, args.probe)
     elif args.probe == "IronSave":
         install(meta, "CatalogCases")
         install(meta, "RoleSave")
@@ -372,9 +373,12 @@ def prepare(meta, args, predecessor=None):
         atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
         meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
         meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
-    if args.probe in ("SmithCarry", "ToolReturn", "LootTown") or getattr(args, "visit_community", False) or party_visit(args):
+    if args.probe in ("SmithCarry", "ToolReturn", "LootTown", "StableReturn") or getattr(args, "visit_community", False) or party_visit(args):
         import smith_source
         meta["smithCarry"] = smith_source.isolate(sys.modules[__name__])
+    if args.probe == "StableReturn":
+        import stable_return
+        stable_return.install(sys.modules[__name__], meta)
     if args.probe == "ToolReturn":
         import tool_return
         meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
@@ -585,6 +589,8 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == retreat_trial.REGISTRY, "Changed retreat sources")
     if args.probe == "LootTown":
         require(meta["registryProof"]["inputs"] == loot_trial.REGISTRY, "Changed loot sources")
+    if args.probe == "StableReturn":
+        require(meta["registryProof"]["inputs"] == stable_return.REGISTRY, "Changed stable sources")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -649,16 +655,18 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown", "LootTown",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown", "LootTown", "StableReturn",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
-        if meta["args"].get("slots") or meta["args"]["probe"] == "ContractSave":
+        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn"):
             count = int(safe(folder / "locked.tsv").read_text())
             if meta["args"]["probe"] == "ContractSave":
                 require(count == 12, "Unexpected companion slot count")
+            if meta["args"]["probe"] == "StableReturn":
+                require(count == 5, "Unexpected pending contract count")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
         for line in (stamped[0] if stamped is not None else file.read_text("utf-8-sig").splitlines()):
@@ -685,7 +693,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown", "LootTown")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown", "LootTown", "StableReturn")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
@@ -801,6 +809,10 @@ def launch(meta, args, env, index, write):
     if args.probe == "LootTown":
         require(index in (0, 1) and write == (index == 0), "Unexpected loot boot")
         seconds = args.seconds if write else 8
+    if args.probe == "StableReturn":
+        import stable_return
+        require(index in range(4) and write == (index < 3), "Unexpected contract boot")
+        seconds = stable_return.SECONDS[index]
     if getattr(args, "visit_community", False):
         import visit_community
         require(index in range(4) and write == (index < 3), "Unexpected community boot")
@@ -963,6 +975,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "LootTown":
                 import loot_trial
                 loot_trial.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "StableReturn":
+                stable_return.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
@@ -1448,6 +1463,8 @@ def launch(meta, args, env, index, write):
         retreat_trial.verify(meta)
     if args.probe == "LootTown":
         loot_trial.verify_closed(sys.modules[__name__], meta)
+    if args.probe == "StableReturn":
+        stable_return.verify_closed(sys.modules[__name__], meta)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -1560,7 +1577,7 @@ def main():
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
-                                             "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
+                                             "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
                                              "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RetreatTown", "LootTown"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
@@ -1946,6 +1963,9 @@ def main():
     elif args.probe == "LootTown":
         import loot_trial
         loot_trial.lock(sys.modules[__name__])
+    elif args.probe == "StableReturn":
+        import stable_return
+        stable_return.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -2015,6 +2035,8 @@ def main():
                 while index <= final_read:
                     parent = meta["boots"][-1]["pair"]
                     require(verify_pair() == parent, "Child source drift")
+                    if args.probe == "StableReturn":
+                        stable_return.before_read(sys.modules[__name__], meta)
                     launch(meta, args, env, index, index < final_read)
                     if index == final_read:
                         require(verify_pair() == parent, "Unexpected child writes")

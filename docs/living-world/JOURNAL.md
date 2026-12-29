@@ -2347,3 +2347,7 @@ Both reviews of lw359 accepted the lawful pickups and cold entry. Cold actor cal
 ## 2026-12-29 08:16 UTC · M4-14 · The reservation rise crossed two admissions and 13 claim retirements
 
 lw356 remains stopped. The offline reconstruction joined all 73 holder observations by actual acquisition across callbacks. 64 observations included movement, six were at arrival and three preceded a first step. Two of those later took a step. No observation followed the last. No change to P13, P14, admission, gameplay, prior evidence or acceptance.
+
+## 2026-12-29 08:28 UTC · M4-15 · Test saving during the pending companion return
+
+Register lw361. Save the four loaded hires and a temporary slime during their first auto-stable interval. Require exact billing and contract identity across that generation and the later cleanup. No direct claim, client, clock change or ordinary population.

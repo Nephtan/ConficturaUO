@@ -63,9 +63,9 @@ def witness(text):
             return moved;""")
 
 
-def install(lab, meta):
-    lab.install(meta, "UmbraGuard")
-    lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD and meta["dataTree"] == retreat_trial.TREE and
+def stage_residents(lab, meta):
+    """Apply the clean M4 behaviors before any case-specific observation hooks."""
+    lab.require(meta["dataTree"] == retreat_trial.TREE and
                 meta["smithCarry"]["digest"] == smith_source.EXPECTED, "Unrecognized community candidate")
     base = lab.stage / lab.SCRIPT
     group = lab.safe(base / "Custom/Shardfolk")
@@ -82,6 +82,14 @@ def install(lab, meta):
         lab.atomic(path, code.encode())
     clean_inputs = {p.name:lab.sha(p) for p in group.rglob("*.cs")}
     lab.require(len(clean_inputs) == 121, "Resident source count")
+    return clean, clean_inputs
+
+
+def install(lab, meta):
+    lab.install(meta, "UmbraGuard")
+    lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unrecognized guard")
+    clean, clean_inputs = stage_residents(lab, meta)
+    base = lab.stage / lab.SCRIPT
     changed = {}
     impact = "                SpellHelper.Damage(this, m, damage, 0, 0, 100, 0, 0);"
     applied = "        public override void OnDamage(int amount, Mobile from, bool willKill)\n        {"

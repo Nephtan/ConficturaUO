@@ -1,0 +1,128 @@
+        // Disposable addition to ContractSave. The only change in timing is when the lab takes a save.
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static int Index, Loops;
+        private static bool Ready, Sealed;
+
+        private static void Watch()
+        {
+            Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (!Core.Service || Index < 0 || Index > 3 || create != (Index == 0) ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != (Index == 3 ? "0" : "1"))
+                throw new InvalidOperationException("Unexpected stable boundary");
+            LW.Session.Observed += Observe;
+        }
+
+        private static int Size(Type type, string field)
+        {
+            object list = type.GetField(field, System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Static).GetValue(null);
+            return (int)list.GetType().GetProperty("Count").GetValue(list, null);
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                if (create)
+                    Timer.DelayCall(TimeSpan.FromSeconds(7), Start);
+                else
+                {
+                    Check(mark);
+                    Timer.DelayCall(TimeSpan.FromMilliseconds(400), delegate { Check("recheck"); });
+                }
+                return;
+            }
+            if (mark == "saved")
+            {
+                if (!Sealed)
+                    throw new InvalidOperationException("Missing contract seal");
+                Check(mark);
+                return;
+            }
+            if (mark == "end")
+                Check(mark);
+            if (mark == "pulse" && Index == 2)
+                Check(mark);
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
+            Log("poll", mark, ms, waiting, pending, held, Loops);
+            LW.UmbraGuard.Census(waiting, pending, held, 1, Loops, 0);
+            Loops = 0;
+            if (waiting != 0 || pending != 0 || held != 0 || ResidentRegistry.Count != 0)
+                throw new InvalidOperationException("Unexpected resident work");
+        }
+
+        public static void Seal()
+        {
+            if (Index == 3 || Sealed || !Ready)
+                throw new InvalidOperationException("Unexpected stable write");
+            Check("seal");
+            Sealed = true;
+        }
+
+        private static void Check(string mark)
+        {
+            int count = 0;
+            bool valid = true;
+            foreach (string line in File.ReadAllLines(create ? Path : "_lw0/contract-save.tsv"))
+            {
+                string[] f = line.Split('\t');
+                if (f[0] != "new")
+                    continue;
+                int i = Int32.Parse(f[1]);
+                PlayerMobile p = World.FindMobile(Int32.Parse(f[2])) as PlayerMobile;
+                HenchmanItem token = World.FindItem(Int32.Parse(f[3])) as HenchmanItem;
+                BaseCreature pet = World.FindMobile(Int32.Parse(f[4])) as BaseCreature;
+                if (i != count++ || p == null || p.Deleted || p != Owners[i][0] || p.Account != Owners[i] ||
+                    !Owners[i].Banned || p.NetState != null || p.AccessLevel != AccessLevel.Player ||
+                    i < 4 && (token == null || !token.IsChildOf(p.Backpack)) ||
+                    i == 4 && (token != null || World.FindItem(Int32.Parse(f[3])) is MixtureSlime))
+                    throw new InvalidOperationException("Invalid contract owner or item");
+
+                StableAccount account = p.StableAccounts.Count == 1 ? p.StableAccounts[0] : null;
+                bool alive = pet != null && !pet.Deleted;
+                bool stabled = alive && p.Stabled.Count == 1 && p.Stabled[0] == pet &&
+                    p.AutoStabled.Count == 1 && p.AutoStabled[0] == pet && account != null && account.Pet == pet;
+                bool returning = alive && HenchmanFunctions.IsReturningToContract(pet);
+                bool linked = alive && token != null && pet.CompanionToken == token && token.HenchSerial == pet.Serial;
+                // GetClaimList removes broken references. Never call it to clean up an invalid roster.
+                int offers = stabled ? StableService.GetClaimList(p, false).Count : -1;
+                Log("state", mark, i, Clock.ElapsedMilliseconds, DateTime.UtcNow.Ticks, p.Serial.Value,
+                    p.Map.Name, p.Followers, p.AllFollowers.Count, p.Stabled.Count, p.AutoStabled.Count,
+                    p.StableAccounts.Count, stabled, returning, offers,
+                    account == null || account.Pet == null ? 0 : account.Pet.Serial.Value, account == null ? 0 : account.WeeklyRate,
+                    account == null ? 0L : account.NextBillUtc.Ticks, account == null ? -1L : account.Outstanding,
+                    alive ? pet.Serial.Value : 0, alive ? pet.GetType().Name : "-", alive ? pet.Map.Name : "-",
+                    alive && pet.IsStabled, alive && pet.StableCustodian == p, alive && pet.Controlled,
+                    alive && pet.ControlMaster == p, alive ? pet.Fame : -1, alive ? pet.Hunger : -1,
+                    token == null ? 0 : token.Serial.Value, token == null ? "-" : token.GetType().Name,
+                    token != null && token.Visible, token == null ? -1 : token.HenchSerial,
+                    token == null ? -1 : token.HenchTimer, token == null ? -1 : token.HenchBandages, linked,
+                    token == null ? -1 : token.HenchDead, account != null && account.City != null);
+                bool closed = !alive && p.Stabled.Count == 0 && p.AutoStabled.Count == 0 &&
+                    p.StableAccounts.Count == 0 && p.Followers == 0 && p.AllFollowers.Count == 0;
+                bool interim = stabled && pet.IsStabled && pet.Map == Map.Internal && pet.StableCustodian == p &&
+                    !pet.Controlled && pet.ControlMaster == null && p.Followers == 0 && p.AllFollowers.Count == 0 &&
+                    account.WeeklyRate >= 30 && account.Outstanding == 0 && account.NextBillUtc > DateTime.UtcNow;
+                bool active = alive && pet.Controlled && pet.ControlMaster == p && p.Followers == 1 &&
+                    p.AllFollowers.Count == 1 && p.AllFollowers[0] == pet && p.Stabled.Count == 0 &&
+                    p.StableAccounts.Count == 0 && p.AutoStabled.Count == 0;
+                bool contract = i == 4 || token.HenchDead == 0 && (alive ?
+                    linked && !token.Visible && pet.Fame == 140+i && pet.Hunger == 7+i :
+                    token.HenchSerial == 0 && token.Visible && token.HenchTimer == 140+i && token.HenchBandages == 7+i);
+                valid &= contract && (Index == 0 ? active : Index == 1 ?
+                    interim && (i == 4 || returning && offers == 0) : closed);
+            }
+            if (count != Owners.Length)
+                throw new InvalidOperationException("Missing owner observation");
+            if (mark == "before" || mark == "recheck")
+                Ready = true;
+            if ((mark == "end" || mark == "seal" || mark == "saved") && (!Ready || !valid))
+                throw new InvalidOperationException("Unproved stable boundary");
+        }
