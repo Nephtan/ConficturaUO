@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T00:18:28Z",
-  "resume": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
+  "updated": "2026-12-29T00:27:39Z",
+  "resume": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
+      "next": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
       "reports": [
         "E1",
         "E2",
@@ -496,7 +496,8 @@
         "M2-M21",
         "M2-M22",
         "M2-M23",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     {
@@ -873,7 +874,8 @@
         "V11",
         "M2-M8",
         "M2-M10",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "socialiteActivities": {
@@ -1259,7 +1261,8 @@
         "M2-M21",
         "M2-M22",
         "M2-M23",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "professionLivelihoods": {
@@ -1562,7 +1565,8 @@
         "M2-M21",
         "M2-M22",
         "M2-M23",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "residentExchange": {
@@ -1744,7 +1748,8 @@
         "M2-M21",
         "M2-M22",
         "M2-M23",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "residentHomeVendors": {
@@ -1868,7 +1873,8 @@
         "Iron-102",
         "M2-M8",
         "M2-M10",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "regressionSuites": {
@@ -1922,7 +1928,8 @@
         "V9",
         "V11",
         "M2-M10",
-        "M2-M24"
+        "M2-M24",
+        "M2-M25"
       ]
     },
     "scaleAndSoak": {
@@ -2538,15 +2545,21 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "M2 mixed community. M1 closed in Iron-78. Then lawful repeat expedition with player participation and safe expansion. All coverage, pressure and release limits continue.",
-      "active": "M2",
-      "policy": "MINING.md",
+      "scope": "Mixed community MVP complete. Prior ordinary earnings and unmet need remain attributed to the original histories. The next planned milestone is a repeated lawful expedition with player participation. No experiment registered. Scale and release remain open.",
+      "active": null,
+      "policy": "DEVELOPMENT.md",
       "completed": {
         "M1": [
           "Iron-76",
           "Iron-78"
+        ],
+        "M2": [
+          "M2-M23",
+          "M2-M25"
         ]
-      }
+      },
+      "next": "M3",
+      "latestEvidence": "ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -2810,7 +2823,8 @@
           "M2-M21",
           "M2-M22",
           "M2-M23",
-          "M2-M24"
+          "M2-M24",
+          "M2-M25"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2842,7 +2856,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
+          "nextEnrollment": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3196,7 +3210,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
+      "next": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -4314,7 +4328,7 @@
       "economicChanges": false,
       "consumer": "paid acquisition and ordinary actual use",
       "testMethod": "sequence first, prepared deadlines only for proven time gates, preserve real actions and all safety stops",
-      "status": "Development"
+      "status": "Functional M2 path verified in isolated staged builds. Release and population economics remain open."
     }
   },
   "failedRevisions": {
@@ -13665,6 +13679,82 @@
         8
       ],
       "retry": false,
+      "live": false,
+      "release": false
+    },
+    "M2-M25": {
+      "utc": "2026-12-29T00:27:39Z",
+      "summary": "A player purchase leads to a second working pair",
+      "receipts": [
+        "lw349.json.gz"
+      ],
+      "parent": "3de5950f",
+      "registeredBy": "M2-M24",
+      "world": "lw349",
+      "M1": "2/2",
+      "M2": "functional MVP complete",
+      "review": {
+        "Game & Systems Design": "pass, two passes",
+        "Independent Review": "pass, two passes"
+      },
+      "sale": {
+        "human": {
+          "buyer": 1,
+          "seller": 3,
+          "item": 1073741875,
+          "price": 6,
+          "uses": 28,
+          "elapsed": 47.1761155
+        },
+        "fallback": {
+          "buyer": 4,
+          "item": 1073741886,
+          "price": 13,
+          "remaining": 63,
+          "beforeDisconnect": true
+        },
+        "replenishment": {
+          "cost": 5,
+          "iron": 1073741889,
+          "item": 1073741890,
+          "target": 6,
+          "afterDisconnect": true,
+          "avatarStillPresent": true
+        },
+        "later": {
+          "buyer": 5,
+          "seller": 3,
+          "item": 1073741890,
+          "price": 6,
+          "uses": [
+            26,
+            25
+          ],
+          "sample": 1073741892,
+          "elapsed": 0.8092697,
+          "preparedShiftMs": 60021,
+          "playerInternal": true
+        }
+      },
+      "cold": {
+        "gold": [
+          94,
+          990,
+          962,
+          969
+        ],
+        "tickets": 14,
+        "assets": 13,
+        "lots": 3,
+        "files": 66
+      },
+      "rawSHA256": "e7541b00ecf23c84669b5ef775ed175edbfea65f088eee96668fb9ddd6430ba0",
+      "windows": 68,
+      "saves": 3,
+      "ordinaryFrequency": false,
+      "finishedBatch": false,
+      "guardsChanged": false,
+      "stageReleased": true,
       "live": false,
       "release": false
     }
