@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T00:27:39Z",
-  "resume": "M2-M25. M1 closed 2/2, M2 functional MVP complete. Preserve lw349 and the earlier ordinary evidence. The next planned milestone is M3, a repeated lawful expedition with player participation. Start with the retained equipment, party and consent evidence in phases 07 and 09. No trial registered. Keep original P13/P14, all stops and release holds.",
+  "updated": "2026-12-29T01:11:58Z",
+  "resume": "M3-1. Implement and verify the registered single-source expedition on the isolated copy. Retain M1 and M2. Keep both pressure guards and all release holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "E27 hunter bought bandages but lacked a worn weapon. Trace the actual school and opportunities through ordinary shop, equip and expedition or first failed gate. Preserve the survey and narrower encounter links.",
+      "next": "M3-1. Implement and verify the registered single-source expedition on the isolated copy. Retain M1 and M2. Keep both pressure guards and all release holds.",
       "reports": [
         "A1",
         "E20",
@@ -522,7 +522,8 @@
         "E24",
         "E25",
         "E26",
-        "E27"
+        "E27",
+        "M3-1"
       ]
     },
     {
@@ -557,11 +558,12 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "V11 verified both invitation routes, mixed acceptance, real orders and disconnect with a single leader. Keep live allies, bystander and co-leader privacy, pending interruption, crossings, danger, credit, aid and cold custody open.",
+      "next": "M3-1. Implement and verify the registered single-source expedition on the isolated copy. Retain M1 and M2. Keep both pressure guards and all release holds.",
       "reports": [
         "V9",
         "V10",
-        "V11"
+        "V11",
+        "M3-1"
       ]
     },
     {
@@ -1785,7 +1787,8 @@
         "E23",
         "E24",
         "E25",
-        "V11"
+        "V11",
+        "M3-1"
       ]
     },
     "realHuntParity": {
@@ -1800,7 +1803,8 @@
         "E27a",
         "E27",
         "E31b",
-        "HE2d"
+        "HE2d",
+        "M3-1"
       ]
     },
     "offlineClones": {
@@ -1828,7 +1832,8 @@
       "results": [
         "V9",
         "V10",
-        "V11"
+        "V11",
+        "M3-1"
       ]
     },
     "cloudflareFreeLive": {
@@ -2545,8 +2550,8 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Mixed community MVP complete. Prior ordinary earnings and unmet need remain attributed to the original histories. The next planned milestone is a repeated lawful expedition with player participation. No experiment registered. Scale and release remain open.",
-      "active": null,
+      "scope": "M3-1. Implement and verify the registered single-source expedition on the isolated copy. Retain M1 and M2. Keep both pressure guards and all release holds.",
+      "active": "M3",
       "policy": "DEVELOPMENT.md",
       "completed": {
         "M1": [
@@ -2559,7 +2564,7 @@
         ]
       },
       "next": "M3",
-      "latestEvidence": "ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair"
+      "latestEvidence": "EXPEDITIONS.md#m3-1--one-hunter-and-a-returning-companion"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -13755,6 +13760,16 @@
       "finishedBatch": false,
       "guardsChanged": false,
       "stageReleased": true,
+      "live": false,
+      "release": false
+    },
+    "M3-1": {
+      "utc": "2026-12-29T01:11:58Z",
+      "summary": "One hunter and a returning companion",
+      "receipts": [],
+      "parent": "ef07fc7b",
+      "registration": "lw350",
+      "review": "Design and Independent Review each checked both passes before implementation.",
       "live": false,
       "release": false
     }

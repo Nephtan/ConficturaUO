@@ -2223,3 +2223,7 @@ Registered the remaining M2 connection after both reviewers aligned. One synthet
 ## 2026-12-29 00:27 UTC · M2-M25 · A player purchase leads to a second working pair
 
 Both reviewers independently passed row 2 in two passes. On 3de5950f, lw349 joined a directed 6g ClassicUO purchase to a waiting smith’s 13g fallback, a real 5g restocking input, a new pair, a second 6g sale and one native use after restart. Eleven historical receipts shifted only for the later player-free deadline. Three saves drained. Cold holdings matched, 3,015g and 68 clear windows. The lab is released. Keep independent earnings and unmet needs tied to their ordinary histories. Preserve the safety and release limits.
+
+## 2026-12-29 01:11 UTC · M3-1 · One hunter and a returning companion
+
+Jeremy started the third milestone. Both independent preflights favor one ongoing resident, solo before party. See [the trial design](EXPEDITIONS.md). The prior economic milestones stay closed. No lab yet.

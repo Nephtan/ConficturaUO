@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 29 December 2026.** [M2-M25](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) closes the mixed community MVP after both independent reviews. M1 remains closed 2/2. Next in the plan is a repeated lawful expedition. No active lab or release.
+**Current checkpoint · 2026-12-29.** [M3-1](EXPEDITIONS.md#m3-1--one-hunter-and-a-returning-companion) starts Jeremy’s repeat expedition. Both earlier milestones remain closed. No deployment.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

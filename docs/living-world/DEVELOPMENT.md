@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 29 December 2026.** [M2-M25](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) closes the mixed community MVP after both independent reviews. M1 remains closed 2/2. Next in the plan is a repeated lawful expedition. No active lab or release.
+**Current checkpoint · 2026-12-29.** [M3-1](EXPEDITIONS.md#m3-1--one-hunter-and-a-returning-companion) starts Jeremy’s repeat expedition. Both earlier milestones remain closed. No deployment.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 
@@ -36,7 +36,7 @@ Current scope inherits all requirements under S/VERIFICATION.md, S/Progress.json
 
 Jeremy approved this order during the small Britain rotation. Keep the [thirteen acceptance rows](COVERAGE.md), inherited obligations, decisions, negative evidence and frozen-candidate replay intact. This changes sequencing only. The four-person controls continue. The reservation-growth stop remains unconditional. Earlier capacity diagnostics and individual-path checks are still required.
 
-**Verified milestones, 29 December 2026 UTC.** [M1](ECONOMY.md#iron-78--second-ordinary-mining-renewal) passed on two independent miners. [M2](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) passed as a functional community MVP. In lw349 a player took the tongs a smith wanted. The smith bought a shop pair, the maker restocked and a second smith bought and used the replacement after restart. The [ordinary histories](ECONOMY.md#m2-m23--what-a-player-could-see-in-one-world) supply independent earnings and unmet need. Both reviewers accepted the combined evidence. M3 is next in the plan. No new trial is registered. The wider acceptance and release gates remain open.
+**Verified milestones, 29 December 2026 UTC.** [M1](ECONOMY.md#iron-78--second-ordinary-mining-renewal) passed on two independent miners. [M2](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) passed as a functional community MVP. In lw349 a player took the tongs a smith wanted. The smith bought a shop pair, the maker restocked and a second smith bought and used the replacement after restart. The [ordinary histories](ECONOMY.md#m2-m23--what-a-player-could-see-in-one-world) supply independent earnings and unmet need. Both reviewers accepted the combined evidence. Jeremy directed [M3](EXPEDITIONS.md) at 18:59 CT on December 28. The wider acceptance and release gates remain open.
 
 | Order | What must be shown | How to reject an apparent success |
 |---|---|---|
