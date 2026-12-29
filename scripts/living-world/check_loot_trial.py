@@ -316,6 +316,56 @@ def closed_359():
     print("Rejected",len(bad),"altered histories")
 
 
+def closed_360():
+    import subprocess
+    evidence = lab.root / "docs/living-world/evidence"
+    raw = gzip.decompress((evidence / "lw360.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "0038ae92fba87fe80c8ce39da74f043fe42acb06ac296f2e0343438bf21ebae4"
+    meta = json.loads(raw)
+    assert meta["head"] == "a51f3edb153d1a93e5b00bf9150a74aac79257a2"
+    assert meta["success"] and not meta["dirty"] and meta["label"] == "lw360"
+    prior = json.loads(gzip.decompress((evidence / "lw359.json.gz").read_bytes()))
+    assert len(meta["residentInputs"]) == 121 and meta["residentInputs"] == prior["lootStage"]["inputs"]
+    for file, digest in (("components.py", meta["driver"]), ("lint.py", meta["compiler"]),
+                         ("hunt_cases.py", meta["huntDriver"]), ("HuntCases.cs.txt", meta["stages"]["HuntCases.cs"])):
+        data = subprocess.check_output(["git","show",meta["head"]+":scripts/living-world/"+file], cwd=lab.root)
+        if file == "lint.py":
+            data = data.replace(b"\n", b"\r\n")
+        assert sha256(data).hexdigest() == digest
+
+    def rows(case):
+        result = meta["attempts"][case]
+        lines = result["output"]
+        assert result["exit"] == 0 and result["accepted"] and lines[-1] == case + " checked"
+        assert lines[:2] == ["Game: Loading...", "Shardfolk restored 0 active, 0 held."]
+        return lines[2:-1]
+
+    # Independent value and remainder from the original quantities at DDRelicMoney rates.
+    rates = [("DDCopper",29,10,1),("DDSilver",12,5,1),("DDJewels",2,1,2),
+             ("DDXormite",1,1,3),("DDGemstones",2,1,2),("DDGoldNuggets",3,1,1)]
+    payments = rows("HuntMoney")
+    assert len(payments) == len(rates) + 1
+    owners, total, residual = set(), 0, 0
+    for i,(kind,amount,divisor,value) in enumerate(rates):
+        parts = payments[i].split()
+        assert parts[:2] == ["paid",kind]
+        whole,change = divmod(amount,divisor)
+        assert list(map(int,parts[2:-1])) == [1073741836+i,amount,whole*divisor,change,
+                                               whole*value,1073741834,1073741833]
+        owner, number = parts[-1].split("/")
+        owners.add(owner)
+        assert int(number) == i+2
+        total += whole*value
+        residual += int(change > 0)
+    assert len(owners) == 1 and total == 18 and residual == 2
+    assert payments[-1] == "totals 8 2 1000 18"
+    # These are separate processes. Never join matching serials across them.
+    assert rows("HuntCustody") == ["equipped Bludgeoning Club 1073741836 FirstValid 1073741834"]
+    assert rows("HuntRefusal") == ["denied 1073741838 1073741839 True True 5","withheld 1073741840 20 1 1000"]
+    print("lw360. Six prepared payments, 18g banked, nine copper and two silver retained.")
+    print("Club equipped. Criminal five withheld. No hunt, client or world reload.")
+
+
 if __name__ == "__main__":
     if __debug__ and sys.argv[1:] == ["--preflight"]:
         preflight()
@@ -323,5 +373,7 @@ if __name__ == "__main__":
         closed_358()
     elif __debug__ and sys.argv[1:] == ["--closed-359"]:
         closed_359()
+    elif __debug__ and sys.argv[1:] == ["--closed-360"]:
+        closed_360()
     else:
-        raise SystemExit("Use --closed-358, --closed-359 or --preflight with assertions")
+        raise SystemExit("Use --closed-358, --closed-359, --closed-360 or --preflight with assertions")

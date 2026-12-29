@@ -2335,3 +2335,7 @@ Buy a modest complete set for the selected learned attack when affordable. Prese
 ## 2026-12-29 08:09 UTC · M4-11 · Bounded controls on retained loot and lawful use
 
 Compiled the prepared bank, equipment and refusal controls on all 121 lw359 resident inputs. Freeze those inputs before execution. No new hunt, native admission or market adjustment.
+
+## 2026-12-29 08:10 UTC · M4-12 · The bank paid 18g once and the resident refused a criminal lift
+
+lw360, prepared controls on a51f3edb. Six true DD redemption calls with two partial remainders and no second payment. A separate club kept its recorded source during equip, pack return and XML inspection. Another resident rejected five gold on a protected corpse despite CanLoot, and held the original funds through adverse bank conditions. Real encounter custody remains in lw359, separate from these controls. No service launch or new resident admission.
