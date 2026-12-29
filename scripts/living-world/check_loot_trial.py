@@ -184,10 +184,144 @@ def closed_358():
     print("Rejected", len(errors), "altered source, custody, checkout or combat records.")
 
 
+def reward(rows, state):
+    bills, goods, cash, stock = purchases(rows, 3)
+    assert bills == state["bill"]
+    assert sorted(stock) == state["stock"] and cash == 942
+    camp, = [r for r in rows if r[0] == "camp"]
+    owner, source = camp[2], camp[10]
+    assert owner == state["actor"][0][0] and camp[-3:] == ["True", "0", "1"]
+    assert cash == sum(map(int, state["actor"][0][6:8])) == sum(int(g[4]) for g in state["gear"] if g[3] == "Gold")
+    death, = [r for r in rows if r[0] == "death" and r[3] == "LargeSpider"]
+    foe, corpse = death[2], death[5]
+    created, = [r for r in rows if r[0] == "spawn" and r[3] == foe and int(r[1]) < int(death[1])]
+    assert created[2] == created[10] == source and created[4] == "LargeSpider"
+    assert created[8] == created[9] and int(created[14]) > int(created[15])
+    assert death[4:9] == [owner, corpse, owner, foe, "0"] and death[10] == "1"
+    assert death[11:14] == death[14:17] and death[17:] == ["0","0"]
+    hit, = [r for r in rows if r[0] == "damage" and r[2] == foe]
+    assert hit[3] == owner and hit[5:] == ["False","0"] and int(hit[4]) >= int(created[8])
+    assert all(r[-3:] == ["0","0","False"] for r in rows if r[0] == "round")
+    items = [r for r in rows if r[:1] == ["corpse"] and r[2] == corpse]
+    assert len(items) == int(death[9]) == len({r[3] for r in items})
+    choices = [r for r in rows if r[0]=="choice"]
+    assert all(r[2:5] == [owner,source,corpse] and r[5] in {s[3] for s in items} for r in choices)
+    for r in items:
+        trail = [s for s in choices if s[5] == r[3]]
+        assert trail and trail[0][5:9] == r[3:6]+[corpse] and trail[0][9] in ("original","excluded")
+        if any(s[9] == "packed" for s in trail):
+            assert r[6:] == ["True"]*3 and trail[0][9] == "original"
+            assert [s[9] for s in trail[-3:]] == ["lawful","authorized","packed"]
+            assert sum(s[9] == "packed" for s in trail) == 1 and int(trail[-3][10]) > 0
+            assert all(s[5:8] == r[3:6] for s in trail)
+            assert all(s[8] == corpse for s in trail[:-1]) and trail[-1][8] == state["actor"][0][4]
+            assert all(max(abs(int(s[11])-int(s[13])),abs(int(s[12])-int(s[14]))) <= 2 for s in trail[-3:])
+            assert 0 <= int(trail[-1][1]) - int(death[1]) < 150_000_000
+
+    assert len(items) == 3 and not ({r[3] for r in items} & set(goods.values()))
+    assert [r[4] for r in items] == ["VenomSack","SpidersSilk","DDCopper"]
+    assert [r[5] for r in items] == ["1","2","80"]
+    assert [r[2] for r in rows if r[0] == "road"] == ["outbound","scouting","dangers","hunting","leaving","returned"]
+    assert [r[2] for r in rows if r[0] == "round"] == [
+        "selected","started","earned","goods","wait-lift","coins","wait-lift","finished"]
+    targets = [i for i,r in enumerate(rows) if r[0] == "cast"]
+    assert len(targets) == 3 and [i+1 for i in targets] == [i for i,r in enumerate(rows) if r[0] == "hit"]
+    assert int(hit[4]) == 35
+    for n,i in enumerate(targets):
+        cast, applied = rows[i:i+2]
+        assert cast[2:4] == applied[2:4] == [owner,foe]
+        assert created[1] < cast[1] <= applied[1] < death[1]
+        assert cast[4:7] == [str([94,88,83][n]), str(2-n), str(2-n)]
+        assert applied[4:] == [str([3,16,16][n]), str(n==2), cast[7]]
+    assert [r[6] for r in choices if r[9]=="packed"] == ["SpidersSilk","DDCopper"]
+    assert [(r[6],r[10]) for r in choices if r[9]=="lawful"] == [
+        ("VenomSack","0"),("SpidersSilk","6"),("DDCopper","4"),("VenomSack","0"),("DDCopper","4"),("VenomSack","0")]
+    assert not any(r[3] in ("Nightshade","VenomSack") or r[2] in (goods["Nightshade"],goods["SpidersSilk"])
+                   for r in state["gear"])
+    assert len(state["lot"]) == 2
+    ages = []
+    for n,item in enumerate(items[1:]):
+        lifted, = [r for r in choices if r[5] == item[3] and r[9] == "packed"]
+        lot = state["lot"][n]
+        assert lot[:5] == [item[3],"Spoils","Server.Items." + item[4],item[5],"0"] and lot[6] == source
+        assert lifted[15:] == [str(n),"2","0"]
+        assert lifted[1] <= lot[5] and int(lot[5])-int(death[1]) < 150_000_000
+        gear, = [g for g in state["gear"] if g[3] == item[4]]
+        assert gear[:5] == [owner, lifted[8], *item[3:6]]
+        snapshots = [r[3:] for r in rows if r[0] == "lot" and r[3] == lot[0]]
+        assert snapshots and all(x == lot for x in snapshots)
+        ages.append(round((int(lifted[1])-int(death[1])) / 10**7, 6))
+    return ages
+
+
+def after_load(reference, actual, meditation, focus):
+    # Account only for the exact observed differences on this specific read.
+    # No allowance at the end of the write or on cold entry.
+    from copy import deepcopy
+    expected = deepcopy(reference)
+    actor, = expected["actor"]
+    assert actor[11] == "1019"
+    for key, prior, current in (("Meditation","501",meditation),("Focus","6",focus)):
+        row, = [r for r in expected["skill"] if r[0] == key]
+        assert row[1:] == [prior,"1000","Up"]
+        row[1] = str(current)
+    actor[11] = str(sum(int(r[1]) for r in expected["skill"]))
+    assert actual == expected
+
+
+def earned_359(meta):
+    changed(meta)
+    state, end = trial.custody(meta)
+    assert sum(map(len,state.values())) == 27 and len(meta["lootFiles"]) == 43
+    a,b = meta["boots"]
+    assert [(len(v["rows"]),len(v["queues"])) for v in (a,b)] == [(12,10),(3,2)]
+    assert not any("act" == x.split("\t")[2] for x in b["loot"])
+    middle = trial.snapshot([x.split("\t") for x in b["loot"]],"change5")
+    after_load(state, middle, 502, 14)
+    after_load(state, end, 502, 19)
+    return reward([x.split("\t") for x in a["loot"]], state)
+
+
+def closed_359():
+    from copy import deepcopy
+    raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw359.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "c148bf80402dfa4ff5a8b40a37895c9ca92d64b9096ead1c60d14970db0df10d"
+    meta = json.loads(raw)
+    assert not meta["success"] and meta["failure"] == "AssertionError"
+    assert meta["head"] == meta["source"] == "387abb166d048e6356aa0b338f8e6cedd07d7061"
+    print("lw359. 27 exact cold-entry records. Lift ages", earned_359(meta), "s. 942g, 80 copper, 2 silk.")
+    try:
+        trial.verify(meta)
+    except AssertionError:
+        print("Retained failed end assertion. Meditation 501/502/502, Focus 6/14/19. No second image comparison.")
+    else:
+        raise AssertionError("Strict read-end comparison must still fail")
+    bad = [(0,19,10,"-1"), (0,128,8,"1"), (0,204,6,"2"), (0,214,5,"False"),
+           (0,215,8,"1"), (0,218,3,"1073741864"), (0,249,9,"criminal"), (0,251,3,"0"),
+           (0,252,8,"1073741874"), (0,252,1,"639341277613276173"), (0,312,7,"81"),
+           (0,373,10,"1"), (1,6,4,"14"), (1,10,7,"1"), (1,22,9,"-1"), (1,29,9,"950"),
+           (1,34,4,"13"), (1,60,14,"1034"), (1,65,4,"20"), (1,69,5,"1073741864"), (1,81,6,"3")]
+    for boot, index, col, value in bad:
+        altered = deepcopy(meta)
+        lines = altered["boots"][boot]["loot"]
+        row = lines[index].split("\t")
+        assert row[col] != value
+        row[col] = value
+        lines[index] = "\t".join(row)
+        try:
+            earned_359(altered)
+        except (AssertionError,ValueError):
+            continue
+        raise AssertionError((boot,index,col))
+    print("Rejected",len(bad),"altered histories")
+
+
 if __name__ == "__main__":
     if __debug__ and sys.argv[1:] == ["--preflight"]:
         preflight()
     elif __debug__ and sys.argv[1:] == ["--closed-358"]:
         closed_358()
+    elif __debug__ and sys.argv[1:] == ["--closed-359"]:
+        closed_359()
     else:
-        raise SystemExit("Use --closed-358 for archived evidence or --preflight for registration")
+        raise SystemExit("Use --closed-358, --closed-359 or --preflight with assertions")

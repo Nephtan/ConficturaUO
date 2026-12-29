@@ -140,12 +140,13 @@ def snapshot(rows, kind):
     return result
 
 
-def verify(meta):
+def custody(meta):
     import lab
     pin = {"lw358": HISTORY, ARGS[0]: (INPUTS, REGISTRY)}[meta["args"]["label"]]
     assert __debug__ and (digest(meta), meta["registryProof"]["inputs"]) == pin
     assert 1 <= len(meta["boots"]) <= 2
     reference = None
+    final = None
     for index, boot in enumerate(meta["boots"]):
         assert boot["index"] == index and boot["save"] == boot["writeReturned"] == (index == 0)
         assert not boot.get("incomplete") and not list(umbra.alarms(boot))
@@ -173,5 +174,13 @@ def verify(meta):
             reference = snapshot(rows, "seal")
             assert snapshot(rows, "saved") == reference
         else:
-            assert start == len(rows) and snapshot(rows, "loaded") == reference == snapshot(rows, "end")
+            assert start == len(rows) and snapshot(rows, "loaded") == reference
+            final = snapshot(rows, "end")
+    return reference, final
+
+
+def verify(meta):
+    reference, final = custody(meta)
+    if len(meta["boots"]) == 2:
+        assert final == reference
     return reference

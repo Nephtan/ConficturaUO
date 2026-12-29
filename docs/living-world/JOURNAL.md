@@ -2327,3 +2327,7 @@ The spider killed the mage. The original 954g and learned spellbook entered the 
 ## 2026-12-29 07:53 UTC · M4-9 · Check first-attack purchasing across all five spells and register the new mage candidate
 
 Buy a modest complete set for the selected learned attack when affordable. Preserve the single-unit fallback and the original counter and hunt decisions. All 30 extracted-method cases passed. [M4-9](M4.md#m4-9--prepare-for-more-than-one-cast-of-the-chosen-attack) registers one independent guarded admission with actual damage and source observations. No gameplay credit yet.
+
+## 2026-12-29 07:58 UTC · M4-10 · Trace three spells, a lawful silk pickup and exact opening after restart, preserve the failed read end
+
+[lw359](M4.md#m4-10--three-harm-attempts-and-two-lawful-pickups) spent 58g. The mage killed the spider, took two silk and 80 copper, and left the venom. All 27 records matched on cold entry. Only Meditation and Focus and their sum changed afterward. Strict read end failed before the final file comparison. Guard results and earlier loss retained. No retry.
