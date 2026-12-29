@@ -3,6 +3,8 @@ from collections import Counter
 from hashlib import sha256
 import gzip
 import json
+import subprocess
+import xml.etree.ElementTree as ET
 
 from check_first_expedition import ROOT
 from check_handle_lifetime import ramps
@@ -32,6 +34,39 @@ def cohort():
     assert all(v['coreInputs'] == ref['coreInputs'] and v['visitEdges'] == ref['visitEdges']
                for v in visits.values())
     return visits
+
+
+def builds(visits):
+    # The accepted marker in these records runs only after EndAccept.
+    # The older standalone asynchronous case used synchronous Accept.
+    for data in visits.values():
+        image = data['images']['x86']
+        host = image['hostProfile']
+        assert (host['build'], host['machine'], host['magic']) == ('Release|x86', 0x14c, 0x10b)
+        assert image['exe'] == data['boots'][1]['exe']
+        assert {'/p:Configuration=Release', '/p:Platform=x86', '/p:PlatformTarget=x86'} <= set(image['flags'])
+        assert not any('defineconstants' in flag.lower() for flag in image['flags'])
+
+    ref = visits[353]
+    assert ref['head'] == '22e00700f12ebe5723459385704eaeb0f1556798'
+    # The visits all have the same inputs. Preserve CRLF as staged on Windows.
+    def original(name):
+        path = ref['head'] + ':Data/System/Source/' + name
+        return subprocess.check_output(['git', 'show', path], cwd=ROOT).replace(b'\n', b'\r\n')
+
+    project = original('Server.csproj')
+    assert sha256(project).hexdigest() == ref['coreInputs']['Server.csproj']
+    tree = ET.fromstring(project)
+    assert tree.find('{*}PropertyGroup/{*}TargetFrameworkVersion').text == 'v4.8'
+    release, = [g for g in tree.findall('{*}PropertyGroup') if 'Release|x86' in g.get('Condition', '')]
+    assert release.find('{*}DefineConstants').text == 'TRACE'
+    for name in ('Network/Listener.cs', 'Network/NetState.cs'):
+        assert ref['visitEdges']['sites'][name] == [sha256(original(name)).hexdigest(), ref['coreInputs'][name]]
+    listener = original('Network/Listener.cs').decode('utf-8-sig')
+    arm = listener.index('#else', listener.rindex('#if Framework_4_0'))
+    assert (arm < listener.index('accepted = listener.EndAccept(') < listener.index('if (VerifySocket(accepted))')
+            < listener.index('listener.BeginAccept(m_OnAccept') < listener.index('#endif', arm))
+    print('Five Release x86 visits | .NET Framework 4.8, TRACE | asynchronous accept')
 
 
 def history(n, boot, increases, decreases):
@@ -95,6 +130,7 @@ if __name__ == '__main__':
         raise SystemExit('Assertions required')
     up, down = Counter(), Counter()
     cases = cohort()
+    builds(cases)
     processed = [history(n, v['boots'][1], up, down) for n, v in cases.items()]
     assert len({identity for count, identity in processed}) == 5
     assert sum(len(v['boots'][1]['rows']) for v in cases.values()) == 79

@@ -2255,3 +2255,7 @@ M3-6 registers one last changed opportunity. Narrow accounting for actual native
 ## 2026-12-29 02:34 UTC · P13-H4 · Two visits reach the same handle alarm by different paths
 
 [Offline comparison](EXPEDITIONS.md#p13-h4--two-visits-reach-the-same-handle-alarm-by-different-paths). Five connected visits with the same instrumented core, 77 complete phase readings, two immediate handle stops. At both 15s and 30s after first socket acceptance all five had falls and rebounds inside rising intervals. The last increase in lw353 has no phase or owner publication. Preserve the alarm. No attribution to a leak, game action or released resource.
+
+## 2026-12-29 02:59 UTC · M3-8 · What the first turn could do
+
+Read-only combat and connection review. Chava’s last 16-tile separation independently excludes fresh target selection there. Actor time advanced 222.5203 ms versus 405.9857 ms wall from the prior wait to exhaustion. The precise return is unknown. Reused the ordered archer, aid, care, disconnect and cold-reset evidence separately. Verified H4’s asynchronous accepts against H2’s synchronous listener. No replay, new gameplay, safeguard change or integrated M3 pass.

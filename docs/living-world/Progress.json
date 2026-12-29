@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T02:34:57Z",
-  "resume": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
+  "updated": "2026-12-29T02:59:14Z",
+  "resume": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
+      "next": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
       "reports": [
         "A1",
         "E20",
@@ -529,7 +529,8 @@
         "M3-4",
         "M3-5",
         "M3-6",
-        "M3-7"
+        "M3-7",
+        "M3-8"
       ]
     },
     {
@@ -564,7 +565,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
+      "next": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
       "reports": [
         "V9",
         "V10",
@@ -575,7 +576,8 @@
         "M3-4",
         "M3-5",
         "M3-6",
-        "M3-7"
+        "M3-7",
+        "M3-8"
       ]
     },
     {
@@ -815,7 +817,8 @@
         "P10",
         "G8",
         "G9",
-        "C1"
+        "C1",
+        "M3-8"
       ]
     },
     "spawnsAndFacets": {
@@ -1808,7 +1811,8 @@
         "M3-4",
         "M3-5",
         "M3-6",
-        "M3-7"
+        "M3-7",
+        "M3-8"
       ]
     },
     "realHuntParity": {
@@ -1865,7 +1869,8 @@
         "M3-4",
         "M3-5",
         "M3-6",
-        "M3-7"
+        "M3-7",
+        "M3-8"
       ]
     },
     "cloudflareFreeLive": {
@@ -2585,7 +2590,7 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Keep M3 held at lw353. Record repeat departure and player cooperation as demonstrated. The same-party interruption, return to wall time and final custody remain unverified. No fourth attempt, expansion, guard exception or relabeling without owner review.",
+      "scope": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
       "active": "M3",
       "policy": "DEVELOPMENT.md",
       "completed": {
@@ -2599,7 +2604,7 @@
         ]
       },
       "next": "M3",
-      "latestEvidence": "EXPEDITIONS.md#m3-7--chava-and-alric-cross-together"
+      "latestEvidence": "EXPEDITIONS.md#m3-8--what-the-first-turn-could-do"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -13941,6 +13946,36 @@
         353
       ],
       "adoption": false,
+      "live": false,
+      "release": false
+    },
+    "M3-8": {
+      "utc": "2026-12-29T02:59:14Z",
+      "summary": "What the first turn could do",
+      "receipts": [],
+      "parent": "fd0fc5e9",
+      "offline": true,
+      "local": [
+        353,
+        352,
+        79
+      ],
+      "prior": [
+        "dw4",
+        "dx0",
+        "dv7",
+        "dv8"
+      ],
+      "currentSources": "22e00700",
+      "nearestSampledTiles": 16,
+      "waitToExhaustionTicks": {
+        "actor": 2225203,
+        "wall": 4059857
+      },
+      "exactExitKnown": false,
+      "integrated": false,
+      "pressureChanged": false,
+      "gameplayAttempts": 0,
       "live": false,
       "release": false
     }
