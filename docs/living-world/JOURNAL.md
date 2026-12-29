@@ -2215,3 +2215,7 @@ Both two-pass reviews accepted the prepared tool link and retained the timing an
 ## 2026-12-28 23:19 UTC · M2-M23 · What a player could see in one world
 
 [Evidence by world and build](ECONOMY.md#m2-m23--what-a-player-could-see-in-one-world) after 76610ff1. The existing Dusk tailor gathered flax and offered one parcel four times. The potential customer had already supplied himself. The Barako record joins two arrivals, one sale at 11g and the physical transfer. The earlier Dusk player bought a saved unsold ten. These close the historical sourcing question. Keep supplied materials, prepared treatment and separate builds explicit. Replayed the recorded joins with check_cloth_origin.py including the optional E/11 summaries. No world, clock, source rule or earlier verdict changed.
+
+## 2026-12-29 00:18 UTC · M2-M24 · A customer interrupts a working market
+
+Registered the remaining M2 connection after both reviewers aligned. One synthetic player in an isolated tongs market, actual competition, a paid replacement and later zero-human service through restart. No change to play, safeguards or previous verdicts.

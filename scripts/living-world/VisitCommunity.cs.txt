@@ -1,0 +1,290 @@
+// One isolated player, one maker, two independent smiths. The same three shelves,
+// account, actor slots and custody observations as the earlier component checks.
+// Include market and actors
+
+        private static PlayerMobile Player;
+        private static ResidentMobile First { get { return Group[1]; } }
+        private static ResidentMobile Later { get { return Group[2]; } }
+        private static ResidentMobile Customer { get { return Group[Index]; } }
+        private static DateTime Departure, NextVisit;
+        private static bool Alone, Chosen;
+        private static int AfterExit;
+        private static ResidentMobile Buyer;
+
+        private static void Check(bool condition)
+        {
+            Check(condition, "player");
+        }
+
+        // Include synthetic visitor
+        }
+
+        // Include opening purchases
+            Check(World.Mobiles.Count == 1 && Player.Account != null && ResidentRegistry.Count == 0, "empty world");
+        // Include paid stock
+            Seal("stock");
+        }
+
+        internal static bool Participant(ResidentMobile body)
+        {
+            return body != null && Array.IndexOf(Group, body) >= 0;
+        }
+
+        internal static bool Pair(List<ResidentMobile> list)
+        {
+            if (list.Count != 3 || First == Later || First == Maker || Later == Maker)
+                return false;
+            foreach (ResidentMobile actor in Group)
+            {
+                if (actor == null || !list.Contains(actor) || actor.Account != null || actor.NetState != null ||
+                    actor.Player || !actor.Alive || actor.Map != Map.Sosaria)
+                    return false;
+                ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+                if (p == null || p.Request != Keys[Array.IndexOf(Group, actor)] ||
+                    (actor == Maker ? !ToolStock.Maker(p) : p.Trade != "Blacksmith"))
+                    return false;
+            }
+            return true;
+        }
+
+        internal static void Inspect(string phase)
+        {
+            Check(ResidentRegistry.Healthy && Pair(ResidentRegistry.DirectoryBodies()) &&
+                !DialogueProvider.Available && (Index == 1 || NetState.Instances.Count == 0), "participants");
+        }
+
+        private static void Resume()
+        {
+            Check(ResidentRegistry.Pause(false) == "Resumed.", "resume");
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+        }
+
+        internal static void Start(Server.Accounting.Account account)
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Index) && Index >= 0 && Index <= 3 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Index < 3 ? "1" : "0") &&
+                WorkshopOrders.WorkFirst && WorkshopOrders.Remainder.PaidUnit && !File.Exists(Log) &&
+                NetState.Instances.Count == 0 && ResidentRegistry.Healthy && !DialogueProvider.Available, "scope");
+            if (Index == 0)
+            {
+                SetUp(account);
+                ResidentRegistry.Pause(false);
+                DailyLife.Slice(true);
+                typeof(DailyLife).GetField("FirstLogin", Flags).SetValue(null, DateTime.UtcNow.AddMinutes(-12));
+                Prepare();
+            }
+            else
+            {
+                Player = (PlayerMobile)account[0];
+                Identify();
+                Check(ResidentRegistry.Paused && Player.Map == Map.Internal, "cold");
+                Snapshot("start");
+                VerifyRead();
+            }
+            Check(Player.Account == account && Player.Player && !Player.Blessed && Player.Alive &&
+                account.Count == 1 && Player.NetState == null && Player.AccessLevel == AccessLevel.Player);
+            Inspect("start");
+            Func<bool> ready = Session.EarlyFinish;
+            Session.EarlyFinish = delegate { return Index < 3 && Sealed && (Index != 1 || ready()); };
+            Session.Observed += Observe;
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Check(Index == 1 && !Observing && Player == e.Mobile && NetState.Instances.Count == 1 &&
+                    Player.Alive && Player.Location == new Point3D(3003, 973, 0) && Player.Map == Map.Sosaria);
+                Snapshot("login");
+                StartMarket();
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Check(Index == 1 && Player == e.Mobile && Departure == DateTime.MinValue && Observing);
+                Departure = DateTime.UtcNow;
+                Snapshot("disconnect");
+            };
+            if (Index == 2)
+                StartMarket();
+            if (Index < 3)
+                Timer.DelayCall(TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200), Schedule);
+        }
+
+        private static void StartMarket()
+        {
+            Resume();
+            foreach (ResidentMobile actor in Group)
+                Park(actor);
+            BeginMarket();
+        }
+
+        internal static void Menu(string action, Mobile from, Offer offer, int button)
+        {
+            Check(Index == 1 && from == Player && Participant(offer.Body));
+            BaseTool t = offer.Parcel as BaseTool;
+            Row("menu", action, DateTime.UtcNow.Ticks, from.Serial.Value, offer.Body.Serial.Value, offer.Opened.Ticks,
+                t == null ? 0 : t.Serial.Value, t == null ? 0 : t.UsesRemaining, offer.Units, offer.Price, button,
+                from.X, from.Y, offer.Body.X, offer.Body.Y, offer.Ticket, offer == Ask, DailyLife.WaitingFor(First, offer));
+            if (button == 1)
+                Snapshot("accept");
+        }
+
+        // Include offer registration
+                    offer.Price, offer.Opened.Ticks, DateTime.UtcNow.Ticks, offer.Stop.Serial.Value, offer.Ticket,
+                    NetState.Instances.Count, offer == Ask);
+                if (reason == "human-bought" && offer == Ask)
+                {
+                    Paid = true;
+                    Snapshot("paid");
+                }
+        // Include ordinary intentions and pause
+
+        private static bool NeedsGear(ResidentMobile actor)
+        {
+            return WorkGear.Tool(actor, typeof(SmithHammer), typeof(Tongs), typeof(SledgeHammer)) == null;
+        }
+
+        private static void ObserveInterest(ResidentMobile actor)
+        {
+            if (Chosen || Ask == null || !DailyLife.WaitingFor(actor, Ask) || !actor.InRange(Maker, 2) ||
+                ResidentTravel.Busy(actor) || !Ask.CustomerAllowed(actor) || !Ask.Current(DateTime.UtcNow))
+                return;
+            Chosen = true;
+            DateTime now = DateTime.UtcNow;
+            Row("choice", Turns, now.Ticks, actor.Serial.Value, Ask.Parcel.Serial.Value, Ask.Ticket, Ask.Opened.Ticks,
+                Ask.Price, Ask.Mature(now), NeedsGear(actor), TownTrade.Balance(actor), Line(typeof(Tongs)).Amount,
+                Line(typeof(Tongs)).Price, Ask.Parcel.Parent == Maker.Backpack, NetState.Instances.Count, Player.Map == Map.Internal,
+                TownTrade.Offer(Shop, Maker, Ask.Parcel, 1), Ask.CustomerAllowed(actor), actor.X, actor.Y);
+            Snapshot("interested");
+            // The connected contest always runs on wall time. Only the separate
+            // no-player market may cross a proven deadline on a current appointment.
+            if (Index == 2 && !Ask.Mature(now))
+            {
+                Check(Player.NetState == null && Player.Map == Map.Internal && NetState.Instances.Count == 0 &&
+                    Ask.Body == Maker && Ask.Parcel.Parent == Maker.Backpack, "protection");
+                StockDeadline(Ask, Group);
+                Advanced = true;
+                Row("boundary", Turns, actor.Serial.Value, Ask.Parcel.Serial.Value, Ask.Opened.Ticks,
+                    DateTime.UtcNow.Ticks, Ask.Expires.Ticks);
+                Snapshot("mature");
+            }
+        }
+
+        private static int Starts(ResidentMobile actor)
+        {
+            return ResidentRegistry.ActiveProfile(actor).WorkStarts.Count;
+        }
+
+        private static void SmithTurn(ResidentMobile actor)
+        {
+            if (Starts(actor) != 0)
+                return;
+            Turn(actor, null);
+            if (!Paid && Ask != null && Ask.Parcel.Parent == actor.Backpack)
+            {
+                MarketExchange(Ask, actor);
+                Buyer = actor;
+                Paid = true;
+                Snapshot("paid");
+            }
+        }
+
+        private static void Schedule()
+        {
+            if (Sealed || (Index != 0 && !Observing) || Busy())
+                return;
+            ReturnSlots();
+            if (Index == 0)
+            {
+                Stock();
+                return;
+            }
+            if (Index == 1 && !Alone)
+            {
+                if (Departure == DateTime.MinValue)
+                {
+                    if (DateTime.UtcNow < NextVisit || Turns >= 64)
+                        return;
+                    NextVisit = DateTime.UtcNow.AddSeconds(5);
+                    ++Turns;
+                    if (!Paid)
+                        Turn(Maker, null);
+                    SmithTurn(First);
+                    ObserveInterest(First);
+                    return;
+                }
+                if (Player.NetState != null || NetState.Instances.Count != 0)
+                    return;
+                Alone = true;
+                Snapshot("alone");
+            }
+            Check(NetState.Instances.Count == 0 && Player.NetState == null && (Index == 1 || Player.Map == Map.Internal),
+                "unattended");
+            if (++AfterExit > 64)
+            {
+                Seal("bound");
+                return;
+            }
+            if (Index == 1)
+            {
+                if (!Paid || (Starts(Maker) > 2 && Starts(First) > 0))
+                {
+                    Seal("visit");
+                    return;
+                }
+                ++Turns;
+                ToolGoal goal = MakerFile.Tools.Find(typeof(Tongs));
+                int before = goal.Target;
+                if (Starts(Maker) == 2)
+                    Turn(Maker, null);
+                if (before != goal.Target)
+                    Snapshot("target");
+                SmithTurn(First);
+                return;
+            }
+            if ((Buyer != null && Starts(Buyer) > 0) ||
+                (Buyer == null && Starts(Later) > 0 && !NeedsGear(First)))
+            {
+                Seal("return");
+                return;
+            }
+            ++Turns;
+            if (!Paid)
+                Turn(Maker, null);
+            // If still unequipped the original smith gets an ordinary turn too.
+            // Neither customer is assigned an appointment, an item or a seller.
+            if (Buyer == First || NeedsGear(First))
+                SmithTurn(First);
+            SmithTurn(Later);
+            if (!Paid)
+            {
+                ObserveInterest(First);
+                ObserveInterest(Later);
+            }
+        }
+
+        private static void Observe(string kind)
+        {
+            if (kind == "end" || kind == "saved")
+            {
+                if (Index == 1)
+                    Check(Alone && Departure != DateTime.MinValue && Player.NetState == null && !Advanced, "departure");
+                if (Index < 3 && !Sealed)
+                    Seal("time");
+                Check(ResidentRegistry.Paused && !Busy() && NetState.Instances.Count == 0, "safe boundary");
+                Snapshot(kind);
+            }
+        }
+
+        // Include physical inventory
+            Row("visitor", cut, Player.Serial.Value, Player.Backpack.Serial.Value, Player.Backpack.GetAmount(typeof(Gold)),
+                NetState.Instances.Count, Player.NetState != null, Player.Map == Map.Internal, ResidentRegistry.Paused,
+                DateTime.UtcNow.Ticks);
+            foreach (Item item in Player.Backpack.Items)
+            {
+                BaseTool t = item as BaseTool;
+                Row("asset", cut, Player.Serial.Value, Player.Backpack.Serial.Value, item.Serial.Value,
+                    item.GetType().Name, item.Amount, item.Hue, t == null ? 0 : t.UsesRemaining);
+            }
+        // Include lots and cold comparison
+    }
+}

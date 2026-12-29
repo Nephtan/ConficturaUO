@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-28T23:19:48Z",
-  "resume": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
+  "updated": "2026-12-29T00:18:28Z",
+  "resume": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
+      "next": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
       "reports": [
         "E1",
         "E2",
@@ -495,7 +495,8 @@
         "M2-M20",
         "M2-M21",
         "M2-M22",
-        "M2-M23"
+        "M2-M23",
+        "M2-M24"
       ]
     },
     {
@@ -871,7 +872,8 @@
         "V9",
         "V11",
         "M2-M8",
-        "M2-M10"
+        "M2-M10",
+        "M2-M24"
       ]
     },
     "socialiteActivities": {
@@ -1256,7 +1258,8 @@
         "M2-M20",
         "M2-M21",
         "M2-M22",
-        "M2-M23"
+        "M2-M23",
+        "M2-M24"
       ]
     },
     "professionLivelihoods": {
@@ -1558,7 +1561,8 @@
         "M2-M20",
         "M2-M21",
         "M2-M22",
-        "M2-M23"
+        "M2-M23",
+        "M2-M24"
       ]
     },
     "residentExchange": {
@@ -1739,7 +1743,8 @@
         "M2-M20",
         "M2-M21",
         "M2-M22",
-        "M2-M23"
+        "M2-M23",
+        "M2-M24"
       ]
     },
     "residentHomeVendors": {
@@ -1862,7 +1867,8 @@
         "Iron-101",
         "Iron-102",
         "M2-M8",
-        "M2-M10"
+        "M2-M10",
+        "M2-M24"
       ]
     },
     "regressionSuites": {
@@ -1915,7 +1921,8 @@
       "results": [
         "V9",
         "V11",
-        "M2-M10"
+        "M2-M10",
+        "M2-M24"
       ]
     },
     "scaleAndSoak": {
@@ -2802,7 +2809,8 @@
           "M2-M20",
           "M2-M21",
           "M2-M22",
-          "M2-M23"
+          "M2-M23",
+          "M2-M24"
         ],
         "adopted": false,
         "mixedLineage": "Jeremy via Scout 09:51 CT. Accept independently traced new units in a paid mixed stack prospectively. Preserve both quantities, do not assign a unit payout without evidence. Historical M1-122 strict 0/2 retained.",
@@ -2834,7 +2842,7 @@
           "ordinaryVerdict": "unexposed",
           "reviewQuestion": "First unresolved customer interaction at both ends. Same-size tinker proposal separate. No new run.",
           "review": "Both support preserving the closed P14 stop at Iron-32.",
-          "nextEnrollment": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
+          "nextEnrollment": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
           "conditionalRoster": {
             "authorizedUTC": "2026-12-27T21:00:00Z",
             "by": "Jeremy via Scout",
@@ -3188,7 +3196,7 @@
         "requires": "Verified productive unfinished work, complete accounting at generation 3, no stops",
         "finalReadOnlySeconds": 8
       },
-      "next": "M2-M23. M1 closed 2/2. Carry the evidence map into the next player-visible M2 integration on one identified build. Follow funded production, actual customer choice or unmet need, use, zero-client continuation and cold custody. No new admission or client registered. Do not rerun mining, Britain or completed components. Preserve P13/P14 and release holds.",
+      "next": "M2-M24. Check the lab and receipt first. Only the registered lw349 on this frozen stage if unstarted. Reconcile cuts and present to both reviewers. M1 closed 2/2. Keep P13/P14 and release holds.",
       "confirmed": 2,
       "firstBreak": "M1-78 lw243 retained seven iron after two paid orders. No qualifying new work on the nine remaining charges. No matched buyer at the later reduced ask.",
       "pausedHypotheses": [
@@ -13630,6 +13638,33 @@
       "M2": "open",
       "client": false,
       "repeat": false,
+      "live": false,
+      "release": false
+    },
+    "M2-M24": {
+      "utc": "2026-12-29T00:18:28Z",
+      "summary": "A customer interrupts a working market",
+      "receipts": [],
+      "parent": "cd57b996",
+      "registered": "lw349",
+      "M1": "2/2",
+      "M2": "open",
+      "cold": true,
+      "deadlineShiftMs": [
+        0,
+        0,
+        60021,
+        0
+      ],
+      "observed": "262f2565",
+      "smith": "d3acdf25",
+      "seconds": [
+        18,
+        480,
+        36,
+        8
+      ],
+      "retry": false,
       "live": false,
       "release": false
     }

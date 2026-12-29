@@ -292,23 +292,25 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index, *, tailor=False, display=False, care=False):
+def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False):
     logged_in = "True"
+    last = 3 if community else 2
     if tailor or display:
         import visit_tailor
         if display:
             import visit_display
-            visit_tailor.session(event, index, guard=lambda e: visit_display.pressure(e, 2 if care else 1))
+            people = 3 if community else 2 if care else 1
+            visit_tailor.session(event, index, last=last, guard=lambda e: visit_display.pressure(e, people))
         else:
             visit_tailor.session(event, index)
-        if index == 0:
+        if index == 0 or (community and index != 1):
             logged_in = "False"
     if "origin" in event or "party" in event:
         if index == 0:
             lab.require(any(x.startswith("admitted\t") for x in event.get("party", [])),
                         "Did not finish the native origin or admission")
     saves = [x.split("\t") for x in event["steps"] if x.startswith("save\t")]
-    prior = index < 2
+    prior = index < last
     rows = event["rows"]
     lab.require(len(saves) == rows[-1]["saves"] == len(event["strategies"]) == int(prior) and
                 not rows[0]["saves"] and all(not x["saves"] for x in rows if x["clients"]),
@@ -326,6 +328,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False):
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_community", False):
+        import visit_community
+        return visit_community.series(lab, args, meta, env)
     if args.visit_supplies:
         import visit_supplies
     tailor = getattr(args, "visit_tailor", False)

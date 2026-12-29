@@ -12,9 +12,14 @@ args = ['lw338', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', 
 def observe_core(lab, meta):
     # No event subscription or background reader. Only this disposable image takes counts.
     import visit_care
-    care = meta['args'].get('visit_care', False)
+    community = meta['args'].get('visit_community', False)
+    care = community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
-    lab.require(meta['args']['label'] == (visit_care.args if care else args)[0] and not meta['edits'] and
+    expected = visit_care.args if care else args
+    if community:
+        import visit_community
+        expected = visit_community.args
+    lab.require(meta['args']['label'] == expected[0] and not meta['edits'] and
                 lab.git('rev-parse', base + ':Data') == meta['dataTree'], 'Changed display build')
     code = lab.here / 'VisitEdges.cs.txt'
     sites = {}
@@ -41,7 +46,8 @@ def observe_core(lab, meta):
 def install(lab, meta):
     trace = meta['display'] = dict(driver=lab.sha(Path(__file__)), sources={}, images=[])
     require = lab.require
-    care = meta['args'].get('visit_care', False)
+    community = meta['args'].get('visit_community', False)
+    care = community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
     require(lab.git('rev-parse', base + ':Data') == lab.git('rev-parse', 'HEAD:Data')
             and all(meta['coreInputs'][name] == hashes[1] for name, hashes in meta['visitEdges']['sites'].items())
@@ -61,8 +67,12 @@ def install(lab, meta):
     if care:
         import visit_care
         trace['careDriver'] = lab.sha(Path(visit_care.__file__))
-    for probe in (('VisitCare', 'UmbraGuard') if care else ('VisitDisplay', 'CatalogCases', 'UmbraGuard')):
+    market = 'VisitCommunity' if community else 'VisitCare'
+    for probe in ((market, 'UmbraGuard') if care else ('VisitDisplay', 'CatalogCases', 'UmbraGuard')):
         lab.install(meta, probe)
+    if community:
+        import visit_community
+        visit_community.assemble(lab, meta)
     require(meta['probes']['UmbraGuard'] == umbra.GUARD, 'Guard source')
     if not care:
         edit('LWCatalogCases.cs', ('public static void Initialize()', 'private static void Unused()'))
@@ -114,9 +124,11 @@ def install(lab, meta):
             }
 '''
     if care:
-        census = umbra.one(census, 'line[8] != 1 || (int)line[9] != 1', 'line[8] != 2 || (int)line[9] != 2')
+        people = 3 if community else 2
+        census = umbra.one(census, 'line[8] != 1 || (int)line[9] != 1',
+                           f'line[8] != {people} || (int)line[9] != {people}')
         a, b = census.index('                invalid |= actors.Count'), census.index('                Census(w')
-        census = census[:a] + '''                invalid |= !VisitDisplay.Pair(actors) || leases > 2;
+        census = census[:a] + f'''                invalid |= !VisitDisplay.Pair(actors) || leases > {people};
                 StandingSpots.DisplayClaims(null);
 ''' + census[b:]
     town = (lab.here/'Town.cs.txt').read_text('utf-8-sig')
@@ -140,8 +152,8 @@ def install(lab, meta):
 
 def pressure(event, people=1):
     import lab
-    assert people in (1, 2)
-    assert event['index'] in (0, 1, 2) and not event.get('incomplete')
+    assert people in (1, 2, 3)
+    assert event['index'] in range(4 if people == 3 else 3) and not event.get('incomplete')
     rows = event['rows']
     assert event['closedCounts'] == ['\t'.join(str(row[k]) for k in lab.fields) for row in rows]
     assert len(event['guard']) == len(rows) and not list(umbra.alarms(event))

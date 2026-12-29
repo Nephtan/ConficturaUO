@@ -35,12 +35,18 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
-            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"]):
+            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"]):
                 import visit_display, visit_care
-                care = sys.argv[1] == "VisitCare"
+                mixed = sys.argv[1] == "VisitCommunity"
+                care = sys.argv[1] == "VisitCare" or mixed
                 tag = (visit_care.args if care else visit_display.args)[0]
+                if mixed:
+                    import visit_community
+                    tag = visit_community.args[0]
                 display_meta = dict(probes={}, edits={}, args=dict(label=tag, visit_care=care),
                                     dataTree=lab.git("rev-parse", "HEAD:Data"), coreInputs={})
+                if mixed:
+                    display_meta['args'] = dict(label=tag, visit_community=True)
                 for keyfile in ("Main.cs", "Network/MessagePump.cs", "Timer.cs") + (visit_care.files if care else ()):
                     target = lab.stage / "Data/System/Source" / keyfile
                     target.parent.mkdir(exist_ok=True, parents=True)
@@ -298,10 +304,13 @@ with lab.exclusive():
                     files[files.index(lab.root / src)] = dst
                 iron_inputs.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
-            if "VisitDisplay" in sys.argv or "VisitCare" in sys.argv:
+            if "VisitDisplay" in sys.argv or "VisitCare" in sys.argv or "VisitCommunity" in sys.argv:
                 import visit_display
-                lab.require(sys.argv[1:] in (["VisitDisplay"], ["VisitCare"]), "Dedicated display compile only")
+                lab.require(sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"]), "Dedicated display compile only")
                 meta = display_meta
+                if mixed:
+                    import smith_source
+                    meta["smithCarry"] = smith_source.isolate(lab, files)
                 for name in ("StreetTradeMenu", "StandingSpots"):
                     src = Path(lab.SCRIPT) / "Custom/Shardfolk" / (name + ".cs")
                     dst = lab.stage / src
