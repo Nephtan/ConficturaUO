@@ -255,10 +255,31 @@ def verify(meta):
 
 def closed():
     raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw364.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "cc5decd11bee77b93272b78595fec5640cb9bb2b721b042d6bc34f67100c9dcb"
     meta = json.loads(raw)
     assert meta["success"] and len(meta["boots"]) == 3 and all(b["plotVerified"] for b in meta["boots"])
     winner = verify(meta)
-    print("Title",winner,"SHA256",sha256(raw).hexdigest())
+    a,b,c = ([s.split("\t") for s in boot["race"]] for boot in meta["boots"])
+    assert items(a,"pause") == [["pause","True"]] and winner == "1"
+    journey = items(b,"event")
+    steps = [e for e in journey if e[3]=="travel" and e[4].startswith("unobserved/")]
+    assert [r[4] for r in steps] == ["unobserved/"+str(i+1) for i in range(8)]
+    points = [(3706,1139)] + [tuple(map(int,e[5:7])) for e in steps]
+    assert points[-1] == (3698,1142) and all(
+        max(abs(x-u),abs(y-v)) == 1 for (x,y),(u,v) in zip(points,points[1:]))
+    arrival, = [e for e in journey if e[4]=="arrived/8"]
+    assert all(e[2] == winner and e[8:] == ["31000","30050","2","0"] for e in [*steps,arrival])
+    built = next(e for e in journey if e[11]!="0")
+    assert int(steps[-1][1]) < int(arrival[1]) < int(built[1])
+    assert built[2:5] == ["1","turn","Work"] and built[8:] == ["1000","50","3","1073741871"]
+    assert all(e[8:] == ["31000","30050","2","0"] for e in journey if e[2]=="2")
+    house, = items(c,"home","loaded")
+    assert house[3] == built[11] and house[17:21] == ["False","True","True","False"]
+    assert items(b,"activity","end")[1][7] != "0"
+    windows = sum(n*max(0,len(boot[k])-4*stride) for boot in meta["boots"]
+                  for k,n in (("rows",2),("queues",3)) for stride in (1,3))
+    print("Title",winner,"steps",len(steps),"guard windows",windows,"saved rows",
+          len(saved(a,"saved")),len(saved(b,"saved")),"final digests",len(meta["boots"][2]["plotImage"]))
 
 
 if __name__ == "__main__":

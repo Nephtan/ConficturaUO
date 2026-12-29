@@ -2375,3 +2375,7 @@ Client review of Millfield reached a matching authorized response. Staff reached
 ## 2026-12-29 09:22 UTC · M4-21 · Register competing contract holders on the existing plot
 
 One guarded server-only restart competition on the original configured site. Use prepared equity solely to enter ordinary purchases. Keep the two-household, actual earnings and staff durability gates open. Preflight compiled 120 core and 6,770 script files. Seven CLI exclusions, four capture inputs and nine ownership controls passed. No mixed growth, client revisit or approval added.
+
+## 2026-12-29 09:26 UTC · M4-22 · One actual private cottage and two retained paid tools after restart
+
+lw364 on 4f767fcb. The woodcutter paid 30,000g at placement after an eight-step walk. The bowyer retained all bank savings. Both paid their 50g tool costs before G1. Two matched restarts, all 66 final digests and 24 short windows clear. Prepared equity and the initial directed reservation do not prove a second site or sustainable income. Stage and port released.

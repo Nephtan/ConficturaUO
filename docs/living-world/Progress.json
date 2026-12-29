@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T09:22:19Z",
-  "resume": "M4-21 · Run the registered lw364 on a clean tree. No growth enrollment.",
+  "updated": "2026-12-29T09:26:20Z",
+  "resume": "M4-22 · Keep growth and P13/P14 holds. Reconcile the accepted candidate behavior with tracked sources and verify regression identity.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "One registered plot competition. Preserve lw363. Two usable sites and actual earned titles remain separate.",
+      "next": "Retain the single-site refusal and placement result. Two-site access and real earnings, subsequent private use and suitability remain open.",
       "reports": [
         "E1",
         "E2",
@@ -500,7 +500,8 @@
         "M2-M25",
         "M4-19",
         "M4-20",
-        "M4-21"
+        "M4-21",
+        "M4-22"
       ]
     },
     {
@@ -1043,7 +1044,8 @@
         "HOM2",
         "M4-19",
         "M4-20",
-        "M4-21"
+        "M4-21",
+        "M4-22"
       ]
     },
     "legacyBuilderRecovery": {
@@ -1064,7 +1066,8 @@
         "HOM1",
         "M4-19",
         "M4-20",
-        "M4-21"
+        "M4-21",
+        "M4-22"
       ]
     },
     "economyAndHousing": {
@@ -14353,6 +14356,13 @@
       "utc": "2026-12-29T09:22:19Z",
       "summary": "Register competing contract holders on the existing plot",
       "receipts": []
+    },
+    "M4-22": {
+      "utc": "2026-12-29T09:26:20Z",
+      "summary": "One actual private cottage and two retained paid tools after restart",
+      "receipts": [
+        "lw364.json.gz"
+      ]
     }
   }
 }
