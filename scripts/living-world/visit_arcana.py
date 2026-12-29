@@ -175,6 +175,57 @@ def verify(meta):
     return prefix(meta["boots"])
 
 
+def stopped(meta):
+    # Retained evidence only. A use request is weaker than a target or payment.
+    pin(meta)
+    assert meta["head"]==meta["source"]=="0d454913ea893846e469494703a0fd70dedea72e"
+    assert not meta["success"] and meta["failure"]=="RuntimeError" and meta["stop"]=="Growth of handles"
+    assert meta["aidInputs"]["tree"]==TREE and meta["viewer"]["access"]=="Player"
+    assert list(map(len,meta["aidImages"]))==[43]
+    setup,event=meta["boots"]
+    assert prefix([setup]) is None
+    assert event["exit"]==0xffffffff and not event.get("forced") and event["client"]["established"]
+    assert not event["writeReturned"] and not event["strategies"] and "pair" not in event
+    assert not any(r["saves"] for r in event["rows"]) and len(event["rows"])==13
+    assert event["closedCounts"]==["\t".join(str(r[k]) for k in lab.fields) for r in event["rows"]]
+    for j,(guard,r) in enumerate(zip(event["guard"],event["rows"],strict=True)):
+        fields=[1,j,r["kind"],r["ms"],r["queue"],r["handles"],0,0,0,0,0,r["loops"] if j else 0,0,
+                "handles" if j==12 else "-"]
+        assert guard.split("\t")==list(map(str,fields))
+        assert r["accounts"]==2 and r["residents"]==r["bodies"]==r["carry"]==0
+        assert r["clients"]==int(j>0)
+    assert event["queues"]==[[r["ms"],0,0,0] for r in event["rows"][1:]]
+    assert list(base.umbra.alarms(event))==[dict(metric="handles",end=12,stride=3,values=[399,452,461,466,469])]
+    assert event["rows"][-1]["ms"]==61213
+    assert [v.split("\t")[0] for v in event["visit"] if not v.startswith("pulse")]==["started","connect","login"]
+    previous,saved=base.identity(setup,None,count=4,art=0x1167)
+    assert previous[0]==list("123456789") and len(previous[1])==48
+    _,state=base.identity(event,previous,censored=True,count=4,art=0x1167)
+    down,original=saved[-1]
+    assert sorted(state[0][1])==sorted(original)
+    for i,(ds,_) in enumerate(saved+state):
+        assert [d[2:19] for d in ds]==[d[2:19] for d in down]
+        present=str(i>=len(saved)+2)
+        assert all(d[19:23]==[present,"False",present,present] for d in ds)
+    rows=base.records(event)
+    casts=[r for r in rows if r[0] in ("action","cast")]
+    assert len(casts)==1 and casts[0][2:8]==["use","1","1073741841",ITEMS[1],"0","0"]
+    assert spell_history(rows,"1",down,original,state[-1][1])==dict(attempts=[],restored={},charges=1,full=0)
+    cuts=[r for r in rows if r[0]=="cut"]
+    wand=[r for r in rows if r[0]=="magic"]
+    replica=[r for r in rows if r[0]=="copy"]
+    for i,(c,w,p,(_,pack)) in enumerate(zip(cuts,wand,replica,state,strict=True),1):
+        assert c[1]==w[1]==p[1]==str(i) and c[16]=="200"
+        assert p[2:]==["1073741899",str(i>=3),"10" if i<3 else "0","1"]
+        assert c[11]==p[4] and (i<3 or c[9:11]==["10","0"])
+        assert w[2:]==["1073741846","1",str(i<=10),"1000","1000","1000","200"]
+        staff,=[r for r in pack if r[1]==w[2]]
+        assert staff[2]==("1" if i<=10 else casts[0][-1])
+        assert all(r in pack for r in original if r[1]!=w[2])
+    assert int(cuts[9][2])<int(casts[0][1])<int(cuts[10][2])
+    return "Four upright markers intact, one scroll use, no aim or payment, P13, G1 only"
+
+
 def setup_failure():
     raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw386.json.gz").read_bytes())
     assert sha256(raw).hexdigest()=="dfbedf5ab7a3c9749729da899502e5b4a9eaf80816f81cfd4e87e3d097eeccee"
@@ -195,10 +246,15 @@ if __name__=="__main__":
         preflight()
     elif sys.argv[1:]==["--setup-failure"]:
         print(setup_failure())
-    elif sys.argv[1:]==["--closed"]:
+    elif sys.argv[1:] in (["--closed"],["--stopped"]):
         raw = gzip.decompress((lab.root/"docs/living-world/evidence"/(ARGS[0]+".json.gz")).read_bytes())
         meta = json.loads(raw)
-        assert meta["success"]
-        print(sha256(raw).hexdigest(),verify(meta))
+        digest = sha256(raw).hexdigest()
+        if sys.argv[1]=="--stopped":
+            assert digest=="6453a822c7708b021085652f8d532ae24dfcd3ae6778030414ebb13884fd5f57"
+            print(digest,stopped(meta))
+        else:
+            assert meta["success"]
+            print(digest,verify(meta))
     else:
-        raise SystemExit("Choose --preflight, --setup-failure or --closed")
+        raise SystemExit("Choose --preflight, --setup-failure, --stopped or --closed")

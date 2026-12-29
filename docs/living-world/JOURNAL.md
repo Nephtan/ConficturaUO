@@ -2630,3 +2630,7 @@ Register lw386 on d84f96a1. The preflight compiled the staged scripts and checke
 ## 2026-12-29 16:12 UTC · M4-78 · Identify the actual caster's staff in the presence of a replica
 
 Preserve lw386 before client startup. The G1 write returned but cold ReadTool threw. Its world-wide single-staff assumption did not allow the visitor's own double. Retain the failure and the collector's missing reason. A compile-only attempt at the revised harness needed a local type fix. Register only the corrected observation for the unexposed cast, with the same game, guards and visit limits.
+
+## 2026-12-29 16:19 UTC · M4-79 · Visible upright targets and distinct replica retirement before a handle stop
+
+At 0d454913, lw387 preserved four marked patients and all 48 original and replica item rows after the first save. Alric's distinct copied wand disappeared at login. One scroll use reached the server, with no target or payment. P13 stopped the visit at 61.213s. Keep the failed visit closed. No other spell, party feedback, second save or final cold credit. See [M4-79](M4.md#m4-79--the-upright-stones-after-reopening).
