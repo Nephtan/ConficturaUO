@@ -245,10 +245,54 @@ def verify(meta):
     return ids
 
 
+def stored(boots):
+    prior = {}
+    for n,b in enumerate(boots[:3],1):
+        image = b["stableImage"]
+        roots = {k:v for k,v in image.items() if k.startswith("Saves/")}
+        prefix, = {k.rsplit("/",1)[0]+"/" for k in image if k.startswith("ShardfolkState/%016d-" % n)
+                   and k.endswith("/manifest.sha256")}
+        current = {k:v for k,v in image.items() if k.startswith(prefix)}
+        assert len(roots) == 20 and len(current) == 22
+        assert current[prefix+"manifest.sha256"].upper() == b["pair"]["manifest"]
+        assert current[prefix+"profiles.xml"]
+        assert {k:current[prefix+k] for k in roots} == roots
+        assert roots | current | prior | {"ShardfolkState/HEAD":image["ShardfolkState/HEAD"]} == image
+        prior = current | {"ShardfolkState/PREVIOUS":image["ShardfolkState/HEAD"]}
+    assert boots[2]["stableImage"] == boots[3]["stableImage"]
+
+
+def closed():
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw362.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "6d2b5190d3a8c7d501cb85352a1eab895d54d4e09e69503d286b66454e9928e9"
+    m = json.loads(raw)
+    assert m["head"] == m["source"] == "6c3d00ea881d6bbe7b25ce8d17c51bbe48729691" and m["success"]
+    assert m["args"]["label"] == "lw362" and m["args"]["probe"] == "StableReturn"
+    assert m["stableInputs"]["seconds"] == list(trial.SECONDS)
+    assert m["probes"]["StableReturn"] == sha256(trial.build(lab).encode()).hexdigest()
+    assert m["probes"]["UmbraGuard"] == umbra.GUARD
+    prior = json.loads(gzip.decompress((lab.root/"docs/living-world/evidence/lw359.json.gz").read_bytes()))
+    assert m["stableInputs"]["residents"] == prior["lootStage"]["inputs"]
+    boots = m["boots"]
+    assert len(boots) == 4 and all(b["stableVerified"] and b["exit"] == 0xffffffff for b in boots)
+    ids = verify(m)
+    stored(boots)
+    turns = dict(snapshots(boots[2]["contracts"]))
+    assert all(r[23] == "False" for r in turns["started"])
+    assert all(r[23] == "True" for r in turns["recheck"])
+    counts = [(len(b["rows"]),len(b["queues"])) for b in boots]
+    windows = [sum(2*max(0,n-4*s)+3*max(0,q-4*s) for n,q in counts) for s in (1,3)]
+    print("Owners/token/follower",ids)
+    print("Original accounts and deadlines; active, stabled, returned, cold. File counts",
+          [len(b["stableImage"]) for b in boots], "pressure windows by stride", windows)
+
+
 if __name__ == "__main__":
     if __debug__ and sys.argv[1:] == ["--preflight"]:
         preflight()
     elif __debug__ and sys.argv[1:] == ["--offline"]:
         offline()
+    elif __debug__ and sys.argv[1:] == ["--closed"]:
+        closed()
     else:
-        raise SystemExit("--preflight or --offline with assertions required")
+        raise SystemExit("--preflight, --offline or --closed with assertions required")

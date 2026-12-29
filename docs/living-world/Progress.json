@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T08:33:46Z",
-  "resume": "Verify the isolated recorder fix and the first genuine transient stable save. Existing P13/P14 and the population stop stand.",
+  "updated": "2026-12-29T08:38:29Z",
+  "resume": "Before either established worker is admitted, verify two separate lawful housing sites and accessible routes in a single isolated candidate. Retain lw356 and the population hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -554,7 +554,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Confirm the recorder separation on the retained pulse, then exercise the still untested temporary stable generation.",
+      "next": "Retain C1, C2 and M4-17. Follow outstanding controlled pet, clone, hire, travel and customer paths separately.",
       "reports": [
         "P2",
         "P3",
@@ -566,7 +566,8 @@
         "C1",
         "C2",
         "M4-15",
-        "M4-16"
+        "M4-16",
+        "M4-17"
       ]
     },
     {
@@ -1904,7 +1905,8 @@
         "C2",
         "QA4",
         "M4-15",
-        "M4-16"
+        "M4-16",
+        "M4-17"
       ]
     },
     "realParties": {
@@ -14310,6 +14312,13 @@
       "summary": "A pressure observation created the companion journal too soon",
       "receipts": [
         "lw361.json.gz"
+      ]
+    },
+    "M4-17": {
+      "utc": "2026-12-29T08:38:29Z",
+      "summary": "Five temporary stable accounts survive a second save and clear after return",
+      "receipts": [
+        "lw362.json.gz"
       ]
     }
   }

@@ -2355,3 +2355,7 @@ Register lw361. Save the four loaded hires and a temporary slime during their fi
 ## 2026-12-29 08:33 UTC · M4-16 · A pressure observation created the companion journal too soon
 
 [lw361](evidence/lw361.json.gz) at f3f7a0aa failed on the first boot before any contract, save or cold check. One pulse at 5,047ms wrote to the contract file. The seven-second creation callback requires that file to be absent. There was a native InvalidOperationException and a missing end cut. Two process rows and one queue row reached no growth window. Retain the failure. Give pressure reports their own file while preserving the original empty-journal and write gates. The two reviews also agree on the bounded lw360 controls, separate image/state comparison and lw356 diagnosis. All stops stand.
+
+## 2026-12-29 08:38 UTC · M4-17 · Five temporary stable accounts survive a second save and clear after return
+
+[lw362](evidence/lw362.json.gz) at 6c3d00ea passed. The [record](M4.md#m4-17--return-to-contract-from-a-saved-stable) joins the four original contracts and one consumed mixture through three drained saves and an independent cold read. The four pending hires were unavailable to claim. The slime was listed until it expired. Original supplies returned and all five transient accounts cleared. All 66 files matched. The brief cuts only supported four stride-one pressure windows. This was a server-side sequence with locked synthetic owners. There was no connected claim or tested user interface.
