@@ -2431,3 +2431,7 @@ lw368 compared only the outstanding support action. The stock choice redirected 
 ## 2026-12-29 10:45 UTC · M4-35 · Reconstruct seven archived suite runners from their original Git sources
 
 Adopted the exact check_suite.py from cd84e817 after both reviews. The --self-test controls passed. The new --adaptations option matched reg2, reg3, reg5, reg9, reg11, reg12 and reg15 including the Foundation manifest and the Stabling smoke overlay. This was offline. No new suite, gameplay or release credit. Both reviews also accept lw368 within its prepared support scope.
+
+## 2026-12-29 10:49 UTC · M4-36 · Match Socialite alms, resale and bard evidence to current paths
+
+The seven retained records, fixture and frame hashes, cash and selected source comparisons passed check_social_history.py. The earlier two 10g gifts, 4g resale margin and separately controlled 32g fee came from different settings. Preserve the disabled service, ordinary player bard songs and the changed-outlet qualification in M4-36.
