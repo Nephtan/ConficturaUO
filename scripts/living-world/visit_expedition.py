@@ -8,7 +8,7 @@ import subprocess
 
 import smith_source
 
-args = ['lw350', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw351', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display', '--visit-expedition']
 seconds = (480, 480, 8)
 root = 'Custom/Shardfolk/'
@@ -45,7 +45,9 @@ def install(lab, meta, edit):
                     return "I exchanged some coins at the bank.";
                 if (!movedMoney)'''))
     death = '            c.MoveToWorld(loc, map);'
-    edit('Items/Misc/Bodies/Corpses/Corpse.cs', (death, death + '\n            LW.VisitDisplay.Death(owner, c);'))
+    rights = '                Server.Custom.Confictura.Shardfolk.CompanionParty.ShareRemains(owner, c);\n            }'
+    edit('Items/Misc/Bodies/Corpses/Corpse.cs', (death, death + '\n            LW.VisitDisplay.Death(owner, c);'),
+         (rights, rights + '\n            LW.VisitDisplay.Entitlement(owner, c);'))
     hit = 'public override void OnDamage(int amount, Mobile from, bool willKill)\n        {'
     for kind in ('BaseCreature', 'PlayerMobile'):
         edit('Mobiles/Base/' + kind + '.cs', (hit, hit +
@@ -57,8 +59,17 @@ def install(lab, meta, edit):
     edit('Custom/Combat/TurnBased/TurnBasedCombatManager.cs', (log, log +
          '\n            LW.VisitDisplay.Turn(eventName, group, mobile);'))
     invite = 'string reason = Refusal(leader, body, owner, group, false);'
+    answer = '            if (refusal != null)\n            {\n                m_Owner.SendMessage'
+    # Wrap the actual short-circuit operands. Do not ask perception or availability a second time.
+    tests = [('kind == Capability.None', 'capability'), ('!ActorRoutine.Perceives(leader, body, 12)', 'leader'),
+             ('!ActorRoutine.Perceives(owner, body, 12)', 'owner'), ('!body.CanSee(owner)', 'sees-owner'),
+             ('!body.CanSee(leader)', 'sees-leader'), ('!ResidentTravel.CanTravel(resident, profile)', 'travel')]
+    checks = [(expr, 'LW.VisitDisplay.Contact(leader, body, answering, "' + key + '", ' + expr + ')')
+              for expr, key in tests]
     edit(root + 'CompanionParty.cs', (invite, invite +
-         '\n            LW.VisitDisplay.Invitation(leader, body, reason == null);'))
+         '\n            LW.VisitDisplay.Invitation(leader, body, reason == null);'),
+         (answer, '            LW.VisitDisplay.Contact(m_Leader, m_Body, true, "decline", refusal != null);\n' + answer),
+         *checks)
     consent = 'mi.CanLoot = canLoot;'
     edit('System/Misc/Party.cs', (consent, '{\n                    ' + consent +
          '\n                    LW.VisitDisplay.Consent(from, canLoot);\n                }'))
@@ -69,7 +80,8 @@ def install(lab, meta, edit):
 
 
 kinds = ('cut|gear|stock|bill|lot|actor|action|road|travel|round|foe|death|corpse|damage|drop|exchange|seat|'
-         'invite|consent|arm|clock|wall|vital|stage|seal|shop|spawn|visit|skill|access|strike|party|door|turn|camp')
+         'invite|consent|arm|clock|wall|vital|stage|seal|shop|spawn|visit|skill|access|strike|party|door|turn|camp|'
+         'rally|rights')
 safe = re.compile(r'(' + kinds + r')(\t[-a-zA-Z0-9_./|,+:]{1,140}){1,44}')
 
 
@@ -181,11 +193,12 @@ class GameClip:
             if result.returncode or ids != [str(self.client.process.pid).encode()] or self.client.process.poll() is not None:
                 return
             # No desktop source, microphone, audio, settings, connection screen or HTML overlay.
-            video = ('gfxcapture=window_exe=^ClassicUO[.]exe$:capture_cursor=1:max_framerate=24:output_fmt=bgra,'
+            video = ("gfxcapture=window_exe='(?i)^ClassicUO[.]exe$':capture_cursor=1:max_framerate=24:output_fmt=bgra,"
                      'hwdownload,format=bgra,crop=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p')
             self.proc = subprocess.Popen([tool, '-hide_banner', '-loglevel', 'error', '-n', '-filter_complex',
                                          video, '-an', '-c:v', 'libx264', '-threads', '2', '-preset', 'ultrafast',
-                                         '-crf', '19', '-fps_mode', 'vfr', '-t', '180', '-fs', '80M', str(self.path)],
+                                         '-crf', '19', '-fps_mode', 'vfr', '-t', '180', '-fs', '80M', '-g', '48',
+                                         '-movflags', '+frag_keyframe+empty_moov+default_base_moof', str(self.path)],
                                          cwd=lab.stage, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                          stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
             self.record.update(started=True, utc=lab.utc(), uniqueClient=True)

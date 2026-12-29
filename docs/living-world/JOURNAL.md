@@ -2231,3 +2231,7 @@ Jeremy started the third milestone. Both independent preflights favor one ongoin
 ## 2026-12-29 01:38 UTC · M3-2 · Sherwood returns and buys two more bandages
 
 lw350 on 09f1ad0f. Sole ordinary Ratman kill, two lawful pickups, 13g realized, 955+3g and all 38 rows matched after restart. Real 4g refill observed from the opening stack, 8+2, unsaved. One ClassicUO invitation refused. P13 handles at 61.952s. No second write, turn, membership, completed logout or footage. Lab released. [Details and limits](EXPEDITIONS.md#m3-2--sherwood-returns-and-buys-two-more-bandages).
+
+## 2026-12-29 01:47 UTC · M3-3 · Meeting at a visible entrance
+
+Both reviews accepted lw350's solo and observed refill. Register lw351 as one continuous history with a walkable meeting, marked gate, real contact and native party crossing. Same guards, no reused hunter or forced outcome. See [M3-3](EXPEDITIONS.md#m3-3--meeting-at-a-visible-entrance).

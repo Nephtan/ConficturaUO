@@ -58,8 +58,10 @@ namespace LW
     {
         private const string Log = "_lw/expedition.tsv";
         private static readonly StringBuilder Buffer = new StringBuilder();
-        private static readonly Point3D Gate = new Point3D(2662, 3309, 0);
-        private static readonly Point3D Entry = new Point3D(2662, 3308, 0);
+        private static readonly Point3D District = new Point3D(2662, 3309, 0);
+        private static readonly Point3D Meeting = new Point3D(2656, 3310, 0);
+        private static readonly Point3D Entry = new Point3D(2657, 3310, 0);
+        private static readonly Point3D Gate = new Point3D(2655, 3310, 0);
         private static readonly Point3D Landing = new Point3D(7001, 58, 0);
         private static readonly Map Town = Map.Sosaria;
         private static PlayerMobile Player;
@@ -109,9 +111,9 @@ namespace LW
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
                             continue;
-                        foreach (Point3D p in StandingSpots.Levels(Town, Gate.X + dx, Gate.Y + dy, Gate.Z))
+                        foreach (Point3D p in StandingSpots.Levels(Town, District.X + dx, District.Y + dy, District.Z))
                         {
-                            if (!SiteScan.Home(Town, p) || !StandingSpots.Near(Town, p, Gate, 14) ||
+                            if (!SiteScan.Home(Town, p) || !StandingSpots.Near(Town, p, District, 14) ||
                                 DungeonRoad.Area(Town, p) != null)
                                 continue;
                             staff.MoveToWorld(p, Town);
@@ -167,11 +169,20 @@ namespace LW
             Player.Skills[SkillName.Tactics].Base = 50;
             Player.AddItem(new Broadsword());
             Player.LogoutMap = Town;
-            Player.LogoutLocation = Gate;
-            Check(Player.Map == Map.Internal && Town.CanFit(Gate, 16, true, true) &&
-                DungeonRoad.Area(Town, Landing) != null, "portal");
-            new Teleporter(Landing, Town).MoveToWorld(Entry, Town);
-            new Teleporter(Gate, Town).MoveToWorld(Landing, Town);
+            Player.LogoutLocation = Meeting;
+            Check(Player.Map == Map.Internal && DungeonRoad.Area(Town, Landing) != null, "portal");
+            foreach (Point3D point in new Point3D[] { Meeting, Entry, Gate })
+                Check(RoadGraph.PublicFloor(Town, point) && StandingSpots.Available(Town, point, null, DateTime.UtcNow) &&
+                    DungeonRoad.Area(Town, point) == null, "camp floor");
+            // Mark both step gates on the game screen. The party still has to clear the landing.
+            Teleporter leg = new Teleporter(Landing, Town);
+            leg.ItemID = 0x1822;
+            leg.Visible = true;
+            leg.MoveToWorld(Entry, Town);
+            Teleporter back = new Teleporter(Gate, Town);
+            back.ItemID = 0x1822;
+            back.Visible = true;
+            back.MoveToWorld(Landing, Town);
 
             PlayerMobile staff = new PlayerMobile();
             try
@@ -192,7 +203,15 @@ namespace LW
             Shop.MoveToWorld(place, Town);
             BankChest bank = new BankChest();
             bank.MoveToWorld(Place(Hunter.Location, 2, 6, false), Town);
-            Point3D room = Place(Landing, 6, 10, true);
+            bool sight = StandingSpots.Near(Town, Meeting, Hunter.Location, 2) &&
+                StandingSpots.Near(Town, Hunter.Location, Meeting, 2);
+            bool clear = StandingSpots.Available(Town, Meeting, null, DateTime.UtcNow) &&
+                RoadGraph.PublicFloor(Town, Meeting);
+            Row("rally", Meeting.X, Meeting.Y, Meeting.Z, Entry.X, Entry.Y, Entry.Z, Gate.X, Gate.Y, Gate.Z,
+                Id(leg), Id(back), sight, clear);
+            Check(sight && clear, "meeting");
+            // Leave room to step off the gate before entering a melee creature's ten-tile perception range.
+            Point3D room = Place(Landing, 12, 14, true);
             Nest = new PremiumSpawner("Ratman");
             Nest.HomeRange = 0;
             Nest.WalkingRange = 1;
@@ -334,6 +353,22 @@ namespace LW
             Row("invite", Id(leader), Id(body), allowed,
                 Visit.From(typeof(AddPartyTarget), "OnTarget") ? "target" :
                 Visit.From(typeof(Server.ContextMenus.AddToPartyEntry), "OnClick") ? "menu" : "unknown");
+        }
+
+        internal static bool Contact(Mobile leader, Mobile body, bool answer, string test, bool blocked)
+        {
+            Row("access", Id(leader), Id(body), answer, test, blocked, leader.X, leader.Y, leader.Z,
+                body.X, body.Y, body.Z);
+            return blocked;
+        }
+
+        internal static void Entitlement(Mobile owner, Corpse remains)
+        {
+            if (Index != 1 || !(owner is Ratman))
+                return;
+            foreach (Mobile who in new Mobile[] { Player, Hunter })
+                Row("rights", Id(owner), Id(remains), Id(who), remains.Aggressors.Contains(who),
+                    remains.IsCriminalAction(who), remains.CanLoot(who, null), Party.Get(who) != null);
         }
 
         internal static void Consent(Mobile from, bool canLoot)
@@ -537,7 +572,7 @@ namespace LW
             EventSink.Login += delegate(LoginEventArgs e)
             {
                 Check(Index == 1 && e.Mobile == Player && NetState.Instances.Count == 1 &&
-                    Player.Alive && Player.Map == Town && Player.Location == Gate, "login");
+                    Player.Alive && Player.Map == Town && Player.Location == Meeting, "login");
                 Cut("login");
                 Check(ResidentRegistry.Pause(false) == "Resumed.", "resume");
             };
