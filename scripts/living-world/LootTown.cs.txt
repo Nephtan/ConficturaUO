@@ -198,6 +198,19 @@ namespace LW
                 Row("stock", tag, Id(Shop), Shop.LastRestock.Ticks, line.Type.Name, line.Price, line.Amount, line.MaxAmount);
         }
 
+        internal static void Cast(Mobile caster, Mobile target)
+        {
+            if (caster == Mage && target != null)
+                Row("cast", Id(caster), Id(target), Mage.Mana, Count(Mage.Backpack, typeof(SpidersSilk)),
+                    Count(Mage.Backpack, typeof(Nightshade)), target.Hits, Mage.X, Mage.Y, target.X, target.Y);
+        }
+
+        internal static void Hit(Mobile defender, Mobile source, int amount, bool lethal)
+        {
+            if (source == Mage && defender is LargeSpider)
+                Row("hit", Id(source), Id(defender), amount, lethal, defender.Hits);
+        }
+
         internal static void Death(Mobile owner, Corpse remains)
         {
             if (owner != Mage && !(owner is LargeSpider))

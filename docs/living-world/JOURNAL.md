@@ -2323,3 +2323,7 @@ From e1ac96f5, isolated spellcaster, four finite authored lines, ordinary LargeS
 ## 2026-12-29 07:47 UTC · M4-8 · Retain the native mage loss and empty pack across a guarded restart
 
 The spider killed the mage. The original 954g and learned spellbook entered the corpse. Matched six inventory records, five bills, seven skills, four counter rows and the actor with 0g at both cold cuts. All 868 pressure windows cleared. No monster loot opportunity. [M4-8](M4.md#m4-8--the-mage-lost-the-spellbook-and-954g) traces the one-set shopping behavior.
+
+## 2026-12-29 07:53 UTC · M4-9 · Check first-attack purchasing across all five spells and register the new mage candidate
+
+Buy a modest complete set for the selected learned attack when affordable. Preserve the single-unit fallback and the original counter and hunt decisions. All 30 extracted-method cases passed. [M4-9](M4.md#m4-9--prepare-for-more-than-one-cast-of-the-chosen-attack) registers one independent guarded admission with actual damage and source observations. No gameplay credit yet.

@@ -14,6 +14,20 @@ from check_seller_inputs import StopSource, no_io
 from check_tool_town import compile_stage
 
 
+def changed(meta):
+    archive = lab.root / "docs/living-world/evidence/lw358.json.gz"
+    prior = json.loads(gzip.decompress(archive.read_bytes()))
+    assert trial.digest(prior) == trial.HISTORY[0]
+    old = prior["lootStage"]["inputs"]
+    new = meta["lootStage"]["inputs"]
+    assert len(old) == len(new) == 121 and set(old) == set(new)
+    assert {k for k in old if new[k] != old[k]} == {"Errands.cs","BattleMagic.cs"}
+    for k in ("HuntLoot","HuntGoods","ExpeditionCash","WorkLots","ActorRoutine","ResidentDefense"):
+        assert meta["lootStage"]["clean"][k] == prior["lootStage"]["clean"][k]
+    for k in ("Custom/Shardfolk/HuntLoot.cs","Items/Misc/Bodies/Corpses/Corpse.cs","LWSession.cs"):
+        assert meta["lootStage"]["observed"][k] == prior["lootStage"]["observed"][k]
+
+
 def preflight():
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
@@ -37,6 +51,7 @@ def preflight():
         registry = register.proof(lab)["inputs"]
         print("Registry", registry, flush=True)
         print("Gameplay", meta["lootStage"]["clean"], flush=True)
+        changed(meta)
         assert "LootTown" in meta["probes"] and "UmbraGuard" in meta["probes"]
         compile_stage(lab, env)
         assert trial.digest(meta) == trial.INPUTS and registry == trial.REGISTRY, "Pin exact compiled inputs"

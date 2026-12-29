@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T07:47:10Z",
-  "resume": "M4-8 documented mage death, no positive loot credit. Keep lw356 stop, lw357 and lw358 closed. Check existing reagent goal against complete sets, current stock, reserve and pack space before further admission.",
+  "updated": "2026-12-29T07:53:30Z",
+  "resume": "M4-9. Check output/lw/lw359 before starting its one registered opportunity. Preserve all results. Do not extend, retry, resume an earlier admission or alter guards.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Check preparation for already-learned attack spells before a distinct lawful drop opportunity.",
+      "next": "Verify first-spell preparation through real purchases and any lawful item transfer in the new opportunity.",
       "reports": [
         "A1",
         "E20",
@@ -537,7 +537,8 @@
         "M3-12",
         "M4-4",
         "M4-5",
-        "M4-8"
+        "M4-8",
+        "M4-9"
       ]
     },
     {
@@ -1871,7 +1872,8 @@
         "M3-7",
         "M4-6",
         "M4-7",
-        "M4-8"
+        "M4-8",
+        "M4-9"
       ]
     },
     "offlineClones": {
@@ -14248,6 +14250,11 @@
       "receipts": [
         "lw358.json.gz"
       ]
+    },
+    "M4-9": {
+      "utc": "2026-12-29T07:53:30Z",
+      "summary": "Check first-attack purchasing across all five spells and register the new mage candidate",
+      "receipts": []
     }
   }
 }

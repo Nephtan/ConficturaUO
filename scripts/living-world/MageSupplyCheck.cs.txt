@@ -1,0 +1,170 @@
+// Offline only. Insert the actual candidate methods, isolate counter, pack and book inputs.
+using System;
+using System.Collections.Generic;
+using Server.Spells;
+
+namespace Server.Spells
+{
+    class Spell
+    {
+        public Type[] Reagents;
+        public int Cost;
+        public int GetMana() { return Cost; }
+        public int ScaleMana(int mana) { return mana; }
+    }
+}
+
+class SupplyCheck
+{
+    class Gold {}
+    class HarmScroll {}
+    class BlackPearl {}
+    class Nightshade {}
+    class SpidersSilk {}
+    class MandrakeRoot {}
+    class SulfurousAsh {}
+    class GenericBuyInfo { public Type Type; public int Price, Amount; }
+    class Spellbook
+    {
+        public int Page = 11;
+        public bool HasSpell(int page) { return Page == page; }
+    }
+    class Container
+    {
+        public int MaxWeight = 400, TotalWeight = 20, MaxItems = 125, TotalItems = 5;
+        public Dictionary<Type,int> Held = new Dictionary<Type,int>();
+        public int GetAmount(Type type) { return Held.ContainsKey(type) ? Held[type] : 0; }
+    }
+    class ResidentRecord {}
+    class Mobile { public const int BodyWeight = 14; }
+    class ResidentMobile
+    {
+        public Container Backpack = new Container();
+        public int Mana = 100, ManaMax = 100, TotalWeight = 20, Bank;
+        public Spellbook Text = new Spellbook();
+        public ResidentMobile Skills { get { return this; } }
+        public ResidentMobile Magery { get { return this; } }
+        public int Value = 50;
+    }
+    static class WeightOverloading { public static int GetMaxWeight(ResidentMobile b) { return 100; } }
+    static class TownTrade { public static int Balance(ResidentMobile b) { return b.Bank + b.Backpack.GetAmount(typeof(Gold)); } }
+    static class TradeBook { public static int Reserve(ResidentRecord p) { return 250; } }
+    static class ShopOrder
+    {
+        public static Container Funds(ResidentMobile b, int cost)
+        {
+            return b.Backpack.GetAmount(typeof(Gold)) >= cost ? b.Backpack : null;
+        }
+    }
+    static class MageCare
+    {
+        public static Spellbook Book(ResidentMobile b) { return b.Text; }
+        public static Type Lesson(ResidentMobile b, int page) { return page == 11 ? typeof(HarmScroll) : null; }
+    }
+    static class BattleMagic
+    {
+        /*attacks*/
+        /*selection*/
+    }
+
+    private static bool IsReagent(Type type) { return type != typeof(HarmScroll) && type != typeof(Spellbook); }
+    private static int Need(ResidentMobile b, Type type)
+    {
+        return IsReagent(type) ? Math.Max(0, 20 - b.Backpack.GetAmount(type)) : 1;
+    }
+
+    /*sizing*/
+
+    static int Checks;
+    static GenericBuyInfo Line(Type type, int price, int stock)
+    {
+        return new GenericBuyInfo { Type=type, Price=price, Amount=stock };
+    }
+    static void Test(ResidentMobile b, GenericBuyInfo[] rows, GenericBuyInfo expected, int sets)
+    {
+        int units;
+        GenericBuyInfo row = StudyLine(b, new ResidentRecord(), rows, out units);
+        if (row != expected || units != sets)
+            throw new Exception("case " + (Checks+1) + " units " + units + " expected " + sets);
+        ++Checks;
+    }
+    static void Main()
+    {
+        ResidentMobile b = new ResidentMobile();
+        Container p = b.Backpack;
+        Type gold = typeof(Gold);
+        GenericBuyInfo book = Line(typeof(Spellbook),18,3), scroll = Line(typeof(HarmScroll),22,3);
+        GenericBuyInfo night = Line(typeof(Nightshade),3,12), silk = Line(typeof(SpidersSilk),3,12);
+        GenericBuyInfo[] rows = { book, scroll, silk, night };
+        p.Held[gold] = 1000;
+        b.Text = null;
+        Test(b, rows, book, 1);
+        b.Text = new Spellbook { Page=0 };
+        Test(b, rows, scroll, 1);
+        b.Text.Page = 11;
+        rows[0] = rows[1] = null;
+        p.Held[gold] = 960;
+        Test(b, rows, night, 3);
+        Test(b, new GenericBuyInfo[]{night}, night, 1);
+        Test(b, new GenericBuyInfo[]{silk}, silk, 1);
+        p.Held[typeof(Nightshade)] = 3;
+        p.Held[gold] = 951;
+        Test(b, rows, silk, 3);
+        p.Held[typeof(Nightshade)] = 1;
+        Test(b, rows, silk, 1);
+        p.Held[typeof(SpidersSilk)] = 1;
+        Test(b, rows, silk, 0); // cast already funded, use ordinary top-up logic
+        p.Held.Clear();
+        p.Held[gold] = 268;
+        Test(b, rows, night, 3);
+        p.Held[gold] = 267;
+        Test(b, rows, night, 2);
+        p.Held[gold] = 261;
+        Test(b, rows, night, 1);
+        p.Held[gold] = 252;
+        Test(b, rows, null, 0);
+        b.Bank = 1000;
+        p.Held[gold] = 12;
+        Test(b, rows, night, 2);
+        p.Held[gold] = 2;
+        Test(b, rows, null, 0);
+        p.Held[gold] = 18;
+        silk.Price = 4;
+        Test(b, rows, night, 2);
+        silk.Price = 3;
+        silk.Amount = 2;
+        Test(b, rows, night, 2);
+        silk.Amount = 0;
+        Test(b, rows, night, 1);
+        silk.Amount = 12;
+        b.Mana = 37;
+        Test(b, rows, night, 2);
+        b.Mana = 26;
+        Test(b, rows, night, 1);
+        b.ManaMax = 7;
+        Test(b, rows, null, 0);
+        b.Mana = b.ManaMax = 100;
+        p.MaxItems = 6;
+        Test(b, rows, night, 1);
+        p.MaxItems = 7;
+        p.MaxWeight = 21;
+        Test(b, rows, night, 1);
+        p.MaxWeight = 22;
+        b.TotalWeight = 81;
+        Test(b, rows, night, 1);
+        b.TotalWeight = 80;
+        Test(b, rows, night, 3);
+        b.TotalWeight = 20;
+        b.Value = 29;
+        Test(b, rows, null, 0);
+        b.Value = 80;
+        foreach (int page in new int[]{4,11,17,29,41})
+        {
+            b.Text.Page = page;
+            Type[] regs = BattleMagic.AttackSpell(b, page).Reagents;
+            GenericBuyInfo[] all = Array.ConvertAll(regs, t => Line(t,3,10));
+            Test(b, all, all[0], 3);
+        }
+        Console.WriteLine("Passed " + Checks + " first-lesson checks");
+    }
+}

@@ -6,15 +6,18 @@ import re
 import sys
 
 import loot_source
+import mage_supply
 import retreat
 import retreat_trial
 import smith_source
 import umbra
 from umbra import one
 
-ARGS = ["lw358", "--world", "empty", "--cpu", "dual", "--probe", "LootTown", "--seconds", "480", "--cold"]
-INPUTS = "ab45f4341c9362932e1381ff475a9aeb184f9b2116865a2066cbb8a72063d96f"
-REGISTRY = "1eca7ca6a44b1b9f468cc7e19c9ad2ec8aca513a630d37a869184a8cbc606276"
+ARGS = ["lw359", "--world", "empty", "--cpu", "dual", "--probe", "LootTown", "--seconds", "480", "--cold"]
+HISTORY = ("ab45f4341c9362932e1381ff475a9aeb184f9b2116865a2066cbb8a72063d96f",
+           "1eca7ca6a44b1b9f468cc7e19c9ad2ec8aca513a630d37a869184a8cbc606276")
+INPUTS = "b82c266666b1ab33bcdc6c463634b6f187c1bacf0964def18a6add6c9b4ad609"
+REGISTRY = "74eb1fa46caa6c13006eb68943052153f66a1c0bd3b265d80eaae6805c4d165d"
 
 
 def lock(lab):
@@ -67,19 +70,27 @@ def install(lab, meta):
     base = lab.stage / lab.SCRIPT
     group = lab.safe(base / "Custom/Shardfolk")
     versions = loot_source.candidate(group)
+    versions["BattleMagic"] = mage_supply.magic((group / "BattleMagic.cs").read_text("utf-8-sig"))
+    versions["Errands"] = mage_supply.errands(versions["Errands"])
     names = ("ActorRoutine", "ResidentDefense")
     versions.update(zip(names, retreat.candidate(*(lab.safe(group / (name+".cs")).read_text("utf-8-sig")
                                                   for name in names)), strict=True))
     clean = loot_source.fingerprints(versions)
     for key, code in versions.items():
         path = lab.safe(group / (key + ".cs"))
-        lab.require(path.is_file() == (key in (*loot_source.NAMES, *names)), "Already staged " + key)
+        lab.require(path.is_file() == (key in (*loot_source.NAMES, *names, "BattleMagic")), "Already staged " + key)
         lab.atomic(path, code.encode())
     clean_inputs = {p.name:lab.sha(p) for p in group.rglob("*.cs")}
     lab.require(len(clean_inputs) == 121, "Resident source count")
     changed = {}
+    impact = "                SpellHelper.Damage(this, m, damage, 0, 0, 100, 0, 0);"
+    applied = "        public override void OnDamage(int amount, Mobile from, bool willKill)\n        {"
     for name, transform in (
             ("Custom/Shardfolk/HuntLoot.cs", witness),
+            ("Magic/Magery/Magery 2nd/Harm.cs", lambda src: one(src, impact,
+                '                LW.LootTown.Cast(Caster, m);\n' + impact)),
+            ("Mobiles/Base/BaseCreature.cs", lambda src: one(src, applied,
+                applied + '\n            LW.LootTown.Hit(this, from, amount, willKill);')),
             ("Items/Misc/Bodies/Corpses/Corpse.cs", lambda src: one(src, "            c.MoveToWorld(loc, map);",
                 "            c.MoveToWorld(loc, map);\n            LW.LootTown.Death(owner, c);")),
             ("LWSession.cs", lambda src: one(umbra.session(src), "            UmbraGuard.BeforeWrite(name);",
@@ -93,7 +104,8 @@ def install(lab, meta):
         lab.atomic(path, transform(data).encode())
         changed[name] = [before, lab.sha(path)]
     meta["lootStage"] = dict(clean=clean, inputs=clean_inputs, observed=changed,
-                             source=lab.sha(Path(loot_source.__file__)), retreat=lab.sha(Path(retreat.__file__)))
+                             source=lab.sha(Path(loot_source.__file__)), retreat=lab.sha(Path(retreat.__file__)),
+                             supply=lab.sha(Path(mage_supply.__file__)))
     print("Loot input digest", digest(meta), flush=True)
     lab.require(digest(meta) == INPUTS, "Unregistered sources")
 
@@ -104,7 +116,7 @@ def collect(lab, boot, folder):
     if path.is_file() and path.stat().st_size < 8 * lab.MiB:
         raw = path.read_text("utf-8-sig")
         boot["loot"] = [line for line in raw.splitlines() if re.fullmatch(
-            r"(?:actor|view|cut|gear|bill|lot|stock|skill|camp|road|round|death|corpse|damage|choice|spawn|poll|veto)"
+            r"(?:actor|view|cut|gear|bill|lot|stock|skill|camp|road|round|death|corpse|damage|choice|spawn|poll|veto|cast|hit)"
             r"\t\d{18}(?:\t[-0-9A-Za-z./+_]+)+", line)]
         if boot["loot"] != raw.splitlines() or not raw.endswith("\n"):
             boot["incomplete"] = True
@@ -130,7 +142,8 @@ def snapshot(rows, kind):
 
 def verify(meta):
     import lab
-    assert __debug__ and digest(meta) == INPUTS and meta["registryProof"]["inputs"] == REGISTRY
+    pin = {"lw358": HISTORY, ARGS[0]: (INPUTS, REGISTRY)}[meta["args"]["label"]]
+    assert __debug__ and (digest(meta), meta["registryProof"]["inputs"]) == pin
     assert 1 <= len(meta["boots"]) <= 2
     reference = None
     for index, boot in enumerate(meta["boots"]):
