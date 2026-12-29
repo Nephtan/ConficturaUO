@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 import statistics
 import subprocess
+import sys
 
-from check_handle_lifetime import ramps
+from check_handle_lifetime import boots, ramps
 
 ROOT = Path(__file__).resolve().parents[2]
 NAME = 'connection-lifetime.json'
@@ -240,9 +241,55 @@ def verify(data):
     snapshots(data, lines, samples, zero, frequency, callbacks)
 
 
+def collection_context():
+    """Retrospective only. Use H2's late connected intervals through lw338."""
+    rows = {}
+    for n, _, boot, readings in boots():
+        if not any(r['clients'] for r in readings):
+            continue
+        tags = [line.split('\t')[:2] for line in boot['visit']]
+        times = [int(t) for name, t in tags if name in ('started', 'pulse')]
+        login, = [int(t) for name, t in tags if name == 'login']
+        left = [int(t) for name, t in tags if name == 'disconnect']
+        rs = [r for r in readings if r['kind'] in ('started', 'pulse')]
+        assert len(left) <= 1 and len(times) == len(rs)
+        for i, (x, y, a, b) in enumerate(zip(times, times[1:], rs, rs[1:])):
+            if x < login + 1200000000 or not 0 < y-x <= 60000000 or (left and y >= left[0]):
+                continue
+            if a['clients'] == b['clients'] == 1 and a['saves'] == b['saves']:
+                assert a['kind'] == b['kind'] == 'pulse'
+                counts = tuple(b['gc%d' % g] - a['gc%d' % g] for g in range(3))
+                key = (n, boot['index'], i)
+                assert key not in rows and min(counts) >= 0
+                rows[key] = (counts, b['handles'] - a['handles'], b['handles'] - rs[0]['handles'])
+
+    assert len(rows) == 307 and len({key[:2] for key in rows}) == 16
+    events = sorted(key for key, r in rows.items() if r[0][2])
+    assert len(events) == len({key[:2] for key in events}) == 8
+    checks = []
+    for n, boot, index in events:
+        # Same connection, two earlier intervals versus collection and the
+        # following interval. A collection counter is not a finalizer trace.
+        a, b, c, d = [rows[n, boot, index+j] for j in (-2, -1, 0, 1)]
+        assert a[0] == b[0] == d[0] == (0, 0, 0) and c[0][2] == 1
+        assert d[2] > 0
+        checks.append((n, boot, index, a[1]+b[1], c[1]+d[1], d[2], c[0]))
+    assert [r[3] for r in checks] == [5, 5, 1, 5, 2, -1, 2, -2]
+    assert [r[4] for r in checks] == [2, -70, -50, -64, -82, -65, -66, -85]
+    assert [r[5] for r in checks] == [71, 25, 25, 41, 20, 55, 66, 59]
+    assert [r[6] for r in checks] == [(1, 1, 1)] + [(2, 1, 1)]*7
+    print('Older visits (ID, boot, prior pulse index, preceding delta, event delta, above startup, GC increments)')
+    for record in checks:
+        print(*record)
+
+
 if __name__ == '__main__':
     if not __debug__:
         raise SystemExit('Assertions required')
     raw = (ROOT / 'docs/living-world/evidence' / NAME).read_bytes()
     assert sha256(raw).hexdigest() == '22b18411eedcb8e09447752e9194061b5e4ba03a602364c1b75da1895ea0f6de'
     verify(json.loads(raw))
+    if sys.argv[1:] == ['--history']:
+        collection_context()
+    else:
+        assert not sys.argv[1:]

@@ -186,3 +186,20 @@ Each had one reference at every comparable snapshot from its first observed term
 **Cross-check against [H2](evidence/handle-lifetime.json).** Match the first 20 echo completions by index. The times differ by at most 14 ms. Every total in H5 is exactly 13 above the corresponding H2 total. At echo 16, H2's read and write finished on the same worker with counts 289→294, then 295 at completion. H5's read and write finished on different workers with counts 307→308, then 308 at completion. The extra five were already visible at the H5 read callback. The next pair used the new worker in each case. A count change between callbacks cannot identify the allocating operation. H2 had synchronous accept and no external type observer. The fixed difference does not price either change separately.
 
 **Review handoff.** Check the exact callback sequence, process identity, EOF and cancelled accept against the submitted operations. Independently reverse-join the three retired threads, the fourth worker and the closure transition. [Windows retains a thread object until its handles close](https://learn.microsoft.com/en-us/windows/win32/procthread/terminating-a-thread). These snapshots establish surviving references but cannot identify [CLR creation, retirement or reactivation events](https://learn.microsoft.com/en-us/dotnet/framework/performance/thread-pool-etw-events). Challenge the alternative explanations of first-use initialization, delayed runtime cleanup and accumulating references. Any future correction requires a demonstrated ownership or lifetime fault. No resource grace period, forced collection, scheduler change, fourth expedition or further probe follows from this measurement. The integrated [M3 gap](#m3-8--what-the-first-turn-could-do) remains open.
+
+### Delayed cleanup in the earlier connected visits
+
+This is a retrospective contrast using existing records. Run `python -B scripts/living-world/check_connection_lifetime.py --history`. From [H2's archive](../../scripts/living-world/check_handle_lifetime.py#L20) through lw338, 307 intervals across 16 boots began at least 120 s after login with one sampled connection at both ends, no intervening disconnect marker, unchanged save count and at most six seconds between reports. Eight different boots had a generation-2 count increase in that interval set. For each compare the two immediately preceding intervals with the one containing that change plus the following interval. All four intervals per boot satisfied the same conditions. The [process sample](../../scripts/living-world/Session.cs.txt#L162) reads handles and collection counts separately.
+
+| Boot | Before | Collection interval plus next | Remaining above startup |
+|---|---:|---:|---:|
+| [130](evidence/lw130.json.gz) / 0 | +5 | +2 | +71 |
+| [132](evidence/lw132.json.gz) / 0 | +5 | −70 | +25 |
+| [132](evidence/lw132.json.gz) / 1 | +1 | −50 | +25 |
+| [147](evidence/lw147.json.gz) / 0 | +5 | −64 | +41 |
+| [203](evidence/lw203.json.gz) / 0 | +2 | −82 | +20 |
+| [204](evidence/lw204.json.gz) / 0 | −1 | −65 | +55 |
+| [257](evidence/lw257.json.gz) / 0 | +2 | −66 | +66 |
+| [263](evidence/lw263.json.gz) / 0 | −2 | −85 | +59 |
+
+The seven drops coincided with recorded collection count changes of +2/+1/+1 for generations 0/1/2. lw130 recorded +1/+1/+1. In lw203 the drop was just two during the interval containing the collection and another 80 over the next interval. The records show that substantial cleanup can occur with a player still connected. Every one of the eight readings was above startup. These earlier process totals do not identify the released objects, the order of finalization, any safe delay or the fate of the three specific workers in H5. They come from selected older visits with enough observation time. Keep the actual early stops, without waiting past a veto for collection.
