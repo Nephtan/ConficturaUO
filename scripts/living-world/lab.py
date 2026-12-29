@@ -691,6 +691,7 @@ def town_observations(event, folder, data=None, ticks=None):
         if data is None:
             data = people.read_text().splitlines()
         skill_line = r"\d+\topening-skills\t\d+\t(opening|end)\t1\t\d+\t\d+"
+        owner_id = r"(?:[0-9]|1[0-9]|2[0-4])" if event.get("mixedTown") else "[0-3]"
         if event.get("workshops") is True:
             require(event.get("toolTown") == "Britain" and event.get("openingSkills") is True,
                     "Unexpected workshop skill scope")
@@ -698,7 +699,7 @@ def town_observations(event, folder, data=None, ticks=None):
         require(all(re.fullmatch(r"[0-9]+\t(admission|state|bill|lot|act|notice|market|queues|flush|held|shop|retail|route|reason|cash|shelf|made|direct|recipe|input|use|merge|combine|field|deplete|swing|lease|price|bid|skills|asset|listing|contact|stamp|custody|purpose|wear|primary|batch|batchstep|refresh|opportunity|care|window|gate|consider|journey|battle|turntime|sight|fieldtrace|surveyjoin|sightjoin|career|spot|walk|leg|position|debit|opened|counter|vein|ironorder)"
                                  r"(\t[a-zA-Z0-9_+./: -]*)+", row) or
                     (event.get("observer", {}).get("active") and
-                     re.fullmatch(r"\d+\towner\t\d+\tlw-[0-3]\t\d+\tTrue", row)) or
+                     re.fullmatch(r"\d+\towner\t\d+\tlw-" + owner_id + r"\t\d+\tTrue", row)) or
                     (event.get("openingSkills") and re.fullmatch(skill_line, row)) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
@@ -1314,8 +1315,9 @@ def launch(meta, args, env, index, write):
                                                     row) for row in data), "Dressing evidence")
         event["dressings"] = data
     if args.probe == "Town":
+        expected = 0 if event.get("mixedTown") and index == 0 else args.people
         require(event.get("town") and event["town"][-1].endswith("\tTrue") and
-                rows[-1]["residents"] == rows[-1]["bodies"] == args.people, "Unfinished census")
+                rows[-1]["residents"] == rows[-1]["bodies"] == expected, "Unfinished census")
         flushes = [r.split("\t") for r in event["town"] if r.split("\t")[1] == "flush"]
         require(sum(int(r[4]) for r in flushes) == len(event["ticks"]) and
                 all(r[2] == "0" for r in flushes), "Dropped measurements")
@@ -1390,6 +1392,8 @@ def launch(meta, args, env, index, write):
                 require(work_first_town.observed(event, True), "Unwitnessed work selector")
         from work_window import capture, records_tickets
         if (records_tickets(vars(args)) or "umbra" in meta) and write:
+            if event.get("mixedTown"):
+                from mixed_town import capture
             capture(sys.modules[__name__], event)
     if args.links:
         import boundaries

@@ -32,6 +32,7 @@ CENTRE_TREE = "0b22e18f8b1cd31c65af30201bf3a7c2f34cfed4"
 CENTRE_PILOT = "9793c95a21f031265c9b6dc572dea5735a6c40b84206fcce3923d709cb4a5a8d"
 CENTRE_COMPAT = "e99f175fdf8f78089c16d04f4601eb8af4c640d18256b521ebb37a4f2d4e520f"
 COMMUNITY = "lw347"
+MIXED = "lw356"
 COMMUNITY_STUDY = "M2-M18"
 COMMUNITY_TREE = "3712450c70331c921a398b2d011ec381239a9465"
 COMMUNITY_PILOT = "5dd46e9d5354885c8dbe595b5feac5f9dd1521cd63cbd06becd4d98a61156d56"
@@ -39,16 +40,18 @@ COMMUNITY_COMPAT = "beee61e525e9a066e9287e98321b22822e426b5ba24b0b3fd8477193c5ff
 
 
 def workshop(meta):
-    return meta["args"]["label"] in (REJECTED, ARTISANS, COMMUNITY)
+    return meta["args"]["label"] in (REJECTED, ARTISANS, COMMUNITY, MIXED)
 
 
 def tree_for(label):
-    if label == COMMUNITY:
+    if label in (COMMUNITY, MIXED):
         return COMMUNITY_TREE
     return CENTRE_TREE if label in (REJECTED, ARTISANS) else TREE
 
 
 def place(label):
+    if label == MIXED:
+        return CENTRE, "M4-2"
     if label == COMMUNITY:
         return CENTRE, COMMUNITY_STUDY
     if label in (REJECTED, ARTISANS):
@@ -58,19 +61,22 @@ def place(label):
 
 @lru_cache(maxsize=2)
 def expected(label):
+    if label == MIXED:
+        return dict(life.options(umbra.reference(), True, True, True, True),
+                    periods=1, label=label, people=25, roster="staged")
     return dict(life.options(umbra.reference(), True, True, True, True),
                 periods=2 if label == COMMUNITY else 1, label=label)
 
 
 def enrollment(lab, label):
-    require(__debug__ and (label in PLACES or label in (ARTISANS, COMMUNITY)), "Unknown market")
+    require(__debug__ and (label in PLACES or label in (ARTISANS, COMMUNITY, MIXED)), "Unknown market")
     (name, number, population, x, y, z), study = place(label)
     towns = [s.split("|") for s in (lab.root / "Data/Shardfolk/Settlements.cfg").read_text(
         "utf-8-sig").splitlines() if s.startswith("town|")]
     require(len(towns) == 34 and towns[number-1][1:3] == ["1", "the City of " + name], "Town changed")
     raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw127.json.gz").read_bytes())
     require(sha256(raw).hexdigest() == SURVEY, "Origin survey")
-    start = label in (ARTISANS, COMMUNITY)
+    start = label in (ARTISANS, COMMUNITY, MIXED)
     match = [s.split("\t") for s in json.loads(raw)["boots"][0]["districts"] if
              s.startswith(str(number) + ("\tstart\t" if start else "\tsurvey\t"))]
     if start:
@@ -251,7 +257,10 @@ def same_workshops(lab, meta):
 def pin(meta, event, env):
     require(env.get("LW_MARKET") == meta["toolTown"]["name"], "Unexpected town")
     event["toolTown"] = meta["toolTown"]["name"]
-    if workshop(meta):
+    if meta["args"]["label"] == MIXED:
+        import mixed_town
+        mixed_town.pin(meta, event)
+    elif workshop(meta):
         require(meta["umbra"]["roster"] == umbra.ARTISAN_JOBS, "Different workshop crew")
         event["workshops"] = True
 
@@ -295,17 +304,22 @@ def closed(meta, image):
     else:
         life.closed(meta, image)
 
-def stock_xml(root):
-    """Limit the paired comparison to the four synthetic records and nonprivate tool fields."""
+def stock_xml(root, *, staged=False):
+    """Limit the paired comparison to the registered synthetic records and nonprivate tool fields."""
     require(root.tag == "ResidentState", "Wrong profile store")
     people = list(root.find("People"))
-    require(sorted(p.findtext("Request") for p in people) == ["lw-0","lw-1","lw-2","lw-3"], "Different market")
+    requests, makers = ["lw-0","lw-1","lw-2","lw-3"], {"lw-3"}
+    if staged:
+        import mixed_town
+        requests = [] if root.findtext("Sequence") == "1" else mixed_town.ACTORS
+        makers = {k for k, role in zip(requests, mixed_town.JOBS) if role == "tinker"}
+    require(sorted(p.findtext("Request") for p in people) == sorted(requests), "Different market")
     result = []
     for p in people:
         stock = p.find("Tools")
         if stock is None:
             continue
-        require(p.findtext("Request") == "lw-3" and p.findtext("Trade") == "Tinkering", "Non-maker inventory")
+        require(p.findtext("Request") in makers and p.findtext("Trade") == "Tinkering", "Non-maker inventory")
         actor = p.findtext("Serial")
         goals, bank = list(stock.find("Goals")), list(stock.find("Banked"))
         result.append((actor,"tools","/".join([stock.findtext("LastAttempt") or "-", str(len(goals)), str(len(bank))])))

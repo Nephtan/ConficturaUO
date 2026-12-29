@@ -136,6 +136,9 @@ def install(lab, meta, env):
         else:
             import workshop_trial
         workshop_trial.observe(lab, meta)
+    if "mixedTown" in meta:
+        import mixed_town
+        mixed_town.install(lab, meta)
     env["LW_OWNER"] = "1"
 
 
@@ -160,11 +163,14 @@ def pin(meta, event, env, seconds):
             allowed = (3,)
         require(last in allowed and env.get("LW_DELAY") == "1", "Unregistered timer window")
         event["timed"] = True
-    require(index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
+    mixed = "mixedTown" in meta
+    require(mixed == bool(event.get("mixedTown")) and
+            index == len(meta["boots"]) and 0 <= index <= last and event["save"] == (index < last)
             and seconds == (6 if index == 0 else 8 if index == last else 480) and event["batchSurplus"] == 10
             and all(env.get("LW_" + k) == "1" for k in MODES)
             and all(env.get("LW_" + key) == value for key, value in dict(
-                OWNER="1", RETURN_CUT="0", PEOPLE="4", ROSTER="umbra", CYCLE="1", TWICE="0",
+                OWNER="1", RETURN_CUT="0", PEOPLE="25" if mixed else "4",
+                ROSTER="staged" if mixed else "umbra", CYCLE="1", TWICE="0",
                 STERILE="0", WRITER="1", LOCKED="1", ARCH="x86").items()), "Ordinary boot boundary")
     event.update(ask=True, remnant=True, paid_unit=True, work_first=True, defer=True, gapCut=0,
                  prepared=False, termsHeld=meta["ironInputs"]["termsHeld"], workSeconds=seconds,
@@ -205,6 +211,10 @@ def alarms(boot):
 def evidence(lab, boot, clean=True):
     jobs, roster = (ARTISAN_JOBS, ARTISAN_CREW) if boot.get("workshops") else (JOBS, CREW)
     index, counters = boot["index"], boot["queues"]
+    mixed = boot.get("mixedTown")
+    if mixed:
+        import mixed_town
+        jobs, roster = mixed_town.JOBS, mixed_town.CREW
     stream = rows(boot)
     guard = [s.split("\t") for s in boot["guard"]]
     process = boot["rows"]
@@ -230,17 +240,19 @@ def evidence(lab, boot, clean=True):
                 seal[1:3] == ["flush", "0"] and seal[4:] == [str(r["loops"]), str(r["kind"] == "end")],
                 "Counter or slice mismatch")
         queues = [s for s in block if s[1] == "queues"]
+        count = mixed_town.population(boot, seen, block, r) if mixed else 4
         require(len(queues) == 1 and int(queues[0][0]) <= ms <= int(seal[0])
-                and queues[0][2:9] == [str(w), str(p), str(h), "4", str(index == 0), "0", "True"],
+                and queues[0][2:9] == [str(w), str(p), str(h), str(count), str(index == 0), "0", "True"],
                 "Counter does not describe this crew")
         stamps = [s[2] for s in block if s[1] == "stamp"]
         require(stamps == (["opening"] if seen == 0 else []) + [r["kind"]], "Missing census")
         for state in stamps:
             actors = [s for s in block if s[1] == "state" and s[3] == state]
             current = {s[2]: s[4] for s in actors}
-            require(len(actors) == len(current) == 4 and (not crew or current == crew) and
+            require(len(actors) == len(current) == count and
+                    (not crew or crew.items() <= current.items()) and
                     sorted((s[4], s[5], s[6]) for s in actors) ==
-                    [("lw-"+str(i), *role) for i, role in enumerate(roster)], "Changed roster")
+                    sorted(("lw-"+str(i), *role) for i, role in enumerate(roster[:count])), "Changed roster")
             crew = current
         held = [i for i, s in enumerate(block) if s[1] == "spot" and s[3] == "held"]
         require(len(held) == len({block[i][2] for i in held}) == h == sum(s[1] == "owner" for s in block),
@@ -257,7 +269,7 @@ def evidence(lab, boot, clean=True):
     require(at == len(stream) and seen == len(counters) and tick == len(boot["ticks"]),
             "Unaccounted observation")
     require([s[2:] for s in stream if s[1] == "admission"] ==
-            ([[str(i), job, "True"] for i, job in enumerate(jobs)] if not index else []),
+            ([[str(i), job, "True"] for i, job in enumerate(jobs)] if index == int(bool(mixed)) else []),
             "Unverified admission")
     if clean:
         require(boot["save"] == boot["writeReturned"] and not list(alarms(boot)) and

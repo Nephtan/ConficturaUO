@@ -2295,3 +2295,7 @@ Jeremy accepted combining the verified expedition and a distinct continuous part
 ## 2026-12-29 06:36 UTC · M4-1 · Open mixed-community verification at the existing guard limits
 
 See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the existing in-process Town guard and a continuous staged community with a separate admission clock. The first objective is a service and custody observation across five towns, contingent on the smaller steps. M3-13 remains pending native verification. No population result, capacity approval, rollout or external service authorization.
+
+## 2026-12-29 06:50 UTC · M4-2 · Register one guarded growing Town through 25, staffed only after service
+
+[Plan, registration and controls](M4.md). Offline preflight compiled the disposable core (120 inputs) and scripts (6,775 files, existing warnings). Twenty rising histories caught by the host, two clean cases allowed and eight unsafe cases blocked by the compiled guard mirror. The seven-stage offline check rejects stale service carried from one to five. Ordered custody detects a changed item with identical money and count. No world launched in preflight. Removed only four ignored worktree output duplicates of lw314/317/319/320 after verifying the retained archives and Git objects. Original records and all stops stand.

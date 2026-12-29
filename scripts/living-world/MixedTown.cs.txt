@@ -1,0 +1,152 @@
+        // Disposable Town fixture. The session checks the unbroken native counters before AfterReport.
+        private static readonly int[] SizeAtGate = { 0, 1, 5, 10, 15, 20, 25 };
+        private static readonly int[] SamplesAtGate = { 13, 13, 7, 13, 7, 7, 13 };
+        private static readonly Dictionary<int, int> Eligible = new Dictionary<int, int>();
+        private static readonly Dictionary<int, int> PriorEligible = new Dictionary<int, int>();
+        private static readonly Dictionary<int, int> PriorDecisions = new Dictionary<int, int>();
+        private static int boot, gate, surveys;
+        private static long began;
+        private static bool ready, valid;
+        private static readonly string[] Roles = { @ROLES@ };
+        private static readonly string[] Trades = { @TRADES@ };
+        private static readonly int[] Facets = { @FACETS@ };
+        private static readonly Point3D[] Sites = { @SITES@ };
+
+        private static int Population
+        {
+            get { return boot == 0 ? 0 : boot == 2 ? Jobs.Length : SizeAtGate[gate]; }
+        }
+
+        private static void CheckStart(bool admission)
+        {
+            boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            if (boot < 0 || boot > 2 || expected != Jobs.Length ||
+                Environment.GetEnvironmentVariable("LW_ROSTER") != "staged" || !RecordOwners || !Cycle ||
+                ResidentRegistry.Count != Population || !ResidentRegistry.Healthy ||
+                ResidentRegistry.ConnectedHumans() != 0 || (boot == 1 && !ResidentRegistry.Paused))
+                throw new InvalidOperationException("Unregistered starting state");
+            if (ResidentRegistry.Paused != admission)
+                ResidentRegistry.Pause(admission);
+        }
+
+        private static void Bind(ResidentMobile body, ResidentRecord person, bool birth)
+        {
+            int slot = Array.IndexOf(Actors, person.Request);
+            if (slot < 0 || person.Serial != body.Serial.Value || Roles[slot] != person.Job ||
+                (person.Trade ?? "-") != Trades[slot] || person.MapIndex != Facets[slot / 5] ||
+                Math.Max(Math.Abs(person.X - Sites[slot / 5].X), Math.Abs(person.Y - Sites[slot / 5].Y)) > 3 ||
+                body.Opening != SkillOpening.Created ||
+                (birth && (body.Map.MapIndex != person.MapIndex ||
+                    body.Location != new Point3D(person.X, person.Y, person.Z))))
+                throw new InvalidOperationException("Changed home, role or identity");
+            RememberOpening(body, person);
+            Cohort.Add(body.Serial.Value);
+            if (person.Job == "Adventurer")
+                Travelers.Add(body.Serial.Value);
+            Add("reason", body.Serial.Value, "registered", slot, person.MapIndex, person.X, person.Y, person.Z,
+                person.Job, person.Trade ?? "-", (int)body.Opening, body.Skills.GetBaseTotal());
+            if (birth)
+                Bases(body, "admit");
+        }
+
+        private static void Bases(ResidentMobile body, string phase)
+        {
+            for (int i = 0; i < body.Skills.Length; ++i)
+            {
+                Skill skill = body.Skills[i];
+                if (skill != null && skill.BaseFixedPoint > 0)
+                    Add("reason", body.Serial.Value, "base", phase, skill.SkillName, skill.BaseFixedPoint);
+            }
+        }
+
+        internal static void CanDecide(ResidentMobile body)
+        {
+            if (finished || !Clock.IsRunning)
+                return;
+            int n;
+            Eligible.TryGetValue(body.Serial.Value, out n);
+            Eligible[body.Serial.Value] = n + 1;
+        }
+
+        private static void Service(string kind)
+        {
+            int served = 0, due = 0;
+            foreach (int id in Cohort)
+            {
+                int n, m, before, prior;
+                Eligible.TryGetValue(id, out n);
+                Decisions.TryGetValue(id, out m);
+                PriorEligible.TryGetValue(id, out before);
+                PriorDecisions.TryGetValue(id, out prior);
+                if (n > before)
+                    ++due;
+                if (n > before && m > prior)
+                    ++served;
+                Add("reason", id, "service", n, m, n - before, m - prior);
+            }
+            long now = Clock.ElapsedMilliseconds;
+            if (++surveys == 1)
+                began = now;
+            valid = ResidentRegistry.Count == Population && Openings.Count == Population &&
+                Cohort.Count == Population && ResidentRegistry.Healthy && !ResidentEconomy.Busy &&
+                ResidentRegistry.Paused == (boot == 0) && ResidentRegistry.ConnectedHumans() == 0;
+            int needed = SamplesAtGate[gate];
+            ready = boot == 1 && surveys >= needed && now - began >= 5000 * (needed - 1) && served == Population;
+            Add("reason", 0, "stage", kind, boot, gate, Population, surveys, now - began, due, served, valid, ready);
+        }
+
+        private static void AdmitNext()
+        {
+            foreach (int id in Cohort)
+            {
+                PriorEligible[id] = Eligible[id];
+                PriorDecisions[id] = Decisions[id];
+            }
+            int first = Population;
+            ++gate;
+            surveys = 0;
+            ready = false;
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            try
+            {
+                staff.MoveToWorld(Sites[first / 5], Map.Maps[Facets[first / 5]]);
+                for (int i = first; i < Population; ++i)
+                {
+                    bool made = ResidentRegistry.Create(staff, Jobs[i], Actors[i]).StartsWith("Created.");
+                    Add("admission", i, Jobs[i], made);
+                    if (!made)
+                        throw new InvalidOperationException("Native admission refused");
+                }
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                if (!Openings.ContainsKey(body.Serial.Value))
+                    Bind(body, ResidentRegistry.ActiveProfile(body), true);
+            if (Openings.Count != Population)
+                throw new InvalidOperationException("Partial group");
+            Shops();
+        }
+
+        internal static void AfterReport(string kind)
+        {
+            if (kind != "pulse" && kind != "end")
+                return;
+            try
+            {
+                if (!valid || (boot == 1 && kind == "end" && (Population != Jobs.Length || !ready)))
+                    throw new InvalidOperationException("Insufficient or unhealthy community exposure");
+                if (boot == 1 && kind == "pulse" && ready && gate < SizeAtGate.Length - 1)
+                    AdmitNext();
+            }
+            catch
+            {
+                if (!finished && Rows.Count > 0)
+                    Flush();
+                Core.Kill(false);
+                throw;
+            }
+        }
