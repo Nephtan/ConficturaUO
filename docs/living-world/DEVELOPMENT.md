@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 2026-12-29.** [M3-3](EXPEDITIONS.md#m3-3--meeting-at-a-visible-entrance) registers a continuing hunter and a meeting beside the provisioner. Both reviews accept the earlier solo and observed refill. M3 remains open.
+**Current checkpoint · 2026-12-29.** [M3-4](EXPEDITIONS.md#m3-4--select-public-space-after-admission) retains the failed pre-play setup. The new meeting depends on the resident’s actual home before gameplay.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

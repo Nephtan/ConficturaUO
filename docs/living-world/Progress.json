@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T01:47:03Z",
-  "resume": "Observe the linked adventure in lw351 and reconcile ordinary player actions, both clocks, costs, custody, interruption and blinded normal-speed evidence. Preserve every actual stop.",
+  "updated": "2026-12-29T01:51:01Z",
+  "resume": "Observe the linked adventure in lw352. Reconcile actual actions, costs, turn handoff, interruption, custody and blinded observation. Both original pressure stops remain binding.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Observe the linked adventure in lw351 and reconcile ordinary player actions, both clocks, costs, custody, interruption and blinded normal-speed evidence. Preserve every actual stop.",
+      "next": "Observe the linked adventure in lw352. Reconcile actual actions, costs, turn handoff, interruption, custody and blinded observation. Both original pressure stops remain binding.",
       "reports": [
         "A1",
         "E20",
@@ -525,7 +525,8 @@
         "E27",
         "M3-1",
         "M3-2",
-        "M3-3"
+        "M3-3",
+        "M3-4"
       ]
     },
     {
@@ -560,14 +561,15 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Observe the linked adventure in lw351 and reconcile ordinary player actions, both clocks, costs, custody, interruption and blinded normal-speed evidence. Preserve every actual stop.",
+      "next": "Observe the linked adventure in lw352. Reconcile actual actions, costs, turn handoff, interruption, custody and blinded observation. Both original pressure stops remain binding.",
       "reports": [
         "V9",
         "V10",
         "V11",
         "M3-1",
         "M3-2",
-        "M3-3"
+        "M3-3",
+        "M3-4"
       ]
     },
     {
@@ -1794,7 +1796,8 @@
         "V11",
         "M3-1",
         "M3-2",
-        "M3-3"
+        "M3-3",
+        "M3-4"
       ]
     },
     "realHuntParity": {
@@ -1812,7 +1815,8 @@
         "HE2d",
         "M3-1",
         "M3-2",
-        "M3-3"
+        "M3-3",
+        "M3-4"
       ]
     },
     "offlineClones": {
@@ -1843,7 +1847,8 @@
         "V11",
         "M3-1",
         "M3-2",
-        "M3-3"
+        "M3-3",
+        "M3-4"
       ]
     },
     "cloudflareFreeLive": {
@@ -2560,7 +2565,7 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Observe the linked adventure in lw351 and reconcile ordinary player actions, both clocks, costs, custody, interruption and blinded normal-speed evidence. Preserve every actual stop.",
+      "scope": "Observe the linked adventure in lw352. Reconcile actual actions, costs, turn handoff, interruption, custody and blinded observation. Both original pressure stops remain binding.",
       "active": "M3",
       "policy": "DEVELOPMENT.md",
       "completed": {
@@ -2574,7 +2579,7 @@
         ]
       },
       "next": "M3",
-      "latestEvidence": "EXPEDITIONS.md#m3-3--meeting-at-a-visible-entrance"
+      "latestEvidence": "EXPEDITIONS.md#m3-4--select-public-space-after-admission"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -13815,6 +13820,20 @@
       ],
       "soloCredit": "lw350 closed",
       "guards": "P13 + P14 unchanged",
+      "live": false,
+      "release": false
+    },
+    "M3-4": {
+      "utc": "2026-12-29T01:51:01Z",
+      "summary": "Select public space after admission",
+      "receipts": [
+        "lw351.json.gz"
+      ],
+      "parent": "f6609d7f",
+      "closed": "lw351",
+      "work": false,
+      "registration": "lw352",
+      "attempts": 1,
       "live": false,
       "release": false
     }

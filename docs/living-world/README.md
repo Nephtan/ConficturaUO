@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 2026-12-29.** [M3-3](EXPEDITIONS.md#m3-3--meeting-at-a-visible-entrance) registers a continuing hunter and a meeting beside the provisioner. Both reviews accept the earlier solo and observed refill. M3 remains open.
+**Current checkpoint · 2026-12-29.** [M3-4](EXPEDITIONS.md#m3-4--select-public-space-after-admission) retains the failed pre-play setup. The new meeting depends on the resident’s actual home before gameplay.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

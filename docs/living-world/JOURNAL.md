@@ -2235,3 +2235,7 @@ lw350 on 09f1ad0f. Sole ordinary Ratman kill, two lawful pickups, 13g realized, 
 ## 2026-12-29 01:47 UTC · M3-3 · Meeting at a visible entrance
 
 Both reviews accepted lw350's solo and observed refill. Register lw351 as one continuous history with a walkable meeting, marked gate, real contact and native party crossing. Same guards, no reused hunter or forced outcome. See [M3-3](EXPEDITIONS.md#m3-3--meeting-at-a-visible-entrance).
+
+## 2026-12-29 01:51 UTC · M3-4 · Select public space after admission
+
+lw351 failed a setup check before any counter or player action. Bind the visible camp to the actual admitted home for lw352, still one linked gameplay opportunity. [M3-4](EXPEDITIONS.md#m3-4--select-public-space-after-admission).

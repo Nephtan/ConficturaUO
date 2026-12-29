@@ -8,7 +8,7 @@ import subprocess
 
 import smith_source
 
-args = ['lw351', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw352', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display', '--visit-expedition']
 seconds = (480, 480, 8)
 root = 'Custom/Shardfolk/'
@@ -81,7 +81,7 @@ def install(lab, meta, edit):
 
 kinds = ('cut|gear|stock|bill|lot|actor|action|road|travel|round|foe|death|corpse|damage|drop|exchange|seat|'
          'invite|consent|arm|clock|wall|vital|stage|seal|shop|spawn|visit|skill|access|strike|party|door|turn|camp|'
-         'rally|rights')
+         'rally|rights|setup')
 safe = re.compile(r'(' + kinds + r')(\t[-a-zA-Z0-9_./|,+:]{1,140}){1,44}')
 
 

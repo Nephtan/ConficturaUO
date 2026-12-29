@@ -59,9 +59,7 @@ namespace LW
         private const string Log = "_lw/expedition.tsv";
         private static readonly StringBuilder Buffer = new StringBuilder();
         private static readonly Point3D District = new Point3D(2662, 3309, 0);
-        private static readonly Point3D Meeting = new Point3D(2656, 3310, 0);
-        private static readonly Point3D Entry = new Point3D(2657, 3310, 0);
-        private static readonly Point3D Gate = new Point3D(2655, 3310, 0);
+        private static Point3D Meeting, Entry, Gate;
         private static readonly Point3D Landing = new Point3D(7001, 58, 0);
         private static readonly Map Town = Map.Sosaria;
         private static PlayerMobile Player;
@@ -80,7 +78,14 @@ namespace LW
         private static void Check(bool ok, string why)
         {
             if (!ok)
+            {
+                if (Rows > 0 && Rows < 48000)
+                {
+                    Row("setup", "rejected", why.Replace(' ', '_'));
+                    Flush();
+                }
                 throw new InvalidOperationException("Isolated expedition " + why);
+            }
         }
 
         private static void Flush()
@@ -145,8 +150,40 @@ namespace LW
             throw new InvalidOperationException("No lawful placement " + (dungeon ? "room" : "camp"));
         }
 
+        private static bool Open(Point3D p)
+        {
+            return RoadGraph.PublicFloor(Town, p) && StandingSpots.Available(Town, p, null, DateTime.UtcNow) &&
+                DungeonRoad.Area(Town, p) == null && StandingSpots.Near(Town, p, Hunter.Location, 3) &&
+                StandingSpots.Near(Town, Hunter.Location, p, 3);
+        }
+
+        // A step gate changes traversability. First let the native home search select its
+        // actual square. Only then place a transverse row on three empty public tiles.
+        private static bool PlanMeeting()
+        {
+            foreach (int distance in new int[] { 1, 2 })
+                foreach (int side in new int[] { 1, -1 })
+                    for (int turn = 0; turn < 2; ++turn)
+                    {
+                        int dx = 1 - turn, dy = turn;
+                        Point3D meet = new Point3D(Hunter.X + dy * side * distance,
+                            Hunter.Y + dx * side * distance, Hunter.Z);
+                        Point3D to = new Point3D(meet.X + dx, meet.Y + dy, meet.Z);
+                        Point3D from = new Point3D(meet.X - dx, meet.Y - dy, meet.Z);
+                        if (!Open(meet) || !Open(to) || !Open(from) ||
+                            !StandingSpots.Near(Town, meet, to, 1) || !StandingSpots.Near(Town, meet, from, 1))
+                            continue;
+                        Meeting = meet;
+                        Entry = to;
+                        Gate = from;
+                        return true;
+                    }
+            return false;
+        }
+
         private static void SetUp(Server.Accounting.Account account)
         {
+            Row("setup", "opening", World.Mobiles.Count);
             Check(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "origin");
             Player = new PlayerMobile();
             account[0] = Player;
@@ -169,21 +206,6 @@ namespace LW
             Player.Skills[SkillName.Tactics].Base = 50;
             Player.AddItem(new Broadsword());
             Player.LogoutMap = Town;
-            Player.LogoutLocation = Meeting;
-            Check(Player.Map == Map.Internal && DungeonRoad.Area(Town, Landing) != null, "portal");
-            foreach (Point3D point in new Point3D[] { Meeting, Entry, Gate })
-                Check(RoadGraph.PublicFloor(Town, point) && StandingSpots.Available(Town, point, null, DateTime.UtcNow) &&
-                    DungeonRoad.Area(Town, point) == null, "camp floor");
-            // Mark both step gates on the game screen. The party still has to clear the landing.
-            Teleporter leg = new Teleporter(Landing, Town);
-            leg.ItemID = 0x1822;
-            leg.Visible = true;
-            leg.MoveToWorld(Entry, Town);
-            Teleporter back = new Teleporter(Gate, Town);
-            back.ItemID = 0x1822;
-            back.Visible = true;
-            back.MoveToWorld(Landing, Town);
-
             PlayerMobile staff = new PlayerMobile();
             try
             {
@@ -196,6 +218,22 @@ namespace LW
                 staff.Delete();
             }
             Identify();
+            Row("setup", "home", Id(Hunter), Hunter.X, Hunter.Y, Hunter.Z);
+            Check(PlanMeeting(), "public row");
+            Player.LogoutLocation = Meeting;
+            Check(Player.Map == Map.Internal && DungeonRoad.Area(Town, Landing) != null, "portal");
+            // Mark both step gates on the game screen. The party still has to clear the landing.
+            Teleporter leg = new Teleporter(Landing, Town);
+            leg.ItemID = 0x1822;
+            leg.Visible = true;
+            leg.MoveToWorld(Entry, Town);
+            Teleporter back = new Teleporter(Gate, Town);
+            back.ItemID = 0x1822;
+            back.Visible = true;
+            back.MoveToWorld(Landing, Town);
+
+            Row("setup", "marked", Meeting.X, Meeting.Y, Entry.X, Entry.Y, Gate.X, Gate.Y);
+            Flush();
             Point3D place = Place(Hunter.Location, 2, 5, false);
             Shop = new ExpeditionCounter();
             Shop.Home = place;
@@ -211,6 +249,7 @@ namespace LW
                 Id(leg), Id(back), sight, clear);
             Check(sight && clear, "meeting");
             // Leave room to step off the gate before entering a melee creature's ten-tile perception range.
+            Flush();
             Point3D room = Place(Landing, 12, 14, true);
             Nest = new PremiumSpawner("Ratman");
             Nest.HomeRange = 0;
@@ -529,6 +568,7 @@ namespace LW
             else
             {
                 Player = (PlayerMobile)account[0];
+                Meeting = Player.LogoutLocation;
                 Identify();
                 foreach (Mobile mob in World.Mobiles.Values)
                     if (mob is ExpeditionCounter)
