@@ -2283,3 +2283,7 @@ Jeremy accepted combining the verified expedition and a distinct continuous part
 ## 2026-12-29 04:42 UTC · M3-11 · A player can make the first move
 
 [Single local registration](EXPEDITIONS.md#m3-11--a-player-can-make-the-first-move) for lw355. A native retaliatory creature makes a player opening possible. Verify the actual encounter from normal ClassicUO through interrupted authority, combat outcome and cold readback. Retain the earlier owner decision and all stops.
+
+## 2026-12-29 05:00 UTC · M3-12 · A partner fights on after the player disconnects
+
+**Functional M3 passed under Jeremy’s [combined evidence decision](EXPEDITIONS.md#m3-9--one-local-party-encounter).** Both two-pass reviews agree. [Chava](EXPEDITIONS.md#m3-7--chava-and-alric-cross-together) earned, resupplied and set out again with a player. In [lw355](EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects) both partners struck, the actual disconnect removed control, Alric died, Greger survived and all three clocks released. The safe write reopened with all 38 records intact, including the sword and 100g on the corpse. The runner failed its subsequent end comparison. Preserve the exact post-load Focus gain, empty visitor box removal, per-boot default weapon difference and absent third image fingerprint. The 445-turn pursuit issue needs separate correction. No replay, deployment or change to the existing stops.

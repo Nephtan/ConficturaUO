@@ -1,5 +1,7 @@
 # Living World expeditions
 
+**Functional M3 passed on 29 December 2026 UTC.** See the [decision and checked outcome](#m3-12--a-partner-fights-on-after-the-player-disconnects). Earlier sections preserve what each attempt proved and where it stopped.
+
 This is the record for [milestone three](DEVELOPMENT.md). The [release checks](COVERAGE.md) cover more situations than this one repeat expedition. Keep the [earlier party trials](JOURNAL.md) and the [solo travel observations](LIVELIHOODS.md) with their original builds.
 
 ## M3-1 · One hunter and a returning companion
@@ -248,3 +250,52 @@ The [checker](../../scripts/living-world/check_partner_recovery.py) now includes
 Use the M3-9 sequence once with only the registered [lw355 arguments](../../scripts/living-world/visit_recovery.py). Keep the same master source, isolated counter, party setup and original physical, pressure, identity and save gates. The only native turn arm is the single wild nonplayer opponent. The first player attack may just open initiative. Look for the live player's ordinary second attack on their turn, a committed companion action on that same foe and an interruption of the real client during engagement. The added observations record the initial creature and actual native combat panel sends. Neither a panel send nor a deferred opening demonstrates a player action. Keep any effective costs, losses, progress away from old orders, group release and safe cold custody in the same history. Never force a death, leave, reset or save. No hunt, travel, relaunch of a stopped life, repetition of the connected expedition or resource adjustment.
 
 **Preflight.** Standalone compilation passed 120 core and 6,772 script inputs. The archived lw354 checker still recognizes only partial evidence. Six disallowed command forms including lw354 and 21 invalid event controls stay rejected. Exact command `python -B -X utf8 scripts/living-world/lab.py lw355 --world empty --probe Visit --cold --seconds 480 --cpu six --arch x86 --visit-display --visit-recovery`.
+
+## M3-12 · A partner fights on after the player disconnects
+
+**Decision.** Functional M3 passed under [Jeremy’s combined evidence decision](#m3-9--one-local-party-encounter). Independent Review and Game & Systems Design each checked the evidence twice and agreed. The two histories answer different questions.
+
+* [Chava in lw353](#m3-7--chava-and-alric-cross-together) prepared, fought alone, lawfully collected 180 copper, returned, banked the 18g proceeds and restarted. Her actual 8g refill was covered by earnings in value. Twenty expended arrows would have cost a further 40g. She accepted Alric’s invitation and departed again. Jeremy identified the formation and quick crossing before disclosure. P13 ended that visit. The second leg and refill were never saved.
+* [Greger in lw355](evidence/lw355.json.gz) and the test player fought the same creature. The connection ended during their fight. The player died, the resident continued under his own authority and both outcomes survived restart. The original runner reported `success=false` after the exact reload, as explained below. This was a separate local encounter. No history was resumed or reconstructed.
+
+### What happened on the client and server
+
+[Registered build](#m3-11--a-player-can-make-the-first-move) `3c328816`, isolated Release x86, 123 core inputs including observations, 6,772 scripts. One ordinary ClassicUO account and a new companion, with a prepared shop, adjacent meeting opportunity and [native test arm on the opponent only](../../scripts/living-world/VisitRecovery.cs.txt#L98). No scripted combat input, forced damage, prize or timer shift. The private 62.25s window capture ends with the client. Its SHA-256 is `9d7c5a3ca1bf86666ab8a1ac165b1992816e35392665a1fe4b5f83daa2946a79`. Later events come from the server. Times below use the start of the visit journey, in seconds.
+
+| Time | Action and consequence |
+|---|---|
+| Before the visit | Greger paid 20g for ten bandages and 16g for club 1073741858 from 1,000g. He equipped it. The first save and load matched all 31 rows. |
+| 33.706–39.067 | Alric used the ordinary party menu. Greger accepted after both sets of checks. No personal corpse permission was granted. The 123 HP swamp lizard was visible and within reach. |
+| 41.917–55.153 | The player's double-click opened initiative. The panel asked for another attack. I moved it aside, attacked on Alric’s turn and ended the turn through the panel. A second turn brought another swing. Leases 1 and 5 cost 13 AP each. One hit for 13. |
+| 52.392–58.755 | Greger joined in round two, became eligible in round three and struck twice for 10 each. Leases 10 and 11 cost 7 AP each. All four attacks settled before the interruption. |
+| 68.321–68.331 | I closed the client during engagement. The disconnect event preceded seat withdrawal. Controller 1 became 0 and intent epoch 3 became 4. The attack order cleared. The [native disconnect handler](../../Data/Scripts/Custom/Combat/TurnBased/TurnBasedCombatManager.cs#L2890) still saw all three in group 1. No post-withdrawal action retained the old authority. |
+| 84.195–84.202 | Alric died after the interruption. His combat clock released with 2.5s of remaining weapon delay. His shirt, trousers, shoes, broadsword 1073741842 and 100g moved to corpse 1073741968. The [logout event](../../scripts/living-world/Visit.cs.txt#L136) came later at +368.871s, 300.550s after disconnect. |
+| 374.567–375.575 | Greger killed the lizard in round 537. It held no items. The rights rows flagged criminal action for each party member despite a permissive loot check. No loot or earnings credited. The foe and Greger returned to wall time. The lethal swing settled once after dissolution. Greger took a wall-time decision and the [guarded seal](../../scripts/living-world/VisitRecovery.cs.txt#L225) passed. |
+
+All 2,180 AP reservations matched 2,156 commits and 24 two-point movement refunds to the lizard. All 1,090 logical increments were five seconds. All three participants transferred their four tracked cooldowns exactly. Four bandage applications completed during turns. A fifth unit left stock on the first subsequent wall-time decision. No fifth completed treatment is claimed. Greger saved alive at 121/142 HP, five bandages, 964g and club durability 35/36. No new purchase, resurrection or recovery of the player’s property by another actor.
+
+### Exact entry and later comparison failure
+
+The second save and independent load matched all **38 rows**. Two actors, nine skills, twelve gear rows, six corpse rows, three bills and six stocked items. The same corpse retained all five physical items. No seat, controller, pending combat or visit returned. The [driver](../../scripts/living-world/visit_expedition.py#L186) checked all 66 files and the paired generation before the final assertion. The receipt contains the first two image fingerprints only. No independently recomputed third fingerprint is claimed.
+
+* The [last comparison](../../scripts/living-world/visit_expedition.py#L165) expected only the observed removal of Alric’s empty bank box 1073741866 by Cleanup.Run. During the following eight seconds of read-only observation, Greger’s Focus also rose from 6.0 to 6.4 and his skill total from 135.6 to 136.0. HP went from 121 to 123 and stamina from 85 to 86. No other custody difference. Nothing was written back.
+* [Stamina ticks](../../Data/System/Source/Mobile.cs#L2123) can [check Focus](../../Data/Scripts/System/Misc/RegenRates.cs#L120) independently of resident decisions. [ResidentMobile](../../Data/Scripts/Custom/Shardfolk/ResidentMobile.cs#L15) derives from PlayerMobile. [SkillCheck](../../Data/Scripts/System/Skills/SkillCheck.cs#L653) allows a gain of one to four tenths at that base. The change fits the native rule. The particular callback and gain roll were unobserved.
+* A separate health field for the dead player returned 1073741863 then 1073741834. Both hands were empty. [Mobile.Weapon](../../Data/System/Source/Mobile.cs#L11588) falls back to [Fists](../../Data/Scripts/Items/Weapons/Hands/Fists.cs#L9), which is created per boot and [deleted on deserialization](../../Data/Scripts/Items/Weapons/Hands/Fists.cs#L234). Neither serial appears among carried goods or the corpse contents. The physical sword matched throughout.
+
+The [offline checker](../../scripts/living-world/check_partner_recovery.py) incorporates the engineer’s `7453ee57` at `a04e825b`, retaining the newer panel and opponent checks. It reuses the active-turn and committed-attack checks on the second receipt. The receipt-specific path pins the raw hash, reproduces the failure and compares the later state separately. The normal validator still rejects the failed run. Ten same-count substitutions, an altered killer and a false equipped sword were rejected on copies. No shared lab interruption or parallel build was needed. Actual preparation time saved is unknown.
+
+```powershell
+python -B scripts/living-world/check_partner_recovery.py --offline
+python -B scripts/living-world/check_partner_recovery.py --closed-354
+python -B scripts/living-world/check_partner_recovery.py --closed-355
+```
+
+Raw SHA-256 `5f9809579eaf4c22b266230b2d3b7ba597d105d52d43c8880bc6b526be5498c3`. Gzip SHA-256 `8a1bc3ade6c8a9b23e9d6fe6412e0dbbf2008744c2dc82cca3aeb7ba6a579957`. The two drains took 157.5714 and 157.0832 ms. Process readings 8/76/3 and queue readings 6/74/2 gave 14/668/0 complete windows across both strides. All clear. The short read had no complete pressure window. Handles rose by 91 and 80 between end and saved. All historical stops stand. Processes exited, stage removed, isolated port 39274 clear.
+
+### Separate pursuit defect
+
+On **445 turns** Greger fled to 17 tiles, switched to watch and ended the turn. He retained 16 AP on 402 of them. The lizard still targeted him and ended the next turn at 15 tiles 443 times and at 16 twice. This prolonged a fight that did eventually end.
+
+[Attacker](../../Data/Scripts/Custom/Shardfolk/ResidentDefense.cs#L132) requires perception within 16. When the threat vanishes from that check [Decide](../../Data/Scripts/Custom/Shardfolk/ActorRoutine.cs#L789) can fall through to watch. [Native escape](../../Data/Scripts/Custom/Combat/TurnBased/TurnBasedCombatManager.cs#L1276) requires a current turn with AP remaining, separation beyond [18 tiles](../../Data/TurnBasedCombat/TurnBasedCombat.cfg#L9) and broken line of sight to every relevant hostile. The resident has no direct escape call. No inference that a legal exit was already available.
+
+Both reviewers recommend a short retreat using the last perceived direction, ordinary paid steps and the existing escape check. Keep threat priority, ownership and attack rights intact and avoid tracking an unseen creature. Treat this as a separate behavior correction. No replay of the expedition or this fight, pressure exception, network change or release credit.

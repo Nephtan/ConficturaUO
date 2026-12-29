@@ -254,9 +254,10 @@ def encounter(stream):
                 opportunity=trace)
 
 
-def evidence(data):
+def observed(data):
+    """Reconstruct the three observed boots, including exact entry before the read-only tail."""
     label = data['args']['label']
-    assert data['success'] and label in ('lw354', 'lw355') and data['args']['visit_recovery']
+    assert label in ('lw354', 'lw355') and data['args']['visit_recovery']
     assert data['args']['world'] == 'empty' and data['expedition']['durations'] == list(base.seconds)
     pins_for(data)
     version = data['head']
@@ -275,8 +276,6 @@ def evidence(data):
     assert data['registryProof']['files'] == 6772
     first, visit, read = data['boots']
     assert visit['previous'] == first['pair'] and published(first) and published(visit)
-    assert [i[0] for i in data['display']['images']] == [43, 66, 66]
-    assert data['display']['images'][1] == data['display']['images'][2]
     cuts = []
     for i, event in enumerate(data['boots']):
         visit_tailor.session(event, i, guard=visit_display.pressure)
@@ -290,7 +289,6 @@ def evidence(data):
         if i:
             custody(cuts[i-1], cuts[i])
     case.opening(first, cuts[0])
-    assert base.final_custody(cuts[1]['saved'], cuts[2], read) == read['coldComparison']
     assert not rows(read, 'ap', 'join', 'strike', 'withdraw')
     for r in rows(read, 'state'):
         assert r[6] == '0' and r[8:] == ['0']*4 + ['False', '0', 'False', 'False', '0', '0', 'False', 'False', 'False']
@@ -306,17 +304,27 @@ def evidence(data):
         assert all(r[2:4] == invite[2:4] and r[6] == 'False' for r in tests)
     assert opponent[2] == 'opponent' and opponent[16:] == ['True']*6 + ['False']*3 + ['True', '0']
     stream = [s.split('\t') for s in visit['journey']]
+    assert [*invite[2:4], opponent[3]] == list(withdrawal(stream)[:3])
+    return stream, cuts
+
+
+def evidence(data):
+    assert data['success']
+    assert [i[0] for i in data['display']['images']] == [43, 66, 66]
+    assert data['display']['images'][1] == data['display']['images'][2]
+    stream, cuts = observed(data)
+    _, visit, read = data['boots']
+    assert base.final_custody(cuts[1]['saved'], cuts[2], read) == read['coldComparison']
+    invite, = rows(visit, 'invite')
     for who in invite[2:4]:
         saved, = [r for r in rows(visit, 'health') if r[2:4] == ['saved', who]]
         seen, = [r for r in rows(read, 'health') if r[2:4] == ['loaded', who]]
         assert saved[4:7] == seen[4:7] and saved[21:] == seen[21:]
-    assert [*invite[2:4], opponent[3]] == list(withdrawal(stream)[:3])
     return stream
 
 
-def validate(data):
-    stream = evidence(data)
-    first, visit, read = data['boots']
+def paired(data, stream):
+    visit = data['boots'][1]
     assert data['args']['label'] == 'lw355'
     origin, = rows(visit, 'opener')
     assert origin[3:6] == ['SwampDragon', 'Aggressor', 'AI_Melee']
@@ -325,8 +333,134 @@ def validate(data):
     assert origin[2] == outcome['hostile']
     assert any(r[2:4] == [outcome['player'], outcome['group']] and r[5] == r[2] and int(r[6]) > 0 and
                int(r[7]) > int(r[8]) and r[11:14] == [origin[2], 'True', r[2]] for r in rows(visit, 'panel'))
-    outcome['cold'] = read['coldComparison']
     outcome['logout'] = any(s.startswith('logout\t') for s in visit['visit'])
+    return outcome
+
+
+def validate(data):
+    outcome = paired(data, evidence(data))
+    outcome['cold'] = data['boots'][2]['coldComparison']
+    return outcome
+
+
+def tail_355(saved, cold, read):
+    """Account for this read-only interval only. Compare the actual entry before projecting anything."""
+    from check_birth import property_cuts
+    from copy import deepcopy
+
+    assert saved == cold['loaded'] and not read['save'] and not read.get('pair')
+    assert all(r['clients'] == r['saves'] == 0 for r in read['rows'])
+    assert [r[2:] for r in rows(read, 'cut')] == [[k, '2', 'True', '0', '0'] for k in ('loaded', 'end')]
+    # Replay the original check. It must reach the last assertion, including every
+    # native Cleanup.Run predicate for the visitor's otherwise empty bank box.
+    try:
+        base.final_custody(saved, cold, read)
+    except AssertionError as exc:
+        import linecache
+        at = exc.__traceback__.tb_next
+        assert at.tb_frame.f_code is base.final_custody.__code__ and not at.tb_next
+        assert linecache.getline(at.tb_frame.f_code.co_filename, at.tb_lineno).strip() == "assert cuts['end'] == expected"
+    else:
+        raise AssertionError('lw355 original failure not reproduced')
+
+    snapshots, (removal,) = property_cuts(read)
+    expected = deepcopy(saved)
+    player, hunter = expected['actor']
+    assert removal[3:] == ['1', '1073741866', '0', 'True', 'False', 'True', 'Cleanup.Run']
+    assert player[5] == removal[4] and [(x['bank'], x['n']) for x in snapshots] == [(1073741866, 0), (-1, -1), (-1, -1)]
+    expected['gear'].remove(['1', '1', player[5], 'BankBox', '1', '0', '29', '-1', '-1'])
+    player[5] = '0'
+
+    # No resident decisions here. The native stamina timer is still running.
+    # Account for exactly the observed +4 fixed points, never a general tolerance.
+    assert not rows(read, 'clock', 'action', 'turn', 'attempt', 'advance', 'death', 'rebase')
+    health = [r for r in rows(read, 'health') if r[3] == '3']
+    assert [(r[2], r[5], r[7]) for r in health] == [
+        ('loaded', '121', '85'), ('sample-started', '121', '85'), ('sample-pulse', '122', '86'),
+        ('sample-end', '123', '86'), ('end', '123', '86')]
+    assert all(r[3:5] + r[6:7] + r[8:] == health[0][3:5] + health[0][6:7] + health[0][8:] for r in health)
+    focus, = [r for r in expected['skill'] if r[:2] == ['3', 'Focus']]
+    assert focus[2:] == ['60', '1000', 'Up'] and hunter[0] == '3' and hunter[11] == '1356'
+    focus[2], hunter[11] = '64', '1360'
+    assert cold['end'] == expected
+
+
+def consequence_355(stream, visit, read, before, saved):
+    """Join the two attacks per partner, deaths, player belongings and live equipment."""
+    player, ally, foe, _, departure, _, _ = withdrawal(stream)
+    assert [player, ally, foe] == ['1', '3', '5']
+    hit = []
+    for i, j, held, result in actions(stream):
+        if j < departure and held[7:9] == [foe, 'Attack']:
+            assert result[2] == 'Commit' and result[13:15] == ['True', foe] and result[12] == held[12]
+            damage = [int(r[4]) for r in stream[i+1:j] if r[0] == 'strike' and r[2:4] == [foe, held[6]]]
+            hit.append((held[3], held[6], held[12], damage))
+    assert hit == [('1', player, '1073741842', [13]), ('5', player, '1073741842', []),
+                   ('10', ally, '1073741858', [10]), ('11', ally, '1073741858', [10])]
+    lost, killed = rows(visit, 'death')
+    assert lost[2:10] == [player, 'PlayerMobile', foe, '1073741968', foe, player, '1', '5']
+    assert killed[2:10] == [foe, 'SwampDragon', ally, '1073742174', ally, foe, '0', '0']
+    assert [r[2:] for r in rows(visit, 'rights')] == [
+        [foe, killed[5], who, 'False', 'True', 'True', 'False'] for who in (player, ally)]
+    leave, logout = [int(r.split('\t')[1]) for r in visit['visit'] if r.split('\t')[0] in ('disconnect', 'logout')]
+    last, = rows(visit, 'seal')
+    assert leave < int(lost[1]) < logout < int(killed[1]) < int(last[1])
+    assert last[6:] == ['0', '0', '0', 'False', 'False', 'True']
+    assert all(r[14:16] == ['False', 'False'] for r in rows(visit, 'seat'))
+    contents = {tuple(r[2:6]) for r in before['gear'] if r[0] == player and r[3] != 'Backpack'}
+    assert len(contents) == 5 and {tuple(r[7:]) for r in saved['remains'] if r[8] != 'Corpse'} == contents
+    assert ('1073741841', 'Gold', '100', '0') in contents and ('1073741842', 'Broadsword', '1', '0') in contents
+    assert len(saved['remains']) == 6 and sum(r[7:9] == [lost[5], 'Corpse'] for r in saved['remains']) == 1
+    assert all(r[:7] == [player, lost[5], '1', *lost[14:17], '5'] for r in saved['remains'])
+    assert {tuple(r[:3]) for r in contents} == {tuple(r[3:6]) for r in rows(visit, 'corpse') if r[2] == lost[5]}
+    assert not {r[0] for r in contents}.intersection(g[2] for g in saved['gear'])
+    assert before['bill'] == saved['bill'] and before['stock'] == saved['stock']
+    for cut, units, durability in ((before, '10', '36'), (saved, '5', '35')):
+        gear = {r[2]: r for r in cut['gear'] if r[0] == ally}
+        assert gear['1073741858'][1:] == [ally, '1073741858', 'Club', '1', '0', '1', durability, '36']
+        assert gear['1073741857'][3:5] == ['Bandage', units] and gear['1073741856'][3:5] == ['Gold', '964']
+    vitals = rows(visit, 'vital')
+    assert [r[14] for i, r in enumerate(vitals) if not i or r[14] != vitals[i-1][14]] == [
+        '10', '9', '8', '7', '6', '5']
+    assert sum(r[2:4] == ['bandage_completed', ally] for r in rows(visit, 'turn')) == 4
+    # Mobile.Weapon returns the boot's default Fists when both hand layers are empty.
+    # The broadsword must instead be the same real item in the original corpse.
+    assert not any(r[0] == player and r[6] in ('1', '2') for r in saved['gear'])
+    for actor in (ally, player):
+        old, = [r for r in rows(visit, 'health') if r[2:4] == ['saved', actor]]
+        new, = [r for r in rows(read, 'health') if r[2:4] == ['loaded', actor]]
+        assert old[3:21] + old[22:] == new[3:21] + new[22:]
+        if actor == ally:
+            assert old[21] == new[21] == '1073741858'
+        else:
+            assert old[4:6] == ['False', '0'] and (old[21], new[21]) == ('1073741863', '1073741834')
+            assert all(r[21] == old[21] for r in rows(visit, 'health') if r[3] == foe)
+            assert not {old[21], new[21]}.intersection({r[2] for r in saved['gear']} | {r[0] for r in contents})
+
+
+def closed_355(raw):
+    """Receipt-specific accounting, never a successful runner result or permission to continue it."""
+    assert sha256(raw).hexdigest() == '5f9809579eaf4c22b266230b2d3b7ba597d105d52d43c8880bc6b526be5498c3'
+    data = json.loads(raw)
+    assert data['head'] == '3c328816786070eafe1a21857a88bb45d9b26148'
+    assert data['success'] is False and data['failure'] == 'AssertionError'
+    assert [n for n, _ in data['display']['images']] == [43, 66]
+    _, visit, read = data['boots']
+    assert 'coldComparison' not in read
+    stream, (opening, game, cold) = observed(data)
+    outcome = paired(data, stream)
+    assert outcome['attackAP'] == {'1': 26, '3': 14} and outcome['leases'] == 2180 and outcome['logout']
+    assert Counter((r[2], r[6], r[8]) for r in stream if r[0] == 'ap' and r[2] not in ('reserve', 'Commit')) == {
+        ('Refund', '5', 'Movement'): 24}
+    last = [r for r in stream if r[0] == 'ap'][-1]
+    assert last[2:9] == ['Commit', '2180', '1', '537', '3', '5', 'Attack']
+    assert int(last[1]) > outcome['opportunity']['dissolved'][1]
+    assert {r[4]: int(r[10]) - int(r[6]) for r in rows(visit, 'rebase') if r[2] == 'after'} == {
+        '1': 25000000, '3': 0, '5': 0}
+    consequence_355(stream, visit, read, opening['saved'], game['saved'])
+    tail_355(game['saved'], cold, read)
+    outcome.update(runner='failed post-load assertion', entryRows=[sum(map(len, x['loaded'].values())) for x in (game, cold)],
+                   tail='empty visitor box removed, resident Focus 60 to 64 fixed points, no write')
     return outcome
 
 
@@ -498,6 +632,9 @@ if __name__ == '__main__':
         raise RuntimeError('Assertions required')
     if sys.argv[1:] == ['--offline']:
         controls()
+    elif sys.argv[1:] == ['--closed-355']:
+        raw = gzip.decompress((ROOT / 'docs/living-world/evidence/lw355.json.gz').read_bytes())
+        print(json.dumps(closed_355(raw), indent=2))
     else:
         if sys.argv[1:] == ['--closed-354']:
             raw = gzip.decompress((ROOT / 'docs/living-world/evidence/lw354.json.gz').read_bytes())

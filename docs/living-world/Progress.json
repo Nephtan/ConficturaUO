@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T04:42:30Z",
-  "resume": "M3-11. One distinct lw355 opening. Stop on any alarm, preserve the outcome, obtain both reviews.",
+  "updated": "2026-12-29T05:00:57Z",
+  "resume": "M1 2/2, M2 and M3 functional milestones passed. Preserve every failed attempt. The next engineering issue is the pursuit at 17 tiles in M3-12. No replay of the expedition or party encounter. M4 and release gates remain open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Check both weapon actions and the actual outcome of a player opening.",
+      "next": "M3 verified by both reviews. Address the 17-tile repeated retreat separately, preserving visibility, rights, movement costs and native escape checks.",
       "reports": [
         "A1",
         "E20",
@@ -533,7 +533,8 @@
         "M3-8",
         "M3-9",
         "M3-10",
-        "M3-11"
+        "M3-11",
+        "M3-12"
       ]
     },
     {
@@ -568,7 +569,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Follow the same fight through loss of party authority, release and cold recovery.",
+      "next": "M3 party component verified. Keep broader social, party and release obligations open. Do not repeat the linked expedition.",
       "reports": [
         "V9",
         "V10",
@@ -583,7 +584,8 @@
         "M3-8",
         "M3-9",
         "M3-10",
-        "M3-11"
+        "M3-11",
+        "M3-12"
       ]
     },
     {
@@ -829,7 +831,8 @@
         "M3-8",
         "M3-9",
         "M3-10",
-        "M3-11"
+        "M3-11",
+        "M3-12"
       ]
     },
     "spawnsAndFacets": {
@@ -1826,7 +1829,8 @@
         "M3-8",
         "M3-9",
         "M3-10",
-        "M3-11"
+        "M3-11",
+        "M3-12"
       ]
     },
     "realHuntParity": {
@@ -1887,7 +1891,8 @@
         "M3-8",
         "M3-9",
         "M3-10",
-        "M3-11"
+        "M3-11",
+        "M3-12"
       ]
     },
     "cloudflareFreeLive": {
@@ -14074,6 +14079,87 @@
         "excludedCommands": 6,
         "core": 120,
         "scripts": 6772
+      },
+      "live": false,
+      "release": false
+    },
+    "M3-12": {
+      "utc": "2026-12-29T05:00:57Z",
+      "summary": "A partner fights on after the player disconnects",
+      "receipts": [
+        "lw355.json.gz"
+      ],
+      "parent": "3c328816",
+      "registeredBy": "M3-11",
+      "label": "lw355",
+      "success": false,
+      "failure": "AssertionError in visit_expedition.final_custody after exact reload and cold image check",
+      "M3": "functional pass under combined evidence decision",
+      "combined": [
+        "M3-7",
+        "M3-12"
+      ],
+      "sameJourneyCompletion": false,
+      "review": {
+        "Independent Review": "pass, two passes",
+        "Game & Systems Design": "pass, two passes"
+      },
+      "rawSHA256": "5f9809579eaf4c22b266230b2d3b7ba597d105d52d43c8880bc6b526be5498c3",
+      "offlineChecker": "a04e825b integrates 7453ee57 with the panel and opponent checks",
+      "party": {
+        "player": 1,
+        "resident": 3,
+        "hostile": 5,
+        "playerAttackAP": 26,
+        "companionAttackAP": 14,
+        "playerHitsBeforeDisconnect": [
+          13
+        ],
+        "companionHitsBeforeDisconnect": [
+          10,
+          10
+        ],
+        "disconnectInCombat": true,
+        "authorityLost": true,
+        "playerDied": true,
+        "logout": true,
+        "companionAlive": true,
+        "turns": 1093,
+        "rounds": 537,
+        "leases": 2180,
+        "movementRefunds": 24,
+        "rebases": 3
+      },
+      "cold": {
+        "exactRows": [
+          31,
+          38
+        ],
+        "playerRemains": 1073741968,
+        "corpseGold": 100,
+        "corpseSword": 1073741842,
+        "companionClub": 1073741858,
+        "companionPurse": 964,
+        "focusFixed": [
+          60,
+          64
+        ],
+        "emptyVisitorBoxRemoved": 1073741866,
+        "defaultUnarmedSerial": [
+          1073741863,
+          1073741834
+        ],
+        "readOnly": true,
+        "thirdFingerprintRetained": false
+      },
+      "pressureWindows": [
+        14,
+        668,
+        0
+      ],
+      "pursuit": {
+        "fleeThenWatchAt17": 445,
+        "with16AP": 402
       },
       "live": false,
       "release": false

@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 2026-12-29.** [M3-8](EXPEDITIONS.md#m3-8--what-the-first-turn-could-do) compares the first turn with earlier party combat, care and restart evidence. The repeat departure stands. The integrated M3 check stays open after the handle stop. No fourth attempt. M1 and M2 remain closed.
+**Current checkpoint · 2026-12-29.** [M3 passed under Jeremy’s combined evidence decision](EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects). The repeated expedition and the partnered combat were separate histories. Both reviewers verified the outcomes, including the player’s death and the saved belongings. Preserve the original stops and failed post-load comparison. M1 and M2 remain closed. The repeated retreat at 17 tiles and broader release checks remain open.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 
