@@ -101,6 +101,23 @@ namespace LW
             owner.MoveToWorld(new Point3D(3579, 3424, 0), Land);
             Require(owner.BankBox != null && owner.Account == null, "owner");
             CityManagementStone city = new CityManagementStone();
+            // CityDeed supplies these collections at placement. A vendor-only fixture needs
+            // an empty boundary and no civic region, player holdings or other city features.
+            city.RegionCoords = new Rectangle3D[0];
+            city.Coords = new ArrayList();
+            city.AddOns = new ArrayList();
+            city.toDelete = new ArrayList();
+            city.Citizens = new ArrayList();
+            city.Sponsored = new ArrayList();
+            city.isLockedDown = new ArrayList();
+            city.Waring = new ArrayList();
+            city.WarsDeclared = new ArrayList();
+            city.WarsInvited = new ArrayList();
+            city.Allegiances = new ArrayList();
+            city.AllegiancesDeclared = new ArrayList();
+            city.AllegiancesInvited = new ArrayList();
+            city.Gardens = new ArrayList();
+            city.Parks = new ArrayList();
             city.Vendors = new ArrayList();
             city.CityTreasury = 100;
             city.MoveToWorld(new Point3D(3579, 3423, 0), Land);
@@ -201,35 +218,18 @@ namespace LW
 
             ListLot(6);
             ListLot(7);
-            ListLot(10);
-            ListLot(11);
             Snapshot("open");
-            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p) { SetAside(b, p, "rival"); });
             Turn(Buyers[0], delegate(ResidentMobile b, ResidentRecord p)
             {
-                // The negative control changes only container space. Restore its original backing value.
-                Container pack = b.Backpack;
-                FieldInfo field = typeof(Container).GetField("m_MaxItems", BindingFlags.NonPublic | BindingFlags.Instance);
-                int prior = (int)field.GetValue(pack);
-                try
-                {
-                    Require(pack.TotalItems > 0, "empty pack");
-                    pack.MaxItems = pack.TotalItems;
-                    Require(Compare(b, p, "full") == null, "capacity");
-                }
-                finally
-                {
-                    pack.MaxItems = prior;
-                }
                 VendorItem choice = Compare(b, p, "buy");
-                Require(choice != null && Id(choice) == Quoted, "no contention");
+                Require(choice != null, "no input choice");
                 Item selected = choice.Item;
+                Quoted = Id(choice);
                 int ask = choice.Price;
                 string visit = MerchantWork.Visit(b, p, Waypoint.For(Stall));
                 Note("purchase", b.Serial.Value, Quoted, ask, visit != null,
                     selected.Parent == b.Backpack, TownTrade.Balance(b), Stall.HoldGold, Stall.IncomeTax);
             });
-            Turn(Buyers[1], delegate(ResidentMobile b, ResidentRecord p) { Recheck(b, p, "sold"); });
             Snapshot("acquired");
         }
 

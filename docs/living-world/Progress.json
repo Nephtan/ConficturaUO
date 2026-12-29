@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T11:21:32Z",
-  "resume": "One lw371 two-buyer custody sequence under original guards. No population escalation or repeat of held trials.",
+  "updated": "2026-12-29T11:25:38Z",
+  "resume": "lw371 closed as a fixture failure. Verify missing paid custody and withdrawn bid via lw372. Keep population and prior guarded stops closed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -977,7 +977,8 @@
         "M4-37a",
         "M4-38",
         "M4-39",
-        "M4-40"
+        "M4-40",
+        "M4-41"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -1857,7 +1858,8 @@
         "M2-M24",
         "M2-M25",
         "M4-36",
-        "M4-40"
+        "M4-40",
+        "M4-41"
       ]
     },
     "residentHomeVendors": {
@@ -14544,6 +14546,13 @@
       "utc": "2026-12-29T11:21:32Z",
       "summary": "Register one taxed resale through finite merchant demand",
       "receipts": []
+    },
+    "M4-41": {
+      "utc": "2026-12-29T11:25:38Z",
+      "summary": "Keep the first stall purchase and repair the incomplete city fixture",
+      "receipts": [
+        "lw371.json.gz"
+      ]
     }
   }
 }

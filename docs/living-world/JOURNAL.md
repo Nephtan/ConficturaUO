@@ -2461,3 +2461,13 @@ The first compiler check caught two narrowed balance readings. After correction 
 `python -B -X utf8 scripts/living-world/lab.py lw371 --world empty --cpu six --probe Resale --seconds 8 --cold --periods 2`
 
 Use short sterile process windows with no client, two possible writes and a final read. Preserve startup, both strides, immediate guard stop, pre-write veto and all original limits. Gate each next boot on exact previous evidence and image. This covers at-counter selection and settlement only. No inference about autonomous routes, frequency, a human choosing to sell, or population clearance.
+
+## 2026-12-29 11:25 UTC · M4-41 · Keep the first stall purchase and repair the incomplete city fixture
+
+[lw371](evidence/lw371.json.gz), c761f7cf, SHA-256 a7a0aa77ea73823f6c6f48d7f010261554af082e10448af449637986dfc28bf1. The two buyers picked the same 6g ten against a 10g bid. No choice with a full pack. The Socialite also considered the 7g lot affordable, rejected both 10g and 11g and took only the 6g whole parcel. Ticket /2 and lot 1073741872, 1,000→994g, vendor 4→8 and city vendor income tax 0→2. The Merchant's attempted second checkout returned Unavailable with 1,000g intact. Same eleven observations through the seal. Started, pulse and end only. No eligible five-point window.
+
+The first native save failed. Output named BinaryFileWriter.WriteItemList and CityManagementStone.Serialize with NullReferenceException inside the parallel writer. The later settings reader reported a missing cut. No returned write, verified pair, reopen or earned income. CityManagementStone starts with only the banned list. A real CityDeed populates the other collections. This fixture initialized only the vendor list and the first missing list was AddOns at line 1957. Supply empty native collections and no civic region in a new sterile fixture. Do not change production code. Keep the original failure.
+
+The follow-up keeps just the 6 and 7g listings. Retain first contention and capacity evidence from lw371. The missing paths are paid custody through restart, actual delivery and a second shopper rechecking a bid that may no longer exist. Same directed turns, protection setup, all hard stops and vetoes. One new registration only.
+
+`python -B -X utf8 scripts/living-world/lab.py lw372 --world empty --cpu six --probe Resale --seconds 8 --cold --periods 2`

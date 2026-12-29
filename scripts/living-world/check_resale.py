@@ -155,13 +155,13 @@ def ledger(log, mark, env, phase):
                   r[0] in ("shop","buyer","held","lot","row","bill"))
 
 
-def choices(log, env, boot):
+def choices(log, env, boot, original=False):
     buyer, rival = [r[3] for r in env["buyers"]]
     first, other = (env["goods"][k] for k in ("6","7"))
     proceeds = int(env["shop"][6])+4
-    sequence = (["rival","full","buy"],["next","after"],[])[boot]
+    sequence = (["rival","full","buy"] if original else ["buy"],["next","after"],[])[boot]
     assert [r[1] for r in pick(log,"look")] == sequence
-    assert len(pick(log,"terms")) == (12,6,0)[boot]
+    assert len(pick(log,"terms")) == ((12,6,0) if original else (2,2,0))[boot]
     for mark in sequence:
         social = mark in ("full","buy")
         live = mark != "after"
@@ -171,7 +171,7 @@ def choices(log, env, boot):
         assert look[5] == ("0" if mark in ("full","after") else first if boot == 0 else other)
         assert int(look[6]) >= 11 and look[7:] == ["250","1000",str(social)]
         offers = pick(log,"terms",mark)
-        assert sorted(int(r[4]) for r in offers) == ([6,7,10,11] if not boot else [7,10,11])
+        assert sorted(int(r[4]) for r in offers) == sorted(int(k) for k in env["goods"] if not boot or k != "6")
         for r in offers:
             assert r[2] == env["goods"][r[4]] and r[3] == "10"
             bid = int(r[6])
@@ -180,10 +180,11 @@ def choices(log, env, boot):
             if social:
                 assert bid == 10
     assert (len(pick(log,"purchase")),len(pick(log,"delivery")),len(pick(log,"recheck"))) == (
-        (1,0,1),(0,1,1),(0,0,0))[boot]
+        (1,0,int(original)),(0,1,1),(0,0,0))[boot]
     if boot == 0:
         assert single(log,"purchase")[1:] == [buyer,first,"6","True","True","994",str(proceeds),"2"]
-        refusal(single(log,"recheck"),"sold",rival,first,proceeds)
+        if original:
+            refusal(single(log,"recheck"),"sold",rival,first,proceeds)
     if boot == 1:
         delivered = single(log,"delivery")
         assert delivered[1:8] == [buyer,first,"10","10","994","True","True"]
@@ -204,8 +205,8 @@ def verify(meta):
         log = [s.split("\t") for s in b["resale"]]
         if j == 0:
             posts = pick(log,"post")
-            assert len(posts) == len({r[1] for r in posts}) == 4
-            assert [r[3] for r in posts] == ["6","7","10","11"]
+            assert len(posts) == len({r[1] for r in posts}) == 2
+            assert [r[3] for r in posts] == ["6","7"]
             assert all(r[2] == "10" and 750000000 <= int(r[5])-int(r[4]) < 760000000 for r in posts)
             env = dict(goods={r[3]:r[1] for r in posts},created={r[3]:r[4] for r in posts},
                        shop=single(log,"shop","open"),buyers=pick(log,"buyer","open"))
@@ -239,6 +240,27 @@ def verify(meta):
     return env
 
 
+def first():
+    # This image never closed. Verify only the custody actually observed before World.Save.
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw371.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "a7a0aa77ea73823f6c6f48d7f010261554af082e10448af449637986dfc28bf1"
+    d = json.loads(raw)
+    b, = d["boots"]
+    assert not d["success"] and not b["writeReturned"] and "pair" not in b
+    log = [s.split("\t") for s in b["resale"]]
+    posts = pick(log,"post")
+    assert [r[3] for r in posts] == ["6","7","10","11"] and len({r[1] for r in posts}) == 4
+    env = dict(goods={r[3]:r[1] for r in posts},created={r[3]:r[4] for r in posts},
+               shop=single(log,"shop","open"),buyers=pick(log,"buyer","open"))
+    choices(log,env,0,original=True)
+    assert [r[1] for r in pick(log,"cut")] == ["open","acquired","start","p1","end","seal"]
+    ledger(log,"open",env,0)
+    paid = ledger(log,"acquired",env,1)
+    for mark in ("start","p1","end","seal"):
+        assert ledger(log,mark,env,1) == paid
+    print("lw371 limited to purchase and stale refusal before the failed write")
+
+
 def closed():
     receipt = lab.root / "docs/living-world/evidence" / (trial.ARGS[0]+".json.gz")
     raw = gzip.decompress(receipt.read_bytes())
@@ -252,4 +274,4 @@ def closed():
 if __name__ == "__main__":
     if not __debug__ or len(sys.argv) != 2:
         raise SystemExit("Use assertions and --offline, --preflight or --closed")
-    {"--preflight":preflight,"--offline":offline,"--closed":closed}[sys.argv[1]]()
+    {"--preflight":preflight,"--offline":offline,"--closed-371":first,"--closed":closed}[sys.argv[1]]()

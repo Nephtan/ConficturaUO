@@ -8,10 +8,10 @@ import matched
 import umbra
 from umbra import one
 
-ARGS = ["lw371","--world","empty","--cpu","six","--probe","Resale","--seconds","8","--cold","--periods","2"]
+ARGS = ["lw372","--world","empty","--cpu","six","--probe","Resale","--seconds","8","--cold","--periods","2"]
 SECONDS = (8, 8, 8)
 TREE = "0474ff9af4c000b2c9793a8741aaea78f85156df"
-REGISTRY = "86509876ae852a70750bcec19bc0a003ba0f967b80faff33a8b8a56ad98653da"
+REGISTRY = "00116d960324a93b17ddeab58e6281374acb8e081208a429ae07226dbd27b4e8"
 
 
 def lock(lab):
