@@ -2594,3 +2594,7 @@ Isolated Release project build ide08 matched all 43 staged sources, 6,768 entrie
 ## 2026-12-29 15:09 UTC · M4-69 · Close source gaps and pin the first finite-stock test
 
 The first compile caught a runtime assembly mismatch before server admission. The follow-up source also closes copied mount, level reward, recent human contribution and staff custody gaps. IDE09 verified project inclusion and compilation. Register lw382 only for stock, death, expiry and custody on the corrected isolated candidate. Client, reward and rescue outcomes remain open.
+
+## 2026-12-29 15:12 UTC · M4-70 · Keep exhausted copies and one expiring grave across a restart
+
+lw382 passed its bounded native component. One arrow, one bandage and one nested ingredient set were spent. Neither original paid. The first cold opening retained all 29 item rows and the exact marker deadline. Preparing only that deadline for expiry retired the copy. The next cold check found 24 items and the original loss state, with 66 stable file hashes. No client, heal completion, rescue or five-sample pressure claim.
