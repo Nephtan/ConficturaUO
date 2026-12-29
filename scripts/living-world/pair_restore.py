@@ -8,7 +8,7 @@ import matched
 import umbra
 from umbra import one
 
-ARGS = ["lw374","--world","empty","--cpu","six","--probe","PairRestore","--seconds","8","--cold","--periods","2"]
+ARGS = ["lw375","--world","empty","--cpu","six","--probe","PairRestore","--seconds","8","--cold","--periods","2"]
 SECONDS = (8, 8, 8, 8)
 FAULTS = {90:"pending", 91:"missing", 92:"truncated", 93:"stale", 94:"target", 95:"identity"}
 TREE = "5bcef1d5ebb1ca24d33be3979aa59bd5d56cfbcf"
@@ -149,6 +149,28 @@ def detached(lab, label, expected):
             for p in closed.rglob("*") if p.is_file()} == expected
 
 
+def check_child(lab, case, first):
+    # A pending writer blocks resolution of BOTH pointers. Compare the complete
+    # file sets independently, before and after each refusal.
+    results = []
+    for previous in (True, False):
+        try:
+            verified = lab.verify_pair(previous)
+        except FileNotFoundError:
+            state = "missing"
+        except RuntimeError as error:
+            state = str(error)
+        else:
+            if previous:
+                assert verified == first
+            state = "verified-"+str(verified["sequence"])
+        results.append(state)
+    expected = {"pending":"Generation key", "missing":"missing", "truncated":"Generation digest",
+                "stale":"Native copy differs", "target":"verified-2", "identity":"verified-2"}
+    assert results == ["Generation key" if case == "pending" else "verified-1",expected[case]], (case,results)
+    return results
+
+
 def veto(lab, args, meta, env, used, parent, index):
     from check_pair_restore import check_veto
     lab.continuation_room(used)
@@ -163,16 +185,8 @@ def veto(lab, args, meta, env, used, parent, index):
         with out.open("xb") as f:
             f.write(content)
     before = {k.as_posix():sha256(v).hexdigest() for k,v in child.items()}
-    assert image(lab) == before and lab.verify_pair(True) == meta["boots"][0]["pair"]
-    if case in ("target","identity"):
-        assert lab.verify_pair()["sequence"] == 2
-    else:
-        try:
-            lab.verify_pair()
-        except (RuntimeError, FileNotFoundError):
-            pass
-        else:
-            raise RuntimeError("Malformed parent passed verification")
+    assert image(lab) == before
+    precheck = check_child(lab,case,meta["boots"][0]["pair"])
     try:
         lab.launch(meta, args, env, index, False)
     except RuntimeError as error:
@@ -180,7 +194,7 @@ def veto(lab, args, meta, env, used, parent, index):
         if str(error) != "Runtime did not reach startup" or event["index"] != index or event["exit"] != 73:
             raise
         cut = lab.safe(lab.stage/"_lw")
-        event.update(case=case, before=before, after=image(lab),
+        event.update(case=case, precheck=precheck, before=before, after=image(lab),
                      outputs=[name for name in ("runtime.tsv","save.tsv","writer.tsv","done","counts.tsv",
                                                  "queues.tsv","pair_restore.tsv") if (cut/name).exists()])
         check_veto(event, meta["boots"][1]["image"])

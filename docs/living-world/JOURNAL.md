@@ -2510,3 +2510,7 @@ One isolated empty-map lane, Data 0474ff9af4c000b2c9793a8741aaea78f85156df, regi
 ## 2026-12-29 12:20 UTC · M4-48 · Lock one real grant, six quarantines and two restore directions
 
 Registered lw374 in [M4](M4.md#m4-48--paired-save-and-resident-admission-under-faults). Preflight matched registry inputs 187b663b9e52…, compiled 120 core and 6,770 staged script inputs with existing warnings. Offline checks accepted six distinct fault shapes and rejected seven CLI changes and 48 contradictory outcomes. The existing lw372 guard rows still accept two participants and reject one. No startup or recovery credit yet.
+
+## 2026-12-29 12:24 UTC · M4-49 · Preserve lw374 and check both archive pointers before the rejection cases
+
+[lw374](evidence/lw374.json.gz) confirmed 25 single command bindings and three development exclusions on both boots. Unfunded tinker at G1, identical opening, native save veto while its only ticket was Pending, then that grant settled for 1,000g with twenty target-five entries. Two G1/G2 publications with 43/66 path digests. No rejection boot or final read. A harness assumption failed under pending. [M4-49](M4.md#m4-49--before-service-check-of-both-pointers) corrects the fixture and registers lw375 for the unobserved recovery cases.

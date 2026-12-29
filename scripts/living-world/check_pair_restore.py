@@ -76,6 +76,8 @@ def commands():
 
 def check_veto(event, original):
     i = event["index"]
+    assert event["precheck"] == ["Generation key" if i == 90 else "verified-1",
+        {90:"Generation key",91:"missing",92:"Generation digest",93:"Native copy differs"}.get(i,"verified-2")]
     assert event["case"] == trial.FAULTS[i] and event["exit"] == 73 and event["forceCompile"]
     assert not (event.get("forced") or event["save"] or event["rows"] or event["audited"] or
                 event.get("strategies") or event["outputs"] or event.get("incomplete"))
@@ -92,6 +94,43 @@ def check_veto(event, original):
     assert len(current) == {90:67,91:65}.get(i,66)
     if i == 93:
         assert current["ShardfolkState/HEAD"] == original["ShardfolkState/PREVIOUS"]
+
+
+def pointer_controls(xml):
+    # Use the real path/digest reader on two unrelated dummy world images.
+    import tempfile
+    from pathlib import Path
+    files = {}
+    root = Path("ShardfolkState")
+    for n in (1,2):
+        key = f"{n:016d}-"+str(n)*32
+        prefix = root/key
+        payloads = {Path("Saves/Accounts/accounts.xml"):b"<Accounts/>",
+                    **{Path("Saves")/str(i):bytes([i,n]) for i in range(19)}}
+        files.update(payloads)
+        payloads[Path("profiles.xml")] = xml
+        rows = b""
+        for k,v in payloads.items():
+            files[prefix/k] = v
+            rows += sha256(v).hexdigest().upper().encode()+b"  "+k.as_posix().encode()+b"\r\n"
+        files[prefix/"manifest.sha256"] = rows
+        files[root/("PREVIOUS" if n == 1 else "HEAD")] = key.encode()+b" "+sha256(rows).hexdigest().upper().encode()
+    assert len(files) == 66
+    for case in ["intact",*trial.FAULTS.values()]:
+        source = files if case == "intact" else trial.damage(files,case)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(lab,"stage",Path(tmp).resolve(),create=True), \
+                patch.object(lab,"native_control",False,create=True):
+            for k,v in source.items():
+                file = lab.safe(lab.stage/k)
+                file.parent.mkdir(parents=True, exist_ok=True)
+                with file.open("xb") as f:
+                    f.write(v)
+            assert trial.image(lab) == {k.as_posix():sha256(v).hexdigest() for k,v in source.items()}
+            if case == "intact":
+                first = lab.verify_pair(True)
+                assert first["sequence"] == 1 and lab.verify_pair()["sequence"] == 2
+            else:
+                trial.check_child(lab,case,first)
 
 
 def offline():
@@ -128,11 +167,14 @@ def offline():
     def sums(data):
         return {p.as_posix():sha256(b).hexdigest() for p,b in data.items()}
 
+    pointer_controls(xml)
     before = sums(files)
     for i,case in trial.FAULTS.items():
         changed = sums(trial.damage(files,case))
         good = dict(index=i,case=case,forceCompile=True,exit=73,save=False,rows=[],audited=0,outputs=[],
                     before=changed,after=changed,
+                    precheck=["Generation key" if i == 90 else "verified-1",
+                              {90:"Generation key",91:"missing",92:"Generation digest",93:"Native copy differs"}.get(i,"verified-2")],
                     refused=f"{i}\t{'open' if i<94 else 'bind'}\tFalse\tTrue\tTrue\t{int(i==94)}\tTrue")
         check_veto(good,before)
         for bad in (dict(after=before),dict(outputs=["runtime.tsv"]),dict(exit=0),dict(refused=""),
@@ -229,6 +271,14 @@ def verify(meta):
     return [len(cut) for cut in saved]
 
 
+def prefix():
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw374.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "4ae71cf0bf20719baa8aa3b27a1429b439d5ca0bfce7b1de5f8454a4927013f5"
+    meta = json.loads(raw)
+    assert not meta["success"] and len(meta["boots"]) == 2 and meta["refusals"] == []
+    print("lw374 stopped in previous-pointer precheck. Verified rows at saves",verify(meta))
+
+
 def closed():
     receipt = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
     raw = gzip.decompress(receipt.read_bytes())
@@ -244,4 +294,4 @@ def closed():
 if __name__ == "__main__":
     if not __debug__ or len(sys.argv) != 2:
         raise SystemExit("Use assertions and --offline, --preflight or --closed")
-    {"--preflight":preflight,"--offline":offline,"--closed":closed}[sys.argv[1]]()
+    {"--preflight":preflight,"--offline":offline,"--closed-374":prefix,"--closed":closed}[sys.argv[1]]()
