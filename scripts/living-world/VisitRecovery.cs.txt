@@ -1,0 +1,219 @@
+// Disposable partner encounter only. No travel, combat requests, rewards or clock adjustment here.
+using System;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Engines.PartySystem;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed partial class CompanionParty
+    {
+        internal static string VisitOrders(Mobile actor)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(actor, out seat))
+                return "0\t0\tFalse\tFalse\tFalse";
+            return String.Join("\t", seat.m_Owner.Serial.Value,
+                seat.m_OrderedFoe == null ? 0 : seat.m_OrderedFoe.Serial.Value,
+                seat.m_Automatic, seat.m_Pick != null, seat.m_Joined);
+        }
+    }
+}
+
+namespace LW
+{
+    internal static partial class VisitDisplay
+    {
+        private static bool Scheduled, Exited;
+        private static int Pending;
+
+        private static long Group(Mobile who)
+        {
+            TurnParticipant seat = who == null ? null : TurnBasedCombatManager.Instance.GetParticipant(who);
+            return seat == null ? 0 : seat.Group.ID;
+        }
+
+        private static void State(string tag)
+        {
+            if (Hunter == null || Player == null)
+                return;
+            Row("state", tag, Id(Player), Id(Hunter), Id(Last), Profile.Controller, Profile.IntentEpoch,
+                Group(Player), Group(Hunter), Group(Last), Pending, Player.NetState != null, NetState.Instances.Count,
+                Party.Get(Player) != null, Party.Get(Hunter) != null, CompanionParty.VisitOrders(Hunter));
+            foreach (Mobile actor in new Mobile[] { Player, Hunter, Last })
+            {
+                if (actor == null)
+                    continue;
+                Map map = actor.Map;
+                Row("health", tag, Id(actor), actor.Alive, actor.Hits, actor.HitsMax, actor.Stam, actor.Mana,
+                    actor.Poisoned, actor.Deleted, map == null ? -1 : map.MapIndex, actor.X, actor.Y, actor.Z,
+                    Id(actor.Combatant), actor.Warmode, actor.Aggressed.Count, actor.Aggressors.Count,
+                    actor.Frozen, actor.Paralyzed, Id(actor.Weapon as Item), Count(actor.Backpack, typeof(Bandage)),
+                    Count(actor.Backpack, typeof(Arrow)));
+            }
+        }
+
+        private static bool SafeGround(Point3D p)
+        {
+            return SiteScan.Home(Town, p) && !SiteScan.Guarded(Town, p) &&
+                DungeonRoad.Area(Town, p) == null && StandingSpots.Available(Town, p, null, DateTime.UtcNow);
+        }
+
+        // Only the visitor's initial login location is chosen here. The resident remains where work ended.
+        private static bool Prepared()
+        {
+            if (!HuntingTrip.Equipped(Hunter, Profile) || Hunter.Map != Town ||
+                SiteScan.Guarded(Town, Hunter.Location) || Player.Map != Map.Internal)
+                return false;
+            foreach (int offset in new int[] { 2, -2, 1, -1 })
+            {
+                Point3D point = new Point3D(Hunter.X + offset, Hunter.Y - offset, Hunter.Z);
+                if (!SafeGround(point) || !Open(point))
+                    continue;
+                Meeting = point;
+                Player.LogoutLocation = point;
+                Row("ready", Id(Hunter), Id(Player), Id(Shop), Hunter.X, Hunter.Y, Hunter.Z, point.X, point.Y,
+                    point.Z, ExpeditionKit.Skill(Profile), Id(Hunter.Weapon as Item), Profile.Transactions.Count,
+                    Count(Hunter.Backpack, typeof(Bandage)), Count(Hunter.Backpack, typeof(Arrow)));
+                return true;
+            }
+            return false;
+        }
+
+        internal static void Joined(Mobile body)
+        {
+            if (body != Hunter || Index != 1)
+                return;
+            State("joined");
+            Check(!Scheduled, "duplicate membership");
+            Scheduled = true;
+            // One local encounter, only after native consent. No target or combatant is assigned.
+            Timer.DelayCall(TimeSpan.FromSeconds(4), Encounter);
+        }
+
+        private static void Encounter()
+        {
+            State("meeting");
+            Party group = Party.Get(Player);
+            if (Sealed || Exited || Player.NetState == null || group == null || group.Leader != Player ||
+                Party.Get(Hunter) != group || !group.Contains(Hunter) || Profile.Controller != Id(Player) ||
+                Player.Map != Town || Hunter.Map != Town || !Player.Alive || !Hunter.Alive ||
+                Player.Combatant != null || Hunter.Combatant != null || !Player.CanSee(Hunter) ||
+                !Hunter.CanSee(Player) || !Player.InLOS(Hunter) || !Hunter.InLOS(Player) ||
+                !HuntingTrip.Equipped(Hunter, Profile) || Player.Weapon == null || Hunter.Weapon == null)
+            {
+                Row("meeting", "unavailable");
+                Flush();
+                return;
+            }
+            // Prefer a square on the visible side of the pair. Do not move a participant to make it fit.
+            for (int radius = 1; radius <= Math.Min(8, Hunter.Weapon.MaxRange); ++radius)
+                for (int dx = 1; dx >= -1; --dx)
+                    for (int dy = 1; dy >= -1; --dy)
+                        foreach (Point3D point in StandingSpots.Levels(Town, Player.X + dx, Player.Y + dy, Player.Z))
+                        {
+                            if (point == Player.Location || point == Hunter.Location || !SafeGround(point) ||
+                                !Player.InRange(point, Player.Weapon.MaxRange) || !Hunter.InRange(point, radius) ||
+                                !Player.InLOS(point) || !Hunter.InLOS(point))
+                                continue;
+                            Ratman foe = new Ratman();
+                            Last = foe;
+                            foe.MoveToWorld(point, Town);
+                            Armed = TurnBasedCombatManager.Instance.ArmTestMobile(foe);
+                            Row("meeting", "opponent", Id(foe), foe.Hits, foe.HitsMax, foe.X, foe.Y, foe.Z,
+                                foe.RangePerception, Player.X, Player.Y, Hunter.X, Hunter.Y, Player.Weapon.MaxRange,
+                                Hunter.Weapon.MaxRange, Player.InLOS(foe), Hunter.InLOS(foe), foe.InLOS(Player),
+                                foe.InLOS(Hunter), Player.InRange(foe, Player.Weapon.MaxRange), Hunter.InRange(foe, Hunter.Weapon.MaxRange),
+                                foe.Blessed, Player.Blessed, Hunter.Blessed, Armed, Id(foe.Combatant));
+                            Check(Armed, "arm declined");
+                            State("exposed");
+                            Flush();
+                            return;
+                        }
+            Row("meeting", "no-square");
+            Flush();
+        }
+
+        internal static void ClockEvent(string key, TurnParticipant seat, long elapsed)
+        {
+            if (Index == 1 && Hunter != null)
+                Row(key, seat.Group.ID, Id(seat.Mobile), seat.Group.Round, seat.EligibleRound,
+                    seat.LogicalTime.Ticks, elapsed, seat.ActionPoints, Profile.Controller, Player.NetState != null);
+        }
+
+        internal static void Attempt(TurnActionRequest request)
+        {
+            if (Index != 1 || Hunter == null)
+                return;
+            Mobile target = request.Target as Mobile;
+            Row("attempt", Id(request.Actor), Id(target), Group(request.Actor), Group(target),
+                request.Kind, Profile.Controller, Player.NetState != null);
+        }
+
+        internal static void ActionRow(TurnParticipant participant, TurnPendingAction action, TurnActionResult result)
+        {
+            if (Index != 1 || Hunter == null)
+                return;
+            Pending += result == null ? 1 : -1;
+            Mobile who = participant.Mobile;
+            Mobile other = action.Request.Target as Mobile;
+            Row("ap", result == null ? "reserve" : result.Phase.ToString(), action.Lease.ID, participant.Group.ID,
+                participant.Group.Round, Id(who), Id(other), action.Request.Kind, action.Cost,
+                participant.ActionPoints, participant.LogicalTime.Ticks, Id(who.Weapon as Item),
+                result != null && result.Succeeded, result == null ? 0 : Id(result.Target as Mobile),
+                Profile.Controller, Player.NetState != null, Group(Player), Group(Hunter), Group(Last),
+                Pending, CompanionParty.VisitOrders(Hunter), who.X, who.Y, who.Hits, other == null ? -1 : other.Hits);
+        }
+
+        internal static void Cooldown(TurnParticipant actor, DateTime wall, bool after)
+        {
+            if (Index != 1 || Hunter == null)
+                return;
+            Mobile who = actor.Mobile;
+            long low = DateTime.Now.Ticks;
+            long restored = TurnBasedCombatBridge.GetTime(who).Ticks;
+            long high = DateTime.Now.Ticks;
+            Row("rebase", after ? "after" : "before", actor.Group.ID, Id(who), actor.LogicalTime.Ticks, wall.Ticks,
+                who.NextSkillTime.Ticks, who.NextSpellTime.Ticks, who.NextActionTime.Ticks, who.NextCombatTime.Ticks,
+                Group(who), low, restored, high, actor.Pending != null, Id(who.Combatant));
+        }
+
+        internal static void ExitStage(string stage)
+        {
+            if (Index != 1 || Hunter == null)
+                return;
+            State(stage);
+            Vitals(true);
+            Flush();
+        }
+
+        internal static void LostSeat(Mobile actor, bool joined, bool targeting, bool commanded, bool automatic)
+        {
+            if (actor != Hunter)
+                return;
+            Row("withdraw", Id(actor), Profile.IntentEpoch, Profile.Controller, joined, targeting, commanded, automatic);
+            ExitStage("withdrawn");
+        }
+
+        private static bool Released()
+        {
+            return Pending == 0 && Group(Hunter) == 0 && Group(Player) == 0 && Group(Last) == 0 &&
+                CompanionParty.VisitOrders(Hunter) == "0\t0\tFalse\tFalse\tFalse" && Profile.Controller == 0 &&
+                Party.Get(Hunter) == null && NetState.Instances.Count == 0 && Player.NetState == null &&
+                (!Player.Alive || Player.Combatant == null) &&
+                (Last == null || Last.Deleted || !Last.Alive || Last.Combatant == null);
+        }
+
+        internal static void RequireSeal()
+        {
+            Check(Index < 2 && Sealed && ResidentRegistry.Paused && Released() && Hunter.Alive &&
+                Hunter.Aggressors.Count == 0 && Hunter.Aggressed.Count == 0 &&
+                Hunter.Combatant == null && !ResidentTravel.Busy(Hunter) &&
+                (Index == 0 || Exited), "unsafe save");
+        }
+    }
+}

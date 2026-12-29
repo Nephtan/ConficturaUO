@@ -13,11 +13,15 @@ def observe_core(lab, meta):
     # No event subscription or background reader. Only this disposable image takes counts.
     import visit_care
     community = meta['args'].get('visit_community', False)
-    expedition = meta['args'].get('visit_expedition', False)
+    recovery = meta['args'].get('visit_recovery', False)
+    expedition = recovery or meta['args'].get('visit_expedition', False)
     care = expedition or community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
     expected = visit_care.args if care else args
-    if expedition:
+    if recovery:
+        import visit_recovery
+        expected = visit_recovery.args
+    elif expedition:
         import visit_expedition
         expected = visit_expedition.args
     elif community:
@@ -51,7 +55,8 @@ def install(lab, meta):
     trace = meta['display'] = dict(driver=lab.sha(Path(__file__)), sources={}, images=[])
     require = lab.require
     community = meta['args'].get('visit_community', False)
-    expedition = meta['args'].get('visit_expedition', False)
+    recovery = meta['args'].get('visit_recovery', False)
+    expedition = recovery or meta['args'].get('visit_expedition', False)
     care = expedition or community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
     require(lab.git('rev-parse', base + ':Data') == lab.git('rev-parse', 'HEAD:Data')
@@ -65,7 +70,7 @@ def install(lab, meta):
         for left, right in changes:
             body = umbra.one(body, left, right)
         lab.atomic(target, body.encode('utf-8-sig'))
-        trace['sources'][name] = [old, lab.sha(target)]
+        trace['sources'][name] = [trace['sources'].get(name, [old])[0], lab.sha(target)]
         if name.startswith('LW'):
             meta['probes'][target.stem[2:]] = lab.sha(target)
 
@@ -78,6 +83,9 @@ def install(lab, meta):
     if expedition:
         import visit_expedition
         visit_expedition.install(lab, meta, edit)
+        if recovery:
+            import visit_recovery
+            visit_recovery.install(lab, meta, edit)
     elif community:
         import visit_community
         visit_community.assemble(lab, meta)
@@ -156,6 +164,9 @@ def install(lab, meta):
         observed = umbra.one(observed, finish, '            VisitOwnership.Flush(kind);\n' + finish)
         drain = '            World.WaitForWriteCompletion();'
         observed = umbra.one(observed, drain, drain + '\n            VisitOwnership.Record("drained", null, null);')
+    if recovery:
+        guard = '            UmbraGuard.BeforeWrite(name);'
+        observed = umbra.one(observed, guard, '            VisitDisplay.RequireSeal();\n' + guard)
     edit('LWSession.cs', (session, observed))
 
 

@@ -35,9 +35,10 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
-            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"], ["VisitExpedition"]):
+            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"], ["VisitExpedition"], ["VisitRecovery"]):
                 import visit_display, visit_care
-                expedition = sys.argv[1] == "VisitExpedition"
+                recovery = sys.argv[1] == "VisitRecovery"
+                expedition = recovery or sys.argv[1] == "VisitExpedition"
                 mixed = sys.argv[1] == "VisitCommunity" or expedition
                 care = sys.argv[1] == "VisitCare" or mixed
                 tag = (visit_care.args if care else visit_display.args)[0]
@@ -51,6 +52,9 @@ with lab.exclusive():
                 if expedition:
                     import visit_expedition
                     display_meta['args'] = dict(label=visit_expedition.args[0], visit_expedition=True)
+                    if recovery:
+                        import visit_recovery
+                        display_meta['args'] = dict(label=visit_recovery.args[0], visit_recovery=True)
                 for keyfile in ("Main.cs", "Network/MessagePump.cs", "Timer.cs") + (visit_care.files if care else ()):
                     target = lab.stage / "Data/System/Source" / keyfile
                     target.parent.mkdir(exist_ok=True, parents=True)
@@ -308,7 +312,7 @@ with lab.exclusive():
                     files[files.index(lab.root / src)] = dst
                 iron_inputs.install(lab, {"probes": {}})
                 files.append(lab.stage / lab.SCRIPT / "LWIronInputs.cs")
-            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"], ["VisitExpedition"]):
+            if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"], ["VisitExpedition"], ["VisitRecovery"]):
                 import visit_display
                 meta = display_meta
                 if mixed:

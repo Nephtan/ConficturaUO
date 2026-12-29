@@ -234,7 +234,7 @@ class Client:
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                         creationflags=subprocess.CREATE_NO_WINDOW)
         self.evidence.update(started=True, opened=lab.utc())
-        if meta['args'].get('visit_expedition'):
+        if meta['args'].get('visit_expedition') or meta['args'].get('visit_recovery'):
             from visit_expedition import GameClip
             self.clip = GameClip(self, meta)
         print("Disposable ClassicUO started", self.event["index"], flush=True)
@@ -336,7 +336,7 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
-    if getattr(args, "visit_expedition", False):
+    if lab.party_visit(args):
         import visit_expedition
         return visit_expedition.series(lab, args, meta, env)
     if getattr(args, "visit_community", False):

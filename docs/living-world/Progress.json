@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T03:52:31Z",
-  "resume": "Both reviewers closed P13-H6. No further probe or change to networking or safeguards. Preserve lw353 and its solo and party credit. M3 remains open for linked partnered resolution, interruption, handoff and final custody. No fourth attempt. Changes to acceptance belong to Jeremy.",
+  "updated": "2026-12-29T04:27:13Z",
+  "resume": "Use Jeremy's combined M3 boundary. Execute only the registered local encounter lw354. Verify both contributions, interruption, withdrawal, wall clocks, observed recovery or loss and actual cold custody. No fourth expedition, probe or stop exception.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
+      "next": "Use Jeremy's combined M3 boundary. Execute only the registered local encounter lw354. Verify both contributions, interruption, withdrawal, wall clocks, observed recovery or loss and actual cold custody. No fourth expedition, probe or stop exception.",
       "reports": [
         "A1",
         "E20",
@@ -530,7 +530,8 @@
         "M3-5",
         "M3-6",
         "M3-7",
-        "M3-8"
+        "M3-8",
+        "M3-9"
       ]
     },
     {
@@ -565,7 +566,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
+      "next": "Use Jeremy's combined M3 boundary. Execute only the registered local encounter lw354. Verify both contributions, interruption, withdrawal, wall clocks, observed recovery or loss and actual cold custody. No fourth expedition, probe or stop exception.",
       "reports": [
         "V9",
         "V10",
@@ -577,7 +578,8 @@
         "M3-5",
         "M3-6",
         "M3-7",
-        "M3-8"
+        "M3-8",
+        "M3-9"
       ]
     },
     {
@@ -820,7 +822,8 @@
         "G8",
         "G9",
         "C1",
-        "M3-8"
+        "M3-8",
+        "M3-9"
       ]
     },
     "spawnsAndFacets": {
@@ -1814,7 +1817,8 @@
         "M3-5",
         "M3-6",
         "M3-7",
-        "M3-8"
+        "M3-8",
+        "M3-9"
       ]
     },
     "realHuntParity": {
@@ -1872,7 +1876,8 @@
         "M3-5",
         "M3-6",
         "M3-7",
-        "M3-8"
+        "M3-8",
+        "M3-9"
       ]
     },
     "cloudflareFreeLive": {
@@ -14003,6 +14008,23 @@
       "parent": "3a194ea7",
       "sha256": "22b18411eedcb8e09447752e9194061b5e4ba03a602364c1b75da1895ea0f6de",
       "reviewed": "2026-12-29T03:52:31Z"
+    },
+    "M3-9": {
+      "utc": "2026-12-29T04:27:13Z",
+      "summary": "One local party encounter",
+      "receipts": [],
+      "parent": "2f16c13a",
+      "registration": "lw354",
+      "preflight": {
+        "registration": 5,
+        "invalidRecords": 21,
+        "core": 120,
+        "scripts": 6772
+      },
+      "scope": "Combined evidence by Jeremy, 2026-12-28 22:14 CT",
+      "fourthExpedition": false,
+      "live": false,
+      "release": false
     }
   }
 }

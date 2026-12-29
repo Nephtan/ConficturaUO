@@ -2271,3 +2271,7 @@ The [bounded loopback receipt](evidence/connection-lifetime.json) from 3a194ea7 
 ## 2026-12-29 03:52 UTC · P13-H6 review complete
 
 Both reviewers [closed the connection diagnostic](EXPEDITIONS.md#review-disposition). The count difference predates traffic. Delayed cleanup is plausible. The probe retained its accept token, and the extra unclassified handles lack proven owners. No new run, networking change, guard adjustment or M3 acceptance change.
+
+## 2026-12-29 04:27 UTC · M3-9 · One local party encounter
+
+Jeremy accepted combining the verified expedition and a distinct continuous party encounter. Both reviewers concurred on scope. [Registration and evidence checks](EXPEDITIONS.md#m3-9--one-local-party-encounter) preserve the incomplete linked efforts, original stops and authority limits. Five negative registrations and 21 invalid histories rejected. Compiled 120 core and 6,772 script inputs. No encounter outcome yet.

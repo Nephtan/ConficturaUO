@@ -89,14 +89,18 @@ kinds = ('cut|gear|stock|bill|lot|actor|action|road|travel|round|foe|death|corps
 safe = re.compile(r'(' + kinds + r')(\t[-a-zA-Z0-9_./|,+:]{1,140}){1,44}')
 
 
-def collect(lab, event, folder):
+def collect(lab, event, folder, recovery=False):
+    pattern = safe
+    if recovery:
+        import visit_recovery
+        pattern = visit_recovery.safe
     path = lab.safe(folder/'expedition.tsv')
     if not path.is_file() or path.stat().st_size > 8 * 1024 * 1024:
         event['incomplete'] = True
         return
     raw = path.read_bytes()
     lines = raw.decode('utf-8-sig', 'replace').splitlines()
-    event['journey'] = [line for line in lines if safe.fullmatch(line)]
+    event['journey'] = [line for line in lines if pattern.fullmatch(line)]
     event['journeySHA256'] = sha256(raw).hexdigest()
     if not (0 < len(lines) == len(event['journey']) <= 48000):
         event['incomplete'] = True
@@ -202,7 +206,10 @@ def series(lab, options, meta, env):
         if i < 2:
             lab.require(len([s for s in event['journey'] if s.startswith('seal\t')]) == 1,
                         'No quiet expedition boundary')
-        if i == 0:
+        if i == 0 and getattr(options, 'visit_recovery', False):
+            import visit_recovery
+            visit_recovery.opening(event, cuts)
+        elif i == 0:
             lab.require(any(s.split('\t')[2] == 'returned' for s in event['journey'] if s.startswith('road\t')),
                         'No witnessed solo return')
 
