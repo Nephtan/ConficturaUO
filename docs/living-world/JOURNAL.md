@@ -2243,3 +2243,7 @@ lw351 failed a setup check before any counter or player action. Bind the visible
 ## 2026-12-29 02:03 UTC · M3-5 · A party separated at the entrance
 
 M3-5 · Gorman completed and saved a paid refill. A real party formed, then combat separated it. The original final comparison failed on a traced empty-box cleanup. Both reviews concur. [Evidence](EXPEDITIONS.md#m3-5--a-party-separated-at-the-entrance).
+
+## 2026-12-29 02:11 UTC · M3-6 · A walkable approach for the same returning hunter
+
+M3-6 registers one last changed opportunity. Narrow accounting for actual native cleanup on a disconnected read passed offline with both positive cases and 24 negative cases. No prior stop reclassified.

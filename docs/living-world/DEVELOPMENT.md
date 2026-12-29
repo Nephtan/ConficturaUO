@@ -1,6 +1,6 @@
 # Development contract · LivingWorld
 
-**Current checkpoint · 2026-12-29.** [M3-5](EXPEDITIONS.md#m3-5--a-party-separated-at-the-entrance) records the stopped comparison and both reviews. The returning hunter accepted an invitation. Combat separated the party before the second crossing.
+**Current checkpoint · 2026-12-29.** [M3-6](EXPEDITIONS.md#m3-6--a-walkable-approach-for-the-same-returning-hunter) registers one bounded expedition and an unbriefed observer. M1 and M2 remain closed.
 
 **Jeremy resumed Living World on 26 December after [M1-7-Pause](JOURNAL.md). Follow the current [mining checkpoint](MINING.md) and the ledger. The P14 investigation came first. Preserve the stop, never replay lw159 or bypass it, and continue one authorized development stream. No release or deployment.** Use [Progress.json](Progress.json) for the 13 phase and 34 check states, [journal](JOURNAL.md) for chronological results, [coverage](COVERAGE.md) for acceptance, [evidence](EVIDENCE.md) for research and [Option A](OBSERVATION.md) for the original pilot. Keep the original [launch](LAUNCH.md) as historical scope.
 

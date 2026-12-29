@@ -163,7 +163,7 @@ namespace LW
         {
             foreach (int distance in new int[] { 1, 2 })
                 foreach (int side in new int[] { 1, -1 })
-                    for (int turn = 0; turn < 2; ++turn)
+                    for (int turn = 1; turn >= 0; --turn)
                     {
                         int dx = 1 - turn, dy = turn;
                         Point3D meet = new Point3D(Hunter.X + dy * side * distance,
@@ -248,9 +248,23 @@ namespace LW
             Row("rally", Meeting.X, Meeting.Y, Meeting.Z, Entry.X, Entry.Y, Entry.Z, Gate.X, Gate.Y, Gate.Z,
                 Id(leg), Id(back), sight, clear);
             Check(sight && clear, "meeting");
-            // Leave room to step off the gate before entering a melee creature's ten-tile perception range.
+            // A direction carried over from a southbound crossing clears the landing sideways.
+            // Use the same corridor the unaided scout explored. Never give the scout a destination.
             Flush();
-            Point3D room = Place(Landing, 12, 14, true);
+            Point3D side = new Point3D(Landing.X, Landing.Y + 1, Landing.Z);
+            Point3D room = new Point3D(Landing.X + 18, Landing.Y, Landing.Z);
+            Point3D scout = new Point3D(Landing.X + 2, Landing.Y - 2, Landing.Z);
+            int floor;
+            bool clearStep = RoadGraph.PublicFloor(Town, side) &&
+                StandingSpots.Available(Town, side, null, DateTime.UtcNow) &&
+                Server.Movement.MovementImpl.CheckFoot(Town, Landing, Direction.South, out floor) && floor == side.Z;
+            bool valid = DungeonRoad.Area(Town, room) == DungeonRoad.Area(Town, Landing) &&
+                StandingSpots.Available(Town, room, null, DateTime.UtcNow) && Town.CanSpawnMobile(room) &&
+                !SiteScan.Guarded(Town, room) && StandingSpots.Near(Town, Landing, room, 18) &&
+                StandingSpots.Near(Town, room, Landing, 18);
+            Row("approach", Landing.X, Landing.Y, side.X, side.Y, room.X, room.Y, scout.X, scout.Y,
+                clearStep, valid, StandingSpots.Near(Town, scout, room, 16), StandingSpots.Near(Town, room, scout, 16));
+            Check(clearStep && valid, "approach");
             Nest = new PremiumSpawner("Ratman");
             Nest.HomeRange = 0;
             Nest.WalkingRange = 1;
@@ -314,6 +328,19 @@ namespace LW
                 foreach (Item piece in who.Items)
                     GearRow(tag, who, piece);
             }
+            if (!Player.Alive || !Hunter.Alive)
+                foreach (Item item in World.Items.Values)
+                {
+                    Corpse corpse = item as Corpse;
+                    if (corpse == null || (corpse.Owner != Player && corpse.Owner != Hunter))
+                        continue;
+                    Row("remains", tag, Id(corpse.Owner), Id(corpse), corpse.Map.MapIndex,
+                        corpse.X, corpse.Y, corpse.Z, corpse.Items.Count, Id(corpse), "Corpse", 1, corpse.Hue);
+                    foreach (Item piece in corpse.Items)
+                        Row("remains", tag, Id(corpse.Owner), Id(corpse), corpse.Map.MapIndex,
+                            corpse.X, corpse.Y, corpse.Z, corpse.Items.Count, Id(piece),
+                            piece.GetType().Name, piece.Amount, piece.Hue);
+                }
             foreach (SettlementRecord bill in Profile.Transactions)
                 Row("bill", tag, bill.Id, bill.State, bill.Kind, bill.Counterparty, bill.Item,
                     bill.Quantity, bill.Gold, bill.Tax, bill.CreatedUtc, bill.Hunt == null ? -1 : bill.Hunt.Spawner);
@@ -459,7 +486,7 @@ namespace LW
                         Id(DungeonRoad.Source(foe)), foe.DamageMin, foe.DamageMax, foe.Fame,
                         (int)(ResidentDefense.Power(Hunter) * 1000), (int)(ResidentDefense.Threat(foe) * 1000),
                         HuntChoice.Wild(foe), foe.AIObject != null, foe.Hidden, Id(foe.Combatant),
-                        StandingSpots.Near(Town, Landing, foe.Location, 16), foe.Map == Town);
+                        StandingSpots.Near(Town, Landing, foe.Location, 16), foe.Map == Town, foe.RangePerception);
                 }
                 if (Index == 1 && !Armed && foe.Alive && DungeonRoad.Source(foe) == Nest &&
                     foe.Combatant == null && foe.DamageEntries.Count == 0)
@@ -501,8 +528,21 @@ namespace LW
         internal static void Door(Item gate, Mobile leader, Point3D departure)
         {
             if (leader == Hunter || leader == Player)
+            {
                 Row("door", Id(gate), Id(leader), departure.X, departure.Y, departure.Z, leader.X, leader.Y, leader.Z,
                     Id(Hunter), Hunter.X, Hunter.Y, Hunter.Z, Profile.Controller, Party.Get(leader) != null);
+                Position(leader, "cross");
+            }
+        }
+
+        internal static void Position(Mobile actor, string phase)
+        {
+            if (Index != 1 || actor == null || (actor != Player && actor != Hunter) || actor.Map != Town ||
+                Last == null || Last.Deleted || Last.Map != Town)
+                return;
+            Row("position", phase, Id(actor), actor.X, actor.Y, actor.Z, Id(Last), Last.X, Last.Y, Last.Z,
+                Last.RangePerception, RoadGraph.Distance(actor.Location, Last.Location),
+                TurnBasedCombatBridge.IsParticipant(actor), Id(Last.Combatant), Profile.Controller);
         }
 
         private static bool Quiet()

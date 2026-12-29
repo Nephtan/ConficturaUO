@@ -8,7 +8,7 @@ import subprocess
 
 import smith_source
 
-args = ['lw352', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw353', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display', '--visit-expedition']
 seconds = (480, 480, 8)
 root = 'Custom/Shardfolk/'
@@ -49,12 +49,16 @@ def install(lab, meta, edit):
     edit('Items/Misc/Bodies/Corpses/Corpse.cs', (death, death + '\n            LW.VisitDisplay.Death(owner, c);'),
          (rights, rights + '\n            LW.VisitDisplay.Entitlement(owner, c);'))
     hit = 'public override void OnDamage(int amount, Mobile from, bool willKill)\n        {'
-    for kind in ('BaseCreature', 'PlayerMobile'):
-        edit('Mobiles/Base/' + kind + '.cs', (hit, hit +
-             '\n            LW.VisitDisplay.Strike(this, from, amount, willKill);'))
+    strike = hit, hit + '\n            LW.VisitDisplay.Strike(this, from, amount, willKill);'
+    edit('Mobiles/Base/BaseCreature.cs', strike)
+    move = 'protected override void OnLocationChange(Point3D oldLocation)\n        {'
+    edit('Mobiles/Base/PlayerMobile.cs', strike, (move, move +
+         '\n            LW.VisitDisplay.Position(this, "move");'))
     crossing = 'internal static void Crossed(Item gate, Mobile leader, Map origin, Point3D departure)\n        {'
+    arriving = '            m_Arrival = m_Passage.Notice;'
     edit(root + 'CompanionPassage.cs', (crossing, crossing +
-         '\n            LW.VisitDisplay.Door(gate, leader, departure);'))
+         '\n            LW.VisitDisplay.Door(gate, leader, departure);'),
+         (arriving, arriving + '\n            LW.VisitDisplay.Position(body, "arrived");'))
     log = 'public void Log(string eventName, TurnCombatGroup group, Mobile mobile, string detail)\n        {'
     edit('Custom/Combat/TurnBased/TurnBasedCombatManager.cs', (log, log +
          '\n            LW.VisitDisplay.Turn(eventName, group, mobile);'))
@@ -81,7 +85,7 @@ def install(lab, meta, edit):
 
 kinds = ('cut|gear|stock|bill|lot|actor|action|road|travel|round|foe|death|corpse|damage|drop|exchange|seat|'
          'invite|consent|arm|clock|wall|vital|stage|seal|shop|spawn|visit|skill|access|strike|party|door|turn|camp|'
-         'rally|rights|setup')
+         'rally|rights|setup|approach|position|remains')
 safe = re.compile(r'(' + kinds + r')(\t[-a-zA-Z0-9_./|,+:]{1,140}){1,44}')
 
 
@@ -106,15 +110,56 @@ def history(event):
         if row[0] == 'cut':
             assert row[2] not in cuts
             cuts[row[2]] = {}
-        if row[0] in ('actor', 'gear', 'stock', 'bill', 'lot', 'skill'):
+        if row[0] in ('actor', 'gear', 'stock', 'bill', 'lot', 'skill', 'remains'):
             cuts[row[2]].setdefault(row[0], []).append(row[3:])
     for key, cut in cuts.items():
         assert len(cut['actor']) == 2 and cut['stock'] and cut['skill'] and cut['gear']
         assert all(b[1] == 'Settled' for b in cut.get('bill', []))
-        for name in ('actor', 'gear', 'lot', 'skill'):
+        for name in ('actor', 'gear', 'lot', 'skill', 'remains'):
             if name in cut:
                 cut[name].sort()
     return cuts
+
+
+def final_custody(prior, cuts, event):
+    """Never forgive an entry mismatch. Account only for the observed removal of a visitor's empty box."""
+    from check_birth import property_cuts
+    from copy import deepcopy
+
+    if not __debug__:
+        raise RuntimeError('Expedition verification requires assertions')
+    assert event['index'] == 2 and not event['save'] and not event.get('incomplete')
+    assert cuts['loaded'] == prior and not event.get('pair')
+    assert event['rows'] and all(r['clients'] == r['saves'] == 0 for r in event['rows'])
+    snapshots, changes = property_cuts(event)
+    phases = [row.split('\t')[0] for row in event['visit']]
+    assert phases[0] == 'started' and phases[-1] == 'end' and all(p == 'pulse' for p in phases[1:-1])
+    assert phases == [s['phase'] for s in snapshots] == [s['kind'] for s in event['rows']]
+    if cuts['end'] == prior:
+        assert not changes
+        return dict(match='literal')
+
+    expected = deepcopy(prior)
+    player, = [r for r in expected['actor'] if r[1] == 'player']
+    owner, pack, box = player[0], player[4], player[5]
+    assert len(expected['actor']) == len({r[0] for r in expected['actor']}) == 2
+    assert player[2] == '-' and player[7] == '0' and int(box) > 0 and pack != box
+    removed, = [r for r in expected['gear'] if r[2] == box]
+    assert removed == [owner, owner, box, 'BankBox', '1', '0', '29', '-1', '-1']
+    assert not any(r[1] == box for r in expected['gear'])
+    change, = changes
+    step, utc = map(int, change[1:3])
+    assert change == ['remove', str(step), str(utc), owner, box, '0', 'True', 'False', 'True', 'Cleanup.Run']
+    assert 0 < step < len(snapshots) and snapshots[step-1]['utc'] <= utc <= snapshots[step]['utc']
+    for i, snap in enumerate(snapshots):
+        assert (snap['actor'], snap['pack']) == (int(owner), int(pack))
+        assert (snap['bank'], snap['n']) == ((int(box), 0) if i < step else (-1, -1))
+        assert snap['children'] == snapshots[0]['children'] and int(box) not in snap['children']
+        assert not any(child[0] == int(box) for child in snap['children'].values())
+    expected['gear'].remove(removed)
+    player[5] = '0'
+    assert cuts['end'] == expected
+    return dict(match='empty-visitor-box-removed', owner=int(owner), serial=int(box), utc=utc, after=step)
 
 
 def series(lab, options, meta, env):
@@ -123,6 +168,7 @@ def series(lab, options, meta, env):
     import visit_care
     import visit_display
 
+    lab.require(__debug__, 'Expedition verification requires assertions')
     lab.require(meta['otherMiB'] + meta['stageMiB'] + 700 < 4096, 'Expedition media reserve')
     prior = files = parent = None
     for i in range(len(seconds)):
@@ -145,7 +191,7 @@ def series(lab, options, meta, env):
             prior, files = cuts['saved'], image
         else:
             lab.require(files == image and lab.verify_pair() == parent, 'Cold image changed')
-            lab.require(cuts['end'] == prior, 'Cold custody changed during read')
+            event['coldComparison'] = final_custody(prior, cuts, event)
         fingerprint = '\n'.join(path.as_posix() + ' ' + digest for path, digest in sorted(image.items()))
         meta['display']['images'].append([len(image), sha256(fingerprint.encode()).hexdigest()])
         try:
