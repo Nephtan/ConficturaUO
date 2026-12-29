@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Current checkpoint · 2026-12-29.** [M3-4](EXPEDITIONS.md#m3-4--select-public-space-after-admission) retains the failed pre-play setup. The new meeting depends on the resident’s actual home before gameplay.
+**Current checkpoint · 2026-12-29.** [M3-5](EXPEDITIONS.md#m3-5--a-party-separated-at-the-entrance) records the stopped comparison and both reviews. The returning hunter accepted an invitation. Combat separated the party before the second crossing.
 
 **Current design authority.** Read [Shared game rules and the hybrid economy](ECONOMY.md) before the original plan below. Jeremy approved isolated development of the ordered redesign on 25 December 2026. At every meaningful blocker consider whether Confictura itself should change. Preserve identity, lawful player and resident access, risk and consequences. No economic change has passed by authorization alone.
 

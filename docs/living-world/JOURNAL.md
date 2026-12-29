@@ -2239,3 +2239,7 @@ Both reviews accepted lw350's solo and observed refill. Register lw351 as one co
 ## 2026-12-29 01:51 UTC · M3-4 · Select public space after admission
 
 lw351 failed a setup check before any counter or player action. Bind the visible camp to the actual admitted home for lw352, still one linked gameplay opportunity. [M3-4](EXPEDITIONS.md#m3-4--select-public-space-after-admission).
+
+## 2026-12-29 02:03 UTC · M3-5 · A party separated at the entrance
+
+M3-5 · Gorman completed and saved a paid refill. A real party formed, then combat separated it. The original final comparison failed on a traced empty-box cleanup. Both reviews concur. [Evidence](EXPEDITIONS.md#m3-5--a-party-separated-at-the-entrance).

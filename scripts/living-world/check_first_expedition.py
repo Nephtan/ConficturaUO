@@ -140,6 +140,11 @@ def build(data):
         '71fbd0558a17bb268120313b7050e7cd5961fe8897182e5b977249207bc98fdb')
     assert data['registryProof']['files'] == 6771 and data['registryProof']['inputs'] == (
         'b57201f02c3a03d4d77934047520e316b88ba2e4b857dce1db71aa5185b61811')
+    pins_for(data)
+
+
+def pins_for(data):
+    rev, spec = data['head'], data['expedition']
     smith = data['smithCarry']
     assert sha256(json.dumps(smith['sources'], sort_keys=True).encode()).hexdigest() == (
         smith['digest']) == 'd3acdf25810991a12ba8cb1716a9b51bc184b8b307e4400e0fd62b46b59488bb'
@@ -153,7 +158,8 @@ def build(data):
         assert digest in (sha256(raw).hexdigest(), sha256(raw.replace(b'\n', b'\r\n')).hexdigest()), name
     assert all(data['coreInputs'][name] == pair[1] for name, pair in data['visitEdges']['sites'].items())
     code = subprocess.check_output(['git', 'show', rev+':scripts/living-world/VisitExpedition.cs.txt'], cwd=ROOT)
-    seats = raw.decode('utf-8-sig')
+    seats = subprocess.check_output(['git', 'show', rev+':scripts/living-world/VisitParty.cs.txt'],
+                                    cwd=ROOT).decode('utf-8-sig')
     code = code.decode('utf-8-sig').replace('// Include stored seats',
                 seats[seats.index('namespace Server.Custom'):seats.index('namespace LW')].rstrip())
     assert sha256(code.encode('utf-8-sig')).hexdigest() == spec['observer']
