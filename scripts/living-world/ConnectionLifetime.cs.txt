@@ -1,0 +1,227 @@
+    // Appended to H2's unchanged meter, pressure checks and absolute-time wait.
+    [DllImport("kernel32.dll")]
+    private static extern bool GetThreadTimes(IntPtr thread, out long created, out long exit,
+        out long kernel, out long user);
+
+    private sealed class Operation
+    {
+        internal int Id, Worker, Result, Calls;
+        internal string Kind;
+        internal Socket Target;
+        internal IAsyncResult Token;
+        internal volatile bool Finished;
+
+        internal void Bind(IAsyncResult token)
+        {
+            IAsyncResult first = Interlocked.CompareExchange(ref Token, token, null);
+            if (token.AsyncState != this || (first != null && first != token))
+                throw new InvalidOperationException();
+        }
+    }
+
+    private static Operation pendingAccept;
+    private static volatile bool closing;
+    private static int next, sequence;
+
+    private static int Code(Exception error)
+    {
+        SocketException socketError = error as SocketException;
+        if (socketError != null)
+            return socketError.ErrorCode;
+        return error is ObjectDisposedException ? -1 : -2;
+    }
+
+    // The OS start time disambiguates a reused thread number. Use only a
+    // pseudo-handle to the current thread, never an AsyncWaitHandle.
+    private static void Record(Operation op, string phase, int value, IAsyncResult token)
+    {
+        long tick = Stopwatch.GetTimestamp();
+        int number = Interlocked.Increment(ref sequence);
+        int tid = GetCurrentThreadId();
+        long created, exit, kernel, user;
+        if (!GetThreadTimes(new IntPtr(-2), out created, out exit, out kernel, out user))
+            throw new InvalidOperationException();
+        Thread current = Thread.CurrentThread;
+        Console.WriteLine("io {0} {1} {2} {3} {4} {5} {6} {7} {8} {9} {10} {11}",
+            number, op.Id, op.Kind, phase, tick, tid, created, current.ManagedThreadId,
+            current.IsThreadPoolThread ? 1 : 0, token == null ? -1 : token.CompletedSynchronously ? 1 : 0,
+            value, Handles());
+    }
+
+    private static Operation Begin(Socket socket, string kind)
+    {
+        Operation op = new Operation();
+        op.Id = Interlocked.Increment(ref next);
+        op.Kind = kind;
+        op.Target = socket;
+        Record(op, "issue", 0, null);
+        IAsyncResult token;
+        try
+        {
+            if (kind == "receive")
+                token = socket.BeginReceive(Buffer, 0, 1, SocketFlags.None, Complete, op);
+            else if (kind == "send")
+                token = socket.BeginSend(Answer, 0, 1, SocketFlags.None, Complete, op);
+            else
+                token = socket.BeginAccept(Complete, op);
+        }
+        catch (Exception error)
+        {
+            Record(op, "begin_error", Code(error), null);
+            throw;
+        }
+        op.Bind(token);
+        Record(op, "returned", 0, token);
+        return op;
+    }
+
+    private static void Complete(IAsyncResult token)
+    {
+        try
+        {
+            Operation op = (Operation)token.AsyncState;
+            if (Interlocked.Increment(ref op.Calls) != 1)
+                throw new InvalidOperationException();
+            op.Bind(token);
+            op.Worker = GetCurrentThreadId();
+            Record(op, "callback", 0, token);
+            try
+            {
+                if (op.Kind == "receive")
+                    op.Result = op.Target.EndReceive(token);
+                else if (op.Kind == "send")
+                    op.Result = op.Target.EndSend(token);
+                else
+                {
+                    Socket accepted = op.Target.EndAccept(token);
+                    if (op.Kind != "accept")
+                    {
+                        accepted.Close();
+                        throw new InvalidOperationException();
+                    }
+                    peer = accepted;
+                    op.Result = 1;
+                }
+                Record(op, "end", op.Result, token);
+            }
+            catch (Exception error)
+            {
+                op.Result = Code(error);
+                Record(op, "end_error", op.Result, token);
+                if (op.Kind != "rearm" || !closing ||
+                    (op.Result != -1 && op.Result != 995 && op.Result != 10004))
+                    throw;
+            }
+            if (op.Kind == "accept")
+                pendingAccept = Begin(op.Target, "rearm");
+            op.Finished = true;
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine("fault callback {0}", Code(error));
+            Environment.Exit(11);
+        }
+    }
+
+    private static void Wait(Operation op, int expected, long deadline)
+    {
+        while (!op.Finished && Clock.ElapsedMilliseconds < deadline)
+            Thread.Sleep(1);
+        if (!op.Finished || op.Calls != 1 || (op.Kind != "rearm" && op.Result != expected))
+            throw new InvalidOperationException();
+        Workers.Add(op.Worker);
+    }
+
+    private static void Point(string name, int index)
+    {
+        Console.WriteLine("point {0} {1} {2} {3} {4}", name, index, Clock.ElapsedMilliseconds,
+            Stopwatch.GetTimestamp(), Handles());
+    }
+
+    private static void Run(string port)
+    {
+        if (IntPtr.Size != 4)
+            throw new InvalidOperationException();
+        IPEndPoint endpoint = new IPEndPoint(IPAddress.Loopback, Int32.Parse(port));
+        using (Process p = Process.GetCurrentProcess())
+            Console.WriteLine("process apm {0} {1} {2} {3}", p.Id, p.StartTime.ToUniversalTime().ToFileTimeUtc(),
+                Stopwatch.Frequency, GetCurrentThreadId());
+        Socket listener = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        listener.ExclusiveAddressUse = true;
+        listener.Bind(new IPEndPoint(IPAddress.Loopback, 39274));
+        listener.Listen(1);
+        Operation read = null;
+        long zero = Stopwatch.GetTimestamp();
+        Clock.Start();
+        Console.WriteLine("epoch {0} {1}", zero, Stopwatch.GetTimestamp());
+        for (int second = 0; second <= 100; ++second)
+        {
+            Until(second * 1000);
+            if (second % 5 == 0)
+                Sample(second <= 10 ? "alone" : second <= 30 ? "idle" :
+                    second <= 50 ? "traffic" : second <= 85 ? "quiet" : "released");
+            if (second == 11)
+            {
+                long deadline = Clock.ElapsedMilliseconds + 1500;
+                Operation incoming = Begin(listener, "accept");
+                Console.WriteLine("connect");
+                Wait(incoming, 1, deadline);
+                if (peer == null || !peer.RemoteEndPoint.Equals(endpoint) || pendingAccept == null)
+                    throw new InvalidOperationException();
+                peer.ReceiveTimeout = peer.SendTimeout = 1500;
+                read = Begin(peer, "receive");
+                Point("accepted", 0);
+            }
+            if (second >= 31 && second <= 50)
+            {
+                int index = second - 30;
+                long deadline = Clock.ElapsedMilliseconds + 1500;
+                Console.WriteLine("send {0}", index);
+                Wait(read, 1, deadline);
+                if (Buffer[0] != index)
+                    throw new InvalidOperationException();
+                Answer[0] = Buffer[0];
+                read = Begin(peer, "receive");
+                Wait(Begin(peer, "send"), 1, deadline);
+                Point("done", index);
+            }
+            if (second == 52)
+            {
+                long deadline = Clock.ElapsedMilliseconds + 1500;
+                Console.WriteLine("halfclose");
+                Wait(read, 0, deadline);
+                Point("eof", 0);
+                peer.Shutdown(SocketShutdown.Both);
+                peer.Close();
+                Point("closed", 0);
+            }
+            if (second == 85)
+            {
+                long deadline = Clock.ElapsedMilliseconds + 1500;
+                Point("retiring", 0);
+                closing = true;
+                listener.Close();
+                Point("released", 0);
+                Wait(pendingAccept, 0, deadline);
+                Point("settled", 0);
+            }
+        }
+        if (next != 43 || sequence != 172)
+            throw new InvalidOperationException();
+        Point("finished", next);
+    }
+
+    private static int Main(string[] args)
+    {
+        try
+        {
+            Run(args[0]);
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine("fault main {0}", Code(error));
+            return 10;
+        }
+    }
+}

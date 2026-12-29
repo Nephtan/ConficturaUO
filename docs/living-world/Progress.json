@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T02:59:14Z",
+  "updated": "2026-12-29T03:32:42Z",
   "resume": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -646,7 +646,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Keep the original limits. Pair asynchronous network operation lifetimes with the existing socket and process identities only at a separately justified check. No new run or guard change.",
+      "next": "One registered standalone connection lifetime check, then the closed evidence for both reviewers. No second run.",
       "reports": [
         "L1",
         "E2",
@@ -686,7 +686,8 @@
         "Iron-50",
         "Iron-51",
         "Iron-52",
-        "P13-H4"
+        "P13-H4",
+        "P13-H5"
       ]
     }
   ],
@@ -2086,7 +2087,8 @@
         "P13-H2",
         "P13-H3",
         "P13-H3a",
-        "P13-H4"
+        "P13-H4",
+        "P13-H5"
       ]
     },
     "restoreRollback": {
@@ -13976,6 +13978,16 @@
       "integrated": false,
       "pressureChanged": false,
       "gameplayAttempts": 0,
+      "live": false,
+      "release": false
+    },
+    "P13-H5": {
+      "utc": "2026-12-29T03:32:42Z",
+      "summary": "One connection through its natural close if permitted",
+      "receipts": [],
+      "parent": "09f2ef31",
+      "eligible": "one separate loopback child",
+      "adoption": false,
       "live": false,
       "release": false
     }
