@@ -12,9 +12,9 @@ import retreat_trial
 import umbra
 from umbra import one
 
-ARGS = ["lw361","--world","empty","--cpu","six","--probe","StableReturn","--seconds","14","--cold","--periods","3"]
+ARGS = ["lw362","--world","empty","--cpu","six","--probe","StableReturn","--seconds","14","--cold","--periods","3"]
 SECONDS = (12, 2, 14, 8)
-REGISTRY = "30676361d242014ede04df67600631638c28b9add2341ecb36309d6ee3e11c42"
+REGISTRY = "2d767c5ea128aec0cfab63a7503ec53323807b191520a9ca5e9ae7bd4376d654"
 
 
 def lock(lab):
@@ -70,16 +70,19 @@ def install(lab, meta):
 
 def collect(lab, boot, folder):
     umbra.retain(lab, boot, folder)
-    path = lab.safe(folder / "contract-save.tsv")
-    if path.is_file() and path.stat().st_size < 128*1024:
+    for dest, name, pattern in (
+        ("contracts","contract-save.tsv",r"(?:new|state)(?:\t[-A-Za-z0-9_]+){1,40}"),
+        ("contractPolls","contract-polls.tsv",r"poll\t(?:pulse|end)(?:\t\d+){5}"),
+    ):
+        path = lab.safe(folder / name)
+        if not path.is_file() or not 0 < path.stat().st_size < 128*1024:
+            boot["incomplete"] = True
+            continue
         raw = path.read_text("utf-8-sig")
         lines = raw.splitlines()
-        pattern = r"(?:new|state|poll)(?:\t[-A-Za-z0-9_]+){1,40}"
-        boot["contracts"] = [line for line in lines if re.fullmatch(pattern, line)]
-        if not raw.endswith("\n") or lines != boot["contracts"]:
+        boot[dest] = [line for line in lines if re.fullmatch(pattern, line)]
+        if not raw.endswith("\n") or lines != boot[dest]:
             boot["incomplete"] = True
-    else:
-        boot["incomplete"] = True
 
 
 def image(lab):

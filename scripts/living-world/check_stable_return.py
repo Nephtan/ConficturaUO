@@ -1,6 +1,11 @@
 """Offline checks on return-to-contract through a save inside temporary stable custody."""
 import argparse
+import gzip
+from hashlib import sha256
+import json
+from pathlib import Path
 import sys
+import tempfile
 from unittest.mock import patch
 
 import lab
@@ -53,7 +58,43 @@ def preflight():
             raise RuntimeError("Missed compiler boundary")
 
 
+def journals():
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw361.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "983e9e12e97fe2a1c5f9314d89906497ea53b32aac76ff93350bf191cdd24997"
+    old = json.loads(raw)
+    b, = old["boots"]
+    assert old["success"] is False and old["stop"] == "Settings missing cut" and not b["writeReturned"]
+    assert len(b["guard"]) == 2 and all(r.endswith("\t-") for r in b["guard"])
+    poll, = b["contracts"]
+    assert poll == "poll\tpulse\t5047\t0\t0\t0\t39" and b["rows"][-1]["mobiles"] == 0
+    source = trial.build(lab)
+    assert 'if (World.Mobiles.Count != 0 || File.Exists(Path))' in source
+    assert 'File.AppendAllText(Polls,' in source and 'Log("poll"' not in source
+    assert 'private const string Polls = "_lw/contract-polls.tsv";' in source
+    with tempfile.TemporaryDirectory() as scratch, patch.object(lab,"safe",lambda p:p), patch.object(umbra,"retain"):
+        folder = Path(scratch)
+        records = folder/"contract-save.tsv"
+        report = folder/"contract-polls.tsv"
+        report.write_text(poll+"\n")
+        assert not records.exists()
+        test = {}
+        trial.collect(lab, test, folder)
+        assert test == dict(incomplete=True,contractPolls=[poll])
+        records.write_text("new\t0\n")
+        test = {}
+        trial.collect(lab, test, folder)
+        assert test == dict(contracts=["new\t0"],contractPolls=[poll])
+        for damaged in (records,report):
+            damaged.write_text(poll+"\n" if damaged == records else "new\t0\n")
+            test = {}
+            trial.collect(lab,test,folder)
+            assert test.get("incomplete")
+            records.write_text("new\t0\n")
+    print("lw361 retained. Separate first pulse, missing companion record and swapped streams checked.")
+
+
 def offline():
+    journals()
     # Challenge the exact CLI at its own parser without granting an actual launch.
     def clean(*args):
         assert args in (("rev-parse","HEAD:Data"), ("status","--porcelain"))
@@ -70,7 +111,7 @@ def offline():
             raise AssertionError("No CLI boundary")
     sealed = (lab.root / "docs/living-world/evidence" / (trial.ARGS[0]+".json.gz")).exists()
     assert parse(trial.ARGS) == (not sealed)
-    for key, replacement in (("lw361","lw362"),("empty","frozen"),("six","dual"),("14","15"),("3","2")):
+    for key, replacement in ((trial.ARGS[0],"lw361"),("empty","frozen"),("six","dual"),("14","15"),("3","2")):
         assert not parse([replacement if x == key else x for x in trial.ARGS])
     assert not parse([*trial.ARGS,"--profile"])
     assert not parse([x for x in trial.ARGS if x != "--cold"])
@@ -102,7 +143,7 @@ def guard(boot, index):
     assert len(rows) == len(guards) == len(queues) + 1 + int(index < 3) and queues
     assert [r["kind"] for r in rows] == ["started"] + ["pulse"]*(len(queues)-1) + ["end"] + (["saved"] if index < 3 else [])
     assert ["\t".join(str(r[k]) for k in lab.fields) for r in rows] == boot["closedCounts"]
-    polls = [s.split("\t")[1:] for s in boot["contracts"] if s.startswith("poll\t")]
+    polls = [s.split("\t")[1:] for s in boot["contractPolls"]]
     assert len(polls) == len(queues)
     for i,(r,g) in enumerate(zip(rows,guards,strict=True)):
         parts = g.split("\t")

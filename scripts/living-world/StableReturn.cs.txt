@@ -1,12 +1,13 @@
         // Disposable addition to ContractSave. The only change in timing is when the lab takes a save.
         private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private const string Polls = "_lw/contract-polls.tsv";
         private static int Index, Loops;
         private static bool Ready, Sealed;
 
         private static void Watch()
         {
             Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
-            if (!Core.Service || Index < 0 || Index > 3 || create != (Index == 0) ||
+            if (!Core.Service || Index < 0 || Index > 3 || create != (Index == 0) || File.Exists(Polls) ||
                 Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
                 Environment.GetEnvironmentVariable("LW_SAVE") != (Index == 3 ? "0" : "1"))
                 throw new InvalidOperationException("Unexpected stable boundary");
@@ -51,7 +52,9 @@
             int held = StandingSpots.Count;
             long ms = Clock.ElapsedMilliseconds;
             File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
-            Log("poll", mark, ms, waiting, pending, held, Loops);
+            // A pulse can precede Start. Only actual companion rows may create the contract journal.
+            File.AppendAllText(Polls, String.Join("\t", new object[] {
+                "poll", mark, ms, waiting, pending, held, Loops }) + "\n");
             LW.UmbraGuard.Census(waiting, pending, held, 1, Loops, 0);
             Loops = 0;
             if (waiting != 0 || pending != 0 || held != 0 || ResidentRegistry.Count != 0)

@@ -2351,3 +2351,7 @@ lw356 remains stopped. The offline reconstruction joined all 73 holder observati
 ## 2026-12-29 08:28 UTC · M4-15 · Test saving during the pending companion return
 
 Register lw361. Save the four loaded hires and a temporary slime during their first auto-stable interval. Require exact billing and contract identity across that generation and the later cleanup. No direct claim, client, clock change or ordinary population.
+
+## 2026-12-29 08:33 UTC · M4-16 · A pressure observation created the companion journal too soon
+
+[lw361](evidence/lw361.json.gz) at f3f7a0aa failed on the first boot before any contract, save or cold check. One pulse at 5,047ms wrote to the contract file. The seven-second creation callback requires that file to be absent. There was a native InvalidOperationException and a missing end cut. Two process rows and one queue row reached no growth window. Retain the failure. Give pressure reports their own file while preserving the original empty-journal and write gates. The two reviews also agree on the bounded lw360 controls, separate image/state comparison and lw356 diagnosis. All stops stand.
