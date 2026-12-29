@@ -2275,3 +2275,7 @@ Both reviewers [closed the connection diagnostic](EXPEDITIONS.md#review-disposit
 ## 2026-12-29 04:27 UTC · M3-9 · One local party encounter
 
 Jeremy accepted combining the verified expedition and a distinct continuous party encounter. Both reviewers concurred on scope. [Registration and evidence checks](EXPEDITIONS.md#m3-9--one-local-party-encounter) preserve the incomplete linked efforts, original stops and authority limits. Five negative registrations and 21 invalid histories rejected. Compiled 120 core and 6,772 script inputs. No encounter outcome yet.
+
+## 2026-12-29 04:36 UTC · M3-10 · Catherine finished before the player joined combat
+
+[lw354](EXPEDITIONS.md#m3-10--catherine-finished-before-the-player-joined-combat) closed partial. A paid and equipped companion completed six rounds against a Ratman in 3.65s. The client retired after dissolution. Two clock releases, recovery, an actual bandage purchase and cold custody passed. No player attack or active interruption. M3 stays open.

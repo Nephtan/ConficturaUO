@@ -87,7 +87,7 @@ def actions(stream):
     return done
 
 
-def authority(stream):
+def withdrawal(stream):
     def single(tag):
         (pos, row), = [(n, r) for n, r in enumerate(stream) if r[0] == 'state' and r[2] == tag]
         return pos, row
@@ -97,16 +97,14 @@ def authority(stream):
     d, departing = single('departure')
     e, departed = single('departed')
     w, withdrawn = single('withdrawn')
-    c, clock = single('clock-disconnect')
     t, ending = single('disconnected')
     q, quiet = single('quiet')
-    assert j < x < min(d, c) and d < w < e and max(e, c) < t < q
+    assert j < x < d < w < e < t < q
     player, ally, foe = exposed[3:6]
     assert len({player, ally, foe, '0'}) == 4 and joined[3:5] == exposed[3:5]
     assert exposed[6] == player and exposed[12:17] == ['True', '1', 'True', 'True', player]
     assert exposed[20] == joined[20] == 'True' and departing[6] == player
     assert departing[3:6] == exposed[3:6] and departing[20] == 'True'
-    assert int(clock[8]) > 0 and clock[8] == clock[9] == clock[10] and clock[12] == 'False'
     assert int(withdrawn[7]) > int(departing[7])
     marker, = [r for r in stream if r[0] == 'withdraw']
     assert marker[2:] == [ally, withdrawn[7], '0', 'True', 'False', 'False', 'False']
@@ -116,6 +114,13 @@ def authority(stream):
         if r[0] == 'ap':
             assert r[15] == '0' and r[21:26] == ['0', '0', 'False', 'False', 'False']
     assert departed[15] == 'False' and quiet[8:14] == ['0'] * 4 + ['False', '0']
+    return player, ally, foe, x, d, t, q
+
+
+def authority(stream):
+    player, ally, foe, x, d, t, q = withdrawal(stream)
+    (c, clock), = [(n, r) for n, r in enumerate(stream) if r[:1] == ['state'] and r[2] == 'clock-disconnect']
+    assert x < c < t and int(clock[8]) > 0 and clock[8] == clock[9] == clock[10] and clock[12] == 'False'
     return player, ally, foe, clock[8], x, min(c, d), q
 
 
@@ -143,7 +148,7 @@ def encounter(stream):
                 leases=len(paid), releases=len(joins), turnsAfterFirst=sum(advances.values()), hits=len(dealt))
 
 
-def validate(data):
+def evidence(data):
     assert data['success'] and data['args']['label'] == case.args[0] and data['args']['visit_recovery']
     assert data['args']['world'] == 'empty' and data['expedition']['durations'] == list(base.seconds)
     pins_for(data)
@@ -187,19 +192,60 @@ def validate(data):
     assert invite[4] == 'True' and invite[5] in ('menu', 'target')
     for phase in ('False', 'True'):
         tests = [r for r in rows(visit, 'access') if r[4] == phase]
-        assert [r[5] for r in tests] == ['capability', 'leader', 'owner', 'sees-owner', 'sees-leader', 'travel']
+        expected = ['capability', 'leader', 'owner', 'sees-owner', 'sees-leader', 'travel']
+        if phase == 'True':
+            expected.append('decline')
+        assert [r[5] for r in tests] == expected
         assert all(r[2:4] == invite[2:4] and r[6] == 'False' for r in tests)
     assert opponent[2] == 'opponent' and opponent[16:] == ['True']*6 + ['False']*3 + ['True', '0']
     stream = [s.split('\t') for s in visit['journey']]
-    outcome = encounter(stream)
-    assert invite[2:4] == [outcome['player'], outcome['resident']] and opponent[3] == outcome['hostile']
     for who in invite[2:4]:
         saved, = [r for r in rows(visit, 'health') if r[2:4] == ['saved', who]]
         seen, = [r for r in rows(read, 'health') if r[2:4] == ['loaded', who]]
-        assert saved[4:6] == seen[4:6] and saved[22:] == seen[22:]
+        assert saved[4:7] == seen[4:7] and saved[21:] == seen[21:]
+    assert [*invite[2:4], opponent[3]] == list(withdrawal(stream)[:3])
+    return stream
+
+
+def validate(data):
+    stream = evidence(data)
+    first, visit, read = data['boots']
+    outcome = encounter(stream)
     outcome['cold'] = read['coldComparison']
     outcome['logout'] = any(s.startswith('logout\t') for s in visit['visit'])
     return outcome
+
+
+def after_combat(data):
+    """lw354 ended before client interruption. No credit for partnered combat."""
+    assert data['head'] == 'd9966d642a169c3439c1efb40191360c527a7739'
+    stream = evidence(data)
+    player, ally, foe, exposed, departure, disconnect, quiet = withdrawal(stream)
+    joins, advances = clocks(stream)
+    assert joins == [('1', ally), ('1', foe)] and list(advances.values()) == [5, 5]
+    assert not any(r[0] == 'attempt' or (r[0] == 'state' and r[2] == 'clock-disconnect') for r in stream)
+    dissolved, = [i for i, r in enumerate(stream) if r[0] == 'turn' and r[2] == 'group_dissolved']
+    done = actions(stream)
+    assert len(done) == 34 and all(record[2] == 'Commit' for _, _, _, record in done)
+    before, after, _, lethal = done[-1]
+    assert exposed < before < dissolved < after < departure < disconnect < quiet
+    assert lethal[6:10] == [ally, foe, 'Attack', '5'] and lethal[13:15] == ['True', foe]
+    damage, = [r for r in stream if r[0] == 'damage']
+    assert damage[2:5] == [foe, ally, '85']
+    assert [(r[2], r[3], r[4]) for r in stream if r[0] == 'death'] == [(foe, 'Ratman', ally)]
+    for actor, target, count, total in ((ally, foe, 9, 85), (foe, ally, 6, 40)):
+        hits = [int(r[4]) for r in stream if r[0] == 'strike' and r[2:4] == [target, actor]]
+        assert len(hits) == count and sum(hits) == total
+    assert [(r[2], r[5], r[22]) for r in stream if r[0] == 'health' and r[3] == ally and
+            r[2] in ('departure', 'change1', 'saved')] == [
+                ('departure', '108', '9'), ('change1', '108', '10'), ('saved', '140', '10')]
+    assert [(r[5], r[8], r[9]) for r in stream if r[0] == 'bill' and r[2] == 'saved'] == [
+        ('Grant', '1', '1000'), ('Purchase', '10', '20'), ('Purchase', '1', '32'), ('Purchase', '1', '2')]
+    try:
+        encounter(stream)
+    except ValueError:
+        return 'lw354 partial only, no player turn or active-group disconnect'
+    raise AssertionError('companion-only history credited')
 
 
 def example():
@@ -297,6 +343,11 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['--offline']:
         controls()
     else:
+        if sys.argv[1:] == ['--closed-354']:
+            raw = gzip.decompress((ROOT / 'docs/living-world/evidence/lw354.json.gz').read_bytes())
+            assert sha256(raw).hexdigest() == '13c7f90e9fb2b8929aed9ed327b3bc08a8d1ac8948f189a23bcd06cf2df36418'
+            print(after_combat(json.loads(raw)))
+            sys.exit(0)
         assert len(sys.argv) == 2
         path = Path(sys.argv[1])
         raw = path.read_bytes()
