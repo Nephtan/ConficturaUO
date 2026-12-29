@@ -2574,3 +2574,7 @@ Register one disposable administrator's Save and BGSave through the standard cli
 ## 2026-12-29 14:19 UTC · M4-64 · Two ClassicUO staff saves and a recovered second backup
 
 Both directed staff commands on 8f2ddc2d finished their native write and paired drain with the administrator still connected. The newest and independently reconstructed oldest pairs reopened unchanged at one and three boards. Archived directories contained the native image and Info files only. Preserve matching profiles separately. See M4.md for scope and timing. No resident activity, ordinary logout, population or long-stride credit.
+
+## 2026-12-29 14:23 UTC · M4-65 · Jeremy approved temporary party doubles for isolated development
+
+The approved plan in M4.md replaces paid double hiring and supersedes proposals for persistent livelihood, initial money or supplies. Preserve historical evidence, including lw366. Human players, real pets and actual henchman contracts keep their protections. No fresh real-world copy, implementation result or deployment in this record.
