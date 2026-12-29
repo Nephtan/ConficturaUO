@@ -2379,3 +2379,7 @@ One guarded server-only restart competition on the original configured site. Use
 ## 2026-12-29 09:26 UTC · M4-22 · One actual private cottage and two retained paid tools after restart
 
 lw364 on 4f767fcb. The woodcutter paid 30,000g at placement after an eight-step walk. The bowyer retained all bank savings. Both paid their 50g tool costs before G1. Two matched restarts, all 66 final digests and 24 short windows clear. Prepared equity and the initial directed reservation do not prove a second site or sustainable income. Stage and port released.
+
+## 2026-12-29 09:27 UTC · M4-23 · Bind all regression inputs to an independent prior approval
+
+Adopted the reviewed 02f85e54 check unchanged. Self-test and historical replay passed. Duplicate approval keys and an unpaired approval option failed. A deliberately incomplete independently supplied map rejected the mixed historical set. Preserve the independently approved manifest digest at freeze. No new gameplay or regression pass implied.

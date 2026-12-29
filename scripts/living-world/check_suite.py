@@ -1,6 +1,16 @@
-"""Recompute individual results, or check one frozen suite set with --candidate FULL_COMMIT."""
+"""Recompute individual results, or check one frozen suite set with --candidate FULL_COMMIT.
+
+For release review, supply --approved-inputs JSON from the independently frozen build.
+Use commit (full Git ID), archive (suite.snapshot ZIP), driver (suite.py), lab (lab.py),
+fixtures (tests/ basenames after overlays), overlays (tests/... paths, {} if none)
+and runners (current suite names to original Test-*.ps1 hashes). All hashes are SHA-256
+of the exact bytes. Never generate the approval file from the receipts under review.
+"""
 import argparse
 from collections import Counter
+import hashlib
+import json
+from pathlib import Path
 import re
 import sys
 from check_scale import read
@@ -52,7 +62,17 @@ def verify(record):
     return good and not r["historicalOnly"]
 
 
-def set_errors(commit, rows):
+COMMON = ("archive", "fixtures", "overlays", "driver", "lab")
+
+
+def unique_keys(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate approved input key")
+    return result
+
+
+def set_errors(commit, rows, approved=None):
     """Compare suite.snapshot inputs. Runner and compiled outputs vary by suite."""
     required = Counter(n for n in names if n != "SkillCapInvestigation")
     counts = Counter(r["name"] for r in rows)
@@ -67,9 +87,17 @@ def set_errors(commit, rows):
             errors.append(f"{r['label']} used {r['commit']}, expected {commit}")
         if not r["fixtures"]:
             errors.append(f"{r['label']} missing fixture hashes")
-    for key in ("archive", "fixtures", "overlays", "driver", "lab"):
+    for key in COMMON:
         if any(r[key] != rows[0][key] for r in rows[1:]):
             errors.append(f"mixed {key}")
+    if approved is not None and rows:
+        # Common fields already have to match across every receipt. Compare entire
+        # maps so an omitted fixture or a newly added overlay cannot pass.
+        actual = {key: rows[0][key] for key in ("commit", *COMMON)}
+        actual["runners"] = {r["name"]: r["runner"] for r in rows}
+        for key in sorted(actual.keys() | approved.keys()):
+            if key not in actual or key not in approved or actual[key] != approved[key]:
+                errors.append(f"approved input mismatch: {key}")
     return errors
 
 
@@ -77,7 +105,7 @@ def controls():
     # Synthetic identity fields only. These cannot pass verify or earn regression credit.
     commit = "a" * 40
     rows = [dict(name=n, label=f"reg{i}", commit=commit, archive="b" * 64, driver="c" * 64,
-                 lab="d" * 64, fixtures={"Example.cs": "e" * 64}, overlays={})
+                 lab="d" * 64, fixtures={"Example.cs": "e" * 64}, overlays={}, runner=f"{i:064x}")
             for i, n in enumerate(names) if n != "SkillCapInvestigation"]
     assert not set_errors(commit, rows)
     assert set_errors(commit, rows[:-1]) and set_errors(commit, rows + rows[:1])
@@ -87,6 +115,22 @@ def controls():
                    dict(overlays={"tests/Example.cs": "e" * 64}), dict(archive="f" * 64),
                    dict(driver="f" * 64), dict(lab="f" * 64)):
         assert set_errors(commit, [dict(rows[0], **change), *rows[1:]]), change
+    pins = dict(commit=commit, archive="b" * 64, driver="c" * 64, lab="d" * 64,
+                fixtures={"Example.cs": "e" * 64}, overlays={},
+                runners={r["name"]: r["runner"] for r in rows})
+    assert not set_errors(commit, rows, pins)
+    for change in (dict(archive="f" * 64), dict(driver="f" * 64), dict(lab="f" * 64),
+                   dict(fixtures={"Example.cs": "f" * 64}), dict(overlays={"tests/Example.cs": "e" * 64})):
+        stale = [dict(r, **change) for r in rows]
+        assert not set_errors(commit, stale) and set_errors(commit, stale, pins), change
+    for key in pins:
+        assert set_errors(commit, rows, {k: v for k, v in pins.items() if k != key})
+    for change in (dict(extra={}), dict(commit="f" * 40), dict(fixtures={}),
+                   dict(fixtures={**pins["fixtures"], "Extra.cs": "f" * 64}),
+                   dict(overlays={"tests/Example.cs": "e" * 64}),
+                   dict(runners={**pins["runners"], rows[0]["name"]: "f" * 64}),
+                   dict(runners={}), dict(runners={**pins["runners"], "Other": "f" * 64})):
+        assert set_errors(commit, rows, dict(pins, **change)), change
     print("Synthetic suite identity controls passed. No regression results.")
 
 
@@ -95,10 +139,13 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--candidate", metavar="FULL_COMMIT", help="require one pass per current suite on matched inputs")
     mode.add_argument("--self-test", action="store_true", help="exercise synthetic receipt identity controls")
+    parser.add_argument("--approved-inputs", type=Path, help="independent JSON manifest for --candidate")
     parser.add_argument("receipts", nargs="*")
     args = parser.parse_args()
     if not __debug__:
         parser.error("Assertions must be enabled")
+    if args.approved_inputs and not args.candidate:
+        parser.error("--approved-inputs requires --candidate")
     if args.self_test:
         if args.receipts:
             parser.error("--self-test takes no receipts")
@@ -108,9 +155,19 @@ if __name__ == "__main__":
         parser.error("Supply at least one receipt")
     if args.candidate is not None and not re.fullmatch("[a-f0-9]{40}", args.candidate):
         parser.error("Use a full lowercase commit hash")
+    approved = None
+    if args.approved_inputs:
+        try:
+            raw = args.approved_inputs.read_bytes()
+            approved = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        if not isinstance(approved, dict):
+            parser.error("Expected an approved input object")
+        print("Approved input manifest SHA-256", hashlib.sha256(raw).hexdigest())
     rows = [read(path) for path in args.receipts]
     passed = [verify(r) for r in rows]
-    errors = set_errors(args.candidate, rows) if args.candidate else []
+    errors = set_errors(args.candidate, rows, approved) if args.candidate else []
     for error in errors:
         print(error, file=sys.stderr)
     if errors or not all(passed):

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T09:26:20Z",
-  "resume": "M4-22 · Keep growth and P13/P14 holds. Reconcile the accepted candidate behavior with tracked sources and verify regression identity.",
+  "updated": "2026-12-29T09:27:20Z",
+  "resume": "M4-23 · Reconcile reviewed gameplay overlays with tracked production script paths in the isolated branch. Growth and earlier stops remain held.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -629,7 +629,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "At freeze bind the expected suite list, fixture hashes and build sources independently before checking all seven receipts together.",
+      "next": "Pin all independently approved suite bytes and manifest digest before the release runs. Validate the candidate, adapted runners and outputs separately.",
       "reports": [
         "E3",
         "E5",
@@ -655,7 +655,8 @@
         "Iron-54",
         "Iron-55",
         "M3-7",
-        "M4-18"
+        "M4-18",
+        "M4-23"
       ]
     },
     {
@@ -2032,7 +2033,8 @@
         "QA2",
         "QA3",
         "QA4",
-        "M4-18"
+        "M4-18",
+        "M4-23"
       ]
     },
     "connectedStories": {
@@ -2533,8 +2535,10 @@
       ]
     },
     "sourceFreeze": {
-      "status": "Open",
-      "results": []
+      "status": "Active",
+      "results": [
+        "M4-23"
+      ]
     }
   },
   "decisions": {
@@ -14363,6 +14367,11 @@
       "receipts": [
         "lw364.json.gz"
       ]
+    },
+    "M4-23": {
+      "utc": "2026-12-29T09:27:20Z",
+      "summary": "Bind all regression inputs to an independent prior approval",
+      "receipts": []
     }
   }
 }
