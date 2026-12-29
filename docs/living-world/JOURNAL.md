@@ -2542,3 +2542,7 @@ See M4.md. One old synthetic image, one direct read, one matched-software restor
 ## 2026-12-29 13:16 UTC · M4-56 · Isolate the original reader’s duplicate mount slot on both cold starts
 
 lw377 compared the same synthetic original save under two verified copies of the old software. Both charged the owner's offline copy's mount as a third follower. All 20 files stayed intact. The control and restored observations match, but the pre-save slot count did not survive. Preserve lw376's failed rollback. See M4.md for the old-software hazard. No changes to the candidate or original checkout.
+
+## 2026-12-29 13:23 UTC · M4-57 · Register a delayed manifest and denied pointer replacement
+
+Disposable staging only, candidate Data unchanged. Require a real wait, a vetoed publication, two rejected openings and restoration of the independent parent without carrying the child's action back. See M4.md and write_edge.py. No guard exception or service claim from the offline compile.

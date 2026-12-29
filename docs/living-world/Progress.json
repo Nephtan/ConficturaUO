@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T13:16:18Z",
-  "resume": "Retain the original reader’s duplicate slot and lw376 failure. Exercise delayed and interrupted publication and invalid configuration on a disposable paired save. Continue remaining M4 readiness work.",
+  "updated": "2026-12-29T13:23:28Z",
+  "resume": "Run the isolated lw378 sequence exactly once under M4-57. Keep old recovery and all growth or client stops closed.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -74,7 +74,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Old boot follower discrepancy requires scope and diagnosis. Preserve current candidate upgrade.",
+      "next": "Hold the old software duplicate-slot warning. Maintain exact project and source identity at freeze.",
       "reports": [
         "L1",
         "I1",
@@ -83,7 +83,8 @@
         "M4-47",
         "M4-50",
         "M4-53",
-        "M4-54"
+        "M4-54",
+        "M4-57"
       ]
     },
     {
@@ -95,7 +96,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Same-build G1/G2 custody and six rejected children verified. Keep original-software rollback and player asset recovery, delayed completion and separate progression matrix open.",
+      "next": "The launch-time asset and identity checks still bind when faults are induced. Reject subsequent save authorization on publication failure.",
       "reports": [
         "L1",
         "P2",
@@ -109,7 +110,8 @@
         "V8",
         "Iron-42",
         "M4-45",
-        "M4-50"
+        "M4-50",
+        "M4-57"
       ]
     },
     {
@@ -2428,7 +2430,8 @@
         "M4-53",
         "M4-54",
         "M4-55",
-        "M4-56"
+        "M4-56",
+        "M4-57"
       ]
     },
     "cleanShutdown": {
@@ -2452,7 +2455,8 @@
         "M1-3",
         "Iron-46",
         "Iron-47",
-        "M4-50"
+        "M4-50",
+        "M4-57"
       ]
     }
   },
@@ -14701,6 +14705,11 @@
       "receipts": [
         "lw377.json.gz"
       ]
+    },
+    "M4-57": {
+      "utc": "2026-12-29T13:23:28Z",
+      "summary": "Register a delayed manifest and denied pointer replacement",
+      "receipts": []
     }
   }
 }

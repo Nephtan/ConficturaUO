@@ -1,0 +1,220 @@
+// Disposable only. Hold the first manifest flush, then deny replacement of an existing HEAD.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class WriteEdge
+    {
+        private const string Log = "_lw/edge.tsv";
+        private static readonly Stopwatch Clock = new Stopwatch();
+        private static readonly ManualResetEvent Draining = new ManualResetEvent(false);
+        private static readonly Point3D Site = new Point3D(3706, 1139, 0);
+        private static MetalChest Box;
+        private static IronIngot Ore;
+        private static int Boot, Loops, Polls, Lines, Worker;
+        private static bool Sealed, Blocked;
+        private static long Returned, Entered, Flush, Resume, Done, Replace, Failure, Signal;
+        private static int Code;
+
+        private static void Require(bool ok, string why)
+        {
+            if (!ok)
+            {
+                File.WriteAllText("_lw/edge-stop.txt", why);
+                throw new InvalidOperationException("WriteEdge " + why);
+            }
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 64, "row count");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "0" && !File.Exists(Log) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) &&
+                ((Boot >= 0 && Boot <= 2) || Boot == 90 || Boot == 91) &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") &&
+                Accounts.Count == 0 && NetState.Instances.Count == 0 && !DialogueProvider.Available, "scope");
+            if (Boot >= 90)
+            {
+                string reason = ResidentRegistry.Reason ?? "";
+                bool open = reason.StartsWith("Check Population.cfg", StringComparison.Ordinal) &&
+                    reason.EndsWith("InvalidDataException", StringComparison.Ordinal);
+                bool blocked = !World.VerifySaveAllowed();
+                bool pending = File.Exists("ShardfolkState/pending");
+                bool bad = File.ReadAllText("Data/Shardfolk/Population.cfg").Trim() == "4097";
+                bool safe = open && !ResidentRegistry.Healthy && ResidentRegistry.Paused && blocked &&
+                    !World.Saving && !ResidentStore.Writing && pending == (Boot == 90) && bad == (Boot == 91);
+                Note("refused", Boot, open, ResidentRegistry.Healthy, ResidentRegistry.Paused, blocked, pending, bad, safe);
+                Environment.Exit(safe ? 73 : 74);
+                return;
+            }
+            Session.Observed += Observe;
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        private static void Snapshot(string mark)
+        {
+            Require(Box != null && !Box.Deleted && !Box.Movable && Box.Location == Site && Box.Map == Map.Sosaria &&
+                Box.Parent == null && Box.Items.Count == 1 && Ore != null && !Ore.Deleted && Ore.Parent == Box &&
+                Ore.Amount == (Boot == 1 && mark != "loaded" ? 4 : 5), "marker");
+            Require(ResidentRegistry.Count == 0 && ResidentRegistry.ActiveCount == 0 && ResidentRegistry.Healthy &&
+                !World.Saving && !World.Loading && !ResidentStore.Writing && World.VerifySaveAllowed(), "unready");
+            Note("state", mark, Box.Serial.Value, Ore.Serial.Value, Ore.Amount, ResidentStore.Published ?? "none");
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                if (Boot == 0)
+                {
+                    Box = new MetalChest();
+                    Box.Movable = false;
+                    Box.MoveToWorld(Site, Map.Sosaria);
+                    Ore = new IronIngot(5);
+                    Box.DropItem(Ore);
+                    ResidentRegistry.Pause(true);
+                }
+                else
+                {
+                    foreach (Item item in World.Items.Values)
+                        if (item is MetalChest && item.Location == Site && item.Map == Map.Sosaria)
+                        {
+                            Require(Box == null, "duplicate marker");
+                            Box = (MetalChest)item;
+                        }
+                    Require(Box != null && Box.Items.Count == 1, "missing marker");
+                    Ore = Box.Items[0] as IronIngot;
+                    Snapshot("loaded");
+                    if (Boot == 1)
+                        Ore.Consume(1);
+                }
+                Require(ResidentRegistry.Paused, "pause");
+                Snapshot(mark);
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed && Boot == 0, "unconfirmed");
+                Snapshot(mark);
+                return;
+            }
+
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "unexpected sample");
+            Snapshot(mark == "pulse" ? "p"+(++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int pending = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, pending, held, Loops, Lines-prior+1);
+            UmbraGuard.Census(waiting, pending, held, Lines-prior, Loops, 0);
+            Loops = 0;
+        }
+
+        internal static void Seal()
+        {
+            Require(Boot < 2 && !Sealed && ResidentRegistry.Paused && StandingSpots.Count == 0 &&
+                Count(typeof(ActorRoutine), "Waiting") == 0 && Count(typeof(ResidentTravel), "Pending") == 0, "seal");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        internal static void SaveReturned()
+        {
+            Returned = Stopwatch.GetTimestamp();
+        }
+
+        internal static void Enter()
+        {
+            if (Returned != 0 && Entered == 0 && Thread.CurrentThread == Core.Thread)
+            {
+                Entered = Stopwatch.GetTimestamp();
+                Draining.Set();
+            }
+        }
+
+        // Run on the real publisher after the new manifest has been written but before its durable flush.
+        internal static void BeforeFlush(string path)
+        {
+            if (Path.GetFileName(path) != "manifest.sha256")
+                return;
+            Worker = Thread.CurrentThread.ManagedThreadId;
+            if (Boot != 0)
+                return;
+            if (!Draining.WaitOne(2000))
+                throw new TimeoutException();
+            Flush = Stopwatch.GetTimestamp();
+            Thread.Sleep(75);
+            Blocked = (Core.Thread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0 &&
+                ResidentStore.Writing && File.Exists("ShardfolkState/pending") && !File.Exists("ShardfolkState/HEAD");
+            Resume = Stopwatch.GetTimestamp();
+        }
+
+        internal static FileStream Hold(string path, bool rotate)
+        {
+            if (Boot != 1 || !rotate || Worker != Thread.CurrentThread.ManagedThreadId || path != "ShardfolkState/HEAD")
+                throw new InvalidOperationException();
+            FileStream lease = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            Replace = Stopwatch.GetTimestamp();
+            return lease;
+        }
+
+        internal static void Denied(IOException exception)
+        {
+            Failure = Stopwatch.GetTimestamp();
+            Code = exception.HResult & 65535;
+        }
+
+        internal static void Signalling()
+        {
+            Signal = Stopwatch.GetTimestamp();
+        }
+
+        internal static bool Drained(int saves)
+        {
+            Done = Stopwatch.GetTimestamp();
+            ResidentStore.SaveTime[] records = ResidentStore.History();
+            Require(Sealed && saves == 1 && records.Length == 1 && !World.Saving && !ResidentStore.Writing &&
+                Worker != 0 && Worker != Core.Thread.ManagedThreadId, "undrained");
+            ResidentStore.SaveTime record = records[0];
+            bool allowed = World.VerifySaveAllowed();
+            Note("time", Stopwatch.Frequency, Core.Thread.ManagedThreadId, Worker, Returned, Entered, Flush, Resume,
+                Blocked, Replace, Failure, Code, Signal, Done);
+            Note("result", saves, record.Number, record.Residents, record.Written, ResidentStore.Published ?? "none",
+                ResidentRegistry.Healthy, ResidentRegistry.Paused, allowed, File.Exists("ShardfolkState/pending"),
+                ResidentStore.Failure ?? "none", (long)(record.WriterMs * 1000));
+            if (Boot == 0)
+            {
+                Require(Blocked && allowed && record.Written && ResidentRegistry.Healthy, "flush");
+                return false;
+            }
+            Require(Boot == 1 && !record.Written && !allowed && !ResidentRegistry.Healthy && ResidentRegistry.Paused &&
+                Replace != 0 && Failure > Replace && ResidentStore.Failure == "Unpublished pair, IOException", "fault");
+            return true;
+        }
+    }
+}
