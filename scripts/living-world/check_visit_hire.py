@@ -303,6 +303,52 @@ def offline():
     print("Seven invocation exclusions and",len(bad),"damaged hire records rejected")
 
 
+def stopped(meta):
+    # Inspect the incomplete visit without passing it through the admission or save gates.
+    assert meta["source"] == "54078b15a1a4a626230a2cad773c2785f75a806c"
+    assert meta["dataTree"] == trial.TREE and meta["registryProof"]["inputs"] == trial.REGISTRY
+    assert meta["args"]["visit_hire"] and meta["viewer"]["access"] == "Player"
+    assert not meta["success"] and meta["stop"] == "Growth of handles" and meta["hireImages"] == []
+    event, = meta["boots"]
+    rows, marks = event["rows"], event["guard"]
+    assert len(rows) == len(marks) == 13 and not event.get("incomplete")
+    assert event["closedCounts"] == ["\t".join(str(r[k]) for k in lab.fields) for r in rows]
+    assert list(umbra.alarms(event)) == [dict(metric="handles", end=12, stride=3, values=[436,462,474,479,482])]
+    assert event["queues"] == [[r["ms"],0,0,0] for r in rows[1:]]
+    for i,(r,line) in enumerate(zip(rows,marks,strict=True)):
+        fault = "handles" if i == 12 else "-"
+        assert line.split("\t") == list(map(str,(0,i,"pulse" if i else "started",r["ms"],r["queue"],
+                                                 r["handles"],0,0,0,0,0,r["loops"] if i else 0,0,fault)))
+        assert r["bodies"] == r["residents"] == r["saves"] == r["carry"] == 0 and r["accounts"] == 2
+    assert rows[-1]["ms"] == 61756 and rows[-1]["clients"] == 1
+    assert not event["writeReturned"] and not event["strategies"] and "pair" not in event
+    assert event["client"]["established"] and event["client"]["watchdog"]
+    assert [r.split("\t")[0] for r in event["visit"] if not r.startswith("pulse")] == ["started","connect","login"]
+    raw = event["hire"]
+    assert not records(raw,"lease")
+    snapshots = list(state(raw))
+    assert [c[2] for c,t,_ in snapshots] == ["ready","started","pulse","online"] + ["pulse"]*10 + ["paid","pulse"]
+    offer, paid = records(raw,"drop")
+    for phase, d, amount, bank in (("offer",offer,"419","False"), ("paid",paid,"400","True")):
+        assert d[0] == phase and d[2:] == ["3","2","1073741848",amount,"False","True","True","True","True","400",bank]
+    for i, cut in enumerate(snapshots):
+        c,t,items = cut
+        assert c[6:9] == ["2","1","3"] and c[13] == "0" and c[29] == "5"
+        assert (t[8] == "True") == (i >= 14)
+        if i == 13:
+            assert c[31:] == ["False","False"] and c[24:28] == ["0","0","0","7"]
+            assert not any(a[2] == offer[4] for a in items)
+        else:
+            funds(cut, offer[4], i >= 14)
+        if i >= 14:
+            assert c[4:6] == ["1","True"] and c[28] == "4" and t[15] == "True"
+            assert t[2:8] == snapshots[14][1][2:8] and int(t[6]) == 36_000_000_000
+            assert int(offer[1]) <= int(t[7]) <= int(paid[1]) <= int(c[3])
+            assert items == snapshots[14][2]
+    assert int(snapshots[-1][1][18]) == 35_967_601_472
+    print("One paid hour, 19g change. Stopped with an active hire. No save or reconnect.")
+
+
 def closed():
     path = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
     raw = gzip.decompress(path.read_bytes())
@@ -310,8 +356,8 @@ def closed():
     print(sha256(raw).hexdigest(), "saved", len(meta.get("hireImages", [])), "success",meta["success"])
     for b in meta["boots"]:
         print(b["index"],list(umbra.alarms(b)),len(b.get("hire",[])))
-    assert meta["success"]
-    print(verify(meta))
+    assert sha256(raw).hexdigest() == "cdb15ed2a28b29827a327ae1bda152085261aa16621e83b935fa1a982192cfe4"
+    stopped(meta)
 
 
 if __name__ == "__main__":

@@ -2391,3 +2391,7 @@ Reproduced all 121 M4 housing candidate script hashes. Brought the sixteen chang
 ## 2026-12-29 09:51 UTC · M4-25 · One paid offline hire in ClassicUO
 
 M4.md records the two-account agreement, original bank, change and two guarded disconnects on one disposable copy. Preflight pinned 6,772 scripts. Both reviews accept M4-22 and M4-24 within scope. No scale clearance.
+
+## 2026-12-29 09:56 UTC · M4-26 · One real ClassicUO hire and correct change, stopped before departure
+
+On 54078b15 Alric paid the offline source 400g, received 19g change and acquired Mira's service. One handle alarm at 61.756s among 44 windows. No observed departure or save. Keep lw366 failed and the lab free. Both reviews accepted the scope of the property and source-integration work.
