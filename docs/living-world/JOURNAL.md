@@ -2367,3 +2367,7 @@ Reviewed the engineer's cb375b26 against its unchanged parent file and adopted i
 ## 2026-12-29 09:02 UTC · M4-19 · Register one two-site Britain housing review
 
 The controlled two-household check needs two usable plots in one world. Verify the manual staff panels and authority, then the unprivileged builder's site checks and both directions of each route on a read-only boot. Keep any loss and require clean private G2 custody before proceeding. See M4.md. Both reviews concur on lw362's limited return evidence and on using the optional regression input check only alongside an independently identified candidate. No mixed admission or pressure change.
+
+## 2026-12-29 09:07 UTC · M4-20 · Close lw363 at the original P13 stop with one unsaved approval
+
+Client review of Millfield reached a matching authorized response. Staff reached Eastfield. At 62.257 s the visit stopped on handles 429/446/458/463/466, the only alarm in 44 windows. No second approval, disconnect or G2. Original G1 had no sites. The private test stage and client closed. Do not use a receipt to approve land or reopen the stopped visit. Keep the two-home and release gates open.

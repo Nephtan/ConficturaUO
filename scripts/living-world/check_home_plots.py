@@ -15,6 +15,7 @@ import home_plots as trial
 import lab
 import machine
 import register
+import umbra
 import viewer
 import visit_tailor
 
@@ -211,10 +212,39 @@ def offline():
 
 def closed():
     raw = gzip.decompress((lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")).read_bytes())
+    assert sha256(raw).hexdigest() == "5d8d91454380a4880d63fda13b04d31874f1bda230fed3dbdf752de45500f3b0"
     meta = json.loads(raw)
-    verify(meta)
-    assert meta["success"] and meta["privatePlotParent"] == 66
-    print(sha256(raw).hexdigest(), "two approved, cold and clear, four previews, no purchase")
+    assert not meta["success"] and meta["stop"] == "Growth of handles"
+    assert meta["registryProof"]["inputs"] == trial.REGISTRY and meta["geometry"] == check_reserve.expected()[0]
+    assert meta["source"] == "65fed294c3d7606dd102f2484434363831435e19"
+    assert "privatePlotParent" not in meta and list(map(len,meta["siteImages"])) == [43]
+    initial, b = meta["boots"]
+    actor = cut(initial,0)
+    assert b["index"] == 1 and b["client"]["established"] and b["client"]["watchdog"]
+    assert not b["writeReturned"] and not b["strategies"] and "pair" not in b
+    assert b["closedCounts"] == ["\t".join(str(r[k]) for k in lab.fields) for r in b["rows"]]
+    assert len(b["rows"]) == len(b["guard"]) == 13
+    assert b["queues"] == [[r["ms"],0,0,0] for r in b["rows"][1:]]
+    for j,(row, record) in enumerate(zip(b["rows"], b["guard"], strict=True)):
+        assert row["residents"] == row["bodies"] == row["saves"] == row["carry"] == 0
+        assert record.split("\t") == list(map(str,(1,j,row["kind"],row["ms"],row["queue"],row["handles"],
+                0,0,0,0,0,row["loops"] if j else 0,0,"handles" if j == 12 else "-")))
+    alarm, = umbra.alarms(b)
+    assert alarm == dict(metric="handles",end=12,stride=3,values=[429,446,458,463,466])
+    assert b["rows"][-1]["ms"] == 62257 and b["rows"][-1]["clients"] == 1
+    start, login, reply, applied = columns(b)
+    assert start[:2] == ["cut","start"] and login[:2] == ["cut","login"]
+    assert start[3] == login[3] == actor and login[4:10] == "1 3290 1240 0 1 True".split()
+    assert reply[0] == "reply" and reply[2:] == [actor,*"3290 1240 0 True True 3290 1240 0 True 0".split()]
+    assert applied[0] == "applied" and applied[2:] == ["1",actor,*"1 3290 1240 0 Millfield False".split()]
+    assert int(start[2]) <= int(login[2]) <= int(reply[1]) <= int(applied[1])
+    visit = [r.split("\t") for r in b["visit"]]
+    assert [r[0] for r in visit] == ["started","connect","login"] + ["pulse"]*12
+    assert all(r[4:10] == [actor,*"True 1 3306 1208 0".split()] for r in visit[-2:])
+    windows = sum(n*max(0,len(b[k])-4*d) for b in meta["boots"] for d in (1,3)
+                  for k,n in (("rows",2),("queues",3)))
+    assert windows == 44
+    print("Stopped after one unsaved approval. No second reply or household. One alarm across",windows,"windows.")
 
 
 if __name__ == "__main__":
