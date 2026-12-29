@@ -277,6 +277,44 @@ def controls():
     print("Parsed before/after, refused 8 synthetic custody and access faults")
 
 
+def failed_376():
+    # The final old startup stopped before publishing the first counter. Never call it a complete read.
+    import struct
+    archive = lab.root/"docs/living-world/evidence/lw376.json.gz"
+    data = gzip.decompress(archive.read_bytes())
+    assert sha256(data).hexdigest() == "70dd86e9db0d7fdebdbe02741ccf6d0167d0872b1d433720195b62e96a7f9569"
+    report = json.loads(data)
+    assert not report["success"] and report["stop"] == "Settings missing cut"
+    original, upgraded = report["original"], report["candidate"]
+    first, failed = original["boots"]
+    assert original["software"] == original["restored"] and original["input"] == first["image"]
+    prefix = dict(report,original=dict(original,boots=[first]))
+    assert len(verify(prefix,3)) == 22
+    assert failed["index"] == 4 and failed["incomplete"] and failed["estateStop"] == "pet authority"
+    assert not (failed["save"] or failed["writeReturned"] or failed["rows"] or failed["guard"])
+    actual = entries(failed)
+    assert [r[0] for r in actual] == ["cut","person","person","weapon","bag","bag"]
+    for row in actual[1:]:
+        expected, = [r for r in entries(first) if r[:3] == [row[0],"saved",row[2]]]
+        assert [i for i in range(2,len(row)) if row[i] != expected[i]] == ([19] if row == actual[1] else [])
+    assert actual[1][19] == "3" and find(entries(first),"person","saved","0")[16] == "2"
+
+    # Synthetic type and index observations read from the closed G1 and G2 manifests while staged.
+    # No account payload or raw files. Require this exact reconstruction of the two binary tables.
+    names = ["Server.Mobiles."+name for name in ("PackHorse","PackLlama","Horse","PlayerMobile","PlayerVendor")]
+    names += ["Server.Custom.Confictura.CloneOfflinePlayerCharacters."+name for name in ("CharacterClone","MountClone")]
+    table = struct.pack("<i",len(names))+b"".join(bytes([len(n)])+n.encode() for n in names)
+    rows = [(0,4,0,643),(1,5,643,643),(2,6,1286,654),(3,1,1940,1046),(3,2,2986,987),
+            (4,3,3973,496),(5,7,4469,655),(6,8,5124,648),(5,9,5772,643)]
+    index = struct.pack("<i",len(rows))+b"".join(struct.pack("<iiqi",*r) for r in rows)
+    for boot in upgraded["boots"]:
+        for suffix, body in (("tdb",table),("idx",index)):
+            matches = [v for k,v in boot["image"].items() if k.endswith("Saves/Mobiles/Mobiles."+suffix)]
+            assert matches == [sha256(body).hexdigest()]*(2 if boot["index"]==1 else 3)
+    print("lw376 original save, 22 verified cuts through candidate readback, three copy records")
+    print("Retain rollback failure on older startup: two slots became three. No complete read or slot attribution.")
+
+
 def closed():
     file = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
     if file.exists():
@@ -296,9 +334,12 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--preflight",action="store_true")
     cli.add_argument("--closed",action="store_true")
+    cli.add_argument("--closed-376",action="store_true")
     args = cli.parse_args()
     controls()
     if args.preflight:
         preflight()
+    if args.closed_376:
+        failed_376()
     if args.closed:
         closed()

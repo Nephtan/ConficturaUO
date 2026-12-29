@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T12:58:57Z",
-  "resume": "Run registered lw376 in the exclusive lab, retain every result and stop on any true alarm. Keep the candidate regressions and existing approvals separate.",
+  "updated": "2026-12-29T13:07:17Z",
+  "resume": "Isolate old-startup follower authority and restoration without another candidate upgrade or sale. Keep delayed and faulted publication and all other outstanding M4 gates.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -74,7 +74,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Inspect ownership and access in both directions under M4-53.",
+      "next": "Old boot follower discrepancy requires scope and diagnosis. Preserve current candidate upgrade.",
       "reports": [
         "L1",
         "I1",
@@ -82,7 +82,8 @@
         "M4-46",
         "M4-47",
         "M4-50",
-        "M4-53"
+        "M4-53",
+        "M4-54"
       ]
     },
     {
@@ -696,7 +697,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Keep growth blocked. A four-person handoff cannot authorize active mixed safety. Review the bounded first-step question separately from the ongoing service and release work.",
+      "next": "Keep pressure and scale holds. Compare a matched original boot with its own restored software and save, including the complete control graph.",
       "reports": [
         "L1",
         "E2",
@@ -742,7 +743,8 @@
         "M4-1",
         "M4-2",
         "M4-3",
-        "M4-14"
+        "M4-14",
+        "M4-54"
       ]
     }
   ],
@@ -822,7 +824,8 @@
         "M4-32",
         "M4-34",
         "M4-45",
-        "M4-50"
+        "M4-50",
+        "M4-54"
       ]
     },
     "projectTruth": {
@@ -2418,7 +2421,8 @@
         "M4-48",
         "M4-49",
         "M4-50",
-        "M4-53"
+        "M4-53",
+        "M4-54"
       ]
     },
     "cleanShutdown": {
@@ -14671,6 +14675,13 @@
       "utc": "2026-12-29T12:58:57Z",
       "summary": "Register one original save through upgrade, two cold reads and matched software rollback",
       "receipts": []
+    },
+    "M4-54": {
+      "utc": "2026-12-29T13:07:17Z",
+      "summary": "Preserve the upgrade and both reopens, reject the original reader’s extra slot",
+      "receipts": [
+        "lw376.json.gz"
+      ]
     }
   }
 }

@@ -2530,3 +2530,7 @@ See [M4-52](M4.md#m4-52--seven-applicable-suites-passed-on-one-frozen-source) fo
 ## 2026-12-29 12:58 UTC · M4-53 · Register one original save through upgrade, two cold reads and matched software rollback
 
 Freeze the property sequence and its two staged registries in M4.md. Two separately identified synthetic player characters, ordinary account access levels, no connections or residents. The same property must pass actual custody checks before and after one directed shop transfer. Both compilers and eight offline mutations checked, no native result yet.
+
+## 2026-12-29 13:07 UTC · M4-54 · Preserve the upgrade and both reopens, reject the original reader’s extra slot
+
+[lw376](evidence/lw376.json.gz) remained failed. All 22 state comparisons through G2 readback passed, with one board purchase, stable debt, equipment, container, house, listing and rights retained. Same original software digest and original world before restoration. First old boot read failed on pet authority with three slots versus two. No complete terminal check. See M4.md. Keep original software behavior separate from physical rollback and the candidate upgrade.
