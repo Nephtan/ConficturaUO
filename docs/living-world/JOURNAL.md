@@ -2403,3 +2403,7 @@ Exact e11dbb1f suite and suite_inputs, approved by Design and Independent Review
 ## 2026-12-29 10:04 UTC · M4-28 · Bind retained transfer and reconnect evidence to actual hire sources
 
 Read-only comparison with paid-control, el5, fp147 and fp176. Seven changed clone sources match across all three archives. The two later records also match BaseCreature and Behavior. No client replay, no combined history or final-candidate credit.
+
+## 2026-12-29 10:10 UTC · M4-29 · Refresh AI inventory and identify spell-reaction gap
+
+inv05 matches 4,064 upstream reference rows. ToolStock adds one declaration. No new family in the 1,450 decisions. Expanded scanner adds OnDamagedBySpell and an independent lexical check for new inventories. No behavior edits.

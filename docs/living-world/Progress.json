@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:04:33Z",
+  "updated": "2026-12-29T10:10:36Z",
   "resume": "Continue M4 on independent AI controller scope and release readiness. Leave P14 population admission held. No stopped-case replay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -114,7 +114,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "G5 exercised actual manager entry and forced exit with synthetic opponents. Verify action leases, genuine combat exit, player control and cold cases. Do not rerun the stopped I5 sector load to seek a pass.",
+      "next": "Reconcile inherited spell and direct override sites, external control and role boundaries. Keep five-type whitelist.",
       "reports": [
         "A1",
         "I3",
@@ -122,7 +122,8 @@
         "I5",
         "G3",
         "G4",
-        "G5"
+        "G5",
+        "M4-29"
       ]
     },
     {
@@ -808,7 +809,8 @@
         "I2",
         "R2",
         "HE2a",
-        "M4-24"
+        "M4-24",
+        "M4-29"
       ]
     },
     "upstreamParity": {
@@ -816,7 +818,8 @@
       "status": "Active",
       "results": [
         "I1",
-        "I3"
+        "I3",
+        "M4-29"
       ]
     },
     "registryReconciliation": {
@@ -865,7 +868,8 @@
         "M3-12",
         "M3-13",
         "M4-5",
-        "M4-24"
+        "M4-24",
+        "M4-29"
       ]
     },
     "spawnsAndFacets": {
@@ -2385,7 +2389,8 @@
       "results": [
         "I3",
         "I4",
-        "I5"
+        "I5",
+        "M4-29"
       ]
     },
     "AIOverhaul6": {
@@ -2394,7 +2399,8 @@
         "I2",
         "I3",
         "I4",
-        "I5"
+        "I5",
+        "M4-29"
       ]
     },
     "originalEleven": {
@@ -14420,6 +14426,15 @@
       "utc": "2026-12-29T10:04:33Z",
       "summary": "Bind retained transfer and reconnect evidence to actual hire sources",
       "receipts": []
+    },
+    "M4-29": {
+      "utc": "2026-12-29T10:10:36Z",
+      "summary": "Refresh AI inventory and identify spell-reaction gap",
+      "receipts": [
+        "inv05.json",
+        "inv05-actors.tsv.gz",
+        "inv05-families.tsv.gz"
+      ]
     }
   }
 }

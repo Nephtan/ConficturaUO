@@ -23,7 +23,8 @@ forced = {"Server.Factions.BaseFactionGuard", base+"Clone", base+"Clown", base+"
           "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone"}
 ranking = "GetFightModeRanking"
 actions = {"OnAction" + k for k in ("Wander", "Combat", "Guard", "Flee", "Interact", "Backoff")}
-sensitive = {"OnThink", "OnDamage", "OnGotMeleeAttack", "OnGaveMeleeAttack", "OnBeforeDeath"}
+sensitive = {"OnThink", "OnDamage", "OnGotMeleeAttack", "OnGaveMeleeAttack", "OnBeforeDeath", "OnDamagedBySpell"}
+pre_spell_survey = "51b1542c51f09151a56bd36d83be69ed7fe4de60e8b2ebe3e74c97036a67ccaf"
 switches = {"AI", "m_AI", "m_CurrentAI", "m_DefaultAI", "AIObject"}
 mutators = {"ChangeAIType", "ChangeAIToDefault"}
 
@@ -142,16 +143,21 @@ def analyze(meta, rows, source_check=False):
         turn = list(csv.DictReader(Path("Data/TurnBasedCombat/TurnAI.csv").read_text(encoding="utf-8-sig").splitlines()))
         assert {r["RuntimeType"] for r in turn} == forced | {root, base+"OmniAI"}
         assert all(r["Strategy"] == "StockPulse" and r["PulsePolicy"] == "CurrentSpeed" for r in turn)
-        # Textual discovery of all six callback names, forced getters and ranking declarations.
+        # Older records had no spell-damage column. Never credit those for this comparison.
+        reviewed = actions | {"ForcedAI", ranking}
+        if meta["actorDriver"]["AISurvey.cs"] != pre_spell_survey:
+            reviewed.add("OnDamagedBySpell")
+            assert signatures["OnDamagedBySpell"]
+        match = re.compile(r"\boverride\s+(?:\w+\s+)*(" + "|".join(sorted(reviewed)) + r")\b")
         lexical = set()
         for path in Path("Data/Scripts").rglob("*.cs"):
             if set(path.parts) & {"obj", "bin"}:
                 continue
             text = path.read_text(encoding="utf8", errors="replace")
-            for m in re.finditer(r"\boverride\s+(?:\w+\s+)*(ForcedAI|GetFightModeRanking|OnAction(?:Wander|Combat|Guard|Flee|Interact|Backoff))\b", text):
+            for m in match.finditer(text):
                 lexical.add((path.as_posix(), m.group(1)))
         semantic = {(x["file"], x["member"]) for x in rows if x["kind"] == "override"
-                    and x["member"] in actions | {"ForcedAI", ranking}}
+                    and x["member"] in reviewed}
         assert lexical == semantic, sorted(lexical ^ semantic)[:16]
     for name, group in (("type groups", "group"), ("decisions", "status"), ("forms", "form")):
         print(name, dict(Counter(x[group] for x in cases)))

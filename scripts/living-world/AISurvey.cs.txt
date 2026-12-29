@@ -21,6 +21,7 @@ internal static class AISurvey
         "ChangeAIType", "ChangeAIToDefault", "ProcessTurnBasedPulse", "CancelControllerWork",
         "GetFightModeRanking", "OnActionWander", "OnActionCombat", "OnActionGuard", "OnActionFlee",
         "OnActionInteract", "OnActionBackoff", "OnActionChanged", "OnThink", "OnDamage", "OnBeforeDeath",
+        "OnDamagedBySpell",
         "OnGotMeleeAttack", "OnGaveMeleeAttack", "ReacquireDelay", "ReacquireOnMovement", "ForceReacquire",
         "TacticalTargetProfile", "UsesAITacticalTargeting", "GetTeamSize", "SmartAI",
         "PlayerRangeSensitive", "OnSectorActivate", "OnSectorDeactivate", "OnMovement",
