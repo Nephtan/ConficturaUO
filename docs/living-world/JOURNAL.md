@@ -2423,3 +2423,7 @@ lw367 changed the initial opponent in three of three paired hostile comparisons.
 ## 2026-12-29 10:35 UTC · M4-33 · Register the missing healer effect after normal spawn callbacks
 
 Only the two support arms remain. Record baseline and native after-spawn stats, exact patient and mana at the independent recipient recheck. Preserve any failure. Offline preflight compiled 6,770 scripts.
+
+## 2026-12-29 10:38 UTC · M4-34 · Observe the actual native support recipients and mana cost
+
+lw368 compared only the outstanding support action. The stock choice redirected on cursor. The candidate opened with a larger heal on the urgent wound. All seven effects reconcile. Keep original role exclusions and clear disposable stage. See M4.md and AI_HANDOFF.md.
