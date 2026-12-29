@@ -2471,3 +2471,9 @@ The first native save failed. Output named BinaryFileWriter.WriteItemList and Ci
 The follow-up keeps just the 6 and 7g listings. Retain first contention and capacity evidence from lw371. The missing paths are paid custody through restart, actual delivery and a second shopper rechecking a bid that may no longer exist. Same directed turns, protection setup, all hard stops and vetoes. One new registration only.
 
 `python -B -X utf8 scripts/living-world/lab.py lw372 --world empty --cpu six --probe Resale --seconds 8 --cold --periods 2`
+
+## 2026-12-29 11:28 UTC · M4-42 · One paid ten survived restart and exhausted a real resale outlet
+
+[lw372](evidence/lw372.json.gz), dc0fb4e5, raw SHA-256 cccaa8e11164f0e1e0f00f971b2bce2f28a68aed9e9f9ce4d41572735138aa2c. Isolated x86 scripts registry 00116d960324a93b17ddeab58e6281374acb8e081208a429ae07226dbd27b4e8. Data 0474ff9af4c000b2c9793a8741aaea78f85156df. No additional game code. The Socialite kept the original paid ten at 6g through a restart, delivered it for 10g and retained 1,004g. A competing Merchant liked the other listing on a 20g estimate but the entire ten-unit discretionary capacity was now spent. Both fresh choice and stale checkout declined. The offer, all of the rival’s 1,000g and the 45/45 shelf survived. The tax remained with the city vendor. The empty-region correction exercised persistence only. See [M4](M4.md) for the boundary.
+
+Use `python -B scripts/living-world/check_resale.py --closed-371` and `--closed`. Three cleanly closed short boots, two writes, 43/66/66 file reads with the final 66 identical. Eleven process samples and six queue rows over three boots give zero eligible five-point windows. No performance or population inference. Retain the previous failure. No repeated successful cases.
