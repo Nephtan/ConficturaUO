@@ -1,8 +1,24 @@
 # Disposable Britain observer · O1.1
 
-**Status** — On December 29 at 11:59 CT Jeremy approved implementation and **one supervised validation** of the reviewed 1621943d policy. The pilot has no repeat, save or open-ended mode. Regular use requires a qualifying result, independent review and a new request from Jeremy. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py) and every diagnostic, acceptance rule, P13/P14 decision and earlier stop stand. No population credit.
+**Status** — **Closed without qualification.** The only authorized validation stopped at startup on December 29, 2026, before client creation. No login occurred. No action is needed to close a client. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py) and every diagnostic, acceptance rule, P13/P14 decision and earlier stop stand. No population credit.
 
 Jeremy can request a fresh copy during a development pause. In the intended mode he controls ClassicUO, can teleport, inspect and interact, and can leave it open while healthy. There is no gameplay deadline after validation. Closing it discards the world. There is no auto-reconnect, restart, save, replay, background client action or second guest. Normal connection loss ends the visit too. This document proposes an isolation policy for this one purpose. It cannot authorize a launch.
+
+## Supervised pilot record · December 29
+
+Jeremy approved one bounded lifecycle validation of `1621943d` at 11:59 CT and confirmed availability at 12:47 CT. Development used `observer.py pilot` once on `f406e46a2945a43096f54dad32cef25b96598eb5` with manifest SHA-256 `f438f1d79ebb9f3374bf0603958861c48fa46cc0e5149eab31331fb655e31c75`. Design, Independent Review and Test & Integration had each checked the corrections in two passes. The 7,738 private inputs matched. The x86 Release build and separate compilation of 6,771 scripts succeeded with 52 script warnings. The clean Data tree contained 6,768 project and runtime scripts, plus three disposable scripts in staging. There was no successful runtime script compile witness. The offline cross-check matched 38,957 numeric cases, including 1,335 retained samples, and covered 33 rejected synthetic inputs plus transition and receipt controls.
+
+At 12:47:50 CT, the supervisor recorded a server process, then stopped on its second audit with `RuntimeError-lab-74-0`. One poll completed in 3 ms. The next began 124 ms after the first began. The first error latch was approximately 202 ms from launch initiation (seal timestamp 1331184411 less 1263 ms through seal and launch timestamp 1331182946). The receipt records forced cleanup, the job empty, test port free, credentials removed and private stage removed. All three reviewers independently confirmed the outcome. No retry was made.
+
+There were **zero** accepted native frames, health windows, client launches or logins. No P13 diagnosis, gameplay, natural recovery, independent five-minute supervision, manual closure, operational readiness or authorization for reuse follows. The negative native cleanup flags all derive from one unavailable [settlement witness](../../scripts/living-world/observer.py#L457). They provide no evidence of a separate restart or write. The durable assignment remains closed.
+
+[Failure evidence](evidence/observer-o11.json.gz) preserves the four small receipt files, original review manifest, exact 3,440,640-byte journal, decoded terminal row and SHA-256 values. The journal digest is `67979ae6e603f8566699678671826b1f3fbc8bf7706b36427d8473963e860632`. The gzip payload hashes to `edabd6ea3a50279667b8ed37eccaf7194c6f9fecf0c032a6766a89ef54670aca` after decompression. Recreate each JSON input under `files` with sorted keys, ASCII and compact separators, without a newline. Base64 decode and zlib decompress `telemetry`. All six reconstructed inputs matched the originals byte for byte. Only the terminal slot is populated.
+
+### Failure attribution
+
+[safe_cause](../../scripts/living-world/observer.py#L34) recorded only the innermost [common raise](../../scripts/living-world/lab.py#L72). The trailing zero is the default when no Windows error number is available. During the [second audit](../../scripts/living-world/observer.py#L322), possible sites include job and process membership, compiler helper identity, endpoint table checks, private directory notification integrity and the host memory API. The post-client process total had yet to be set. Neither a compiler rejection nor any other particular failing condition can be established from the available evidence.
+
+The smallest proposed correction is a fixed, allowlisted predicate identifier, audit phase, and the module and line of the calling check. Preserve all current restrictions, exclude free-form exception values, paths, process names and arguments, and stop on unknown failures. Any later visit requires separate authority. The following policy and operating instructions are retained for review only.
 
 ## What happened
 
