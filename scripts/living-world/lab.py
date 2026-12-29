@@ -249,7 +249,7 @@ def prepare(meta, args, predecessor=None):
     head = git("rev-parse", "HEAD")
     source = git("rev-parse", args.source + "^{commit}")
     native_control = source == control
-    require(not native_control or (args.probe in ("NativeMarket", "Scale", "EstateBridge") and not args.overlay), "Main control only")
+    require(not native_control or (args.probe in ("NativeMarket", "Scale", "EstateBridge", "QuestBridge") and not args.overlay), "Main control only")
     require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
@@ -316,10 +316,10 @@ def prepare(meta, args, predecessor=None):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn", "EstateBridge")))
+    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn", "EstateBridge", "QuestBridge")))
     measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "PairRestore", "WriteEdge")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
-               or (args.probe == "EstateBridge" and not native_control)
+               or (args.probe in ("EstateBridge", "QuestBridge") and not native_control)
                or args.trade_audit or "nativeGate" in meta)
     if args.probe in ("CatalogCases", "CatalogPair", "VendorCensus") or args.trade_audit:
         shop_code = safe(stage / SCRIPT / "Mobiles/Base/ShopCatalog.cs")
@@ -399,6 +399,9 @@ def prepare(meta, args, predecessor=None):
         if args.label == "lw377":
             import original_estate
             original_estate.instrument(sys.modules[__name__], meta)
+    if args.probe == "QuestBridge":
+        import quest_bridge
+        quest_bridge.install(sys.modules[__name__], meta)
     if args.probe == "ToolReturn":
         import tool_return
         meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
@@ -627,6 +630,8 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "EstateBridge":
         inputs = original_estate.REGISTRY if args.label == "lw377" else estate_bridge.REGISTRIES[source]
         require(meta["registryProof"]["inputs"] == inputs, "Changed estate sources")
+    if args.probe == "QuestBridge":
+        require(meta["registryProof"]["inputs"] == quest_bridge.REGISTRIES[source], "Changed encounter sources")
     if getattr(args, "visit_plots", False):
         import home_plots
         require(meta["registryProof"]["inputs"] == home_plots.REGISTRY, "Changed plot sources")
@@ -703,19 +708,19 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_stations"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
-        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge"):
+        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge"):
             count = int(safe(folder / "locked.tsv").read_text())
             if meta["args"]["probe"] == "ContractSave":
                 require(count == 12, "Unexpected companion slot count")
             if meta["args"]["probe"] == "StableReturn":
                 require(count == 5, "Unexpected pending contract count")
-            if meta["args"]["probe"] == "EstateBridge":
+            if meta["args"]["probe"] in ("EstateBridge", "QuestBridge"):
                 require(count == 2, "Unexpected estate slot count")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
@@ -743,7 +748,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations"))
@@ -880,7 +885,7 @@ def launch(meta, args, env, index, write):
         import write_edge
         require(index in (0, 1, 2, 90, 91) and write == (index < 2) and seconds == 8,
                 "Unexpected fault sequence")
-    if args.probe == "EstateBridge":
+    if args.probe in ("EstateBridge", "QuestBridge"):
         import estate_bridge
         require(index in range(5) and write == (index < 3) and native_control == (index in (0, 4)),
                 "Unexpected estate boot")
@@ -1060,6 +1065,9 @@ def launch(meta, args, env, index, write):
                 if args.label == "lw377":
                     import original_estate
                     original_estate.retain(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "QuestBridge":
+                estate_bridge.collect(sys.modules[__name__], event, folder, quest=True)
                 event["watchMs"] = watch
             if args.probe == "RetreatTown":
                 import retreat_trial
@@ -1705,7 +1713,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -2128,6 +2136,9 @@ def main():
             original_estate.lock(sys.modules[__name__])
         else:
             estate_bridge.lock(sys.modules[__name__])
+    elif args.probe == "QuestBridge":
+        import quest_bridge
+        quest_bridge.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -2144,7 +2155,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge") or
+        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
@@ -2153,6 +2164,8 @@ def main():
             if args.probe == "EstateBridge":
                 driver = original_estate if args.label == "lw377" else estate_bridge
                 driver.series(sys.modules[__name__], args, meta, used)
+            elif args.probe == "QuestBridge":
+                quest_bridge.series(sys.modules[__name__], args, meta, used)
             elif args.catalog_order == "tools":
                 import catalog_tools
                 catalog_tools.compare(sys.modules[__name__], args, meta, used)
@@ -2168,7 +2181,7 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe == "EstateBridge":
+            if args.probe in ("EstateBridge", "QuestBridge"):
                 require(meta.get("bridgeClosed"), "Incomplete recovery")
             elif "nativeGate" in meta:
                 import native_reservation

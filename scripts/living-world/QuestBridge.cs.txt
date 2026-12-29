@@ -1,0 +1,368 @@
+// In a sterile lab only. Start the quest once on the original software, never repair it on read.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Regions;
+using Server.Network;
+#if !NATIVE_CONTROL
+using Server.Custom.Confictura.Shardfolk;
+#endif
+
+namespace LW
+{
+    public static class QuestBridge
+    {
+        private const string Log = "_lw/estate.tsv";
+        private static readonly Map Land = Map.Sosaria;
+        private static readonly Point3D Arena = new Point3D(5353, 91, 15);
+        private static readonly Point3D Back = new Point3D(3579, 3423, 0);
+        private const int Entry = 7653;
+        private static long ReadBegin, ReadEnd, ReadDue, WriteBegin, WriteEnd, WriteDue;
+        private static int Firings, Arrivals;
+        private static long First;
+        private static readonly Account[] Slots = new Account[2];
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static PlayerMobile Owner, Guest;
+        private static int Boot, Lines, Polls, Loops;
+        private static bool Stopped, Sealed;
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/estate-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("Estate " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 1000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT")
+                && Environment.GetEnvironmentVariable("LW_STERILE") == "1"
+                && Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !File.Exists(Log)
+                && Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot)
+                && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 3 ? "1" : "0"), "entry");
+#if NATIVE_CONTROL
+            Require((Boot == 0 || Boot == 4) && !Directory.Exists("ShardfolkState")
+                && ScriptCompiler.FindTypeByFullName("Server.Custom.Confictura.Shardfolk.ResidentMobile") == null,
+                "unexpected registry");
+#else
+            Require(Boot >= 1 && Boot <= 3 && ResidentRegistry.Healthy && ResidentRegistry.Count == 0,
+                "candidate registry");
+#endif
+            Require(Accounts.Count == (Boot == 0 ? 0 : 2) && NetState.Instances.Count == 0 &&
+                (Boot != 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 0; i < Slots.Length; ++i)
+            {
+                string name = "lw-quest-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(name, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(name) as Account;
+                Require(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "locked slot");
+            }
+            Session.Locked = 2;
+            File.WriteAllText("_lw/locked.tsv", "2");
+            Session.Observed += Observe;
+        }
+
+#if NATIVE_CONTROL
+        private static PlayerMobile Make(int index)
+        {
+            PlayerMobile actor = new PlayerMobile();
+            actor.Player = true;
+            actor.Name = index == 0 ? "First reader" : "Second reader";
+            actor.Body = 400;
+            actor.RawStr = actor.RawDex = actor.RawInt = 80;
+            actor.Hits = actor.HitsMax;
+            actor.Mana = actor.ManaMax;
+            actor.Stam = actor.StamMax;
+            Slots[index][0] = actor;
+            if (actor.Backpack == null)
+                actor.AddItem(new Backpack());
+            actor.MoveToWorld(Arena, Map.Lodor);
+            return actor;
+        }
+
+        private static QuestTome Book(PlayerMobile player)
+        {
+            QuestTome book = new QuestTome();
+            book.QuestTomeOwner = player;
+            book.QuestTomeCitizen = "a friend";
+            book.QuestTomeDungeon = player.Region.Name;
+            book.QuestTomeLand = "Lodor";
+            book.QuestTomeGoals = 3;
+            book.QuestTomeType = 3;
+            book.GoalItem4 = "the gem";
+            book.VillainType = "OgreLord";
+            book.VillainName = "Thalon";
+            book.VillainTitle = "of the trial";
+            player.Backpack.DropItem(book);
+            return book;
+        }
+
+        private static void Populate()
+        {
+            PlayerMobile first = Make(0);
+            PlayerMobile second = Make(1);
+            QuestTome other = Book(second);
+            Park(second, other);
+            QuestTome book = Book(first);
+            ObeliskTip tip = new ObeliskTip();
+            tip.ObeliskOwner = first;
+            first.Backpack.DropItem(tip);
+            PaganBase pedestal = new PaganBase("air");
+            pedestal.MoveToWorld(new Point3D(Arena.X, Arena.Y + 1, Arena.Z), Map.Lodor);
+            pedestal.OnComponentUsed((AddonComponent)pedestal.Components[0], first);
+            Require(pedestal.Deleted && tip.HasAir == 1, "original stone");
+            BaseCreature unbound = Invoke(first, book);
+            Require(unbound.Spawner == null, "unexpected original link");
+            Park(first, book);
+        }
+#endif
+
+        private static void Park(PlayerMobile p, QuestTome book)
+        {
+            // Keep the ordinary region-exit call from withdrawing the prepared fight until the designated exit.
+            p.BankBox.DropItem(book);
+            p.Internalize();
+            p.LogoutMap = Land;
+            p.LogoutLocation = Back;
+            p.Backpack.DropItem(book);
+        }
+
+        private static BaseCreature Invoke(PlayerMobile p, QuestTome book)
+        {
+            Require(p.Region.Name == book.QuestTomeDungeon && book.QuestTomeType == 3, "clue");
+            book.OnDoubleClick(p);
+            BaseCreature result = null;
+            foreach (Mobile m in World.Mobiles.Values)
+                if (m is OgreLord && m.Combatant == p && m.Name == book.VillainName)
+                {
+                    Require(result == null, "duplicate encounter");
+                    result = (BaseCreature)m;
+                }
+            Require(result != null && result.Map == p.Map && result.InRange(p, 1), "no encounter");
+            Note("summon", p.Serial.Value, book.Serial.Value, result.Serial.Value, result.Combatant == p);
+            // Inspect ownership, never claim combat or a kill from these actors.
+            result.Frozen = true;
+            result.Combatant = null;
+            return result;
+        }
+
+        private static SpawnEntry EntrySource()
+        {
+            SpawnEntry e = SpawnEntry.Table[Entry] as SpawnEntry;
+            Require(e != null && e.ID == Entry && e.Region.Name == "Dungeon Despise" && e.Max == 6 &&
+                e.MinSpawnTime == TimeSpan.FromSeconds(1) && e.MaxSpawnTime == e.MinSpawnTime, "region entry");
+            return e;
+        }
+
+        // Staged taps bracket the native delta codec. The save thread touches scalar fields only.
+        internal static void Change(int id, bool saving, long start, long next)
+        {
+            long end = DateTime.Now.Ticks;
+            if (id != Entry)
+                return;
+            if (saving)
+            {
+                WriteBegin = start;
+                WriteEnd = end;
+                WriteDue = next;
+            }
+            else
+            {
+                ReadBegin = start;
+                ReadEnd = end;
+                ReadDue = next;
+            }
+        }
+
+        internal static void Fired(int id, int count)
+        {
+            if (id != Entry)
+                return;
+            if (++Firings == 1)
+                First = DateTime.Now.Ticks;
+            Arrivals += count;
+        }
+
+        private static void RegionCut(string mark)
+        {
+            SpawnEntry e = EntrySource();
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            Timer t = (Timer)typeof(SpawnEntry).GetField("m_SpawnTimer", flags).GetValue(e);
+            long next = ((DateTime)typeof(SpawnEntry).GetField("m_NextSpawn", flags).GetValue(e)).Ticks;
+            Note("timer", mark, Entry, DateTime.Now.Ticks, e.Running, e.SpawnedObjects.Count, t != null,
+                next, Firings, Arrivals, First, ReadBegin, ReadEnd, ReadDue, WriteBegin, WriteEnd, WriteDue);
+            Require(e.SpawnedObjects.Count <= e.Max && (t != null) == e.Spawning, "timer state");
+            foreach (ISpawnable member in e.SpawnedObjects)
+            {
+                DungeonChest box = member as DungeonChest;
+                Require(box != null && !box.Deleted && member.Spawner == e && box.Map == e.Region.Map &&
+                    box.Parent == null && World.FindItem(box.Serial) == box, "spawn link");
+                Note("box", mark, box.Serial.Value, box.Map.MapID, box.X, box.Y, box.Z, box.ContainerLevel,
+                    box.ContainerTouched, member.Spawner == e);
+            }
+        }
+
+        private static QuestTome Original(PlayerMobile p)
+        {
+            QuestTome book = p.Backpack.FindItemByType(typeof(QuestTome)) as QuestTome;
+            Require(book != null && book.QuestTomeOwner == p && book.IsChildOf(p.Backpack) &&
+                book.QuestTomeGoals == 3 && book.GoalItem4 == "the gem" && book.VillainType == "OgreLord" &&
+                book.VillainName == "Thalon" && book.VillainTitle == "of the trial", "owner or goals");
+            return book;
+        }
+
+        private static void Snapshot(string mark)
+        {
+            Require(Owner != null && Guest != null && Owner != Guest && !Owner.Deleted && !Guest.Deleted &&
+                Owner.Map == Map.Internal && Guest.Map == Map.Internal &&
+                Slots[0][0] == Owner && Slots[1][0] == Guest && Owner.AccessLevel == AccessLevel.Player &&
+                Guest.AccessLevel == AccessLevel.Player && NetState.Instances.Count == 0, "accounts");
+            QuestTome old = Original(Owner), next = Original(Guest);
+            Note("books", mark, Owner.Serial.Value, old.Serial.Value, old.QuestTomeGoals, old.QuestTomeType,
+                Guest.Serial.Value, next.Serial.Value, next.QuestTomeGoals, next.QuestTomeType,
+                old.QuestTomeCitizen == "", next.QuestTomeCitizen == "", old.QuestTomeDungeon == next.QuestTomeDungeon);
+            foreach (Mobile m in World.Mobiles.Values)
+                if (m is OgreLord && m.Name == old.VillainName && m.Title == old.VillainTitle)
+                {
+                    OgreLord ogre = (OgreLord)m;
+                    Require(ogre.Alive && !ogre.Deleted && !ogre.Controlled && !ogre.Summoned &&
+                        ogre.Map == Map.Lodor, "wrong villain");
+                    Note("foe", mark, m.Serial.Value, ogre.Spawner == null ? 0 :
+                        (object)ogre.Spawner == next ? next.Serial.Value : -1);
+                }
+#if !NATIVE_CONTROL
+            Require(ResidentRegistry.Healthy && !ResidentStore.Writing, "registry");
+            foreach (VillainRecord r in QuestTome.CaptureVillains())
+                Note("bound", mark, r.Version, r.Owner, r.Book, r.Boss);
+#endif
+            ObeliskTip tip = Owner.Backpack.FindItemByType(typeof(ObeliskTip)) as ObeliskTip;
+            Require(tip != null && tip.ObeliskOwner == Owner && tip.HasAir == 1, "stone owner");
+            foreach (Item item in World.Items.Values)
+            {
+                Require(!(item is MajorItemOnCorpse), "unexpected payout");
+                PaganBaseEmpty pedestal = item as PaganBaseEmpty;
+                if (pedestal == null)
+                    continue;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                Timer decay = (Timer)typeof(PaganBaseEmpty).GetField("m_DecayTimer", flags).GetValue(item);
+                DateTime end = (DateTime)typeof(PaganBaseEmpty).GetField("m_DecayTime", flags).GetValue(item);
+                Require(!pedestal.Deleted && decay != null && decay.Running && end > DateTime.Now, "pedestal expiry");
+                Note("stone", mark, tip.Serial.Value, tip.ObeliskOwner.Serial.Value, tip.HasAir, tip.HasEarth,
+                    tip.HasFire, tip.HasWater, pedestal.Serial.Value, pedestal.ItemType, item.Map.MapID,
+                    item.X, item.Y, item.Z, end.Ticks, decay.Delay.Ticks, DateTime.Now.Ticks);
+            }
+            RegionCut(mark);
+        }
+
+        private static void Visit()
+        {
+#if !NATIVE_CONTROL
+            if (Boot > 2)
+                return;
+            QuestTome book = Original(Guest);
+            Guest.MoveToWorld(Arena, Map.Lodor);
+            if (Boot == 1)
+            {
+                Require(QuestTome.CaptureVillains().Count == 0, "inferred owner");
+                BaseCreature linked = Invoke(Guest, book);
+                Require(linked.Spawner == book, "missing link");
+            }
+            else
+            {
+                List<VillainRecord> links = QuestTome.CaptureVillains();
+                Require(links.Count == 1 && links[0].Owner == Guest.Serial && links[0].Book == book.Serial &&
+                    Guest.Region.Name == book.QuestTomeDungeon, "wrong binding");
+                Mobile linked = World.FindMobile(links[0].Boss);
+                Require(linked != null && !linked.Deleted, "missing foe");
+                Guest.MoveToWorld(Back, Land);
+                Note("exit", Guest.Serial.Value, book.Serial.Value, linked.Serial.Value, linked.Deleted,
+                    QuestTome.CaptureVillains().Count);
+                Require(linked.Deleted, "withdrawal");
+            }
+            Park(Guest, book);
+#endif
+        }
+
+        internal static void Seal()
+        {
+            Require(!Sealed && Boot < 3 && Polls > 0, "write boundary");
+#if NATIVE_CONTROL
+            SpawnEntry source = EntrySource();
+            Require(!source.Running && source.SpawnedObjects.Count == 0, "occupied entry");
+            source.Start();
+#endif
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+#if !NATIVE_CONTROL
+        private static int Count(Type type, string name)
+        {
+            object queue = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            return (int)queue.GetType().GetProperty("Count").GetValue(queue, null);
+        }
+#endif
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+#if NATIVE_CONTROL
+                if (Boot == 0)
+                    Populate();
+#endif
+                Owner = Slots[0][0] as PlayerMobile;
+                Guest = Slots[1][0] as PlayerMobile;
+                Snapshot("opened");
+                Visit();
+                Snapshot("checked");
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed");
+                Snapshot(mark);
+                return;
+            }
+            int prior = Lines;
+            Require(mark == "pulse" || mark == "end", "report");
+            Snapshot(mark == "pulse" ? "p" + (++Polls) : mark);
+            int waiting = 0, routes = 0, held = 0;
+#if !NATIVE_CONTROL
+            waiting = Count(typeof(ActorRoutine), "Waiting");
+            routes = Count(typeof(ResidentTravel), "Pending");
+            held = StandingSpots.Count;
+#endif
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + routes + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, routes, held, Loops, Lines - prior + 1);
+            UmbraGuard.Census(waiting, routes, held, Lines - prior, Loops, 0);
+            Require(waiting == 0 && routes == 0 && held == 0, "unexpected work");
+            Loops = 0;
+        }
+    }
+}

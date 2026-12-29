@@ -2550,3 +2550,7 @@ Disposable staging only, candidate Data unchanged. Require a real wait, a vetoed
 ## 2026-12-29 13:26 UTC · M4-58 · Stop after a real pointer replacement failure and recover the unchanged parent
 
 lw378 at 1c3c5325 demonstrated a real paired drain during the manifest stall. The second native save returned before error 32 stopped publication. G1 and its pointer survived, recovery rejected both the interrupted 67-file image and invalid population, and all 43 G1 files and five ingots came back. The test explicitly exited after refusal. Hardware, full-load and uninstrumented startup effects remain separate. No gameplay changes or pressure exceptions.
+
+## 2026-12-29 13:36 UTC · M4-59 · Register the unlinked original quest, current ownership and actual regional clocks
+
+One sterile old-to-current save test exercises old unbound and new bound encounters in the same world. Require actual native holder and paired XML, exact withdrawal, live pedestal timeout and a genuine regional spawn. Record any missed opportunity. See M4.md. No character login, current player records or repeated fight.

@@ -30,6 +30,8 @@ def lock(lab):
 
 
 def install(lab, meta):
+    probe = meta['args']['probe']
+    lab.require(probe in ('EstateBridge','QuestBridge'), 'Unknown bridge')
     old = lab.native_control
     lab.require(lab.control == OLD and meta["source"] == (OLD if old else NEW)
                 and lab.git("rev-parse","HEAD:Data") == TREE and not meta["edits"], "Estate source")
@@ -42,7 +44,7 @@ def install(lab, meta):
     lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD and code.startswith(define)
                 and sha256(guarded.encode()).hexdigest() == umbra.STAGED["LWSession"], "Changed observation")
     before = "            UmbraGuard.BeforeWrite(name);"
-    lab.atomic(session, (define + one(guarded, before, before+"\n            EstateBridge.Seal();")).encode())
+    lab.atomic(session, (define + one(guarded, before, before+"\n            "+probe+".Seal();")).encode())
     meta["probes"]["Session"] = lab.sha(session)
     if old:
         # Main has no resident assembly. Require its exact native status and zero bodies.
@@ -50,14 +52,14 @@ def install(lab, meta):
         lab.atomic(guard, one(guard.read_text("utf-8-sig"), '(string)line[10] != "True"',
                               '(string)line[10] != "absent" || (int)line[8] != 0 || (int)line[9] != 0').encode())
         meta["probes"]["UmbraGuard"] = lab.sha(guard)
-        fixture = lab.safe(base/"LWEstateBridge.cs")
+        fixture = lab.safe(base/("LW"+probe+".cs"))
         lab.atomic(fixture, define.encode()+fixture.read_bytes())
-        meta["probes"]["EstateBridge"] = lab.sha(fixture)
+        meta["probes"][probe] = lab.sha(fixture)
     meta["bridgeInputs"] = dict(driver=lab.sha(Path(__file__)), lab=lab.sha(lab.here/"lab.py"),
         umbra=lab.sha(lab.here/"umbra.py"), checker=lab.sha(lab.here/"check_estate_bridge.py"),
-        observations=lab.sha(lab.here/"EstateBridge.cs.txt"), originalGuard=umbra.GUARD)
+        observations=lab.sha(lab.here/(probe+".cs.txt")), originalGuard=umbra.GUARD)
 
-def collect(lab, boot, folder):
+def collect(lab, boot, folder, *, quest=False):
     umbra.retain(lab, boot, folder, native=lab.native_control)
     stop = lab.safe(folder/"estate-stop.txt")
     if stop.exists():
@@ -72,6 +74,8 @@ def collect(lab, boot, folder):
     raw = path.read_text("utf-8-sig")
     lines = raw.splitlines()
     typed = r"(?:seed|keys|cut|person|weapon|bag|pets|bill|custodian|house|door|secure|listing|sale|corpse|time|access|checkout|poll)"
+    if quest:
+        typed = r"(?:books|foe|bound|stone|timer|box|exit|summon|poll)"
     boot["estate"] = [s for s in lines if re.fullmatch(typed+r"(?:\t[-A-Za-z0-9_ ]{1,40}){1,30}",s)]
     if not raw.endswith("\n") or lines != boot["estate"] or len(lines) > 1000:
         boot["incomplete"] = True
@@ -165,8 +169,9 @@ def workspace(lab, owner, used):
     lab.require(not Path(name).exists(), "Child stage still present")
 
 
-def series(lab, args, meta, used):
-    import check_estate_bridge as check
+def series(lab, args, meta, used, *, check=None):
+    if check is None:
+        import check_estate_bridge as check
     owner = lab.stage
     package = lab.safe(owner/"original.zip")
     source, target = copy.copy(args), copy.copy(args)
