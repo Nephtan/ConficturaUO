@@ -13,10 +13,14 @@ def observe_core(lab, meta):
     # No event subscription or background reader. Only this disposable image takes counts.
     import visit_care
     community = meta['args'].get('visit_community', False)
-    care = community or meta['args'].get('visit_care', False)
+    expedition = meta['args'].get('visit_expedition', False)
+    care = expedition or community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
     expected = visit_care.args if care else args
-    if community:
+    if expedition:
+        import visit_expedition
+        expected = visit_expedition.args
+    elif community:
         import visit_community
         expected = visit_community.args
     lab.require(meta['args']['label'] == expected[0] and not meta['edits'] and
@@ -47,7 +51,8 @@ def install(lab, meta):
     trace = meta['display'] = dict(driver=lab.sha(Path(__file__)), sources={}, images=[])
     require = lab.require
     community = meta['args'].get('visit_community', False)
-    care = community or meta['args'].get('visit_care', False)
+    expedition = meta['args'].get('visit_expedition', False)
+    care = expedition or community or meta['args'].get('visit_care', False)
     base = 'd0de97d8' if care else '5d168e16'
     require(lab.git('rev-parse', base + ':Data') == lab.git('rev-parse', 'HEAD:Data')
             and all(meta['coreInputs'][name] == hashes[1] for name, hashes in meta['visitEdges']['sites'].items())
@@ -67,10 +72,13 @@ def install(lab, meta):
     if care:
         import visit_care
         trace['careDriver'] = lab.sha(Path(visit_care.__file__))
-    market = 'VisitCommunity' if community else 'VisitCare'
+    market = 'VisitExpedition' if expedition else 'VisitCommunity' if community else 'VisitCare'
     for probe in ((market, 'UmbraGuard') if care else ('VisitDisplay', 'CatalogCases', 'UmbraGuard')):
         lab.install(meta, probe)
-    if community:
+    if expedition:
+        import visit_expedition
+        visit_expedition.install(lab, meta, edit)
+    elif community:
         import visit_community
         visit_community.assemble(lab, meta)
     require(meta['probes']['UmbraGuard'] == umbra.GUARD, 'Guard source')
@@ -82,7 +90,8 @@ def install(lab, meta):
     entry = '                entries.Add(new StreetEntry(from, offer));'
     review = '                Viewer.SendGump(new Confirm(this));'
     reply = '                    if (info == null || info.ButtonID != 1)'
-    edit('Custom/Shardfolk/StreetTradeMenu.cs',
+    if not expedition:
+        edit('Custom/Shardfolk/StreetTradeMenu.cs',
          (entry, '            {\n' + entry +
           '\n                LW.VisitDisplay.Menu("entry", from, offer, 0);\n            }'),
          (review, review + '\n                LW.VisitDisplay.Menu("quote", Viewer, Offer, 0);'),
@@ -124,7 +133,7 @@ def install(lab, meta):
             }
 '''
     if care:
-        people = 3 if community else 2
+        people = 1 if expedition else 3 if community else 2
         census = umbra.one(census, 'line[8] != 1 || (int)line[9] != 1',
                            f'line[8] != {people} || (int)line[9] != {people}')
         a, b = census.index('                invalid |= actors.Count'), census.index('                Census(w')

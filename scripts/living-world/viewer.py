@@ -166,6 +166,7 @@ class Client:
         self.lab = lab
         self.event = event
         self.process = None
+        self.clip = None
         self.resources = []
         self.folder = lab.safe(lab.stage / "visitor")
         self.settings = self.folder / "settings.json"
@@ -233,12 +234,17 @@ class Client:
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                         creationflags=subprocess.CREATE_NO_WINDOW)
         self.evidence.update(started=True, opened=lab.utc())
+        if meta['args'].get('visit_expedition'):
+            from visit_expedition import GameClip
+            self.clip = GameClip(self, meta)
         print("Disposable ClassicUO started", self.event["index"], flush=True)
 
     def observe(self):
         if not self.process or time.monotonic() < self.next:
             return
         code = self.process.poll()
+        if self.clip:
+            self.clip.observe(code)
         if code is None:
             rows = self.lab.sockets(self.process.pid)
             established = sum(allow(self.lab, row) for row in rows)
@@ -253,6 +259,8 @@ class Client:
 
     def finish(self):
         try:
+            if self.clip:
+                self.clip.stop()
             if self.process:
                 if self.process.poll() is None:
                     self.process.terminate()
@@ -328,6 +336,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_expedition", False):
+        import visit_expedition
+        return visit_expedition.series(lab, args, meta, env)
     if getattr(args, "visit_community", False):
         import visit_community
         return visit_community.series(lab, args, meta, env)

@@ -1,0 +1,563 @@
+// Disposable M3 camp. The fixture never orders, equips, pays, heals, fights or loots for the hunter.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Engines.PartySystem;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+// Include stored seats
+
+namespace LW
+{
+    public sealed class ExpeditionCounter : BaseVendor
+    {
+        private readonly List<SBInfo> books = new List<SBInfo>();
+        protected override List<SBInfo> SBInfos { get { return books; } }
+        public override void InitSBInfo() { books.Add(new Supplies()); }
+        public override int GetPriceScalar() { return 100; }
+        public ExpeditionCounter() : base("the provisioner") {}
+        public ExpeditionCounter(Serial serial) : base(serial) {}
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            if (reader.ReadInt() != 0)
+                throw new InvalidDataException("Expedition counter version");
+        }
+
+        private sealed class Supplies : SBInfo
+        {
+            private readonly List<GenericBuyInfo> stock = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return stock; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+            public Supplies()
+            {
+                stock.Add(new GenericBuyInfo(typeof(Bandage), 2, 30, 0xE21, 0));
+                stock.Add(new GenericBuyInfo(typeof(Club), 16, 3, 0x13B4, 0));
+                stock.Add(new GenericBuyInfo(typeof(Broadsword), 35, 3, 0xF5E, 0));
+                stock.Add(new GenericBuyInfo(typeof(Kryss), 32, 3, 0x1401, 0));
+                stock.Add(new GenericBuyInfo(typeof(Bow), 40, 3, 0x13B2, 0));
+                stock.Add(new GenericBuyInfo(typeof(Arrow), 2, 60, 0xF3F, 0));
+            }
+        }
+    }
+
+    internal static class VisitDisplay
+    {
+        private const string Log = "_lw/expedition.tsv";
+        private static readonly StringBuilder Buffer = new StringBuilder();
+        private static readonly Point3D Gate = new Point3D(2662, 3309, 0);
+        private static readonly Point3D Entry = new Point3D(2662, 3308, 0);
+        private static readonly Point3D Landing = new Point3D(7001, 58, 0);
+        private static readonly Map Town = Map.Sosaria;
+        private static PlayerMobile Player;
+        private static ResidentMobile Hunter;
+        private static ResidentRecord Profile;
+        private static ExpeditionCounter Shop;
+        private static PremiumSpawner Nest;
+        private static BaseCreature Last;
+        private static int Index, Rows, AtReturn;
+        private static bool Armed, Sealed;
+        private static DateTime Returned;
+        private static string PartyState, VitalState;
+        private static int Bills, Gear;
+        private static int PriorVisits;
+
+        private static void Check(bool ok, string why)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Isolated expedition " + why);
+        }
+
+        private static void Flush()
+        {
+            if (Buffer.Length == 0)
+                return;
+            File.AppendAllText(Log, Buffer.ToString());
+            Buffer.Length = 0;
+        }
+
+        private static void Row(string kind, params object[] fields)
+        {
+            Check(++Rows <= 48000, "trace limit");
+            Buffer.Append(kind).Append('\t').Append(DateTime.UtcNow.Ticks).Append('\t');
+            Buffer.AppendLine(String.Join("\t", fields));
+            if (Buffer.Length >= 8192)
+                Flush();
+        }
+
+        private static int Id(IEntity obj) { return obj == null ? 0 : obj.Serial.Value; }
+        private static int Count(Container pack, Type kind) { return pack == null ? 0 : pack.GetAmount(kind); }
+
+        private static void Home(PlayerMobile staff)
+        {
+            for (int r = 5; r <= 12; ++r)
+                for (int dx = -r; dx <= r; ++dx)
+                    for (int dy = -r; dy <= r; ++dy)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
+                            continue;
+                        foreach (Point3D p in StandingSpots.Levels(Town, Gate.X + dx, Gate.Y + dy, Gate.Z))
+                        {
+                            if (!SiteScan.Home(Town, p) || !StandingSpots.Near(Town, p, Gate, 14) ||
+                                DungeonRoad.Area(Town, p) != null)
+                                continue;
+                            staff.MoveToWorld(p, Town);
+                            if (ResidentRegistry.Create(staff, "Adventurer", "expedition").StartsWith("Created."))
+                                return;
+                        }
+                    }
+            throw new InvalidOperationException("No lawful home");
+        }
+
+        private static Point3D Place(Point3D origin, int low, int high, bool dungeon)
+        {
+            for (int r = low; r <= high; ++r)
+                for (int dx = -r; dx <= r; ++dx)
+                    for (int dy = -r; dy <= r; ++dy)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r)
+                            continue;
+                        foreach (Point3D p in StandingSpots.Levels(Town, origin.X + dx, origin.Y + dy, origin.Z))
+                            if (p != Landing && p != Entry && p != Gate && p != Player.LogoutLocation &&
+                                StandingSpots.Available(Town, p, null, DateTime.UtcNow) &&
+                                StandingSpots.Near(Town, p, origin, high + 1) &&
+                                StandingSpots.Near(Town, origin, p, high + 1) &&
+                                DungeonRoad.Area(Town, p) == DungeonRoad.Area(Town, origin) &&
+                                (dungeon ? Town.CanSpawnMobile(p) && !SiteScan.Guarded(Town, p) :
+                                 RoadGraph.PublicFloor(Town, p)))
+                                return p;
+                    }
+            throw new InvalidOperationException("No lawful placement " + (dungeon ? "room" : "camp"));
+        }
+
+        private static void SetUp(Server.Accounting.Account account)
+        {
+            Check(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "origin");
+            Player = new PlayerMobile();
+            account[0] = Player;
+            using (new Server.Misc.RegenRates.RatePreview(Player))
+                Player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Player);
+            Player.Name = "Alric";
+            Player.Race = Race.Human;
+            Player.Body = 400;
+            Player.Hunger = Player.Thirst = 20;
+            Player.InitStats(60, 10, 10);
+            Player.AddItem(new Shirt());
+            Player.AddItem(new LongPants());
+            Player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Player.AddItem(pack);
+            pack.DropItem(new Gold(100));
+            Player.Skills[SkillName.Swords].Base = 50;
+            Player.Skills[SkillName.Tactics].Base = 50;
+            Player.AddItem(new Broadsword());
+            Player.LogoutMap = Town;
+            Player.LogoutLocation = Gate;
+            Check(Player.Map == Map.Internal && Town.CanFit(Gate, 16, true, true) &&
+                DungeonRoad.Area(Town, Landing) != null, "portal");
+            new Teleporter(Landing, Town).MoveToWorld(Entry, Town);
+            new Teleporter(Gate, Town).MoveToWorld(Landing, Town);
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                ResidentRegistry.Pause(false);
+                Home(staff);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Identify();
+            Point3D place = Place(Hunter.Location, 2, 5, false);
+            Shop = new ExpeditionCounter();
+            Shop.Home = place;
+            Shop.RangeHome = 0;
+            Shop.MoveToWorld(place, Town);
+            BankChest bank = new BankChest();
+            bank.MoveToWorld(Place(Hunter.Location, 2, 6, false), Town);
+            Point3D room = Place(Landing, 6, 10, true);
+            Nest = new PremiumSpawner("Ratman");
+            Nest.HomeRange = 0;
+            Nest.WalkingRange = 1;
+            Nest.MinDelay = TimeSpan.FromSeconds(60);
+            Nest.MaxDelay = TimeSpan.FromSeconds(90);
+            Nest.MoveToWorld(room, Town);
+            Row("camp", Id(Hunter), Hunter.X, Hunter.Y, Hunter.Z, Profile.X, Profile.Y, Profile.Z,
+                ExpeditionKit.Skill(Profile), Id(Shop), Shop.X, Shop.Y, Shop.Z, Id(bank), bank.X, bank.Y, bank.Z,
+                Id(Nest), room.X, room.Y, room.Z, Nest.Running, Nest.HomeRange, Nest.WalkingRange,
+                (int)Nest.MinDelay.TotalSeconds, (int)Nest.MaxDelay.TotalSeconds);
+        }
+
+        private static void Identify()
+        {
+            List<ResidentMobile> people = ResidentRegistry.DirectoryBodies();
+            Check(people.Count == 1, "hunter count");
+            Hunter = people[0];
+            Profile = ResidentRegistry.ActiveProfile(Hunter);
+            Check(Pair(people), "hunter identity");
+        }
+
+        internal static bool Participant(ResidentMobile who) { return who != null && who == Hunter; }
+        internal static bool Pair(List<ResidentMobile> people)
+        {
+            return people.Count == 1 && Participant(people[0]) && Profile != null &&
+                Profile.Request == "expedition" && Profile.Job == "Adventurer" &&
+                ResidentRegistry.ActiveProfile(Hunter) == Profile && Hunter.NetState == null &&
+                Hunter.Account == null && !Hunter.Player && !Hunter.Deleted;
+        }
+
+        private static void GearRow(string tag, Mobile owner, Item item)
+        {
+            BaseWeapon w = item as BaseWeapon;
+            BaseArmor a = item as BaseArmor;
+            Row("gear", tag, Id(owner), Id(item.Parent as IEntity), Id(item), item.GetType().Name,
+                item.Amount, item.Hue, (int)item.Layer, w != null ? w.HitPoints : a != null ? a.HitPoints : -1,
+                w != null ? w.MaxHitPoints : a != null ? a.MaxHitPoints : -1);
+            Container bag = item as Container;
+            if (bag != null)
+                foreach (Item piece in bag.Items)
+                    GearRow(tag, owner, piece);
+        }
+
+        private static void Cut(string tag)
+        {
+            Row("cut", tag, Index, ResidentRegistry.Paused, Profile.Controller, NetState.Instances.Count);
+            foreach (Mobile who in new Mobile[] { Hunter, Player })
+            {
+                BankBox bank = who.FindBankNoCreate();
+                bool user = who == Player;
+                Row("actor", tag, Id(who), user ? "player" : Profile.Id, user ? "-" : Profile.Incarnation,
+                    who.Alive, Id(who.Backpack), Id(bank), Count(who.Backpack, typeof(Gold)), Count(bank, typeof(Gold)),
+                    who.RawStr, who.RawDex, who.RawInt, who.Skills.GetBaseTotal(), who.Skills.Cap,
+                    user ? 0 : Profile.Transactions.Count, user ? 0 : Profile.Lots.Count);
+                for (int n = 0; n < who.Skills.Length; ++n)
+                {
+                    Skill skill = who.Skills[n];
+                    if (skill.BaseFixedPoint > 0)
+                        Row("skill", tag, Id(who), skill.SkillName, skill.BaseFixedPoint, skill.CapFixedPoint, skill.Lock);
+                }
+                foreach (Item piece in who.Items)
+                    GearRow(tag, who, piece);
+            }
+            foreach (SettlementRecord bill in Profile.Transactions)
+                Row("bill", tag, bill.Id, bill.State, bill.Kind, bill.Counterparty, bill.Item,
+                    bill.Quantity, bill.Gold, bill.Tax, bill.CreatedUtc, bill.Hunt == null ? -1 : bill.Hunt.Spawner);
+            foreach (WorkLot lot in Profile.Lots)
+                Row("lot", tag, lot.Serial, lot.Source, lot.Type, lot.Units, lot.Cost,
+                    lot.MadeUtc, lot.Hunt == null ? -1 : lot.Hunt.Spawner);
+            foreach (GenericBuyInfo line in Shop.GetBuyInfo())
+                Row("stock", tag, Id(Shop), Shop.LastRestock.Ticks, line.Type.Name, line.Price,
+                    line.Amount, line.MaxAmount);
+            Flush();
+        }
+
+        private static void Vitals(bool always)
+        {
+            Container bag = Hunter.Backpack;
+            string now = String.Join("\t", Hunter.X, Hunter.Y, Hunter.Z, Hunter.Map.MapIndex, Hunter.Hits, Hunter.HitsMax,
+                Hunter.Stam, Hunter.Warmode, Id(Hunter.Combatant), Hunter.Aggressed.Count, Hunter.Aggressors.Count,
+                Hunter.Poisoned, Count(bag, typeof(Bandage)), Count(bag, typeof(Arrow)), Count(bag, typeof(Gold)),
+                Count(bag, typeof(DDCopper)), Count(bag, typeof(DDSilver)), Count(Hunter.FindBankNoCreate(), typeof(Gold)),
+                Id(Hunter.Weapon as Item), Player.X, Player.Y, Player.Z, Player.Map.MapIndex, Player.Hits,
+                Id(Player.Combatant), Player.Warmode, Id(Last), Last == null ? -1 : Last.Hits, Id(Last == null ? null : Last.Combatant),
+                Profile.Transactions.Count, Profile.Lots.Count, Hunter.Alive, Player.Alive, Profile.Controller);
+            if (always || now != VitalState)
+                Row("vital", now);
+            VitalState = now;
+            if (Bills != Profile.Transactions.Count || Gear != Profile.Lots.Count)
+            {
+                Bills = Profile.Transactions.Count;
+                Gear = Profile.Lots.Count;
+                if (Bills == 0 || Profile.Transactions[Bills - 1].State == "Settled")
+                    Cut("change" + (++PriorVisits));
+            }
+            Party group = Party.Get(Player);
+            PartyMemberInfo leader = group == null ? null : group[Player];
+            PartyMemberInfo follower = group == null ? null : group[Hunter];
+            string seat = String.Join("\t", CompanionParty.VisitState(Player, Hunter), Profile.Controller,
+                leader != null && leader.CanLoot, follower != null && follower.CanLoot, NetState.Instances.Count,
+                Player.Map == Map.Internal, Player.NetState != null);
+            if (always || seat != PartyState)
+                Row("seat", seat);
+            PartyState = seat;
+        }
+
+        internal static void Exchange(SettlementRecord bill, Item moved, int before, int change, int start, int end)
+        {
+            Check(bill.Hunt.Spawner == Id(Nest), "exchange source");
+            Row("exchange", bill.Id, bill.Item, moved.GetType().Name, Id(moved), moved.Deleted,
+                before, bill.Quantity, change, start, end, bill.Hunt.Spawner, bill.Counterparty);
+        }
+
+        internal static void Death(Mobile owner, Corpse remains)
+        {
+            if (owner != Hunter && owner != Player && !(owner is Ratman))
+                return;
+            Row("death", Id(owner), owner.GetType().Name, Id(owner.LastKiller), Id(remains), Id(remains.Killer),
+                Id(remains.Owner), remains.Aggressors.Count, remains.Items.Count, owner.DamageEntries.Count,
+                owner.X, owner.Y, owner.Z, remains.X, remains.Y, remains.Z, Profile.Controller, NetState.Instances.Count);
+            foreach (DamageEntry damage in owner.DamageEntries)
+                Row("damage", Id(owner), Id(damage.Damager), damage.DamageGiven, damage.HasExpired,
+                    damage.Responsible == null ? 0 : damage.Responsible.Count);
+            foreach (Item item in remains.Items)
+                Row("corpse", Id(remains), Id(item), item.GetType().Name, item.Amount, item.Parent == remains,
+                    item.Movable, item.Visible);
+            Flush();
+        }
+
+        internal static void Strike(Mobile target, Mobile source, int damage, bool lethal)
+        {
+            if (target == Hunter || target == Player || target is Ratman)
+                Row("strike", Id(target), Id(source), damage, lethal, target.Hits, target.X, target.Y,
+                    TurnBasedCombatBridge.GetTime(target).Ticks, TurnBasedCombatBridge.IsParticipant(target));
+        }
+
+        internal static void Invitation(Mobile leader, Mobile body, bool allowed)
+        {
+            Row("invite", Id(leader), Id(body), allowed,
+                Visit.From(typeof(AddPartyTarget), "OnTarget") ? "target" :
+                Visit.From(typeof(Server.ContextMenus.AddToPartyEntry), "OnClick") ? "menu" : "unknown");
+        }
+
+        internal static void Consent(Mobile from, bool canLoot)
+        {
+            Row("consent", Id(from), canLoot);
+        }
+
+        internal static void Handoff(Mobile body, DateTime logical, DateTime wall)
+        {
+            if (body == Hunter || body == Player || body is Ratman)
+                Row("wall", Id(body), logical.Ticks, wall.Ticks);
+        }
+
+        internal static void Turn(string name, TurnCombatGroup group, Mobile body)
+        {
+            if (Index == 1 && Hunter != null)
+                Row("turn", name, Id(body), group == null ? -1 : group.ID, group == null ? -1 : group.Round,
+                    group == null || group.Current == null ? 0 : Id(group.Current.Mobile),
+                    group == null || group.Current == null ? 0 : group.Current.LogicalTime.Ticks);
+        }
+
+        private static void Tick(Mobile who, BaseAI brain, string step, DateTime logical)
+        {
+            if (Sealed || !(who == Hunter || who is Ratman))
+                return;
+            TurnParticipant seat = TurnBasedCombatManager.Instance.GetParticipant(who);
+            TurnCombatGroup group = seat == null ? null : seat.Group;
+            Row("clock", Id(who), step, who.X, who.Y, who.Z, who.Hits, Id(who.Combatant), logical.Ticks,
+                TurnBasedCombatBridge.GetTime(who).Ticks, group == null ? -1 : group.ID, group == null ? -1 : group.Round,
+                group != null && group.Current == seat, seat == null ? 0 : seat.LogicalTime.Ticks,
+                seat == null ? 0 : seat.ActionPoints, Profile.Controller);
+            if (who == Hunter)
+                Vitals(false);
+        }
+
+        private static void Spawns()
+        {
+            Dictionary<Mobile, bool> children = new Dictionary<Mobile, bool>();
+            Nest.CollectLivingChildren(children);
+            Check(children.Count <= 1, "unexpected spawn count");
+            foreach (Mobile child in children.Keys)
+            {
+                BaseCreature foe = child as BaseCreature;
+                Check(foe is Ratman, "spawn type");
+                if (foe != Last)
+                {
+                    Last = foe;
+                    Row("spawn", Id(Nest), Id(foe), foe.GetType().Name, foe.X, foe.Y, foe.Z, foe.Hits, foe.HitsMax,
+                        Id(DungeonRoad.Source(foe)), foe.DamageMin, foe.DamageMax, foe.Fame,
+                        (int)(ResidentDefense.Power(Hunter) * 1000), (int)(ResidentDefense.Threat(foe) * 1000),
+                        HuntChoice.Wild(foe), foe.AIObject != null, foe.Hidden, Id(foe.Combatant),
+                        StandingSpots.Near(Town, Landing, foe.Location, 16), foe.Map == Town);
+                }
+                if (Index == 1 && !Armed && foe.Alive && DungeonRoad.Source(foe) == Nest &&
+                    foe.Combatant == null && foe.DamageEntries.Count == 0)
+                {
+                    Armed = TurnBasedCombatManager.Instance.ArmTestMobile(foe);
+                    Row("arm", Id(foe), Armed, Id(Nest), NetState.Instances.Count);
+                }
+            }
+        }
+
+        private static void Road(ResidentMobile body, string step, int number)
+        {
+            if (body != Hunter)
+                return;
+            Row("road", step, number, body.X, body.Y, body.Z, body.Map.MapIndex,
+                RoadGraph.Distance(body.Location, HomeLife.Primary(body, Profile)), body.Hits, body.HitsMax,
+                Id(body.Weapon as Item), Count(body.Backpack, typeof(Bandage)), Count(body.Backpack, typeof(Arrow)),
+                Profile.Transactions.Count, Profile.Controller, NetState.Instances.Count);
+            if (step == "returned")
+            {
+                AtReturn = Profile.Transactions.Count;
+                Returned = DateTime.UtcNow;
+            }
+            Vitals(true);
+            Flush();
+        }
+
+        private static void Round(ResidentMobile body, BaseCreature foe, string step)
+        {
+            if (body != Hunter)
+                return;
+            Row("round", step, Id(foe), foe.Hits, foe.HitsMax, foe.X, foe.Y, Id(DungeonRoad.Source(foe)),
+                body.Hits, body.X, body.Y, Id(body.Combatant), Id(foe.Combatant), Profile.Controller,
+                NetState.Instances.Count, Party.Get(body) != null);
+            Vitals(true);
+            Flush();
+        }
+
+        internal static void Door(Item gate, Mobile leader, Point3D departure)
+        {
+            if (leader == Hunter || leader == Player)
+                Row("door", Id(gate), Id(leader), departure.X, departure.Y, departure.Z, leader.X, leader.Y, leader.Z,
+                    Id(Hunter), Hunter.X, Hunter.Y, Hunter.Z, Profile.Controller, Party.Get(leader) != null);
+        }
+
+        private static bool Quiet()
+        {
+            return !HuntingTrip.Underway(Profile) && !ResidentTravel.Busy(Hunter) &&
+                ResidentTravel.FreeToTravel(Hunter, Profile) && Profile.Controller == 0 &&
+                Hunter.Party == null && Hunter.Hunt == null && !TurnBasedCombatBridge.IsParticipant(Player) &&
+                Player.NetState == null && NetState.Instances.Count == 0;
+        }
+
+        private static bool Seal()
+        {
+            if (Sealed)
+                return true;
+            if (Index == 2 || ResidentRegistry.Paused || !Quiet())
+                return false;
+            if (Index == 0)
+            {
+                if (Returned == DateTime.MinValue || Last == null || !Last.Alive || Last.Deleted ||
+                    DungeonRoad.Source(Last) != Nest || DungeonRoad.Area(Hunter.Map, Hunter.Location) != null)
+                    return false;
+                bool bought = false, proceeds = false;
+                for (int i = 0; i < Profile.Transactions.Count; ++i)
+                {
+                    SettlementRecord bill = Profile.Transactions[i];
+                    if (bill.State == "Settled" && (bill.Kind == "Spoils" ||
+                        (bill.Kind == "Sale" && bill.Hunt != null && bill.Hunt.Spawner == Id(Nest))))
+                        proceeds = true;
+                    if (i >= AtReturn && proceeds && bill.Kind == "Purchase" && bill.Counterparty == Id(Shop))
+                        bought = true;
+                }
+                if (!bought && DateTime.UtcNow < Returned.AddSeconds(180))
+                    return false;
+            }
+            Vitals(true);
+            Row("seal", Index, Hunter.X, Hunter.Y, Hunter.Z, Profile.Controller, Hunter.Aggressed.Count,
+                Hunter.Aggressors.Count, ResidentTravel.Busy(Hunter), Party.Get(Hunter) != null, Player.Map == Map.Internal);
+            Check(ResidentRegistry.Pause(true) == "Paused.", "quiet hold");
+            Sealed = true;
+            Flush();
+            return true;
+        }
+
+        internal static void Inspect(string phase)
+        {
+            Check(ResidentRegistry.Healthy && Pair(ResidentRegistry.DirectoryBodies()), "participant");
+            Row("visit", phase, Player.Map == Map.Internal, Hunter.Map.MapIndex, NetState.Instances.Count,
+                Player.NetState != null, ResidentRegistry.Paused, Profile.Controller);
+            Vitals(true);
+            if (phase == "pulse" || phase == "started")
+                Spawns();
+            Flush();
+        }
+
+        internal static void Start(Server.Accounting.Account account)
+        {
+            Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Index >= 0 && Index <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "environment");
+            if (Index == 0)
+                SetUp(account);
+            else
+            {
+                Player = (PlayerMobile)account[0];
+                Identify();
+                foreach (Mobile mob in World.Mobiles.Values)
+                    if (mob is ExpeditionCounter)
+                    {
+                        Check(Shop == null, "extra counter");
+                        Shop = (ExpeditionCounter)mob;
+                    }
+                foreach (Item item in World.Items.Values)
+                    if (item is PremiumSpawner)
+                    {
+                        Check(Nest == null, "extra source");
+                        Nest = (PremiumSpawner)item;
+                    }
+                Check(Shop != null && Nest != null && ResidentRegistry.Paused, "restore");
+            }
+            Check(Player.Account == account && Player.Player && !Player.Blessed && account.Count == 1 &&
+                Player.NetState == null && Player.AccessLevel == AccessLevel.Player, "visitor");
+            Cut(Index == 0 ? "admission" : "loaded");
+            Bills = Profile.Transactions.Count;
+            Gear = Profile.Lots.Count;
+            ActorRoutine.Observed += Tick;
+            HuntingTrip.Observed += Road;
+            HuntRound.Observed += Round;
+            DailyLife.Observed += delegate(ResidentMobile body, string tag, string reason)
+            {
+                if (body == Hunter && (tag == "task" || tag == "finish" || tag == "purpose"))
+                    Row("action", tag, String.IsNullOrEmpty(reason) ? "-" : reason.Replace(' ', '_'), body.X, body.Y,
+                        Profile.Transactions.Count, Profile.Lots.Count, Profile.Controller);
+            };
+            ResidentTravel.Progress += delegate(ResidentMobile body, string action, int number)
+            {
+                if (body == Hunter)
+                    Row("travel", action, number, body.X, body.Y, body.Z, body.Map.MapIndex, Profile.Controller);
+            };
+            if (Index == 1)
+            {
+                string error;
+                Check(TurnBasedCombatManager.Instance.TryEnable(out error), "native clock");
+                Spawns();
+            }
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Check(Index == 1 && e.Mobile == Player && NetState.Instances.Count == 1 &&
+                    Player.Alive && Player.Map == Town && Player.Location == Gate, "login");
+                Cut("login");
+                Check(ResidentRegistry.Pause(false) == "Resumed.", "resume");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Check(Index == 1 && e.Mobile == Player, "connection");
+                Vitals(true);
+                Flush();
+            };
+            Func<bool> ready = Session.EarlyFinish;
+            Session.EarlyFinish = delegate { return Index < 2 && (Index == 0 || ready()) && Seal(); };
+            Session.Observed += delegate(string kind)
+            {
+                if (kind == "end" || kind == "saved")
+                {
+                    if (Index < 2 && !Sealed)
+                        Row("stage", "incomplete", Index);
+                    Cut(kind);
+                }
+            };
+        }
+    }
+}

@@ -372,7 +372,7 @@ def prepare(meta, args, predecessor=None):
         atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
         meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
         meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
-    if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False):
+    if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False) or getattr(args, "visit_expedition", False):
         import smith_source
         meta["smithCarry"] = smith_source.isolate(sys.modules[__name__])
     if args.probe == "ToolReturn":
@@ -787,6 +787,10 @@ def launch(meta, args, env, index, write):
         import visit_community
         require(index in range(4) and write == (index < 3), "Unexpected community boot")
         seconds = visit_community.seconds[index]
+    if getattr(args, "visit_expedition", False):
+        import visit_expedition
+        require(index in range(3) and write == (index < 2), "Unexpected expedition boot")
+        seconds = visit_expedition.seconds[index]
     env.update(LW_SAVE="1" if write and not automatic else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     import machine
     arch = ("x64" if args.arch == "x86" else "x86") if args.other_reader and index % 2 else args.arch
@@ -956,6 +960,8 @@ def launch(meta, args, env, index, write):
             if client:
                 client.finish()
             if args.probe == "Visit":
+                if getattr(args, "visit_expedition", False):
+                    visit_expedition.collect(sys.modules[__name__], event, folder)
                 if getattr(args, "visit_community", False):
                     visit_community.collect(sys.modules[__name__], event, folder)
                 viewer.collect(sys.modules[__name__], event)
@@ -1511,6 +1517,7 @@ def main():
     parser.add_argument("--visit-display", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-community", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--visit-expedition", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-street", action="store_true")
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--deficit-only", action="store_true")
@@ -1594,7 +1601,11 @@ def main():
             "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies, viewer_once(args)))
-    if getattr(args, "visit_community", False):
+    if getattr(args, "visit_expedition", False):
+        import visit_expedition
+        require(__debug__ and sys.argv[1:] == visit_expedition.args and getattr(args, "visit_display", False),
+                "Only the registered expedition")
+    elif getattr(args, "visit_community", False):
         import visit_community
         require(__debug__ and sys.argv[1:] == visit_community.args and getattr(args, "visit_display", False),
                 "Only the registered single community visit")
@@ -1906,7 +1917,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False):
+        if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False) or getattr(args, "visit_expedition", False):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
