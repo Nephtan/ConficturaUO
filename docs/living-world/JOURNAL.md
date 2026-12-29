@@ -2558,3 +2558,7 @@ One sterile old-to-current save test exercises old unbound and new bound encount
 ## 2026-12-29 13:44 UTC · M4-60 · Quest departure keeps the older creature and restores both kinds of timer
 
 lw379 passed five forced-compile boots on the two registered builds. The older same-name ogre lord stayed outside the second tome’s claim. Character 2 left after restart, only creature 4 was removed. Six untouched chests survived both candidate generations. Relative spawn delay and the absolute pedestal deadline held independently. Restored the original package and its untouched save. All 26 state cuts and seven changed-copy refusals reconciled. No player session or pressure claim. See M4-60 for exact identities and limits.
+
+## 2026-12-29 13:53 UTC · M4-61 · Register an interrupted walk after checkout and replay the saved ticket
+
+One synthetic bowyer, ordinary fletcher tools, issued money and two generations. Save only after completed payment with movement still underway. Test duplicate creation, startup target, old ticket and grant on each cold opening. No clearance for growth or previous stops. See M4-61 for the exact observation and corrected destination hint.
