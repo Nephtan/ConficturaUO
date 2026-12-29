@@ -299,3 +299,23 @@ On **445 turns** Greger fled to 17 tiles, switched to watch and ended the turn. 
 [Attacker](../../Data/Scripts/Custom/Shardfolk/ResidentDefense.cs#L132) requires perception within 16. When the threat vanishes from that check [Decide](../../Data/Scripts/Custom/Shardfolk/ActorRoutine.cs#L789) can fall through to watch. [Native escape](../../Data/Scripts/Custom/Combat/TurnBased/TurnBasedCombatManager.cs#L1276) requires a current turn with AP remaining, separation beyond [18 tiles](../../Data/TurnBasedCombat/TurnBasedCombat.cfg#L9) and broken line of sight to every relevant hostile. The resident has no direct escape call. No inference that a legal exit was already available.
 
 Both reviewers recommend a short retreat using the last perceived direction, ordinary paid steps and the existing escape check. Keep threat priority, ownership and attack rights intact and avoid tracking an unseen creature. Treat this as a separate behavior correction. No replay of the expedition or this fight, pressure exception, network change or release credit.
+
+## M3-13 · Continuing a retreat past sight
+
+**Offline candidate only.** The [check](../../scripts/living-world/check_retreat.py) reads the unchanged lw355 receipt. Each of the 445 stops followed a committed two-point step from 16 to 17 tiles. The remaining action points were 2 once, 4 once, 12 five times, 14 on 34 turns, 16 on 402 and 18 twice. The next opponent move ended at 15 or 16 tiles. These observations establish the repeated decision. They cannot tell us where Greger could have walked next or how many turns he might have saved.
+
+The [candidate](../../scripts/living-world/Retreat.cs.txt) applies only to a resident already fleeing a perceived, pursuing wild creature in the same combat group, without a controller, party or hunt. It stores the last visible point after the outward step, with no creature reference. The plan lasts at most the rest of the current round and the next one. It checks the resident’s identity, intent, position, map, group, current turn and available actions. A fresh perceived threat takes priority. Care, a blocked move or stale state discards the plan. The [temporary overlay](../../scripts/living-world/retreat.py) keeps the normal [step selection](../../Data/Scripts/Custom/Shardfolk/ResidentDefense.cs#L190), [movement cost](../../Data/System/Source/Mobile.cs#L3400) and [escape rules](../../Data/Scripts/Custom/Combat/TurnBased/TurnBasedCombatManager.cs#L1276). It sets the next deadline before trying escape, so [clock release](../../Data/Scripts/Custom/Combat/TurnBased/TurnBasedCombatManager.cs#L2666) can rebase that deadline and clear the plan. No change to perception, harm rights, combat ranges or persistence.
+
+```powershell
+python -B -X utf8 scripts/living-world/lint.py --retreat
+```
+
+Compiled 120 core and 6,763 script inputs in temporary storage. The [offline harness](../../scripts/living-world/RetreatCheck.cs.txt) passed 64 assertions. It compares the original and revised decision with the same starting positions. The original returned no response at 17. The candidate moved to 18, where the escape check still refused. At 19, with sight broken and action points remaining, it could leave. The projected return to wall time preserved 500 ms and cleared the plan. Sight or a second nearby hostile prevented release. Moving a hidden pursuer to the opposite side left the chosen direction unchanged. A new visible threat redirected flight. Twenty refusal and cancellation cases include lost authority, stale intent, pending actions, insufficient points, blocked terrain, reservations and doors.
+
+The harness uses extracted decision, movement selection, ownership, escape and cooldown code. Terrain, membership, line of sight, supplies, care, movement charges and participant removal use test doubles. Actual perception, scheduler behavior, real escape, runtime startup and player observation remain unverified for this candidate. No server, client, gameplay replay or default activation. The prior M3 result and all safeguards stand.
+
+| Temporary source | SHA-256 |
+|---|---|
+| ActorRoutine.cs | `16dfce92f11705b52c1c9c14c05cc0777c2be7084db7fdfb65b40bed589e88d3` |
+| ResidentDefense.cs | `d4845738c500a58789ef99abe4e202bc7e9dbc37a476e054ad206876a497c9e7` |
+| RetreatCheck.cs | `525c835f87f1fa349b51a08c5ffc33e49b928979d4120c2b5b0c1db25f7d7323` |

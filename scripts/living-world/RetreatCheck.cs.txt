@@ -1,0 +1,283 @@
+// Offline projection. No world, clock advance, server, accounts or AI scheduler.
+// The marked blocks come from the same candidate sources as the full compile.
+using System;
+using System.Collections.Generic;
+using Point3D = Server.Point3D;
+using Utility = Server.Utility;
+using Direction = Server.Direction;
+
+class Map { public bool Blocked, Reserved, Door; }
+class Mobile
+{
+    public Map Map;
+    public Point3D Location;
+    public int Serial;
+    public Mobile Combatant;
+    public bool Deleted, Alive = true, Visible = true, Sight = true;
+    public bool InRange(Mobile other, int n) { return RoadGraph.Distance(Location, other.Location) <= n; }
+    public bool InLOS(Mobile other) { return other.Sight; }
+    public bool CanSee(Mobile other) { return other.Visible; }
+    public Direction GetDirectionTo(Mobile other) { return Utility.GetDirection(Location, other.Location); }
+    public Direction GetDirectionTo(Point3D point) { return Utility.GetDirection(Location, point); }
+}
+
+class BaseCreature : Mobile { public bool Wild = true; }
+class AggressorInfo
+{
+    public Mobile Attacker, Defender;
+    public bool Expired;
+    public DateTime LastCombatTime;
+}
+class HuntState { public Mobile Foe; }
+class ResidentRecord { public string Incarnation = "a"; public int Controller; public long IntentEpoch; }
+class ResidentMobile : Mobile
+{
+    public ResidentRecord Profile = new ResidentRecord();
+    public List<AggressorInfo> Aggressors = new List<AggressorInfo>(), Aggressed = new List<AggressorInfo>();
+    public bool CantWalk, Frozen, Paralyzed, Warmode, NoAutoAttack, Care, Ready = true, Harm;
+    public object Spell, Target, Mount, Holding, Party;
+    public HuntState Hunt;
+    public Direction Direction;
+    public int Spent;
+    public bool CanBeHarmful(Mobile other, bool message) { return Harm; }
+    public bool Move(Direction d)
+    {
+        TurnParticipant turn = TurnBasedCombatManager.Instance.GetParticipant(this);
+        if (turn.ActionPoints < 2)
+            return false;
+        turn.ActionPoints -= 2;
+        Spent += 2;
+        Location = RoadGraph.Step(Location, d);
+        return true;
+    }
+}
+
+class RoadGraph
+{
+    public class Link { public Point3D End; public object Door; }
+/*distance*/
+    public static RoadGraph For(Map map) { return new RoadGraph(); }
+    public static bool PublicFloor(Map map, Point3D p) { return true; }
+    public static Point3D Step(Point3D p, Direction d)
+    {
+        int x = p.X, y = p.Y;
+        Server.Movement.Movement.Offset(d, ref x, ref y);
+        return new Point3D(x, y, p.Z);
+    }
+    public Link Probe(ResidentMobile a, Point3D p, Direction heading, object ignored)
+    {
+        return a.Map.Blocked ? null : new Link { End = Step(p, heading), Door = a.Map.Door ? new object() : null };
+    }
+}
+class StandingSpots { public static bool Available(Map m, Point3D p, Mobile a, DateTime dt) { return !m.Reserved; } }
+class RoadDanger { public static void Escaped(Mobile a, BaseCreature foe, Point3D p) { } }
+class CompanionFormation { public static bool Flank(Mobile a, Mobile b) { throw new Exception("unexpected flank"); } }
+class ResidentTravel { public static void Cancel(ResidentMobile a) { } }
+class ResidentRegistry { public static ResidentRecord ActiveProfile(ResidentMobile a) { return a.Profile; } }
+class ExpeditionKit { public static bool Stocked(ResidentMobile a) { return true; } }
+class CompanionParty
+{
+    public static Mobile OrderFor(ResidentMobile body) { return null; }
+    public static bool FallBack(ResidentMobile a, Mobile b, out bool more) { more = false; return false; }
+}
+
+class TurnHostilityEdge { public Mobile Source, Target; public bool Support; }
+class Group
+{
+    public long ID = 1;
+    public int Round = 10;
+    public TurnParticipant Current;
+    public List<TurnHostilityEdge> Edges = new List<TurnHostilityEdge>();
+}
+class TurnParticipant
+{
+    public Mobile Mobile;
+    public int ActionPoints = 20;
+    public object Pending;
+    public Group Group = new Group();
+}
+class TurnBasedCombatBridge
+{
+    public static bool IsParticipant(Mobile body) { return TurnBasedCombatManager.Instance.GetParticipant(body) != null; }
+}
+class Settings { public int EscapeRange = 18; }
+class TurnBasedCombatManager
+{
+    public static TurnBasedCombatManager Instance;
+    public TurnParticipant m_AIDecision = new TurnParticipant();
+    public bool m_ProcessingAI = true, Escaped;
+    public Mobile Foe;
+    public ActorRoutine Routine;
+    public Settings m_Configuration = new Settings();
+    public Settings Configuration { get { return m_Configuration; } }
+    public TurnParticipant GetParticipant(Mobile a) { return !Escaped && a == m_AIDecision.Mobile ? m_AIDecision : null; }
+    public Group GetGroup(Mobile a) { return a == Foe ? m_AIDecision.Group : null; }
+    private void RemoveParticipant(TurnParticipant part, string why, bool advance)
+    {
+        if (why != "escaped" || !advance || part.ActionPoints != 0 || Escaped)
+            throw new Exception("unexpected release");
+        Escaped = true;
+        Routine.Release(DateTime.MinValue, DateTime.MinValue.AddHours(2));
+        part.Group.Current = null;
+    }
+/*cooldown*/
+/*owner*/
+/*escape*/
+}
+
+static class ResidentDefense
+{
+    private static bool Supplied(ResidentMobile a, ResidentRecord p) { return a.Ready && a.Alive && !a.Deleted; }
+    private static bool WildTarget(Mobile a, BaseCreature b) { return b.Wild; }
+    private static bool Tend(ResidentMobile a, bool fleeing, ref DateTime care) { return a.Care; }
+/*step*/
+/*threat*/
+/*candidate*/
+/*original*/
+/*react*/
+}
+
+class ActorRoutine
+{
+    public DateTime NextCare, NextCast, Due;
+    public ResidentDefense.RetreatLine Retreat;
+    public ResidentMobile Actor = new ResidentMobile { Serial = 3, Map = new Map(), Location = new Point3D(16,0,0) };
+    public BaseCreature Foe = new BaseCreature { Serial = 5, Location = Point3D.Zero };
+    public TurnBasedCombatManager Manager = new TurnBasedCombatManager();
+    public TurnParticipant Turn { get { return Manager.m_AIDecision; } }
+    public string Decision;
+    public static bool OwnsClock(Mobile actor) { return TurnBasedCombatManager.Instance.OwnsAIPulse(actor); }
+/*perceives*/
+    private void Trace(Mobile a, object shell, string result) { Decision = result; }
+    public void Release(DateTime logical, DateTime wall)
+    {
+        ActorRoutine entry = this;
+/*release*/
+    }
+    public bool Pulse()
+    {
+        ActorRoutine entry = this;
+        ResidentMobile resident = Actor, actor = Actor;
+        bool turn = true, continueTurn;
+        DateTime now = DateTime.MinValue;
+        Decision = null;
+/*decide*/
+        return false;
+    }
+    public ActorRoutine()
+    {
+        TurnBasedCombatManager.Instance = Manager;
+        Manager.Routine = this;
+        Turn.Mobile = Actor;
+        Turn.Group.Current = Turn;
+        Manager.Foe = Foe;
+        Foe.Map = Actor.Map;
+        Foe.Combatant = Actor;
+        Actor.Aggressed.Add(new AggressorInfo { Attacker = Actor, Defender = Foe });
+        Turn.Group.Edges.Add(new TurnHostilityEdge { Source = Actor, Target = Foe });
+    }
+
+    private static int Checks;
+    private static void Require(bool ok, string name)
+    {
+        if (!ok) throw new Exception(name);
+        ++Checks;
+    }
+    private static ActorRoutine Boundary()
+    {
+        ActorRoutine c = new ActorRoutine();
+        Require(c.Pulse() && c.Decision == "flee" && c.Actor.Location.X == 17 && c.Retreat != null &&
+            c.Turn.ActionPoints == 18 && c.Actor.Spent == 2 && !c.Manager.Escaped, "paid step to 17");
+        return c;
+    }
+    private static void Stop(string name, Action<ActorRoutine> change, string response)
+    {
+        ActorRoutine c = Boundary();
+        change(c);
+        Point3D from = c.Actor.Location;
+        Require(!c.Pulse() && c.Decision == response && c.Retreat == null && c.Actor.Location == from &&
+            c.Actor.Spent == 2 && !c.Manager.Escaped, name);
+        Console.WriteLine("stopped " + name);
+    }
+
+    public static void Main()
+    {
+        ActorRoutine c = new ActorRoutine();
+        bool more;
+        Require(ResidentDefense.Original(c.Actor, ref c.NextCare, ref c.NextCast, out more) == "flee" &&
+            more && c.Actor.Location.X == 17, "original step");
+        Require(ResidentDefense.Original(c.Actor, ref c.NextCare, ref c.NextCast, out more) == null &&
+            !more && c.Actor.Spent == 2 && c.Turn.ActionPoints == 18, "original stops");
+        c = Boundary();
+        c.Foe.Sight = false;
+        Require(c.Pulse() && c.Actor.Location.X == 18 && !c.Manager.Escaped, "range equality");
+        string why;
+        Require(!c.Manager.TryEscape(c.Actor, out why), "actual native range equality");
+        Require(c.Pulse() && c.Actor.Location.X == 19 && c.Manager.Escaped && c.Actor.Spent == 6, "broken sight");
+        Require(c.Retreat == null && c.Due == DateTime.MinValue.AddHours(2).AddMilliseconds(500),
+            "release clears memory and preserves rebased delay");
+
+        c = Boundary();
+        Require(c.Pulse() && c.Pulse() && c.Actor.Location.X == 19 && !c.Manager.Escaped, "LOS blocks");
+        c.Turn.Group.Round++;
+        c.Foe.Sight = false;
+        TurnHostilityEdge second = new TurnHostilityEdge { Source = new Mobile { Map = c.Actor.Map,
+            Location = new Point3D(10,2,0), Sight = false }, Target = c.Actor };
+        c.Turn.Group.Edges.Add(second);
+        Require(c.Pulse() && !c.Manager.Escaped && c.Actor.Location.X == 20, "second hostile");
+        second.Support = true;
+        Require(c.Pulse() && c.Manager.Escaped && c.Actor.Spent == 10, "support edge");
+
+        c = Boundary();
+        c.Foe.Location = new Point3D(35,0,0);
+        c.Foe.Sight = false;
+        Require(c.Pulse() && c.Actor.Location.X == 18 && c.Pulse() && c.Actor.Location.X == 19 &&
+            !c.Manager.Escaped, "no unseen steering, actual range still blocks");
+        c = Boundary();
+        c.Turn.ActionPoints = 4;
+        c.Foe.Sight = false;
+        Require(c.Pulse() && c.Pulse() && !c.Manager.Escaped && c.Turn.ActionPoints == 0, "spent last AP");
+        c = Boundary();
+        c.Actor.Care = true;
+        Require(c.Pulse() && c.Decision == "aid" && c.Actor.Spent == 2 && c.Retreat == null, "care first");
+        c = Boundary();
+        BaseCreature fresh = new BaseCreature { Map = c.Actor.Map, Location = new Point3D(20,0,0), Combatant = c.Actor };
+        c.Actor.Aggressors.Add(new AggressorInfo { Attacker = fresh, Defender = c.Actor });
+        Require(c.Pulse() && c.Decision == "flee" && c.Actor.Location.X == 16 && c.Retreat == null, "fresh threat");
+        c = Boundary();
+        c.Foe.Location = new Point3D(2,0,0);
+        c.Actor.Harm = true;
+        Require(!c.Pulse() && c.Decision == "combat" && c.Actor.Spent == 2 && c.Retreat == null, "legal response");
+        c = new ActorRoutine();
+        c.Foe.Wild = false;
+        Require(c.Pulse() && c.Retreat == null && !c.Pulse(), "no memory for protected target");
+        c = new ActorRoutine();
+        c.Actor.Map.Blocked = true;
+        Require(!c.Pulse() && c.Retreat == null && c.Actor.Spent == 0, "no initial move");
+        c = new ActorRoutine();
+        c.Foe.Location = new Point3D(-1,0,0);
+        Require(!c.Pulse() && c.Actor.Spent == 0, "no prior sight");
+
+        Stop("unready", a => a.Actor.Ready = false, null);
+        Stop("new controller", a => a.Actor.Profile.Controller = 1, null);
+        Stop("party", a => a.Actor.Party = new object(), null);
+        Stop("hunt", a => a.Actor.Hunt = new HuntState(), null);
+        Stop("epoch", a => ++a.Actor.Profile.IntentEpoch, null);
+        Stop("identity", a => a.Actor.Profile.Incarnation = "b", null);
+        Stop("missing profile", a => a.Actor.Profile = null, null);
+        Stop("facet", a => a.Actor.Map = new Map(), null);
+        Stop("displaced", a => a.Actor.Location = new Point3D(18,1,0), null);
+        Stop("stale round", a => a.Turn.Group.Round += 2, null);
+        Stop("different group", a => ++a.Turn.Group.ID, null);
+        Stop("not current", a => a.Turn.Group.Current = null, null);
+        Stop("not AI pulse", a => a.Manager.m_ProcessingAI = false, null);
+        Stop("pending", a => a.Turn.Pending = new object(), null);
+        Stop("combatant", a => a.Actor.Combatant = a.Foe, null);
+        Stop("zero AP", a => a.Turn.ActionPoints = 0, null);
+        Stop("insufficient AP", a => a.Turn.ActionPoints = 1, "shelter");
+        Stop("impassable", a => a.Actor.Map.Blocked = true, "shelter");
+        Stop("reserved", a => a.Actor.Map.Reserved = true, "shelter");
+        Stop("door", a => a.Actor.Map.Door = true, "shelter");
+        Console.WriteLine("Retreat projection passed. Assertions " + Checks);
+    }
+}

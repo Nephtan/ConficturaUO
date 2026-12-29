@@ -2287,3 +2287,7 @@ Jeremy accepted combining the verified expedition and a distinct continuous part
 ## 2026-12-29 05:00 UTC · M3-12 · A partner fights on after the player disconnects
 
 **Functional M3 passed under Jeremy’s [combined evidence decision](EXPEDITIONS.md#m3-9--one-local-party-encounter).** Both two-pass reviews agree. [Chava](EXPEDITIONS.md#m3-7--chava-and-alric-cross-together) earned, resupplied and set out again with a player. In [lw355](EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects) both partners struck, the actual disconnect removed control, Alric died, Greger survived and all three clocks released. The safe write reopened with all 38 records intact, including the sword and 100g on the corpse. The runner failed its subsequent end comparison. Preserve the exact post-load Focus gain, empty visitor box removal, per-boot default weapon difference and absent third image fingerprint. The 445-turn pursuit issue needs separate correction. No replay, deployment or change to the existing stops.
+
+## 2026-12-29 05:16 UTC · M3-13 · Continuing a retreat past sight
+
+[Offline comparison](EXPEDITIONS.md#m3-13--continuing-a-retreat-past-sight) joined all 445 paid moves to their next opponent turn. A short memory of the last perceived point let a fleeing resident keep moving on synthetic terrain. The existing escape check refused at 18, with sight or with another nearby hostile. The full compilation and 64 projected assertions passed. Native execution and adoption remain open. No gameplay launch, change to P13/P14 or reopening of M3.

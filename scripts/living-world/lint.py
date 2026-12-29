@@ -24,6 +24,7 @@ if community:
 
 lab.preflight()
 suite = None
+retreat_check = sys.argv[1:] == ['--retreat']
 audit_timer = "--queue-audit" in sys.argv
 with lab.exclusive():
     settings = lab.environment(lab.stage)
@@ -84,6 +85,10 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if retreat_check or sys.argv[1:] == ['--retreat-compile']:
+                import retreat
+                retreat.compile_inputs(lab, files)
+                del sys.argv[1:]
             if smith:
                 import smith_source
                 smith_source.isolate(lab, files)
@@ -417,6 +422,9 @@ with lab.exclusive():
         response.write_text("\n".join(lines) + "\n", "utf-8-sig")
         lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
         print("Compiled", key, len(files), "inputs", flush=True)
+    if retreat_check:
+        import check_retreat
+        check_retreat.run(lab, legacy, settings)
     if suite is not None:
         components.execute(lab, suite, legacy, settings)
     if "Terrain" in sys.argv:
