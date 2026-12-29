@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T08:38:29Z",
+  "updated": "2026-12-29T08:44:58Z",
   "resume": "Before either established worker is admitted, verify two separate lawful housing sites and accessible routes in a single isolated candidate. Retain lw356 and the population hold.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -625,7 +625,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Keep the unbriefed take-b observation and the earlier separation misunderstanding distinct. No new client run.",
+      "next": "At freeze bind the expected suite list, fixture hashes and build sources independently before checking all seven receipts together.",
       "reports": [
         "E3",
         "E5",
@@ -650,7 +650,8 @@
         "Iron-47",
         "Iron-54",
         "Iron-55",
-        "M3-7"
+        "M3-7",
+        "M4-18"
       ]
     },
     {
@@ -2018,7 +2019,8 @@
         "L5",
         "QA2",
         "QA3",
-        "QA4"
+        "QA4",
+        "M4-18"
       ]
     },
     "connectedStories": {
@@ -14320,6 +14322,11 @@
       "receipts": [
         "lw362.json.gz"
       ]
+    },
+    "M4-18": {
+      "utc": "2026-12-29T08:44:58Z",
+      "summary": "Reject mixed regression archives at candidate verification",
+      "receipts": []
     }
   }
 }

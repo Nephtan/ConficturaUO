@@ -1,4 +1,6 @@
-"""Recompute stage outcomes from sanitized receipts. Historical characterization never earns candidate credit."""
+"""Recompute individual results, or check one frozen suite set with --candidate FULL_COMMIT."""
+import argparse
+from collections import Counter
 import re
 import sys
 from check_scale import read
@@ -50,6 +52,68 @@ def verify(record):
     return good and not r["historicalOnly"]
 
 
+def set_errors(commit, rows):
+    """Compare suite.snapshot inputs. Runner and compiled outputs vary by suite."""
+    required = Counter(n for n in names if n != "SkillCapInvestigation")
+    counts = Counter(r["name"] for r in rows)
+    errors = []
+    for name in sorted(required.keys() | counts.keys()):
+        if counts[name] != required[name]:
+            errors.append(f"{name} expected {required[name]}, received {counts[name]}")
+    if len({r["label"] for r in rows}) != len(rows):
+        errors.append("duplicate receipt label")
+    for r in rows:
+        if r["commit"] != commit:
+            errors.append(f"{r['label']} used {r['commit']}, expected {commit}")
+        if not r["fixtures"]:
+            errors.append(f"{r['label']} missing fixture hashes")
+    for key in ("archive", "fixtures", "overlays", "driver", "lab"):
+        if any(r[key] != rows[0][key] for r in rows[1:]):
+            errors.append(f"mixed {key}")
+    return errors
+
+
+def controls():
+    # Synthetic identity fields only. These cannot pass verify or earn regression credit.
+    commit = "a" * 40
+    rows = [dict(name=n, label=f"reg{i}", commit=commit, archive="b" * 64, driver="c" * 64,
+                 lab="d" * 64, fixtures={"Example.cs": "e" * 64}, overlays={})
+            for i, n in enumerate(names) if n != "SkillCapInvestigation"]
+    assert not set_errors(commit, rows)
+    assert set_errors(commit, rows[:-1]) and set_errors(commit, rows + rows[:1])
+    assert set_errors("f" * 40, rows)
+    for change in (dict(name="SkillCapInvestigation"), dict(label=rows[1]["label"]),
+                   dict(commit="f" * 40), dict(fixtures={}), dict(fixtures={"Example.cs": "a" * 64}),
+                   dict(overlays={"tests/Example.cs": "e" * 64}), dict(archive="f" * 64),
+                   dict(driver="f" * 64), dict(lab="f" * 64)):
+        assert set_errors(commit, [dict(rows[0], **change), *rows[1:]]), change
+    print("Synthetic suite identity controls passed. No regression results.")
+
+
 if __name__ == "__main__":
-    if not all([verify(read(p)) for p in sys.argv[1:]]):
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--candidate", metavar="FULL_COMMIT", help="require one pass per current suite on matched inputs")
+    mode.add_argument("--self-test", action="store_true", help="exercise synthetic receipt identity controls")
+    parser.add_argument("receipts", nargs="*")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Assertions must be enabled")
+    if args.self_test:
+        if args.receipts:
+            parser.error("--self-test takes no receipts")
+        controls()
+        sys.exit(0)
+    if not args.receipts:
+        parser.error("Supply at least one receipt")
+    if args.candidate is not None and not re.fullmatch("[a-f0-9]{40}", args.candidate):
+        parser.error("Use a full lowercase commit hash")
+    rows = [read(path) for path in args.receipts]
+    passed = [verify(r) for r in rows]
+    errors = set_errors(args.candidate, rows) if args.candidate else []
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors or not all(passed):
         sys.exit(1)
+    if args.candidate:
+        print("Matched regression receipts", args.candidate, rows[0]["archive"], "overlays", rows[0]["overlays"])
