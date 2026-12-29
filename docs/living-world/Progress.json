@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T11:48:52Z",
-  "resume": "Run registered lw373 once. Keep housing, clone and population stops. Address source, registration, serialization and recovery before freezing the suite manifest.",
+  "updated": "2026-12-29T11:52:37Z",
+  "resume": "Prioritize actual integrated source, registrations, serializers and recovery evidence before release suite freeze. Keep all previous stops, including blocked household, paid double and population paths.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -90,7 +90,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "V8 confirms direct configured Blacksmith practice through XMLSpawner. Cover other stations and actor families, positive-interval Progression matrix when testing another substantive gap.",
+      "next": "Retain V8 and lw373 player practice and directed resident results. Verify registry references, fault boundaries and two-generation recovery on the integrated candidate. Separate progression matrix remains open.",
       "reports": [
         "L1",
         "P2",
@@ -102,7 +102,8 @@
         "L2",
         "G8",
         "V8",
-        "Iron-42"
+        "Iron-42",
+        "M4-45"
       ]
     },
     {
@@ -812,7 +813,8 @@
         "M4-10",
         "M4-24",
         "M4-32",
-        "M4-34"
+        "M4-34",
+        "M4-45"
       ]
     },
     "projectTruth": {
@@ -857,7 +859,8 @@
         "Iron-42",
         "M4-2",
         "M4-3",
-        "M4-44"
+        "M4-44",
+        "M4-45"
       ]
     },
     "baseAndOmniAI": {
@@ -2042,7 +2045,8 @@
         "M3-7",
         "M4-25",
         "M4-26",
-        "M4-44"
+        "M4-44",
+        "M4-45"
       ]
     },
     "regressionSuites": {
@@ -14577,6 +14581,13 @@
       "utc": "2026-12-29T11:48:52Z",
       "summary": "Register the three remaining IPracticeStation implementations",
       "receipts": []
+    },
+    "M4-45": {
+      "utc": "2026-12-29T11:52:37Z",
+      "summary": "Two genuine practice shots, one miss and a ranged refusal in ClassicUO",
+      "receipts": [
+        "lw373.json.gz"
+      ]
     }
   }
 }
