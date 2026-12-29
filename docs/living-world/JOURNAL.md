@@ -2311,3 +2311,7 @@ See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the e
 ## 2026-12-29 07:14 UTC · M4-5 · Native defense leaves the pursuer after paid retreat beyond perception
 
 [lw357](evidence/lw357.json.gz), one sterile encounter on 1e100a41. One legal departure to 17, eleven further 2 AP steps on the same remembered bearing, eight native refusals, release at 26 on round five with 2 AP remaining. The decision clock retained 500 ms and the plan cleared at release. Zero accounts and clients. No save, return or population claim. [Movement, rebase and limitations](M4.md).
+
+## 2026-12-29 07:28 UTC · M4-6 · Adopt the reviewed historical loot reader and retain the population veto
+
+Both reviews uphold lw356, accept the scoped lw357 retreat and concur on Test & Integration's a9803854. Exact reader blob ae222da0, four archives and eight altered-history controls passed locally. Source identity and distinct encounter limits in [M4](M4.md). No new launch. Use the verified retreat in the next isolated integration. No population escalation.
