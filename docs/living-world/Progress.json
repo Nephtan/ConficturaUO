@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T11:52:37Z",
-  "resume": "Prioritize actual integrated source, registrations, serializers and recovery evidence before release suite freeze. Keep all previous stops, including blocked household, paid double and population paths.",
+  "updated": "2026-12-29T12:04:00Z",
+  "resume": "Integrate the independently reviewed seven-entry project correction, then verify current guarded admission and recovery.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -74,11 +74,12 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Bind all candidate changes to inventory sites, configuration and exact interaction checks. Dynamic registry and spawn joins remain open.",
+      "next": "Retain the main-to-integrated source, subscription and serializer comparison. Bind actual command handlers, behavior and recovery on the final build separately.",
       "reports": [
         "L1",
         "I1",
-        "I3"
+        "I3",
+        "M4-46"
       ]
     },
     {
@@ -827,7 +828,8 @@
         "R2",
         "HE2a",
         "M4-24",
-        "M4-29"
+        "M4-29",
+        "M4-46"
       ]
     },
     "upstreamParity": {
@@ -836,7 +838,8 @@
       "results": [
         "I1",
         "I3",
-        "M4-29"
+        "M4-29",
+        "M4-46"
       ]
     },
     "registryReconciliation": {
@@ -860,7 +863,8 @@
         "M4-2",
         "M4-3",
         "M4-44",
-        "M4-45"
+        "M4-45",
+        "M4-46"
       ]
     },
     "baseAndOmniAI": {
@@ -2396,7 +2400,8 @@
         "Iron-42",
         "Iron-47",
         "M4-10",
-        "M4-13"
+        "M4-13",
+        "M4-46"
       ]
     },
     "cleanShutdown": {
@@ -14587,6 +14592,15 @@
       "summary": "Two genuine practice shots, one miss and a ranged refusal in ClassicUO",
       "receipts": [
         "lw373.json.gz"
+      ]
+    },
+    "M4-46": {
+      "utc": "2026-12-29T12:04:00Z",
+      "summary": "Compare the original main release surface and the integrated save readers",
+      "receipts": [
+        "inv07.json",
+        "inv07-methods.tsv.gz",
+        "inv07-sites-delta.tsv.gz"
       ]
     }
   }
