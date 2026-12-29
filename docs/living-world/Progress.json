@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:58:07Z",
+  "updated": "2026-12-29T10:59:08Z",
   "resume": "Execute M4-37 once. No population, hire, housing or prior service replay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -971,7 +971,8 @@
         "E12",
         "E31b",
         "M4-36",
-        "M4-37"
+        "M4-37",
+        "M4-37a"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -14512,6 +14513,11 @@
     "M4-37": {
       "utc": "2026-12-29T10:58:07Z",
       "summary": "Register one ordinary player request for the disabled paid song",
+      "receipts": []
+    },
+    "M4-37a": {
+      "utc": "2026-12-29T10:59:08Z",
+      "summary": "Separate the music contact limit from the market duration",
       "receipts": []
     }
   }

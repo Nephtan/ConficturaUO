@@ -1703,8 +1703,10 @@ def main():
     require(not args.single_lot or args.visit_iron, "Single remaining stack needs the sterile iron visitor")
     require(not args.deficit_only or (args.visit_iron and not args.single_lot),
             "Deficit-only counter requires its own sterile iron visit")
+    # The spoken music check uses the 300 s contact limit with the single-login sequence.
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
-                   args.visit_choices, args.visit_supplies, viewer_once(args)))
+                   args.visit_choices, args.visit_supplies, getattr(args, "visit_tailor", False),
+                   getattr(args, "visit_display", False), getattr(args, "visit_plots", False)))
     if getattr(args, "visit_hire", False):
         import visit_hire
         visit_hire.lock(sys.modules[__name__])

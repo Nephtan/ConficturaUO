@@ -2439,3 +2439,7 @@ The seven retained records, fixture and frame hashes, cash and selected source c
 ## 2026-12-29 10:58 UTC · M4-37 · Register one ordinary player request for the disabled paid song
 
 Parent 290be928. The first offline compilation stopped at the unfilled hash assertion. After pinning 39aac96183ca6730d3145c342497e94346387ee1333a53e585aa5645fce4e13f, the sterile preflight matched 120 core files and 6,772 script inputs. Thirteen altered records were rejected in the separate offline checker. No world or player evidence yet. Preserve no-contact and stop outcomes in M4-37.
+
+## 2026-12-29 10:59 UTC · M4-37a · Separate the music contact limit from the market duration
+
+78da634a refused the exact command at argument validation. No stage, process admission, save or receipt. It grouped every single-login client with 480-second markets. Count the three actual market and plot flags directly. Retain the registered music limit of 300 seconds, one login and every pressure guard.
