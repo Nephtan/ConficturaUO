@@ -372,7 +372,7 @@ def prepare(meta, args, predecessor=None):
         atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
         meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
         meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
-    if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False) or party_visit(args):
+    if args.probe in ("SmithCarry", "ToolReturn", "LootTown") or getattr(args, "visit_community", False) or party_visit(args):
         import smith_source
         meta["smithCarry"] = smith_source.isolate(sys.modules[__name__])
     if args.probe == "ToolReturn":
@@ -381,6 +381,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "RetreatTown":
         import retreat_trial
         retreat_trial.install(sys.modules[__name__], meta)
+    if args.probe == "LootTown":
+        import loot_trial
+        loot_trial.install(sys.modules[__name__], meta)
     if args.probe == "PaidCarry":
         import iron_inputs
         iron_inputs.install(sys.modules[__name__], meta)
@@ -580,6 +583,8 @@ def prepare(meta, args, predecessor=None):
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.probe == "RetreatTown":
         require(meta["registryProof"]["inputs"] == retreat_trial.REGISTRY, "Changed retreat sources")
+    if args.probe == "LootTown":
+        require(meta["registryProof"]["inputs"] == loot_trial.REGISTRY, "Changed loot sources")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -644,7 +649,7 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown", "LootTown",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display"))
@@ -680,7 +685,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown", "LootTown")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
@@ -793,6 +798,9 @@ def launch(meta, args, env, index, write):
         seconds = 8
     if args.probe == "Scale" and index == 0:
         seconds = 90 + 3*args.people
+    if args.probe == "LootTown":
+        require(index in (0, 1) and write == (index == 0), "Unexpected loot boot")
+        seconds = args.seconds if write else 8
     if getattr(args, "visit_community", False):
         import visit_community
         require(index in range(4) and write == (index < 3), "Unexpected community boot")
@@ -951,6 +959,10 @@ def launch(meta, args, env, index, write):
             if args.probe == "RetreatTown":
                 import retreat_trial
                 retreat_trial.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "LootTown":
+                import loot_trial
+                loot_trial.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
@@ -1434,6 +1446,11 @@ def launch(meta, args, env, index, write):
         tool_return.verify(event, meta["boots"][index-1] if index else None)
     if args.probe == "RetreatTown":
         retreat_trial.verify(meta)
+    if args.probe == "LootTown":
+        loot_trial.verify(meta)
+        import matched
+        files = {p.as_posix():h for p,h in matched.stage_files(sys.modules[__name__]).items()}
+        require(len(files) == 43 and files == meta.setdefault("lootFiles", files), "Changed loot generation")
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -1548,7 +1565,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RetreatTown"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RetreatTown", "LootTown"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1929,6 +1946,9 @@ def main():
     elif args.probe == "RetreatTown":
         import retreat_trial
         retreat_trial.lock(sys.modules[__name__])
+    elif args.probe == "LootTown":
+        import loot_trial
+        loot_trial.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -1945,7 +1965,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if args.probe in ("SmithCarry", "ToolReturn", "RetreatTown") or getattr(args, "visit_community", False) or party_visit(args):
+        if args.probe in ("SmithCarry", "ToolReturn", "RetreatTown", "LootTown") or getattr(args, "visit_community", False) or party_visit(args):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:

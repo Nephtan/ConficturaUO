@@ -85,6 +85,10 @@ with lab.exclusive():
                 if name.endswith(".dll"):
                     refs.append(str(lab.root / name) if (lab.root / name).is_file() else name)
             files = sorted((lab.root / lab.SCRIPT).rglob("*.cs"))
+            if sys.argv[1:] == ['--loot-compile']:
+                import loot_source
+                loot_source.compile_inputs(lab, files)
+                del sys.argv[1:]
             if retreat_check or sys.argv[1:] == ['--retreat-compile']:
                 import retreat
                 retreat.compile_inputs(lab, files)

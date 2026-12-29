@@ -1,0 +1,360 @@
+// Accountless M4 camp. No assigned skill, gear, harm, kill, drop, award or disposition.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    // The finite common lines and art are from SBMage. No buyback or price subsidy.
+    public sealed class StudyCounter : BaseVendor
+    {
+        private readonly List<SBInfo> books = new List<SBInfo>();
+        protected override List<SBInfo> SBInfos { get { return books; } }
+        public override void InitSBInfo() { books.Add(new Supplies()); }
+        public override int GetPriceScalar() { return 100; }
+        public StudyCounter() : base("the scholar") {}
+        public StudyCounter(Serial serial) : base(serial) {}
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            if (reader.ReadInt() != 0)
+                throw new InvalidDataException("Study counter version");
+        }
+
+        private sealed class Supplies : SBInfo
+        {
+            private readonly List<GenericBuyInfo> stock = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return stock; } }
+            public override IShopSellInfo SellInfo { get { return bids; } }
+            public Supplies()
+            {
+                stock.Add(new GenericBuyInfo(typeof(Spellbook), 18, 3, 0xEFA, 0));
+                stock.Add(new GenericBuyInfo(typeof(HarmScroll), 22, 3, 0x1F38, 0));
+                stock.Add(new GenericBuyInfo(typeof(Nightshade), 3, 12, 0xF88, 0));
+                stock.Add(new GenericBuyInfo(typeof(SpidersSilk), 3, 12, 0xF8D, 0));
+            }
+        }
+    }
+
+    public static class LootTown
+    {
+        private static readonly Map Town = Map.Sosaria;
+        private static readonly Point3D Landing = new Point3D(7001, 58, 0);
+        private static readonly List<string> Lines = new List<string>();
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static int Index, Loops, Dropped, Written, LastPoll, LastBills;
+        private static ResidentMobile Mage;
+        private static ResidentRecord Profile;
+        private static StudyCounter Shop;
+        private static PremiumSpawner Nest;
+        private static BaseCreature Last;
+        private static bool Returned, Sealed;
+
+        private static void Check(bool ok, string why)
+        {
+            if (!ok)
+            {
+                Row("veto", why);
+                Flush();
+                throw new InvalidOperationException("Loot fixture " + why);
+            }
+        }
+
+        public static void Initialize()
+        {
+            Index = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && (Index == 0 || Index == 1) &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Index == 0 ? "1" : "0"), "registration");
+            Session.Observed += Observe;
+        }
+
+        internal static void Row(string kind, params object[] cells)
+        {
+            if (Lines.Count >= 48000)
+            {
+                ++Dropped;
+                return;
+            }
+            Lines.Add(kind + "\t" + DateTime.UtcNow.Ticks + "\t" + String.Join("\t", cells));
+        }
+
+        private static void Flush()
+        {
+            if (Lines.Count == Written)
+                return;
+            using (StreamWriter file = new StreamWriter("_lw/loot.tsv", true))
+                while (Written < Lines.Count)
+                    file.WriteLine(Lines[Written++]);
+        }
+
+        private static int Id(IEntity item) { return item == null ? 0 : item.Serial.Value; }
+        private static int Count(Container pack, Type kind) { return pack == null ? 0 : pack.GetAmount(kind); }
+
+        private static void Identify()
+        {
+            List<ResidentMobile> people = ResidentRegistry.DirectoryBodies();
+            Check(people.Count == 1, "population");
+            Mage = people[0];
+            Profile = ResidentRegistry.ActiveProfile(Mage);
+            Check(Profile != null && Profile.Job == "Mage" && Profile.Controller == 0 &&
+                Mage.Party == null && !Mage.Blessed && Mage.NetState == null, "assignment");
+        }
+
+        private static void Admit()
+        {
+            Check(World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                ResidentRegistry.Pause(false);
+                staff.MoveToWorld(new Point3D(2657, 3310, 0), Town);
+                Check(ResidentRegistry.Create(staff, "Mage", "study-one").StartsWith("Created."), "admission");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Identify();
+            Point3D front = new Point3D(2654, 3309, 0), bank = new Point3D(2654, 3310, 0);
+            Point3D inward = new Point3D(2657, 3310, 0), back = new Point3D(2655, 3310, 0);
+            Point3D room = new Point3D(7011, 58, 0);
+            foreach (Point3D p in new Point3D[] { front, bank, inward, back })
+                Check(RoadGraph.PublicFloor(Town, p) && StandingSpots.Available(Town, p, null, DateTime.UtcNow) &&
+                    StandingSpots.Near(Town, Mage.Location, p, 6), "access");
+            Check(DungeonRoad.Area(Town, Landing) != null && DungeonRoad.Area(Town, Landing) == DungeonRoad.Area(Town, room) &&
+                Town.CanSpawnMobile(room) && !SiteScan.Guarded(Town, room) &&
+                StandingSpots.Near(Town, Landing, room, 10) && StandingSpots.Near(Town, room, Landing, 10), "room");
+            Teleporter leg = new Teleporter(Landing, Town), exit = new Teleporter(back, Town);
+            leg.MoveToWorld(inward, Town);
+            exit.MoveToWorld(Landing, Town);
+            Shop = new StudyCounter();
+            Shop.Home = front;
+            Shop.RangeHome = 0;
+            Shop.MoveToWorld(front, Town);
+            BankChest chest = new BankChest();
+            chest.MoveToWorld(bank, Town);
+            Nest = new PremiumSpawner("LargeSpider");
+            Nest.HomeRange = 0;
+            Nest.WalkingRange = 1;
+            Nest.MinDelay = TimeSpan.FromSeconds(60);
+            Nest.MaxDelay = TimeSpan.FromSeconds(90);
+            Nest.MoveToWorld(room, Town);
+            Row("camp", Id(Mage), Mage.X, Mage.Y, Mage.Z, Id(Shop), Id(chest), Id(leg), Id(exit), Id(Nest),
+                room.X, room.Y, room.Z, Nest.Running, Nest.HomeRange, Nest.WalkingRange);
+        }
+
+        private static void Gear(string tag, Item item)
+        {
+            Spellbook book = item as Spellbook;
+            Row("gear", tag, Id(Mage), Id(item.Parent as IEntity), Id(item), item.GetType().Name,
+                item.Amount, item.Hue, (int)item.Layer, book != null && book.HasSpell(11));
+            Container bag = item as Container;
+            if (bag != null)
+                foreach (Item piece in bag.Items)
+                    Gear(tag, piece);
+        }
+
+        private static void Cut(string tag)
+        {
+            Container pack = Mage.Backpack;
+            BankBox bank = Mage.FindBankNoCreate();
+            Row("cut", tag, Index, ResidentRegistry.Paused, Profile.Controller, NetState.Instances.Count);
+            Row("actor", tag, Id(Mage), Profile.Id, Profile.Incarnation, Mage.Alive, Id(pack), Id(bank),
+                Count(pack, typeof(Gold)), Count(bank, typeof(Gold)), Mage.RawStr, Mage.RawDex, Mage.RawInt,
+                Mage.Skills.GetBaseTotal(), Mage.Skills.Cap, Profile.Transactions.Count, Profile.Lots.Count);
+            for (int n = 0; n < Mage.Skills.Length; ++n)
+            {
+                Skill skill = Mage.Skills[n];
+                if (skill.BaseFixedPoint > 0)
+                    Row("skill", tag, skill.SkillName, skill.BaseFixedPoint, skill.CapFixedPoint, skill.Lock);
+            }
+            foreach (Item piece in Mage.Items)
+                Gear(tag, piece);
+            foreach (SettlementRecord bill in Profile.Transactions)
+                Row("bill", tag, bill.Id, bill.State, bill.Kind, bill.Counterparty, bill.Item,
+                    bill.Quantity, bill.Gold, bill.Tax, bill.CreatedUtc, bill.Hunt == null ? -1 : bill.Hunt.Spawner);
+            foreach (WorkLot lot in Profile.Lots)
+                Row("lot", tag, lot.Serial, lot.Source, lot.Type, lot.Units, lot.Cost, lot.MadeUtc,
+                    lot.Hunt == null ? -1 : lot.Hunt.Spawner);
+            foreach (GenericBuyInfo line in Shop.GetBuyInfo())
+                Row("stock", tag, Id(Shop), Shop.LastRestock.Ticks, line.Type.Name, line.Price, line.Amount, line.MaxAmount);
+        }
+
+        internal static void Death(Mobile owner, Corpse remains)
+        {
+            if (owner != Mage && !(owner is LargeSpider))
+                return;
+            Row("death", Id(owner), owner.GetType().Name, Id(owner.LastKiller), Id(remains), Id(remains.Killer),
+                Id(remains.Owner), remains.Aggressors.Count, remains.Items.Count, owner.DamageEntries.Count,
+                owner.X, owner.Y, owner.Z, remains.X, remains.Y, remains.Z, Profile.Controller, NetState.Instances.Count);
+            foreach (DamageEntry d in owner.DamageEntries)
+                Row("damage", Id(owner), Id(d.Damager), d.DamageGiven, d.HasExpired,
+                    d.Responsible == null ? 0 : d.Responsible.Count);
+            foreach (Item item in remains.Items)
+                Row("corpse", Id(remains), Id(item), item.GetType().Name, item.Amount, item.Parent == remains,
+                    item.Movable, item.Visible);
+            Flush();
+        }
+
+        internal static void Choice(Corpse remains, Item item, string why, int rank)
+        {
+            Row("choice", Id(Mage), Id(Nest), Id(remains), Id(item), item.GetType().Name, item.Amount,
+                Id(item.Parent as IEntity), why, rank, Mage.X, Mage.Y, remains.X, remains.Y,
+                Profile.Lots.Count, Count(Mage.Backpack, typeof(SpidersSilk)), Count(Mage.Backpack, typeof(Nightshade)));
+        }
+
+        private static void Round(ResidentMobile body, BaseCreature foe, string step)
+        {
+            Check(body == Mage, "actor");
+            Row("round", step, Id(foe), foe.Hits, foe.HitsMax, foe.X, foe.Y, Id(DungeonRoad.Source(foe)),
+                body.Hits, body.X, body.Y, Id(body.Combatant), Id(foe.Combatant), Profile.Controller,
+                NetState.Instances.Count, body.Party != null);
+            Cut("round" + Lines.Count);
+        }
+
+        private static void Road(ResidentMobile body, string step, int number)
+        {
+            Check(body == Mage, "journey");
+            Row("road", step, number, body.X, body.Y, body.Z, body.Map.MapIndex,
+                RoadGraph.Distance(body.Location, HomeLife.Primary(body, Profile)), body.Hits, body.HitsMax);
+            if (step == "returned")
+                Returned = true;
+        }
+
+        private static void Inventory(string reason)
+        {
+            int count = Profile.Transactions.Count;
+            if (count != LastBills)
+            {
+                LastBills = count;
+                Cut("change" + count);
+            }
+            Row("view", reason, Id(Mage), Mage.X, Mage.Y, Mage.Z, Mage.Hits, Mage.Mana,
+                Count(Mage.Backpack, typeof(SpidersSilk)), Count(Mage.Backpack, typeof(Nightshade)),
+                Profile.Transactions.Count, Profile.Lots.Count, Id(Mage.Combatant), Mage.Alive, Profile.Controller);
+        }
+
+        private static void Spawns()
+        {
+            Dictionary<Mobile, bool> children = new Dictionary<Mobile, bool>();
+            Nest.CollectLivingChildren(children);
+            Check(children.Count <= 1, "unexpected-spawn");
+            foreach (Mobile child in children.Keys)
+            {
+                BaseCreature foe = child as BaseCreature;
+                Check(foe is LargeSpider, "species");
+                if (foe == Last)
+                    continue;
+                Last = foe;
+                Row("spawn", Id(Nest), Id(foe), foe.GetType().Name, foe.X, foe.Y, foe.Z, foe.Hits, foe.HitsMax,
+                    Id(DungeonRoad.Source(foe)), foe.DamageMin, foe.DamageMax, foe.Fame,
+                    (int)(ResidentDefense.Power(Mage) * 1000), (int)(ResidentDefense.Threat(foe) * 1000),
+                    HuntChoice.Wild(foe), foe.AIObject != null, foe.Hidden, Id(foe.Combatant));
+            }
+        }
+
+        private static bool Quiet()
+        {
+            return !HuntingTrip.Underway(Profile) && !ResidentTravel.Busy(Mage) &&
+                ResidentTravel.FreeToTravel(Mage, Profile) && Profile.Controller == 0 && Mage.Party == null &&
+                Mage.Hunt == null && Mage.Unseen == null && Mage.Impact == null && NetState.Instances.Count == 0 &&
+                DungeonRoad.Area(Town, Mage.Location) == null && !ResidentEconomy.Busy;
+        }
+
+        internal static void Seal()
+        {
+            Check(Index == 0 && !Sealed && Quiet() && Dropped == 0 && Mage.Alive, "unsafe-write");
+            Check(ResidentRegistry.Pause(true) == "Paused.", "pause");
+            Sealed = true;
+            Cut("seal");
+            Flush();
+        }
+
+        private static int Size(Type source, string name)
+        {
+            object list = source.GetField(name, Flags).GetValue(null);
+            return (int)list.GetType().GetProperty("Count").GetValue(list, null);
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                if (Index == 0)
+                {
+                    Admit();
+                    Session.EarlyFinish = delegate { return Returned && Quiet(); };
+                    HuntRound.Observed += Round;
+                    HuntingTrip.Observed += Road;
+                    ActorRoutine.Observed += delegate(Mobile actor, BaseAI ai, string step, DateTime moment)
+                    {
+                        if (actor == Mage)
+                            Inventory("act");
+                    };
+                    Spawns();
+                }
+                else
+                {
+                    Identify();
+                    foreach (Mobile mob in World.Mobiles.Values)
+                        if (mob is StudyCounter)
+                        {
+                            Check(Shop == null, "duplicate-shop");
+                            Shop = (StudyCounter)mob;
+                        }
+                    Check(Shop != null && ResidentRegistry.Paused, "reopen");
+                }
+                Cut(Index == 0 ? "admission" : "loaded");
+                Flush();
+                return;
+            }
+            Check(NetState.Instances.Count == 0 && ResidentRegistry.Healthy && ResidentRegistry.ActiveProfile(Mage) == Profile,
+                "registry");
+            if (mark == "saved")
+            {
+                Check(Sealed, "seal");
+                Cut(mark);
+                Flush();
+                return;
+            }
+            if (Index == 0)
+                Spawns();
+            Inventory(mark);
+            if (mark == "end")
+                Cut(mark);
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile owner in claims.Keys)
+                UmbraGuard.Owner(owner == Mage && ResidentRegistry.ActiveProfile(owner) == Profile);
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + pending + "\t" + held + Environment.NewLine);
+            Row("poll", mark, ms, waiting, pending, held, Loops);
+            Flush();
+            UmbraGuard.Census(waiting, pending, held, Lines.Count - LastPoll, Loops, Dropped);
+            LastPoll = Lines.Count;
+            Loops = 0;
+        }
+    }
+}

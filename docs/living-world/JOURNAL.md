@@ -2315,3 +2315,7 @@ See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the e
 ## 2026-12-29 07:28 UTC · M4-6 · Adopt the reviewed historical loot reader and retain the population veto
 
 Both reviews uphold lw356, accept the scoped lw357 retreat and concur on Test & Integration's a9803854. Exact reader blob ae222da0, four archives and eight altered-history controls passed locally. Source identity and distinct encounter limits in [M4](M4.md). No new launch. Use the verified retreat in the next isolated integration. No population escalation.
+
+## 2026-12-29 07:35 UTC · M4-7 · Register a guarded native mage and generated-silk opportunity
+
+From e1ac96f5, isolated spellcaster, four finite authored lines, ordinary LargeSpider nest and bank. [Question, alternatives, stop and acceptance](M4.md#m4-7--a-hunter-who-can-use-the-drop). Compile-only 120 core and 6,765 script inputs. Registration first stopped at the deliberately empty pins after compilation. Fresh offline preflight then confirmed the locks, 120 core and 6,770 scripts including observers. Existing unrelated compiler warnings. No earlier server launch or native outcome. Review by encounter, actual transfer, source, action and matched generation, never a balance alone.
