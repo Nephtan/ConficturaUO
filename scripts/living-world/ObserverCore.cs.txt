@@ -1,0 +1,436 @@
+// Appended to Main.cs in the unsaved, isolated observer build only.
+namespace Server
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Diagnostics;
+    using System.IO;
+    using System.Net;
+    using System.Net.Sockets;
+    using System.Runtime.InteropServices;
+    using System.Threading;
+    using Server.Network;
+
+    public static class ObserverIO
+    {
+        public static long Now
+        {
+            get { return (long)(Stopwatch.GetTimestamp() * (1000.0 / Stopwatch.Frequency)); }
+        }
+
+        public static void Stop(string cause)
+        {
+            if (Interlocked.Exchange(ref Failed, 1) == 0)
+            {
+                try { File.WriteAllText("_lw/fault", Now + " " + cause); }
+                finally { Process.GetCurrentProcess().Kill(); }
+            }
+            throw new InvalidOperationException("Observer terminated");
+        }
+
+        public static void Check(bool valid, string cause)
+        {
+            if (!valid)
+                Stop(cause);
+        }
+
+        public static Func<Mobile, string, string[], bool> MayUse;
+        public static Action<Mobile, int> Interaction;
+        public static volatile bool Freeze, Entered;
+        private static int Failed;
+        private static readonly object Gate = new object();
+        private static readonly Dictionary<long, Operation> Active = new Dictionary<long, Operation>();
+        private static readonly List<Child> Children = new List<Child>();
+        private static readonly Dictionary<int, string> Workers = new Dictionary<int, string>();
+        private static Socket Port;
+        private static bool PortClosed;
+        private static long Next, Ended, FailedBegin, Exited, Callback, Bytes, Delivered, Eof, Canceled;
+        private static long Posted, Inbound, Outbound, Accepts;
+        private static long CheckedAt;
+        [ThreadStatic] private static Operation Current;
+
+        private sealed class Child
+        {
+            internal Socket Socket;
+            internal int Port;
+            internal NetState Peer;
+            internal long Arrived;
+            internal bool Closed, Removed;
+        }
+
+        private sealed class Operation
+        {
+            internal Socket Socket;
+            internal long Serial, Began, Called;
+            internal IAsyncResult Token;
+            internal int Kind, Size;
+            internal bool Done, Returned, Left;
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentThread();
+        [DllImport("kernel32.dll")]
+        private static extern uint GetCurrentThreadId();
+        [DllImport("kernel32.dll")]
+        private static extern bool GetThreadTimes(IntPtr thread, out long start, out long end,
+            out long kernel, out long user);
+
+        private static void Worker()
+        {
+            int id = Thread.CurrentThread.ManagedThreadId;
+            if (Workers.ContainsKey(id))
+                return;
+            long created = 0, end, kernel, user;
+            Check(Workers.Count < 96 && GetThreadTimes(GetCurrentThread(), out created, out end, out kernel, out user),
+                "callback-identity");
+            Workers.Add(id, id + ":" + GetCurrentThreadId() + ":" + created);
+        }
+
+        [DllImport("iphlpapi.dll")]
+        private static extern int GetExtendedTcpTable(byte[] table, ref int length, bool sorted,
+            int family, int kind, int reserved);
+
+        // ClassicUO's login relay can finish before the next external audit.
+        // Only the current job-bound peer may reach the login handler.
+        private static bool Authenticated(IPEndPoint remote)
+        {
+            if (remote == null || !IPAddress.Loopback.Equals(remote.Address) || !File.Exists("_lw/peer"))
+                return false;
+            string[] identity = File.ReadAllText("_lw/peer").Split(' ');
+            int pid = Int32.Parse(identity[0]);
+            using (Process peer = Process.GetProcessById(pid))
+            {
+                if (peer.StartTime.ToUniversalTime().ToFileTimeUtc() != Int64.Parse(identity[1]) || peer.HasExited)
+                    return false;
+                int length = 65536;
+                byte[] table = new byte[length];
+                int status = GetExtendedTcpTable(table, ref length, false, 2, 5, 0);
+                if (status == 122 && length > 0 && length <= 16777216)
+                {
+                    table = new byte[length];
+                    status = GetExtendedTcpTable(table, ref length, false, 2, 5, 0);
+                }
+                if (status != 0)
+                    return false;
+                int count = BitConverter.ToInt32(table, 0);
+                int port = Int32.Parse(Environment.GetEnvironmentVariable("LW_PORT"));
+                for (int i = 0, p = 4; i < count; ++i, p += 24)
+                    if (BitConverter.ToInt32(table, p + 20) == pid &&
+                        BitConverter.ToInt32(table, p + 4) == 0x0100007f &&
+                        BitConverter.ToInt32(table, p + 12) == 0x0100007f &&
+                        table[p + 8] * 256 + table[p + 9] == remote.Port &&
+                        table[p + 16] * 256 + table[p + 17] == port)
+                        return true;
+            }
+            return false;
+        }
+
+        public static void Bound(Socket listener, IPEndPoint point)
+        {
+            Check(Port == null && listener != null && IPAddress.Loopback.Equals(point.Address) &&
+                point.Equals(listener.LocalEndPoint), "bind");
+            Port = listener;
+        }
+
+        private static Child Lookup(Socket socket)
+        {
+            foreach (Child item in Children)
+                if (item.Socket == socket)
+                    return item;
+            Stop("unknown-socket");
+            return null;
+        }
+
+        public static void Admit(Socket socket, NetState peer)
+        {
+            lock (Gate)
+            {
+                Child child = Lookup(socket);
+                Check(!Freeze && !Entered && child.Peer == null && !child.Closed && peer != null, "admission");
+                child.Peer = peer;
+            }
+        }
+
+        public static void Retired(NetState peer)
+        {
+            lock (Gate)
+            {
+                foreach (Child child in Children)
+                    if (child.Peer == peer)
+                    {
+                        Check(child.Closed && !child.Removed && !NetState.Instances.Contains(peer), "disposal");
+                        child.Removed = true;
+                        return;
+                    }
+                Stop("unknown-removal");
+            }
+        }
+
+        public static void Close(Socket socket)
+        {
+            socket.Close();
+            lock (Gate)
+            {
+                if (socket == Port)
+                {
+                    Check(!PortClosed && Freeze, "listener-close");
+                    PortClosed = true;
+                }
+                else
+                {
+                    Child child = Lookup(socket);
+                    Check(!child.Closed, "socket-close");
+                    child.Closed = true;
+                }
+            }
+        }
+
+        public static IAsyncResult Accept(Socket socket, AsyncCallback callback, object state)
+        {
+            return Begin(0, socket, null, 0, 0, SocketFlags.None, callback, state);
+        }
+
+        public static void Receive(Socket socket, byte[] bytes, int offset, int size, SocketFlags flags,
+            AsyncCallback callback, object state)
+        {
+            Begin(1, socket, bytes, offset, size, flags, callback, state);
+        }
+
+        public static void Send(Socket socket, byte[] bytes, int offset, int size, SocketFlags flags,
+            AsyncCallback callback, object state)
+        {
+            Begin(2, socket, bytes, offset, size, flags, callback, state);
+        }
+
+        private static IAsyncResult Begin(int kind, Socket socket, byte[] buffer, int offset, int size,
+            SocketFlags flags, AsyncCallback callback, object state)
+        {
+            Operation op = new Operation { Socket = socket, Kind = kind, Size = size, Began = Now };
+            lock (Gate)
+            {
+                Check(socket != null && state == socket && callback != null &&
+                    (kind == 0 ? socket == Port && !Freeze : Lookup(socket).Peer != null && size > 0),
+                    "issue-owner");
+                foreach (Operation other in Active.Values)
+                    Check(other.Socket != socket || other.Kind != kind || other.Done, "duplicate-issue");
+                Check(Active.Count < 64, "operation-overflow");
+                op.Serial = checked(++Next);
+                Active.Add(op.Serial, op);
+                if (kind == 2)
+                    Bytes = checked(Bytes + size);
+            }
+
+            AsyncCallback completed = delegate(IAsyncResult token)
+            {
+                Operation saved = Current;
+                lock (Gate)
+                {
+                    Check(op.Called == 0 && (op.Token == null || op.Token == token) && token.AsyncState == socket,
+                        "callback-order");
+                    op.Token = token;
+                    op.Called = Now;
+                    ++Callback;
+                    Worker();
+                }
+                Current = op;
+                try { callback(token); }
+                finally
+                {
+                    Current = saved;
+                    lock (Gate)
+                    {
+                        Check(op.Done && !op.Left, "callback-end");
+                        ++Exited;
+                        op.Left = true;
+                        if (op.Returned)
+                            Check(Active.Remove(op.Serial), "callback-release");
+                    }
+                }
+            };
+            IAsyncResult result;
+            try
+            {
+                if (kind == 0)
+                    result = socket.BeginAccept(completed, state);
+                else if (kind == 1)
+                    result = socket.BeginReceive(buffer, offset, size, flags, completed, state);
+                else
+                    result = socket.BeginSend(buffer, offset, size, flags, completed, state);
+            }
+            catch
+            {
+                lock (Gate)
+                {
+                    Check(op.Called == 0 && Active.Remove(op.Serial), "begin-failure-order");
+                    ++FailedBegin;
+                }
+                Stop("synchronous-begin-failure");
+                throw;
+            }
+            lock (Gate)
+            {
+                Check(result != null && (op.Token == null || op.Token == result), "begin-result");
+                op.Token = result;
+                op.Returned = true;
+                ++Posted;
+                if (op.Left)
+                    Check(Active.Remove(op.Serial), "inline-release");
+            }
+            return result;
+        }
+
+        private static void Done(Socket socket, IAsyncResult token, int kind, int bytes, Socket accepted)
+        {
+            lock (Gate)
+            {
+                Operation op = Current;
+                Check(op != null && op.Socket == socket && op.Token == token && kind == op.Kind && !op.Done,
+                    "end-owner");
+                op.Done = true;
+                ++Ended;
+                if (bytes < 0)
+                {
+                    ++Canceled;
+                    Check(kind == 0 && Freeze, "io-abort");
+                }
+                else if (kind == 0)
+                {
+                    IPEndPoint remote = accepted.RemoteEndPoint as IPEndPoint;
+                    Check(accepted != null && Authenticated(remote) &&
+                        Children.Count < 2 && !Entered && !Freeze, "extra-connection");
+                    Children.Add(new Child { Socket = accepted, Arrived = Now, Port = remote.Port });
+                    ++Accepts;
+                }
+                else if (kind == 1)
+                {
+                    ++Inbound;
+                    Check(bytes <= op.Size, "receive-length");
+                    if (bytes == 0)
+                        ++Eof;
+                }
+                else
+                {
+                    ++Outbound;
+                    Check(bytes == op.Size, "short-send");
+                    Delivered = checked(Delivered + bytes);
+                }
+            }
+        }
+
+        public static Socket Accepted(Socket socket, IAsyncResult token)
+        {
+            Socket result = null;
+            try { return result = socket.EndAccept(token); }
+            finally { Done(socket, token, 0, result == null ? -1 : 0, result); }
+        }
+
+        public static int Received(Socket socket, IAsyncResult token)
+        {
+            int count = -1;
+            try { return count = socket.EndReceive(token); }
+            finally { Done(socket, token, 1, count, null); }
+        }
+
+        public static int Sent(Socket socket, IAsyncResult token)
+        {
+            int count = -1;
+            try { return count = socket.EndSend(token); }
+            finally { Done(socket, token, 2, count, null); }
+        }
+
+        // Read each queue under its owner's lock. Never hold Gate while waiting on a queue.
+        public static string Evidence(bool closing, out bool retired)
+        {
+            MessagePump pump = Core.MessagePump;
+            Check(pump != null && pump.Listeners.Length == 1, "listener-count");
+            Listener listener = pump.Listeners[0];
+            int accepting = listener.ObservedPending;
+            int pumpSize = pump.ObservedPending;
+            int disposed = NetState.ObservedDisposals;
+            long[] totals = new long[10];
+            Child[] children;
+            lock (Gate)
+                children = Children.ToArray();
+            foreach (Child child in children)
+                if (child.Peer != null)
+                    child.Peer.ObserveQueues(totals);
+            lock (Gate)
+            {
+                long now = Now;
+                long entering = 0, pending = 0, called = 0, leaving = 0;
+                long sends = 0, receives = 0, accepts = 0;
+                List<string> live = new List<string>();
+                foreach (Operation op in Active.Values)
+                {
+                    if (!op.Returned)
+                        ++entering;
+                    if (!op.Done)
+                    {
+                        ++pending;
+                        if (op.Kind == 0)
+                            ++accepts;
+                        else if (op.Kind == 1)
+                            ++receives;
+                        else
+                            ++sends;
+                    }
+                    if (op.Called != 0 && !op.Left)
+                        ++called;
+                    if (op.Done && !op.Left)
+                        ++leaving;
+                    live.Add(op.Serial + ":" + op.Kind + ":" + (op.Done ? 2 : op.Called == 0 ? 0 : 1));
+                }
+                Check(Next == Posted + entering + FailedBegin && Next == Ended + pending + FailedBegin &&
+                    Callback == Exited + called && Ended == Exited + leaving && FailedBegin == 0 &&
+                    Ended == Accepts + Inbound + Outbound + Canceled && Delivered <= Bytes,
+                    "operation-census");
+                Check(Port != null && PortClosed == closing && (closing || accepts == 1 || called > 0),
+                    "accept-census");
+                int attached = 0, closed = 0, removed = 0;
+                List<int> ports = new List<int>();
+                foreach (Child child in Children)
+                {
+                    if (child.Peer != null)
+                        ++attached;
+                    if (child.Closed)
+                        ++closed;
+                    if (child.Removed)
+                        ++removed;
+                    ports.Add(child.Port);
+                    Check(child.Peer == null || NetState.Instances.Contains(child.Peer) == !child.Removed,
+                        "peer-identity");
+                    Check(child.Peer != null || now - child.Arrived < 20000, "unserved-peer");
+                }
+                Check(NetState.Instances.Count == attached - removed && (closing || !Entered ||
+                    receives > 0 || called > 0 || closed > removed), "peer-census");
+                retired = closing && PortClosed && accepting + pumpSize + disposed == 0 &&
+                    removed == Accepts && closed == Accepts && Active.Count == 0 && Bytes == Delivered &&
+                    totals[0] + totals[1] + totals[2] + totals[3] == 0 && Canceled == 1 &&
+                    Eof == Accepts && totals[4] == totals[5] && totals[6] == totals[7] &&
+                    totals[8] == 0 && totals[9] == 0;
+                string workers = String.Join(",", Workers.Values);
+                Workers.Clear();
+                return String.Join(" ", Next, Posted, Callback, Ended, Exited, Canceled, Accepts, Inbound,
+                    Outbound, Bytes, Delivered, Eof, attached, closed, removed, accepting, pumpSize, disposed,
+                    NetState.Instances.Count, String.Join(" ", totals), String.Join(",", ports),
+                    String.Join(",", live), workers);
+            }
+        }
+
+        public static void Deadlines()
+        {
+            long now = Now;
+            if (now - CheckedAt < 100)
+                return;
+            CheckedAt = now;
+            lock (Gate)
+            {
+                foreach (Operation op in Active.Values)
+                    Check((op.Returned && op.Kind != 2 || now - op.Began < 20000) &&
+                        (op.Called == 0 || now - op.Called < 20000), "stalled-operation");
+            }
+            foreach (NetState peer in NetState.Instances)
+                peer.ObserveQueues(null);
+        }
+    }
+}

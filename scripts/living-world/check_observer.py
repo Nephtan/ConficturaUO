@@ -1,0 +1,330 @@
+"""No game, desktop, socket, process monitoring or client actions. Exercise offline evidence only."""
+from collections import Counter
+from contextlib import contextmanager
+from dataclasses import replace
+import ctypes as c
+import hashlib
+import json
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import check_observer_policy as historical
+import lab
+import observer
+import observer_files as files
+import observer_policy as policy
+import observer_records as records
+import observer_win as win
+
+FACTS = {k: True for k in policy.REQUIRED}
+EXTERNAL = {k: True for k in ("inputs", "containment", "loopback", "no_write", "no_restart",
+                              "host_reserve", "supervisor")}
+BASE = policy.Meter(0, 406, 20, 90000000, 350000000, 3, 30, 120, 0)
+KEY = (71, 10001)
+TAG = "d"*32
+COUNTS = Counter()
+
+
+@contextmanager
+def refuses(cause):
+    try:
+        yield
+    except records.Fault as exc:
+        assert exc.code == cause, (exc.code, cause)
+        COUNTS[cause] += 1
+        return
+    raise AssertionError("accepted "+cause)
+
+
+def mirror(path):
+    # Feed identical windows to the checked-in native envelope and reviewed Python reference.
+    # Town tuples for numeric history comparison are synthetic except for watch1.
+    checks, total, history = [], 0, 0
+    def series(samples, towns=None, expected=None):
+        nonlocal total
+        monitor = policy.Observer(KEY)
+        checks.append("#")
+        for i, m in enumerate(samples):
+            queues = None if not i else towns[i-1] if towns else (4, 0, 0)
+            verdict = monitor.pulse(KEY, i, m, queues, FACTS)
+            warn = sum(1 if j == 1 else 2 for j in monitor.counts.flags)
+            low = monitor.counts.floors[-1] if monitor.counts.floors else -1
+            row = list(vars(m).values())+list(queues if queues else (-1, -1, -1))
+            checks.append(" ".join(map(str, row + [warn, low]))+"|"+",".join(verdict.why))
+            total += 1
+            if verdict.state != policy.State.NORMAL:
+                break
+        if expected:
+            assert expected in verdict.why, (expected, verdict)
+
+    observed = historical.observation()
+    raw = json.loads((historical.EVIDENCE/"watch1-health.json").read_bytes())
+    series(map(historical.meter, observed), [tuple(t[1:]) for t in raw["queues"]])
+    history += len(observed)
+    for tag, rows in historical.archives():
+        group, connected = [], False
+        for row in rows:
+            if row["kind"] not in ("started", "pulse") or row["saves"] or connected and not row["clients"]:
+                break
+            group.append(row)
+            connected |= row["clients"] == 1
+        if connected:
+            history += len(group)
+            series(map(historical.meter, group))
+    assert history == 1335
+    for name, attr, limit in (("startup", "handles", 512), ("process-budget", "threads", 48),
+                              ("process-budget", "virtual", 512 << 20), ("process-budget", "private", 192 << 20),
+                              ("timer-carry", "carry", 1)):
+        series([replace(BASE, **{attr: limit})], expected=name)
+    series([BASE, replace(BASE, ms=20000, handles=640)], expected="handle-budget")
+    series([BASE, replace(BASE, ms=5000, loops=0)], expected="service-stopped")
+    series([BASE, replace(BASE, ms=5000, gc2=2)], expected="gc-counter")
+    series([BASE, replace(BASE, ms=5000, handles=470)], expected="handle-jump")
+    series([BASE, replace(BASE, ms=10000, handles=450), replace(BASE, ms=15000, handles=502)], expected="handle-minute")
+    for stride in (1, 3):
+        for metric, reason in enumerate(("timers", "waiting", "routes", "reserved")):
+            meters, towns = [], []
+            for i in range(2+stride*4):
+                value = (i-1)//stride if i and (i-1)%stride == 0 else 0
+                meters.append(replace(BASE, ms=i*5000, handles=400+i,
+                                      queue=value if metric == 0 else 20))
+                towns.append(tuple(value if k == metric else 0 for k in (1, 2, 3)))
+            series(meters, towns[1:], reason)
+    series((replace(BASE, ms=i*5000, handles=406+min(i, 155)) for i in range(240)), expected="rising-floor")
+    series((replace(BASE, ms=i*5000, handles=406+min(3*i, 130)) for i in range(3600)), expected="high-floor")
+    series((replace(BASE, ms=i*5000, handles=406+i//1440) for i in range(17300)), expected="slow-drift")
+    series((replace(BASE, ms=i*5000, handles=406+i%50) for i in range(20000)))
+    path.write_text("\n".join(checks), encoding="ascii")
+    cs = (lab.here/"ObserverEnvelope.cs.txt").read_text("utf-8-sig")+"""
+public class ObserverComparison
+{
+    public static int Verify(string path)
+    {
+        int rows = 0;
+        LW.ObserverEnvelope e = null;
+        foreach (string row in System.IO.File.ReadLines(path))
+        {
+            if (row == "#") { e = new LW.ObserverEnvelope(); continue; }
+            string[] pair = row.Split('|');
+            long[] v = Array.ConvertAll(pair[0].Split(' '), Int64.Parse);
+            string error = e.Pulse(v[0], (int)v[1], (int)v[2], v[3], v[4], (int)v[5], (int)v[6], (int)v[7],
+                (int)v[8], (int)v[9], (int)v[10], (int)v[11]) ?? "";
+            foreach (string reason in pair[1].Split(','))
+                if (reason != "" && Array.IndexOf(error.Split(','), reason) == -1)
+                    throw new Exception("Missed at "+rows+" "+reason+" got "+error);
+            if ((pair[1] == "" && (error != "" || v[12] != e.Warning || v[13] != e.Floor)))
+                throw new Exception("Mismatch at "+rows+" "+error);
+            ++rows;
+        }
+        return rows;
+    }
+}
+"""
+    f = path.with_suffix(".cs")
+    f.write_text(cs, encoding="utf-8-sig")
+    result = subprocess.run([lab.pwsh, "-NoProfile", "-NonInteractive", "-Command",
+                             "$ErrorActionPreference='Stop'; Add-Type -Path './mirror.cs'; "
+                             "[ObserverComparison]::Verify((Resolve-Path -LiteralPath './mirror.txt').Path)"],
+                            cwd=path.parent, timeout=100, capture_output=True, text=True)
+    assert result.returncode == 0 and int(result.stdout.strip()) == total, result.stderr[-1000:]
+    print("Matched numeric native/host cases", total, "including archive input", history)
+
+
+def storage(folder):
+    file = folder/"rotating"
+    journal = records.Journal(file, TAG)
+    for key in ("health", "minutes", "actor0", "actor1", "actor2", "actor3", "pilot"):
+        count = policy.SLOTS[key][0]
+        for i in range(count+int(key != "pilot")):
+            journal.add(key, [key, i])
+        if key == "pilot":
+            with refuses("journal-bound"):
+                journal.add(key, [key, count])
+        else:
+            with refuses("journal-modified"):
+                journal.read(key, 0)
+    msg = {"status": "synthetic", "seq": 120}
+    artifact = journal.seal(msg)
+    assert artifact["size"] == file.stat().st_size == 3360*1024
+    assert records.read_record(file, TAG, "terminal", 0) == msg
+    with refuses("slot-digest"):
+        records.read_record(file, "stale", "health", 3)
+    with file.open("r+b") as f:
+        f.seek(1270)
+        f.write(b"X")
+    with refuses("slot-digest"):
+        records.read_record(file, TAG, "health", 1)
+
+    def packet(name, source, total, reason=None):
+        raw = source.encode("ascii")
+        path = folder/name
+        path.write_bytes(struct.pack("<qi", total, len(raw))+records.digest(raw)+raw)
+        inbox = records.Inbox(path, TAG, KEY)
+        try:
+            if reason:
+                with refuses(reason):
+                    list(inbox.poll(lambda: 2222))
+            else:
+                assert list(inbox.poll(lambda: 2222)) == [("configured", 2200, "1")]
+                assert list(inbox.poll(lambda: 2222)) == []
+        finally:
+            inbox.close()
+    clean = TAG+"|71|10001|0|2200|configured|1"
+    packet("exact", clean, 1)
+    packet("reused", clean.replace("10001", "10002"), 1, "frame-source")
+    packet("late", clean.replace("2200", "2223"), 1, "frame-source")
+    packet("overflow", clean, 33, "communication-loss")
+    packet("missing", clean.replace("|0|", "|1|"), 1, "frame-source")
+
+
+def io(phase=1):
+    # One accept, one game socket, 2 receives (one EOF), one exact send.
+    if phase == 0:
+        return "1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0  1:0:0 "
+    if phase == 1:
+        return "5 5 3 3 3 0 1 1 1 50 50 0 1 0 0 0 0 0 1 0 0 0 0 1 1 0 0 0 0 43210 2:0:0,5:1:0 1:2:300"
+    return "5 5 5 5 5 1 1 2 1 50 50 1 1 1 1 0 0 0 0 0 0 0 0 1 1 0 0 0 0 43210  "
+
+
+def lifecycle(folder):
+    sample = records.Journal(folder/"pilot", TAG)
+    t = [100000]
+    capture = lambda i: (447, t[0]+5, 447, (200, 25, 0, 0, 50, 172), [[6, 22040, 0, 1]])
+    pilot = records.Pilot(sample, capture)
+    stream = records.Stream(sample, pilot, KEY)
+    def feed(name, data):
+        stream.feed(name, t[0]+1, data, EXTERNAL, lambda:t[0]+5, [1, 0, 0])
+    feed("configured", "1")
+    feed("setup", "3,105,331,445")
+    for i in range(243):
+        t[0] = 100000+i*5000
+        h = 406+i%17
+        flags = int(i%17 >= 4) + 2*int(i%17 >= 12)
+        floor = -1 if not i//60 else sorted(406+j%17 for j in range(i//60*60-60, i//60*60))[5]
+        row = [i, t[0], h, 20, 78340000, 300000000, 3+int(i >= 30)+int(i >= 95), 40, i*2, 0,
+               100, 500, 6432143, 432134, 6, 5, 3212321, 3, 1, 0, flags, floor, pilot.login or 0, 0, 0, 20000,
+               1, 4, int(i == 0), 393, 14]
+        feed("pulse", " ".join(map(str, row))+("|0123||1|" if i else "||||")+io(int(i>0))+"|")
+        if not i:
+            t[0] += 2000
+            feed("login", str(t[0])+" 3")
+        if i%12 == 2:
+            feed("minute", str(100+i//12)+"|0|3:2,|12:1,")
+            feed("decision", "0 Work 20 30 4 1")
+    t[0] = 1311000
+    feed("freeze", "1311000 owner-close")
+    t[0] += 2000
+    feed("disconnect", "1313000")
+    t[0] += 100
+    feed("empty", "1313100")
+    t[0] += 6002
+    feed("settled", "owner-close 102000 1311000 1313000 1313100 1319102|"+io(2))
+    assert stream.census.finished and pilot.eligible(stream.opening)
+    assert stream.book.next["minutes"] == 21 and stream.book.next["actor0"] == 21
+    assert stream.book.next["pilot"] == 243 and len(pilot.cuts) == 2
+    pilot.retired[1] = 1
+    assert not pilot.eligible(stream.opening)
+    pilot.retired[1] = 0
+    eligibility = {k: True for k in policy.EXIT}
+    outcome = observer.closure(stream.model, stream, stream.reason, 9877, eligibility, False)
+    assert outcome.state == policy.State.NORMAL and sample.seal(stream.terminal())["size"] == records.Journal.SIZE
+    for row, fault in ((io(2).replace("50 50", "50 49"), "unretired-operations"),
+                       (io(1), "unretired-operations"),
+                       (io(2).replace("5 5 5 5 5", "6 6 6 6 6"), "io-reconciliation"),
+                       (io(1).replace("5:1", "2:1"), "operation-order"),
+                       (io(2).replace("43210", ""), "socket-generations")):
+        with refuses(fault):
+            records.Census().accept(row, final=True)
+    for signal, limit, lost in ((0, 3000, False), (1, 1000, True)):
+        assert observer.watchdog_limits(0, limit-1, bool(signal)) == limit
+        with refuses("audit-gap"):
+            observer.watchdog_limits(0, limit, lost)
+    sample = {"handles": [[1, 4, 0, 0], [2, 2, 8, 33], [3, 0, 0, 0]],
+              "threads": [[33, 23223, 1]]}
+    assert records.types(sample, 23220) == ((1, 1, 0, 0, 0, 1), [[33, 23223, 1, 1]])
+    with refuses("thread-link"):
+        records.types(dict(sample, threads=[]), 23220)
+    sample["handles"][0][2] = 2
+    with refuses("typed-handle"):
+        records.types(sample, 23220)
+
+
+def custody():
+    request = dict(launcher=[31, 72000], supervisor=[51, 84000], tag=TAG, review="1"*64, key="2"*64)
+    body = {k:v for k, v in request.items() if k != "key"}
+    value = dict(body=body, mac=observer.sign(body, request["key"]))
+    assert observer.verify_ready(request, value) == body
+    for k in ("launcher", "supervisor", "tag", "review"):
+        with refuses("readiness"):
+            observer.verify_ready(dict(request, **{k: None}), value)
+    fake = SimpleNamespace(ready=20205, stream=SimpleNamespace(
+        first_exit=None, pilot=SimpleNamespace(login=20200), last=325001, model=SimpleNamespace(ordinal=61)),
+        launcher=SimpleNamespace(poll=lambda:0), client=True, parent_end=None, last_gui=0,
+        visible=None, continued=None, audit_count=1200)
+    with patch.object(win, "visible", return_value=True), patch.object(observer, "clock", return_value=25000):
+        observer.Supervision.handoff(fake, 1)
+    assert fake.parent_end == 25000 and fake.continued is None
+    with patch.object(win, "visible", return_value=True), patch.object(observer, "clock", return_value=325005):
+        observer.Supervision.handoff(fake, 1)
+    assert fake.continued == [25000, 325001, 325005, 1200, 61]
+    fake.parent_end = fake.ready = None
+    with patch.object(observer, "clock", return_value=300000), refuses("launcher-left-early"):
+        observer.Supervision.handoff(fake, 1)
+    child = SimpleNamespace(pid=19)
+    with patch.object(win, "peers", return_value=[("server", 2, 0), ("server", 5, 1800), ("client", 5, 1700)]):
+        try:
+            win.endpoint(child, None, lab.port, True, True, False)
+        except RuntimeError as error:
+            assert str(error) == "guest-link"
+        else:
+            raise AssertionError("mismatched endpoint accepted")
+    assert c.sizeof(win.Limits) == 144 and c.sizeof(win.Startup) == 112 and c.sizeof(win.Overlapped) == 32
+    # Exercise retirement without creating a child or a kernel object.
+    calls = []
+    job = SimpleNamespace(halt=lambda:calls.append("job kill"), members=lambda:set(),
+                          children={"server": SimpleNamespace(poll=lambda:75)},
+                          close=lambda:calls.append("job closed"))
+    subject = SimpleNamespace(job=job, first=10, errors=["safety-stop"], closed={},
+                              server_exit=None, client_exit=None, inbox=None, storage=None,
+                              launcher=None, maps=SimpleNamespace(resources=[]), watch=None)
+    with patch.object(files, "endpoint_free", return_value=True), \
+            patch.object(files, "remove_private", side_effect=lambda:calls.append("removed")), \
+            patch.object(files, "CONFIG", SimpleNamespace(exists=lambda:False)):
+        observer.Supervision.retire(subject)
+    assert calls == ["job kill", "job closed", "removed"] and subject.forced
+    # Supervisor stall ends only its bound parent; no process interaction.
+    memory = bytearray(4096)
+    for index, value in ((0, 5000), (2, 1000), (5, 100)):
+        observer.put(memory, index, value)
+    @contextmanager
+    def channel(name):
+        yield memory
+    parent = SimpleNamespace(poll=lambda:None, terminate_guarded=lambda:calls.append("terminated"),
+                             close=lambda:calls.append("parent-closed"))
+    with patch.object(observer, "clock", return_value=6000), patch.object(observer, "filename_ok", return_value=True), \
+            patch.object(win, "Owner", return_value=parent), patch.object(observer, "channel", channel), \
+            patch.object(files, "publish", side_effect=lambda p,v:calls.append(v["reason"])):
+        observer.guardian(dict(owner=KEY, tag=TAG, challenge=100))
+    assert calls[-3:] == ["terminated", "supervisor-timeout", "parent-closed"]
+
+
+def main():
+    assert __debug__ and sys.argv[1:] in (["--offline"], ["--fast"]) and sys.dont_write_bytecode
+    with tempfile.TemporaryDirectory() as name:
+        root = Path(name)
+        storage(root)
+        lifecycle(root)
+        custody()
+        if sys.argv[1] == "--offline":
+            mirror(root / "mirror.txt")
+    print("Offline lifecycle checks passed. Rejections", sum(COUNTS.values()), sorted(COUNTS.items()))
+    print("No native connection, process containment, game or recovery proof.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,141 @@
+// Observer-only in-process mirror of observer_policy.Observer. One history per launch.
+using System;
+using System.Collections.Generic;
+
+namespace LW
+{
+    public sealed class ObserverEnvelope
+    {
+        private readonly int[,] History = new int[5, 13];
+        private readonly Queue<KeyValuePair<long, int>> Recent = new Queue<KeyValuePair<long, int>>();
+        private readonly List<int> Values = new List<int>(72);
+        private readonly List<int> Floors = new List<int>(288);
+        private long Number, First, Last, Block;
+        private int Opening, Prior, Collections;
+        private static readonly string[] Labels = { "handles", "timers", "waiting", "routes", "reserved" };
+        public int Warning { get; private set; }
+        public int Floor { get { return Floors.Count == 0 ? -1 : Floors[Floors.Count - 1]; } }
+        public string Failure { get; private set; }
+
+        private void Check(bool good, string label)
+        {
+            if (!good)
+                Failure = String.IsNullOrEmpty(Failure) ? label : Failure + "," + label;
+        }
+
+        private int Middle(int size, int offset)
+        {
+            List<int> part = Floors.GetRange(Floors.Count - offset * size, size);
+            part.Sort();
+            return part[(size - 1) / 2];
+        }
+
+        private void Complete()
+        {
+            Check(Values.Count >= 50 && Values.Count <= 72, "incomplete-block");
+            if (Values.Count == 0)
+                return;
+            Values.Sort();
+            if (Floors.Count == 288)
+                Floors.RemoveAt(0);
+            Floors.Add(Values[(Values.Count - 1) / 10]);
+            Values.Clear();
+            int n = Floors.Count;
+            Check(Floor < Opening + 128, "high-floor");
+            Check(n < 3 || Floor - Floors[n - 2] < 12 ||
+                Floors[n - 2] - Floors[n - 3] < 12, "rising-floor");
+            for (int size = 6; size <= 96 && n >= 3 * size; size *= 2)
+            {
+                int a = Middle(size, 3), b = Middle(size, 2), c = Middle(size, 1);
+                if (b - a >= 2 && c - b >= 2 && c - a >= 6)
+                {
+                    Check(false, "slow-drift");
+                    break;
+                }
+            }
+        }
+
+        private void Pattern(int field, int value)
+        {
+            long index = Number - (field > 1 ? 1 : 0);
+            if (index < 0)
+                return;
+            History[field, index % 13] = value;
+            for (int stride = 1; stride <= 3; stride += 2)
+            {
+                if (index < 4 * stride)
+                    continue;
+                long pos = index;
+                while (pos > index - 4 * stride &&
+                    History[field, pos % 13] > History[field, (pos - stride) % 13])
+                    pos -= stride;
+                if (pos != index - 4 * stride)
+                    continue;
+                if (field == 0)
+                    Warning |= stride == 1 ? 1 : 2;
+                else
+                    Check(false, Labels[field]);
+            }
+        }
+
+        public string Pulse(long ms, int handles, int threads, long memory, long address, int gc,
+            int depth, int loops, int carry, int waiting, int routes, int leases)
+        {
+            if (!String.IsNullOrEmpty(Failure))
+                return Failure;
+            Warning = 0;
+            Check(ms >= 0 && handles > 0 && threads > 0 && memory > 0 && address > 0 &&
+                depth >= 0 && gc >= 0 && loops >= 0, "meter");
+            Check(threads < 48 && memory < (192L << 20) && address < (512L << 20), "process-budget");
+            Check(gc >= Collections, "gc-counter");
+            Check(carry == 0, "timer-carry");
+            if (Number == 0)
+            {
+                First = ms;
+                Opening = handles;
+                Check(handles < 512, "startup");
+                Check(waiting == -1 && routes == -1 && leases == -1, "town");
+            }
+            else
+            {
+                Check(ms > Last && ms - Last < 20000, "cadence");
+                Check(loops > 0, "service-stopped");
+                Check(waiting >= 0 && waiting <= 4 && routes >= 0 && routes <= 4 &&
+                    leases >= 0 && leases <= 4, "town");
+                Check(handles - Prior < 64, "handle-jump");
+            }
+            Check(handles < 640 && handles - Opening < 192, "handle-budget");
+            while (Recent.Count > 0 && ms - Recent.Peek().Key > 60000)
+                Recent.Dequeue();
+            foreach (KeyValuePair<long, int> entry in Recent)
+            {
+                if (handles - entry.Value >= 96)
+                {
+                    Check(false, "handle-minute");
+                    break;
+                }
+            }
+            Check(Recent.Count < 24, "sample-overflow");
+            Recent.Enqueue(new KeyValuePair<long, int>(ms, handles));
+            long next = (ms - First) / 300000;
+            if (next != Block)
+            {
+                Check(next == Block + 1, "incomplete-block");
+                Complete();
+                Block = next;
+            }
+            Check(Values.Count < 72, "sample-overflow");
+            Values.Add(handles);
+            Pattern(0, handles);
+            Pattern(1, depth);
+            Pattern(2, waiting);
+            Pattern(3, routes);
+            Pattern(4, leases);
+            Last = ms;
+            Prior = handles;
+            Collections = gc;
+            ++Number;
+            return Failure;
+        }
+    }
+}

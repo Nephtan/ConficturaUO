@@ -1,0 +1,410 @@
+// Only the private observer build loads this overlay. No global trial switches.
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Accounting;
+using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Session
+    {
+        internal static int Locked;
+        private static readonly FieldInfo Depth = typeof(Timer).GetField("m_QueueCountAtSlice",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly ObserverEnvelope Envelope = new ObserverEnvelope();
+        private static Account Account;
+        private static long Start, LoginAt, Closing, Lost, Zero, Last, Sequence, Ordinal;
+        private static long Loops, Peak, Work, LastCost;
+        private static FileStream Bus;
+        private static SHA256 Digest;
+        private static readonly object Sync = new object();
+        private static readonly long[] Totals = new long[192];
+        private static readonly long[] Activity = new long[48];
+        private static readonly int[] X = new int[4], Y = new int[4];
+        private static readonly bool[] Seen = new bool[4];
+        private static long Minute;
+        private static string EndReason;
+        private static string Instance;
+        private static int Pid;
+        private static long Birth;
+        private static bool Sealed;
+        private static int Turns;
+        private const int Slots = 32, Width = 8192;
+
+        private static void Check(bool good, string label)
+        {
+            ObserverIO.Check(good, label);
+        }
+
+        // Single writer. Publish only after body and digest have reached the file.
+        // The consumer requires every frame, verifies its digest and checks overrun.
+        private static void Emit(string kind, string fields)
+        {
+            lock (Sync)
+            {
+                long n = Sequence;
+                byte[] raw = Encoding.ASCII.GetBytes(String.Join("|", Instance, Pid, Birth, n, ObserverIO.Now, kind, fields));
+                Check(!Sealed && raw.Length <= Width - 36, "frame-overflow");
+                Bus.Position = 8 + n % Slots * Width;
+                Bus.Write(BitConverter.GetBytes(raw.Length), 0, 4);
+                Bus.Write(Digest.ComputeHash(raw), 0, 32);
+                Bus.Write(raw, 0, raw.Length);
+                Bus.Flush();
+                Bus.Position = 0;
+                Bus.Write(BitConverter.GetBytes(++Sequence), 0, 8);
+                Bus.Flush();
+            }
+        }
+
+        public static void Configure()
+        {
+            Instance = Environment.GetEnvironmentVariable("LW_VISIT");
+            Check(Core.Service && !Environment.Is64BitProcess && Depth != null &&
+                Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.CurrentDirectory == Path.GetFullPath(Core.BaseDirectory) &&
+                !File.Exists("Saves/Accounts/accounts.xml") && Directory.Exists("_lw") &&
+                Instance != null && Instance.Length == 32, "stage");
+            using (Process p = Process.GetCurrentProcess())
+            {
+                Pid = p.Id;
+                Birth = p.StartTime.ToUniversalTime().ToFileTimeUtc();
+                Check(p.ProcessorAffinity.ToInt64() == Int64.Parse(Environment.GetEnvironmentVariable("LW_MASK")),
+                    "affinity");
+            }
+            Bus = new FileStream("_lw/bus", FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite);
+            Bus.SetLength(8 + Slots * Width);
+            Digest = SHA256.Create();
+            EventSink.WorldSave += delegate { ObserverIO.Stop("world-save"); };
+            Minute = Stopwatch.GetTimestamp() / Stopwatch.Frequency / 60;
+            Emit("configured", "1");
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            string id = Environment.GetEnvironmentVariable("SF_NAME_player");
+            string pass = Environment.GetEnvironmentVariable("LW_VISIT_SECRET");
+            Check(Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                !String.IsNullOrEmpty(id) && id.StartsWith("lw-") && id.Length == 19 &&
+                pass != null && pass.Length == 24 && NetState.Instances.Count == 0 && Accounts.Count == 0,
+                "guest-configuration");
+            Account = new Account(id, pass);
+            Account.AccessLevel = AccessLevel.GameMaster;
+            Account.Young = false;
+            Environment.SetEnvironmentVariable("LW_VISIT_SECRET", null);
+            Locked = 1;
+            ObserverIO.MayUse = Command;
+            ObserverIO.Interaction = Interaction;
+            EventSink.SpeechResolved += delegate(SpeechEventArgs e) { Interaction(e.Mobile, 8); };
+            EventSink.Movement += delegate(MovementEventArgs e) { Interaction(e.Mobile, 9); };
+            EventSink.ServerStarted += Started;
+        }
+
+        private static void Started()
+        {
+            Start = ObserverIO.Now;
+            IPEndPoint[] ends = Listener.EndPoints;
+            Check(ends.Length == 1 && IPAddress.Loopback.Equals(ends[0].Address) &&
+                ends[0].Port.ToString() == Environment.GetEnvironmentVariable("LW_PORT") &&
+                NetState.Instances.Count == 0 && !MyServerSettings.EnableConsole() &&
+                !MyServerSettings.AutoAccounts() && !MyServerSettings.SaveOnCharacterLogout() &&
+                !AutoSave.SavesEnabled && !CommandLogging.Enabled && ResidentRegistry.Healthy,
+                "opening");
+            WatchBritain.Start(Account);
+            ActorRoutine.Observed += Decision;
+            Core.Slice += Completed;
+            string[] ids = new string[4];
+            for (int i = 0; i < 4; ++i)
+                ids[i] = WatchBritain.Bodies[i].Serial.Value.ToString();
+            Emit("setup", String.Join(",", ids));
+            Report();
+            Timer.DelayCall(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5), Report);
+        }
+
+        internal static void Login()
+        {
+            Check(LoginAt == 0 && Closing == 0 && !ObserverIO.Entered, "repeat-login");
+            ObserverIO.Entered = true;
+            LoginAt = ObserverIO.Now;
+            Emit("login", LoginAt + " " + GC.CollectionCount(2));
+        }
+
+        private static void Freeze(string reason)
+        {
+            if (Closing != 0)
+                return;
+            Closing = ObserverIO.Now;
+            EndReason = reason;
+            ObserverIO.Freeze = true;
+            ResidentRegistry.Pause(true);
+            Core.MessagePump.Listeners[0].Dispose();
+            Check(ResidentRegistry.Paused, "freeze");
+            Emit("freeze", Closing + " " + reason);
+        }
+
+        internal static void Disconnect()
+        {
+            Check(Lost == 0 && LoginAt != 0, "disconnect-order");
+            Freeze("disconnect");
+            Lost = ObserverIO.Now;
+            Emit("disconnect", Lost.ToString());
+        }
+
+        private static bool Command(Mobile m, string name, string[] args)
+        {
+            if (m != WatchBritain.Guest || m == null || m.AccessLevel != AccessLevel.GameMaster ||
+                LoginAt == 0 || Closing != 0 || m.NetState == null)
+                return false;
+            switch (name.ToLowerInvariant())
+            {
+                case "observeclose":
+                    if (args.Length == 0)
+                    {
+                        m.SendMessage(1153, "Closing. Exit ClassicUO now.");
+                        Freeze("owner-close");
+                    }
+                    return false;
+                case "botlist":
+                    ++Activity[10];
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        ResidentMobile actor = WatchBritain.Bodies[i];
+                        m.SendMessage(68, "[Go {0}    {1}    {2}    {3}", actor.Serial.Value,
+                            WatchBritain.Trades[i], actor.Name, actor.Location);
+                    }
+                    return false;
+                case "where":
+                case "botwatch":
+                    ++Activity[10];
+                    return true;
+                case "go":
+                    ++Activity[11];
+                    return true;
+                default:
+                    ++Activity[12];
+                    m.SendMessage("Use [Go, [Where, [BotList, [BotWatch or [ObserveClose.");
+                    return false;
+            }
+        }
+
+        private static void Interaction(Mobile m, int type)
+        {
+            if (m != null && m == WatchBritain.Guest && !Sealed)
+                ++Activity[type];
+        }
+
+        internal static string Key(Mobile actor)
+        {
+            int id = Array.IndexOf(WatchBritain.Bodies, actor as ResidentMobile);
+            Check(id >= 0 && WatchBritain.Same(actor as ResidentMobile), "holder");
+            return id.ToString();
+        }
+
+        internal static void Direct(ResidentRecord buyer, ResidentRecord seller, SettlementRecord debit,
+            SettlementRecord credit, int amount, int tax)
+        {
+            if (buyer == null || seller == null)
+            {
+                ++Activity[13];
+                return;
+            }
+            if (debit == null || credit == null || debit.State != "Settled" || credit.State != "Settled" ||
+                debit.Item != credit.Item || debit.Quantity != credit.Quantity || debit.Gold != amount ||
+                credit.Gold + tax != amount || debit.CreatedUtc != credit.CreatedUtc ||
+                buyer.Transactions[buyer.Transactions.Count - 1] != debit ||
+                seller.Transactions[seller.Transactions.Count - 1] != credit)
+            {
+                ++Activity[14];
+                return;
+            }
+            ++Activity[15];
+            Activity[16] += amount;
+            Activity[17] += tax;
+            if (credit.Kind == "Recovery")
+                Activity[18] += credit.Gold;
+        }
+
+        internal static void Craft(ResidentMobile actor, int used)
+        {
+            int id = Int32.Parse(Key(actor));
+            if (used < 0)
+                ++Activity[20 + id];
+            else
+                Activity[24 + id] += used;
+        }
+
+        // Mirror native monotonic minute slots as they complete, never sum overlapping windows.
+        internal static void Total(long minute, int index, long value, int size)
+        {
+            if (Bus == null || Sealed)
+                return;
+            Advance(minute);
+            Check(size <= Totals.Length, "counter-schema");
+            Totals[index] = checked(Totals[index] + value);
+        }
+
+        private static string Sparse(long[] values)
+        {
+            StringBuilder fields = new StringBuilder();
+            for (int i = 0; i < values.Length; ++i)
+                if (values[i] > 0)
+                    fields.Append(i).Append(':').Append(values[i]).Append(',');
+            Array.Clear(values, 0, values.Length);
+            return fields.ToString();
+        }
+
+        private static void Advance(long now)
+        {
+            if (Minute == now)
+                return;
+            Check(now == Minute + 1, "minute-cadence");
+            Summary(false);
+            Minute = now;
+        }
+
+        private static void Summary(bool last)
+        {
+            Emit("minute", Minute + "|" + (last ? "1" : "0") + "|" + Sparse(Totals) + "|" + Sparse(Activity));
+        }
+
+        private static void Decision(Mobile actor, BaseAI shell, string kind, DateTime ignored)
+        {
+            ResidentMobile body = actor as ResidentMobile;
+            if (body == null || shell != null || Sealed)
+                return;
+            int i = Int32.Parse(Key(actor));
+            ++Turns;
+            ++Activity[28 + i];
+            if (Seen[i] && actor.X == X[i] && actor.Y == Y[i])
+                ++Activity[32 + i];
+            Seen[i] = true;
+            X[i] = actor.X;
+            Y[i] = actor.Y;
+            // Decision labels only. Never copy the body name, speech, arguments or free text.
+            switch (kind)
+            {
+                case "Travel": case "Work": case "Rest": case "Social": case "Watch":
+                case "Think": case "Idle": case "Wait": case "Flee": case "Hunt":
+                case "defend": case "watch": case "flee": case "shelter":
+                case "party-follow": case "return-healer": case "return-home":
+                case "staff-return": case "terrain-return": break;
+                default: kind = "other"; ++Activity[19]; break;
+            }
+            Emit("decision", String.Join(" ", i, kind, actor.X, actor.Y, actor.Z, actor.Map.MapIndex));
+        }
+
+        private static void Integrity()
+        {
+            Check(!ResidentStore.Writing && !World.Saving && !AutoSave.SavesEnabled &&
+                !MyServerSettings.SaveOnCharacterLogout() && !CommandLogging.Enabled, "write-state");
+            Check(ResidentRegistry.Healthy && ResidentRegistry.Count == 4 && ResidentRegistry.ActiveCount == 4 &&
+                WatchBritain.Check() && !DialogueProvider.Available && Accounts.Count == 1 && Account.Count == 1 &&
+                Account.AccessLevel == AccessLevel.GameMaster && Account[0] == WatchBritain.Guest &&
+                !Account.Banned && NetState.Instances.Count <= 1 &&
+                ResidentRegistry.Paused == (LoginAt == 0 || Closing != 0), "roster");
+            if (LoginAt != 0 && Lost == 0)
+                Check(NetState.Instances.Count == 1 && WatchBritain.Guest.NetState == NetState.Instances[0] &&
+                    WatchBritain.Guest.NetState.Account == Account, "session");
+        }
+
+        private static void Report()
+        {
+            long start = ObserverIO.Now;
+            Advance(Stopwatch.GetTimestamp() / Stopwatch.Frequency / 60);
+            Integrity();
+            bool retired;
+            string io = ObserverIO.Evidence(Closing != 0, out retired);
+            bool first = Ordinal == 0;
+            string w = first ? "" : ActorRoutine.ObserverCensus();
+            string r = first ? "" : ResidentTravel.ObserverCensus();
+            string s = first ? "" : StandingSpots.ObserverCensus();
+            int near = 0;
+            for (int i = 0; i < 4; ++i)
+            {
+                ResidentMobile body = WatchBritain.Bodies[i];
+                if (LoginAt != 0 && Lost == 0 && body.Map == WatchBritain.Guest.Map &&
+                    body.InRange(WatchBritain.Guest, 18))
+                {
+                    near |= 1 << i;
+                    ++Activity[36 + i];
+                }
+            }
+            using (Process p = Process.GetCurrentProcess())
+            {
+                p.Refresh();
+                int depth = (int)Depth.GetValue(null);
+                int handles = p.HandleCount, threads = p.Threads.Count, gc = GC.CollectionCount(2);
+                long memory = p.PrivateMemorySize64, address = p.VirtualMemorySize64;
+                string cause = Envelope.Pulse(start, handles, threads, memory, address, gc, depth,
+                    checked((int)Loops), 0, first ? -1 : w.Length, first ? -1 : r.Length, first ? -1 : s.Length);
+                Emit("pulse", String.Join(" ", Ordinal, start, handles, threads, memory, address,
+                    gc, depth, Loops, 0, Work, Peak, p.WorkingSet64, p.TotalProcessorTime.Ticks,
+                    GC.CollectionCount(0), GC.CollectionCount(1), GC.GetTotalMemory(false), Turns, near,
+                    LastCost, Envelope.Warning, Envelope.Floor, LoginAt, Closing, Lost, Timer.BreakCount,
+                    Accounts.Count, ResidentRegistry.ActiveCount, ResidentRegistry.Paused ? 1 : 0,
+                    World.Items.Count, World.Mobiles.Count) + "|" + w + "|" + r + "|" + s + "|" +
+                    io + "|" + (cause ?? ""));
+                if (cause != null)
+                    ObserverIO.Stop(cause);
+            }
+            ++Ordinal;
+            Last = start;
+            Loops = Peak = Work = Turns = 0;
+            LastCost = ObserverIO.Now - start;
+        }
+
+        private static void Completed()
+        {
+            long now = ObserverIO.Now;
+            int n = (int)Depth.GetValue(null);
+            Check(n >= 0 && n <= Timer.BreakCount, "timer-carry");
+            ++Loops;
+            Peak = Math.Max(Peak, n);
+            Work += n;
+            ObserverIO.Deadlines();
+            Check(now - Last < 20000, "heartbeat");
+            Advance(Stopwatch.GetTimestamp() / Stopwatch.Frequency / 60);
+            if (LoginAt != 0 && Closing == 0 && now - LoginAt >= 1800000)
+                Freeze("validation-limit");
+            if (Closing == 0)
+                return;
+            Check(now - Closing < 20000, "cleanup-timeout");
+            Check(ResidentRegistry.Paused && ObserverIO.Freeze, "closing-state");
+            if (Lost == 0 || NetState.Instances.Count != 0)
+            {
+                Check(Zero == 0, "reopened");
+                return;
+            }
+            if (Zero == 0)
+            {
+                Zero = now;
+                Emit("empty", Zero.ToString());
+            }
+            if (now - Zero < 6000)
+                return;
+            Integrity();
+            bool retired;
+            string io = ObserverIO.Evidence(true, out retired);
+            Check(retired && WatchBritain.Guest.NetState == null, "operation-tail");
+            Summary(true);
+            Emit("settled", String.Join(" ", EndReason, LoginAt, Closing, Lost, Zero, now) + "|" + io);
+            Sealed = true;
+            Digest.Dispose();
+            Bus.Dispose();
+            File.WriteAllText("_lw/sealed", Instance + " " + Sequence);
+            Core.Kill(false);
+        }
+    }
+}
