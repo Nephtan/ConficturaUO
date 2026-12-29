@@ -2343,3 +2343,7 @@ lw360, prepared controls on a51f3edb. Six true DD redemption calls with two part
 ## 2026-12-29 08:13 UTC · M4-13 · Retain file evidence independently of the cold-state verdict
 
 Both reviews of lw359 accepted the lawful pickups and cold entry. Cold actor callback coverage is absent. Preserve the failed observation and missing second image. The prospective post-exit recorder retains the file result before applying the same semantic equality and still requires both. Eight synthetic state/file combinations checked.
+
+## 2026-12-29 08:16 UTC · M4-14 · The reservation rise crossed two admissions and 13 claim retirements
+
+lw356 remains stopped. The offline reconstruction joined all 73 holder observations by actual acquisition across callbacks. 64 observations included movement, six were at arrival and three preceded a first step. Two of those later took a step. No observation followed the last. No change to P13, P14, admission, gameplay, prior evidence or acceptance.

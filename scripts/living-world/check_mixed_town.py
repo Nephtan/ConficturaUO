@@ -152,6 +152,83 @@ def compile_inputs():
     print("Staged pilot",tool_town.pilot(meta),"registry",meta["registryProof"]["inputs"])
 
 
+def turnover(boot, stream):
+    """Descriptive only. Keep every acquisition distinct even on a same-owner, same-epoch retry."""
+    from collections import Counter
+    home = study.registration(boot, stopped=True)
+    claims, frames, live, seen = [], [], {}, set()
+    outcomes = Counter()
+    await_step = []
+    previous = 0
+    for r in stream:
+        kind = r[1]
+        t = int(r[0])
+        if kind == "queues":
+            assert seen == set(live) and len(seen) == int(r[4]) and t == boot["queues"][len(frames)][0]
+            britain = sum(int(home[k][0]) < 5 for k in live)
+            frames.append((t, britain, len(live)-britain, {c["number"] for c in live.values()}))
+            previous = t
+            seen.clear()
+            continue
+        if kind not in ("spot", "lease", "leg", "walk"):
+            continue
+        who, event = r[2:4]
+        if kind == "lease" and event in ("release", "expire"):
+            live.pop(who)["end"] = t
+            assert len(live) == int(r[4])
+        elif kind == "spot" and event == "claim":
+            assert who not in live
+            live[who] = dict(number=len(claims), epoch=r[4], point=r[11:15], goal=r[5:9],
+                             start=t, steps=[], arrived=False)
+            claims.append(live[who])
+        elif kind == "walk":
+            c = live[who]
+            assert c["epoch"] == r[3] and c["point"] == r[10:14] and not c["arrived"]
+            assert r[9] == r[20] == r[25] == "True" and r[14:17] == r[22:25]
+            c["steps"].append(t)
+            c["point"] = r[21:25]
+        elif kind == "leg" and event == "arrived":
+            c = live[who]
+            assert c["point"] == r[8:12] == c["goal"] and c["epoch"] == r[4]
+            c["arrived"] = True
+        elif kind == "spot" and event in ("held", "redirect", "renew"):
+            c = live[who]
+            assert c["epoch"] == r[4] and c["point"] == r[11:15] and int(r[9]) > int(r[10])
+            if event == "redirect":
+                c["goal"] = r[5:9]
+            assert r[5:9] == c["goal"]
+            if event != "held":
+                continue
+            assert who not in seen
+            seen.add(who)
+            if c["arrived"]:
+                assert c["point"] == c["goal"]
+                outcomes["arrived"] += 1
+            elif c["steps"] and c["steps"][-1] > previous:
+                outcomes["step"] += 1
+            else:
+                assert not c["steps"] and c["start"] > previous
+                await_step.append((who, t-c["start"], c))
+    assert len(claims) == 24 and len(live) == 9 and len(frames) == 38 and not seen
+    alarm = frames[25::3]
+    assert [f[1:3] for f in alarm] == [(1,0),(4,0),(5,0),(5,2),(5,4)]
+    assert not set.intersection(*(f[3] for f in alarm))
+    groups = []
+    for (a, _, _, prior), (b, _, _, current) in zip(alarm, alarm[1:]):
+        opened = sum(a < c["start"] <= b for c in claims)
+        closed = sum(a < c.get("end",0) <= b for c in claims)
+        steps = sum(a < t <= b for c in claims for t in c["steps"])
+        assert opened - closed == len(current) - len(prior)
+        groups.append((opened, closed, len(prior & current), steps))
+    assert groups == [(5,2,1,85),(1,0,4,180),(9,7,1,155),(6,4,3,202)]
+    assert outcomes == dict(step=64, arrived=6)
+    # Later events label historical observations only. Never carry progress backwards to a poll.
+    gaps = [(who, age, c["steps"][0]-c["start"] if c["steps"] else None) for who,age,c in await_step]
+    assert gaps == [("1195",236,407),("1196",268,405),("1198",220,None)]
+    print("Across the alarm: opened, retired, same claim, steps", groups)
+    print("First step unresolved at sample: id, age, later first step", gaps)
+
+
 def closed():
     """Only the censored prefix. Never return a clean stage or authorize another admission."""
     import timer_delay
@@ -224,6 +301,7 @@ def closed():
         marks[key] += 1
         print(actor, key, len(edges), "steps since", opened[3], "age ms", int(r[0])-int(opened[0]))
     assert marks == dict(arrived=2, moved=6, unresolved=1)
+    turnover(boot, stream)
     print("P14 remains binding. No work generation or continuation.")
 
 

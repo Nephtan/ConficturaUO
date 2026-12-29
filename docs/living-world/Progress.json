@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T08:13:37Z",
-  "resume": "Keep the P14 stop and prior failures. Bound the enrollment problem from the archive and continue service and recovery work independently.",
+  "updated": "2026-12-29T08:16:37Z",
+  "resume": "Keep P13 and P14 binding. Continue candidate reconciliation and independent service and recovery work. No population replay.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -661,7 +661,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Preserve lw356 and the prior stops. Escalation blocked on P14. No rerun or safeguard adoption.",
+      "next": "Keep growth blocked. A four-person handoff cannot authorize active mixed safety. Review the bounded first-step question separately from the ongoing service and release work.",
       "reports": [
         "L1",
         "E2",
@@ -706,7 +706,8 @@
         "P13-H6",
         "M4-1",
         "M4-2",
-        "M4-3"
+        "M4-3",
+        "M4-14"
       ]
     }
   ],
@@ -2141,7 +2142,8 @@
         "P13-H6",
         "M4-1",
         "M4-2",
-        "M4-3"
+        "M4-3",
+        "M4-14"
       ]
     },
     "restoreRollback": {
@@ -14287,6 +14289,11 @@
     "M4-13": {
       "utc": "2026-12-29T08:13:37Z",
       "summary": "Retain file evidence independently of the cold-state verdict",
+      "receipts": []
+    },
+    "M4-14": {
+      "utc": "2026-12-29T08:16:37Z",
+      "summary": "The reservation rise crossed two admissions and 13 claim retirements",
       "receipts": []
     }
   }
