@@ -2427,3 +2427,7 @@ Only the two support arms remain. Record baseline and native after-spawn stats, 
 ## 2026-12-29 10:38 UTC · M4-34 · Observe the actual native support recipients and mana cost
 
 lw368 compared only the outstanding support action. The stock choice redirected on cursor. The candidate opened with a larger heal on the urgent wound. All seven effects reconcile. Keep original role exclusions and clear disposable stage. See M4.md and AI_HANDOFF.md.
+
+## 2026-12-29 10:45 UTC · M4-35 · Reconstruct seven archived suite runners from their original Git sources
+
+Adopted the exact check_suite.py from cd84e817 after both reviews. The --self-test controls passed. The new --adaptations option matched reg2, reg3, reg5, reg9, reg11, reg12 and reg15 including the Foundation manifest and the Stabling smoke overlay. This was offline. No new suite, gameplay or release credit. Both reviews also accept lw368 within its prepared support scope.

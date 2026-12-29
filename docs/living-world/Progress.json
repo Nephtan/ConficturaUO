@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:38:58Z",
+  "updated": "2026-12-29T10:45:18Z",
   "resume": "Continue independent M4 community paths with Socialite duties and ordinary private exchanges. No population escalation or replay of prior alarms.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -639,7 +639,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Use the approved archive generator at freeze. Independently pin the JSON digest, check adapted runners and external inputs, then bind seven native receipts.",
+      "next": "At freeze record the independent input digest, verify original and adapted runners together and check actual invocation, external inputs and all seven same-build results.",
       "reports": [
         "E3",
         "E5",
@@ -667,7 +667,8 @@
         "M3-7",
         "M4-18",
         "M4-23",
-        "M4-27"
+        "M4-27",
+        "M4-35"
       ]
     },
     {
@@ -2067,7 +2068,8 @@
         "QA4",
         "M4-18",
         "M4-23",
-        "M4-27"
+        "M4-27",
+        "M4-35"
       ]
     },
     "connectedStories": {
@@ -2581,7 +2583,8 @@
       "status": "Active",
       "results": [
         "M4-23",
-        "M4-24"
+        "M4-24",
+        "M4-35"
       ]
     }
   },
@@ -14490,6 +14493,11 @@
       "receipts": [
         "lw368.json.gz"
       ]
+    },
+    "M4-35": {
+      "utc": "2026-12-29T10:45:18Z",
+      "summary": "Reconstruct seven archived suite runners from their original Git sources",
+      "receipts": []
     }
   }
 }

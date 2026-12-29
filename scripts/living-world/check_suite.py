@@ -5,16 +5,20 @@ Use commit (full Git ID), archive (suite.snapshot ZIP), driver (suite.py), lab (
 fixtures (tests/ basenames after overlays), overlays (tests/... paths, {} if none)
 and runners (current suite names to original Test-*.ps1 hashes). All hashes are SHA-256
 of the exact bytes. Never generate the approval file from the receipts under review.
+Add --adaptations to reconstruct the staged runner hashes from local Git objects.
 """
 import argparse
 from collections import Counter
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
+from zipfile import ZipFile
 from check_scale import read
-from suite import fixtures, names, modes, world, lab
+from suite import fixtures, names, modes, world, lab, runner, manifest
 
 
 def verify(record):
@@ -70,6 +74,55 @@ def unique_keys(pairs):
     if len(result) != len(pairs):
         raise ValueError("Duplicate approved input key")
     return result
+
+
+def adaptations(r):
+    """Replay the reviewed edits without executing scripts or opening external inputs."""
+    name = r["name"]
+    ps = f"scripts/Test-{name}.ps1"
+    paths = [ps, runner, manifest] if name == "Foundation" else [ps]
+    archive = subprocess.check_output(["git", "archive", "--format=zip", "-0", r["commit"], *paths])
+    with ZipFile(io.BytesIO(archive)) as z:
+        original = {p: z.read(p) for p in paths}
+
+    def digest(data):
+        return hashlib.sha256(data).hexdigest()
+
+    def change(text, old, new):
+        assert text.count(old) == 1, (name, "adapter source drift", old)
+        return text.replace(old, new)
+
+    assert digest(original[ps]) == r["runner"], (name, "runner")
+    # suite.replace reads UTF-8 with universal newlines, then writes UTF-8 without BOM.
+    text = original[runner if name == "Foundation" else ps].decode("utf-8-sig").replace("\r\n", "\n")
+    if name == "Foundation":
+        assert digest(original[runner]) == r["foundationDriver"], "Foundation driver"
+        assert digest(original[manifest]) == r["fixtures"][Path(manifest).name], "Foundation fixture list"
+        cases = json.loads(original[manifest], object_pairs_hook=unique_keys)
+        assert [k for k, v in cases.items() if v["classification"] == "current-regression"] == r["selected"]
+        external = []
+        for key in r["selected"]:
+            sources = cases[key]["sources"]
+            for i, src in enumerate(sources):
+                if Path(src).is_absolute():
+                    external.append(Path(src).name)
+                    sources[i] = "tests/" + Path(src).name
+        assert sorted(external) == sorted(fixtures), "Foundation external sources"
+        assert digest(json.dumps(cases, indent=2).encode()) == r["adaptedManifest"], "adaptedManifest"
+        text = change(text, '"D:/ConficturaUOTestTools/shard/Data/Files"', 'repo / "Data/Files"')
+        text = change(text, 'subprocess.check_output(\n        ["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()',
+                      repr(r["commit"]))
+        assert digest(text.encode()) == r["adaptedDriver"], "adaptedDriver"
+    else:
+        text = change(text, '([Guid]::NewGuid().ToString("N"))', '"p"')
+        if name == "Stabling":
+            marker = '$testSource = Join-Path $RepositoryRoot "tests/StableRegression.cs"'
+            text = change(text, marker, 'Copy-Item -LiteralPath $scriptAssembly -Destination '
+                          '(Join-Path $runDirectory "before-smoke.bin")\n' + marker)
+            smoke, = re.findall(r"(?s)\$overlay = @'\n(.*?)\n'@", text)
+            assert digest(smoke.encode()) == r["artifacts"]["Data/Scripts/StableStartupSmoke.cs"], "stable smoke"
+        assert digest(text.encode()) == r["shortRunner"], (name, "shortRunner")
+    print(r["label"], name, "adapter hashes matched")
 
 
 def set_errors(commit, rows, approved=None):
@@ -140,6 +193,7 @@ if __name__ == "__main__":
     mode.add_argument("--candidate", metavar="FULL_COMMIT", help="require one pass per current suite on matched inputs")
     mode.add_argument("--self-test", action="store_true", help="exercise synthetic receipt identity controls")
     parser.add_argument("--approved-inputs", type=Path, help="independent JSON manifest for --candidate")
+    parser.add_argument("--adaptations", action="store_true", help="check runner edits against each receipt's Git commit")
     parser.add_argument("receipts", nargs="*")
     args = parser.parse_args()
     if not __debug__:
@@ -147,8 +201,8 @@ if __name__ == "__main__":
     if args.approved_inputs and not args.candidate:
         parser.error("--approved-inputs requires --candidate")
     if args.self_test:
-        if args.receipts:
-            parser.error("--self-test takes no receipts")
+        if args.receipts or args.adaptations:
+            parser.error("--self-test takes no receipts or adaptations")
         controls()
         sys.exit(0)
     if not args.receipts:
@@ -172,5 +226,8 @@ if __name__ == "__main__":
         print(error, file=sys.stderr)
     if errors or not all(passed):
         sys.exit(1)
+    if args.adaptations:
+        for row in rows:
+            adaptations(row)
     if args.candidate:
         print("Matched regression receipts", args.candidate, rows[0]["archive"], "overlays", rows[0]["overlays"])
