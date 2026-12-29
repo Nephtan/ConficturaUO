@@ -2602,3 +2602,7 @@ lw382 passed its bounded native component. One arrow, one bandage and one nested
 ## 2026-12-29 15:29 UTC · M4-71 · Register full-party feedback and a voluntary double invitation
 
 One isolated free-party visit at b563474e. IDE10 built and staged scripts compiled after correcting two fixture skill names. Nine synthetic false reports rejected. Keep combat out of this case. Prior native stock, cold custody and expiry stand. Corrected the superseded M4-69 registry reference from the actual pinned admission.
+
+## 2026-12-29 15:33 UTC · M4-72 · Observe a free party seat, a refusal and the binding P13 stop
+
+ClassicUO showed the offline label, normal invitation, Mira’s admission with a 5/5 mule and Nola’s injury refusal. Same 22 item records throughout. Original login removed Alric’s double. No full-party response reached. P13 at 62.290s with zero remaining connections, no second write or logout credit. Preserve lw383 stopped.

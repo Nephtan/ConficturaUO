@@ -180,6 +180,52 @@ def verify(meta):
     return prefix(meta["boots"])
 
 
+def stopped(meta):
+    # Retrospective only. Never supplies an admission or permits a write.
+    assert meta["head"] == meta["source"] == "b278e45500c79cf61853743b0d2a096a77efa3ba"
+    assert not meta["success"] and meta["failure"] == "RuntimeError" and meta["args"]["label"] == "lw383"
+    assert meta["registryProof"]["inputs"] == trial.REGISTRY and meta["doublesInputs"]["tree"] == trial.TREE
+    setup, event = meta["boots"]
+    visitor, people, stock = prefix([setup])
+    assert visitor == "3" and people == ["1","4","2","5"] and len(stock) == 22
+    assert list(map(len,meta["doublesImages"])) == [43] and event["index"] == 1
+    assert event["exit"] == 0xffffffff and not event.get("forced") and event["client"]["established"]
+    assert not event["writeReturned"] and not event["strategies"] and "pair" not in event
+    assert not any(r["saves"] for r in event["rows"]) and len(event["rows"]) == 13
+    assert event["closedCounts"] == ["\t".join(str(r[k]) for k in lab.fields) for r in event["rows"]]
+    for j, (g,r) in enumerate(zip(event["guard"],event["rows"],strict=True)):
+        fields = [1,j,r["kind"],r["ms"],r["queue"],r["handles"],0,0,0,0,0,r["loops"] if j else 0,0,
+                  "handles" if j == 12 else "-"]
+        assert g.split("\t") == list(map(str,fields))
+        assert r["accounts"] == 2 and r["residents"] == r["bodies"] == r["carry"] == 0
+        assert r["clients"] == int(1 <= j <= 9)
+    assert event["queues"] == [[r["ms"],0,0,0] for r in event["rows"][1:]]
+    assert list(umbra.alarms(event)) == [dict(metric="handles", end=12, stride=3, values=[429,452,461,466,468])]
+    assert event["rows"][-1]["ms"] == 62290
+    assert [v.split("\t")[0] for v in event["visit"] if not v.startswith("pulse")] == [
+        "started","connect","login","disconnect"]
+    rows = [r.split("\t") for r in event["doubles"]]
+    assert choices(rows, visitor,"4","5") == ["offered","joined","expired","refused","left"]
+    cuts = [r for r in rows if r[0] == "cut"]
+    assert len(cuts) == 16 and cuts[2][12:14] == ["1","9"] and cuts[0][14] == "6"
+    for n, c in enumerate(cuts, 1):
+        assert c[1] == str(n) and c[4] == visitor and c[6] == "100"
+        assert c[7:12] == (["0","5","0","0","0"] if n<3 else ["5","5","7","3","5"])
+        if n>=3:
+            assert c[14] == "0"
+        assert sorted(r[2:] for r in rows if r[:2]==["item",str(n)]) == stock
+        a,b = [r for r in rows if r[:2]==["double",str(n)]]
+        assert a[2:4]+b[2:4] == people
+        for d in (a,b):
+            assert d[10:13] == ["False","0","0"] and d[15:] == ["7","1000","500","500"]
+            if n>=13:
+                assert d[13:15] == ["0","False"]
+        if 9 <= n <= 12:
+            assert a[13:15] == [visitor,"True"] and c[12:14] == ["2","0"]
+    assert not any(r[3] in ("end","saved","prewrite") for r in cuts)
+    return visitor,people,stock
+
+
 def offline():
     # Exercise only the interpretation of decision evidence. No synthetic gameplay credit.
     import copy
@@ -220,5 +266,6 @@ if __name__ == "__main__":
     else:
         p = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
         raw = gzip.decompress(p.read_bytes())
-        who, people, stock = verify(json.loads(raw))
+        assert sha256(raw).hexdigest()=="7cc4a205892af9684096d8098320b9bfdd052b30a691964b9985fd803ff71c6b"
+        who, people, stock = stopped(json.loads(raw))
         print(who,people,len(stock),sha256(raw).hexdigest())
