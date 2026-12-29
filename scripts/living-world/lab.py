@@ -389,6 +389,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "RetreatTown":
         import retreat_trial
         retreat_trial.install(sys.modules[__name__], meta)
+    if args.probe == "RoleStudy":
+        import role_study
+        role_study.install(sys.modules[__name__], meta)
     if args.probe == "LootTown":
         import loot_trial
         loot_trial.install(sys.modules[__name__], meta)
@@ -591,6 +594,8 @@ def prepare(meta, args, predecessor=None):
     compatibility.install(sys.modules[__name__], args, meta, env)
     if args.probe == "RetreatTown":
         require(meta["registryProof"]["inputs"] == retreat_trial.REGISTRY, "Changed retreat sources")
+    if args.probe == "RoleStudy":
+        require(meta["registryProof"]["inputs"] == role_study.REGISTRY, "Changed hostile role sources")
     if args.probe == "LootTown":
         require(meta["registryProof"]["inputs"] == loot_trial.REGISTRY, "Changed loot sources")
     if args.probe == "StableReturn":
@@ -667,7 +672,7 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown", "LootTown", "StableReturn", "PlotRace",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire"))
@@ -705,7 +710,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown", "LootTown", "StableReturn", "PlotRace")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots") or meta["args"].get("visit_hire"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
@@ -994,6 +999,10 @@ def launch(meta, args, env, index, write):
             if args.probe == "RetreatTown":
                 import retreat_trial
                 retreat_trial.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "RoleStudy":
+                import role_study
+                role_study.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if args.probe == "LootTown":
                 import loot_trial
@@ -1489,6 +1498,8 @@ def launch(meta, args, env, index, write):
         tool_return.verify(event, meta["boots"][index-1] if index else None)
     if args.probe == "RetreatTown":
         retreat_trial.verify(meta)
+    if args.probe == "RoleStudy":
+        role_study.verify(sys.modules[__name__], meta)
     if args.probe == "LootTown":
         loot_trial.verify_closed(sys.modules[__name__], meta)
     if args.probe == "StableReturn":
@@ -1611,7 +1622,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RetreatTown", "LootTown", "PlotRace"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1998,6 +2009,9 @@ def main():
     elif args.probe == "RetreatTown":
         import retreat_trial
         retreat_trial.lock(sys.modules[__name__])
+    elif args.probe == "RoleStudy":
+        import role_study
+        role_study.lock(sys.modules[__name__])
     elif args.probe == "LootTown":
         import loot_trial
         loot_trial.lock(sys.modules[__name__])
@@ -2023,7 +2037,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "ToolReturn", "RetreatTown", "LootTown", "PlotRace") or
+        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace") or
                 getattr(args, "visit_hire", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener

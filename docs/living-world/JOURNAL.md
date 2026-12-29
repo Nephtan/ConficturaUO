@@ -2411,3 +2411,7 @@ inv05 matches 4,064 upstream reference rows. ToolStock adds one declaration. No 
 ## 2026-12-29 10:17 UTC · M4-30 · Classify the current AI exceptions and keep the exact five
 
 inv06 extends the earlier bound inventory with 33 spell damage records. All 1,450 family decisions reconcile. An explicit map now covers 47 current-shell reads and 129 lifetime or assignment sites. No expansion, controller change or gameplay credit. See M4.md and AI_HANDOFF.md.
+
+## 2026-12-29 10:27 UTC · M4-31 · Register one sterile role comparison on the integrated sources
+
+Use fresh control and alternative openings on the same geometry for RatmanMage, OrcishMage, RatmanArcher and a healer-switched Daemon. Non-eligible probes, later choices, spell mana and both pressure cadences remain distinct. Preflight compiled. No game script edited, no world started or registration for another population.
