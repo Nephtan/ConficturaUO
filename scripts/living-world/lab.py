@@ -373,7 +373,8 @@ def prepare(meta, args, predecessor=None):
         atomic(vendor, code.replace(site, b"                    LW.CatalogCases.Preview(this, from, table);\n" + site))
         meta["saleChoices"] = [hashlib.sha256(code).hexdigest(), sha(vendor)]
         meta["alternatePrices"] = b"LimitSaleList(table, from);" in code
-    if args.probe in ("SmithCarry", "ToolReturn", "LootTown", "StableReturn") or getattr(args, "visit_community", False) or party_visit(args):
+    if (args.probe in ("SmithCarry", "ToolReturn", "LootTown", "StableReturn") or
+            getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
         import smith_source
         meta["smithCarry"] = smith_source.isolate(sys.modules[__name__])
     if args.probe == "StableReturn":
@@ -591,6 +592,9 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == loot_trial.REGISTRY, "Changed loot sources")
     if args.probe == "StableReturn":
         require(meta["registryProof"]["inputs"] == stable_return.REGISTRY, "Changed stable sources")
+    if getattr(args, "visit_plots", False):
+        import home_plots
+        require(meta["registryProof"]["inputs"] == home_plots.REGISTRY, "Changed plot sources")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -649,7 +653,7 @@ def party_visit(args):
 
 
 def viewer_once(args):
-    return getattr(args, "visit_tailor", False) or getattr(args, "visit_display", False)
+    return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots"))
 
 
 def pressure(meta, event, folder, stamped=None):
@@ -658,7 +662,7 @@ def pressure(meta, event, folder, stamped=None):
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown", "LootTown", "StableReturn",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
-                                    "visit_display"))
+                                    "visit_display", "visit_plots"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn"):
@@ -695,7 +699,7 @@ def pressure(meta, event, folder, stamped=None):
         event["queues"] = counters
         every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown", "LootTown", "StableReturn")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
-                 or meta["args"].get("visit_display"))
+                 or meta["args"].get("visit_display") or meta["args"].get("visit_plots"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
@@ -813,6 +817,10 @@ def launch(meta, args, env, index, write):
         import stable_return
         require(index in range(4) and write == (index < 3), "Unexpected contract boot")
         seconds = stable_return.SECONDS[index]
+    if getattr(args, "visit_plots", False):
+        import home_plots
+        require(index in range(3) and write == (index < 2), "Unexpected site review boot")
+        seconds = home_plots.SECONDS[index]
     if getattr(args, "visit_community", False):
         import visit_community
         require(index in range(4) and write == (index < 3), "Unexpected community boot")
@@ -1006,6 +1014,8 @@ def launch(meta, args, env, index, write):
                     visit_expedition.collect(sys.modules[__name__], event, folder, getattr(args, "visit_recovery", False))
                 if getattr(args, "visit_community", False):
                     visit_community.collect(sys.modules[__name__], event, folder)
+                if getattr(args, "visit_plots", False):
+                    home_plots.collect(sys.modules[__name__], event, folder)
                 viewer.collect(sys.modules[__name__], event)
                 if viewer_once(args):
                     import umbra
@@ -1110,7 +1120,7 @@ def launch(meta, args, env, index, write):
     if args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False),
                     display=getattr(args, "visit_display", False), care=getattr(args, "visit_care", False),
-                    community=getattr(args, "visit_community", False))
+                    community=getattr(args, "visit_community", False), plots=getattr(args, "visit_plots", False))
     machine.verify(sys.modules[__name__], event, meta)
     if client:
         require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))
@@ -1566,6 +1576,7 @@ def main():
     parser.add_argument("--visit-supplies", action="store_true")
     parser.add_argument("--visit-tailor", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-display", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--visit-plots", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-community", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-expedition", action="store_true", default=argparse.SUPPRESS)
@@ -1653,7 +1664,10 @@ def main():
             "Deficit-only counter requires its own sterile iron visit")
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies, viewer_once(args)))
-    if getattr(args, "visit_recovery", False):
+    if getattr(args, "visit_plots", False):
+        import home_plots
+        home_plots.lock(sys.modules[__name__])
+    elif getattr(args, "visit_recovery", False):
         import visit_recovery
         require(__debug__ and sys.argv[1:] == visit_recovery.args and getattr(args, "visit_display", False),
                 "Only the registered partner encounter")
@@ -1982,7 +1996,8 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if args.probe in ("SmithCarry", "ToolReturn", "RetreatTown", "LootTown") or getattr(args, "visit_community", False) or party_visit(args):
+        if (args.probe in ("SmithCarry", "ToolReturn", "RetreatTown", "LootTown") or
+                getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:

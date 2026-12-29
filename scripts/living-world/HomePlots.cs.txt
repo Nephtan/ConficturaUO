@@ -1,0 +1,264 @@
+// Temporary site review on a sterile map. No account, staff promotion or site enters game code.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class HomePlots
+    {
+        internal static readonly Map Land = Map.Sosaria;
+        internal static readonly Point3D[] Centers = { new Point3D(3290, 1240, 0), new Point3D(3306, 1208, 0) };
+        internal static readonly string[] Names = { "Millfield", "Eastfield" };
+        private static readonly Point3D Britain = new Point3D(3010, 1010, 5);
+        internal const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        internal static int Index;
+        private static PlayerMobile Surveyor;
+        private static int Lines, Accepted, Leg;
+        private static bool Arrived, Left;
+        private const string Path = "_lw/plots.tsv";
+        private static ResidentMobile Walker;
+
+        internal static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!File.Exists("_lw/sites-stop.txt"))
+                File.WriteAllText("_lw/sites-stop.txt", why);
+            throw new InvalidOperationException("Site verification " + why);
+        }
+
+        internal static void Note(params object[] fields)
+        {
+            Require(++Lines <= 4000, "record limit");
+            File.AppendAllText(Path, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Setup(Account account)
+        {
+            Require(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0 &&
+                ResidentRegistry.Marks().Count == 0 && account.AccessLevel == AccessLevel.Administrator,
+                "fresh administrator");
+            PlayerMobile p = Surveyor = new PlayerMobile();
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.AccessLevel = AccessLevel.Administrator;
+            p.Name = "Orin";
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            p.AddItem(new Backpack { Movable = false });
+            p.LogoutMap = Land;
+            p.LogoutLocation = Centers[0];
+            foreach (Point3D center in Centers)
+            {
+                TrailMark proposal = TrailMark.At("BuildSite", Land, center, "Survey", false);
+                Require(proposal != null && proposal.Problem() == null && Land.CanFit(center, 16, true, true),
+                    "proposal terrain");
+            }
+        }
+
+        private static bool Valid(TrailMark mark, int i)
+        {
+            return i >= 0 && i < Centers.Length && mark.Kind == "BuildSite" && !mark.Automatic &&
+                mark.Label == Names[i] && mark.Land == Land && mark.Spot == Centers[i] && mark.Version == 0;
+        }
+
+        // Called by the disposable observer inside the real staff gump response.
+        internal static void Respond(Mobile staff, MarkReview edit, bool approve)
+        {
+            Require(Index == 1 && Arrived && !Left && staff == Surveyor && staff.NetState != null &&
+                ResidentRegistry.IsHumanOnline(staff) && ResidentDesk.Allowed(staff) &&
+                staff.AccessLevel == AccessLevel.Administrator && edit != null && edit.Staff == staff &&
+                edit.Session == staff.NetState && edit.Action == "add" && edit.Rows.Count == 1,
+                "site review");
+            TrailMark mark = edit.Rows[0];
+            Note("reply", DateTime.UtcNow.Ticks, staff.Serial.Value, staff.X, staff.Y, staff.Z, approve,
+                edit.Fresh(staff), mark.X, mark.Y, mark.Z, Valid(mark, Accepted), ResidentRegistry.Marks().Count);
+        }
+
+        internal static void Published(Mobile staff, TrailMark mark)
+        {
+            Require(Index == 1 && Arrived && !Left && staff == Surveyor && staff.NetState != null &&
+                Valid(mark, Accepted) && mark.Spot == staff.Location && staff.Map == Land &&
+                ResidentRegistry.Marks().Count == Accepted + 1 && ResidentRegistry.Marks()[Accepted] == mark,
+                "unexpected publication");
+            Note("applied", DateTime.UtcNow.Ticks, ++Accepted, staff.Serial.Value, staff.Map.MapIndex,
+                mark.X, mark.Y, mark.Z, mark.Label, mark.Automatic);
+        }
+
+        internal static void Start(Account account)
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !File.Exists(Path) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Index) && Index >= 0 &&
+                Index <= 2 && Environment.GetEnvironmentVariable("LW_SAVE") == (Index < 2 ? "1" : "0") &&
+                account != null && account.AccessLevel == AccessLevel.Administrator &&
+                account.Banned == (Index == 2) && Accounts.Count == 1 && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available && ResidentRegistry.Count == 0,
+                "scope");
+            if (Index == 0)
+                Setup(account);
+            else
+                Surveyor = account[0] as PlayerMobile;
+            Require(Surveyor != null && Surveyor.Alive && Surveyor.Player && Surveyor.Map == Map.Internal &&
+                Surveyor.AccessLevel == AccessLevel.Administrator && Surveyor.Account == account &&
+                Surveyor.NetState == null && account.Count == 1, "owner");
+            Snapshot("start");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Require(Index == 1 && e.Mobile == Surveyor && Surveyor.Map == Land && !Arrived &&
+                    Surveyor.Location == Centers[0] && NetState.Instances.Count == 1, "isolated staff");
+                Arrived = true;
+                Snapshot("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Require(Index == 1 && e.Mobile == Surveyor && Arrived && !Left, "connection");
+                Left = true;
+                Snapshot("left");
+            };
+            Session.Observed += delegate(string mark)
+            {
+                if (mark == "end" || mark == "saved")
+                    Snapshot(mark);
+            };
+            if (Index == 2)
+                Timer.DelayCall(TimeSpan.FromSeconds(1), Survey);
+        }
+
+        private static void Snapshot(string mark)
+        {
+            List<TrailMark> records = ResidentRegistry.Marks();
+            int count = Index == 2 ? 2 : Accepted;
+            int houses = 0;
+            foreach (Item item in World.Items.Values)
+                if (item is BaseHouse && !item.Deleted)
+                    ++houses;
+            Require(records.Count == count && houses == 0 && ResidentRegistry.Healthy, "unexpected land change");
+            Note("cut", mark, DateTime.UtcNow.Ticks, Surveyor.Serial.Value, Surveyor.Map.MapIndex,
+                Surveyor.X, Surveyor.Y, Surveyor.Z, NetState.Instances.Count, Surveyor.NetState != null,
+                ResidentRegistry.Count, houses, records.Count, Leg);
+            for (int i = 0; i < records.Count; ++i)
+            {
+                TrailMark m = records[i];
+                Require(Valid(m, i), "site identity");
+                Note("mark", mark, i, m.Label, m.Facet, m.X, m.Y, m.Z, m.Automatic);
+            }
+        }
+
+        internal static void BeforeWrite()
+        {
+            Require(Index < 2 && Surveyor.NetState == null && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Count == 0 && (Index == 0 || (Arrived && Left && Accepted == 2)),
+                "no completed approval");
+            if (Index == 1)
+            {
+                Account temporary = (Account)Surveyor.Account;
+                temporary.Banned = true;
+                Require(temporary.Banned, "retire temporary access");
+                Note("retired", DateTime.UtcNow.Ticks, Surveyor.Serial.Value);
+            }
+            Snapshot("seal");
+        }
+
+        internal static ResidentMobile Admit(Point3D at, string job, string request)
+        {
+            MethodInfo admit = typeof(ResidentRegistry).GetMethod("Admit", Flags, null,
+                new Type[] { typeof(Map), typeof(Point3D), typeof(string), typeof(string) }, null);
+            admit.Invoke(null, new object[] { Land, at, job, request });
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                if (p != null && p.Request == request && body.Alive && body.Account == null &&
+                    body.NetState == null && body.Location == at && body.Map == Land)
+                    return body;
+            }
+            throw new InvalidOperationException("No admitted walker");
+        }
+
+        // One nonbuying, unfunded path witness on a read-only boot. Neither household is admitted.
+        private static void Survey()
+        {
+            Require(Index == 2 && Surveyor.NetState == null && NetState.Instances.Count == 0, "unoccupied map");
+            ResidentRegistry.Pause(false);
+            Walker = Admit(Britain, "Merchant", "plot-survey");
+            ResidentRegistry.Pause(true);
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Walker);
+            Require(ResidentRegistry.Paused && profile.Transactions.Count == 0 && profile.House == 0 &&
+                Walker.AccessLevel == AccessLevel.Player && Walker.TotalGold == 0 &&
+                Walker.FindBankNoCreate().TotalGold == 0, "survey only");
+            foreach (TrailMark m in ResidentRegistry.Marks())
+            {
+                int nearest = Int32.MaxValue;
+                foreach (Region region in Region.Regions)
+                    if (region.Registered && region.Map == Land && BuilderWork.NpcTown(region))
+                        foreach (Rectangle3D rect in region.Area)
+                            nearest = Math.Min(nearest, BuilderWork.TownDistance(rect, m.Spot));
+                bool legal = m.Problem() == null && Clear(m, Walker, profile);
+                Point3D front = BuilderWork.Front(Land, m.Spot);
+                Note("land", m.Label, nearest, legal, front.X, front.Y, front.Z, Walker.Serial.Value,
+                    profile.Transactions.Count, Walker.AccessLevel);
+                Require(legal && nearest > 200 && RoadGraph.PreviewFloor(Land, front), "occupied site");
+            }
+            Route();
+        }
+
+        private static bool Clear(TrailMark mark, ResidentMobile actor, ResidentRecord profile)
+        {
+            Type builder = typeof(BuilderWork);
+            IEnumerable plots = (IEnumerable)builder.GetField("Plots", Flags).GetValue(null);
+            foreach (object p in plots)
+            {
+                FieldInfo key = p.GetType().GetField("Mark", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (key.GetValue(p) == mark)
+                    return (bool)builder.GetMethod("Clear", Flags).Invoke(null, new object[] { p, actor, profile });
+            }
+            return false;
+        }
+
+        private static void Route()
+        {
+            if (Leg >= 4)
+                return;
+            Point3D center = Centers[Leg/2], front = BuilderWork.Front(Land, center);
+            Point3D from = Leg % 2 == 0 ? Britain : front;
+            Point3D end = Leg % 2 == 0 ? front : Britain;
+            RoadGraph.Search path = RoadGraph.Search.Commute(Walker, from, end, center);
+            Timer timer = null;
+            timer = Timer.DelayCall(TimeSpan.Zero, TimeSpan.FromMilliseconds(30), delegate
+            {
+                path.Advance(128, DateTime.UtcNow);
+                if (!path.Finished)
+                    return;
+                timer.Stop();
+                Note("route", Leg, from.X, from.Y, from.Z, end.X, end.Y, end.Z, path.Expanded,
+                    path.Path == null ? -1 : path.Path.Count, path.AtStart);
+                Require(path.AtStart && path.Path != null && path.Path.Count > 0 &&
+                    Walker.Location == Britain && ResidentRegistry.ActiveProfile(Walker).Transactions.Count == 0,
+                    "no road");
+                foreach (RoadGraph.Link link in path.Path)
+                    Note("step", Leg, (int)link.Heading, link.End.X, link.End.Y, link.End.Z,
+                        link.Door == null ? 0 : link.Door.Serial.Value);
+                ++Leg;
+                Route();
+            });
+        }
+    }
+}

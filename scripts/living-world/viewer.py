@@ -21,6 +21,9 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_plots"):
+        import home_plots
+        home_plots.install(lab, meta)
     if meta["args"].get("visit_display"):
         import visit_display
         visit_display.install(lab, meta)
@@ -140,7 +143,8 @@ def prepare(lab, meta, env):
     meta["viewer"] = dict(engine=engine_pin, files=len(files), assets=assets_pin, count=len(assets["copied"]),
                           authoritative=len(assets["comparison"]), exe=files["ClassicUO.exe"],
                           driver=lab.sha(Path(__file__)), settings=lab.sha(lab.here / "VisitorSettings.ps1"),
-                          plugins=0, originalProfiles=0, access="Player")
+                          plugins=0, originalProfiles=0,
+                          access="Administrator" if meta["args"].get("visit_plots") else "Player")
 
 
 def check_engine(lab, files):
@@ -300,9 +304,14 @@ def collect(lab, event):
             event[name] = lines
 
 
-def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False):
+def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False, plots=False):
     logged_in = "True"
     last = 3 if community else 2
+    if plots:
+        import home_plots
+        import visit_tailor
+        visit_tailor.session(event, index, guard=home_plots.pressure)
+        logged_in = str(index == 1)
     if tailor or display:
         import visit_tailor
         if display:
@@ -336,6 +345,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_plots", False):
+        import home_plots
+        return home_plots.series(lab, args, meta, env)
     if lab.party_visit(args):
         import visit_expedition
         return visit_expedition.series(lab, args, meta, env)

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T08:44:58Z",
-  "resume": "Before either established worker is admitted, verify two separate lawful housing sites and accessible routes in a single isolated candidate. Retain lw356 and the population hold.",
+  "updated": "2026-12-29T09:02:26Z",
+  "resume": "M4-19 · Execute the single registered site visit. Keep P13/P14 and hold population growth.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -187,7 +187,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "M1 and M2 remain closed. Preserve the earlier payment and community evidence. No further economic trial.",
+      "next": "Validate the two manual sites before the earned household leg. Keep mixed growth held.",
       "reports": [
         "E1",
         "E2",
@@ -497,7 +497,8 @@
         "M2-M22",
         "M2-M23",
         "M2-M24",
-        "M2-M25"
+        "M2-M25",
+        "M4-19"
       ]
     },
     {
@@ -1037,7 +1038,8 @@
       "status": "Active",
       "results": [
         "HOM1",
-        "HOM2"
+        "HOM2",
+        "M4-19"
       ]
     },
     "legacyBuilderRecovery": {
@@ -1055,7 +1057,8 @@
       "phase": "06",
       "status": "Active",
       "results": [
-        "HOM1"
+        "HOM1",
+        "M4-19"
       ]
     },
     "economyAndHousing": {
@@ -14326,6 +14329,11 @@
     "M4-18": {
       "utc": "2026-12-29T08:44:58Z",
       "summary": "Reject mixed regression archives at candidate verification",
+      "receipts": []
+    },
+    "M4-19": {
+      "utc": "2026-12-29T09:02:26Z",
+      "summary": "Register one two-site Britain housing review",
       "receipts": []
     }
   }
