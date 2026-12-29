@@ -437,6 +437,18 @@ namespace Server.Mobiles
             {
                 if (value != m_Rider)
                 {
+                    if (this is Server.Custom.Confictura.CloneOfflinePlayerCharacters.EtherealMountClone)
+                    {
+                        if (m_Rider is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
+                        {
+                            m_Rider = null;
+                            Delete();
+                            return;
+                        }
+                        if (value != null && !(value is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone))
+                            return;
+                    }
+
                     if (value == null)
                     {
                         Internalize();

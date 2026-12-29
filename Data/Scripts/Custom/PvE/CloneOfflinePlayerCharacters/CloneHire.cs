@@ -14,7 +14,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private const string HireKind = "OfflineHire1";
         private const string NoticeKind = "OfflineNotice1";
         private const string LostKind = "OfflineLoss1";
-        private static readonly HashSet<PlayerMobile> Losses = new HashSet<PlayerMobile>();
+        private static readonly Dictionary<PlayerMobile, bool> Losses = new Dictionary<PlayerMobile, bool>();
         internal CompanionLife Outing;
 
         internal void Withdraw()
@@ -66,12 +66,12 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
             PlayerMobile player = ResidentRegistry.AsOriginal(Original);
             if (player != null && player.NetState == null)
-                Losses.Add(player);
+                Losses[player] = true;
         }
 
         internal static bool LostDuringAbsence(PlayerMobile player)
         {
-            return Losses.Contains(player);
+            return Losses.ContainsKey(player);
         }
 
         internal static void Returned(Mobile mobile)
@@ -82,7 +82,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal static void Capture(List<ServiceRecord> services)
         {
-            foreach (PlayerMobile player in Losses)
+            foreach (PlayerMobile player in Losses.Keys)
                 if (!player.Deleted && player.NetState == null && World.FindMobile(player.Serial) == player)
                     services.Add(new ServiceRecord { Kind = LostKind, Original = player.Serial,
                         Id = CompanionMemory.Stamp(player) });
@@ -135,8 +135,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
                 PlayerMobile player = ResidentRegistry.AsOriginal(World.FindMobile(s.Original));
                 if (player == null || player.Deleted || player.CreationTime == DateTime.MinValue ||
-                    !player.Player || s.Id != CompanionMemory.Stamp(player) || !Losses.Add(player))
+                    !player.Player || s.Id != CompanionMemory.Stamp(player) || Losses.ContainsKey(player))
                     throw new InvalidDataException("Invalid offline loss identity.");
+                Losses.Add(player, true);
             }
             state.Services.RemoveAll(s => s.Kind == NoticeKind || s.Kind == HireKind || s.Kind == LostKind);
         }

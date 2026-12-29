@@ -13,6 +13,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
     /// </summary>
     public class EtherealMountClone : EtherealMount
     {
+        public override int FollowerSlots
+        {
+            get { return 0; }
+        }
+
         public EtherealMountClone(EtherealMount original)
             : base(original.RegularID, original.MountedID)
         {

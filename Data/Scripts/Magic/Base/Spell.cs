@@ -1309,6 +1309,14 @@ namespace Server.Spells
         // Failure must invalidate the object selected by the actual cursor.
         protected bool CheckBSequence(Mobile target, bool allowDead, Item selected)
         {
+            BaseMagicStaff staff = m_Scroll as BaseMagicStaff;
+            if (selected != null && staff != null && (staff.Deleted || staff.Parent != Caster || staff.Charges < 1))
+            {
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, selected);
+                Caster.SendMessage("You must still be holding the charged staff.");
+                return false;
+            }
+
             if (!target.Alive && !allowDead)
             {
                 m_Caster.SendLocalizedMessage(501857); // This spell won't work on that!

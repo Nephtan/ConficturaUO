@@ -5948,7 +5948,7 @@ namespace Server.Mobiles
             if (speechType != null && !willKill)
                 speechType.OnDamage(this, amount);
 
-            if (!Summoned && willKill)
+            if (!Summoned && willKill && !IsOfflineDouble)
             {
                 Mobile leveler = from;
 
