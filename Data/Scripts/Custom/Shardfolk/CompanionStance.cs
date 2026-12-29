@@ -51,7 +51,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (!CanDirect(m_Owner, speech != null && speech.Type == MessageType.Whisper ? 1 : 14))
                 return;
 
-            BaseCreature hire = m_Body as BaseCreature;
+            BaseCreature hire = m_Double ? null : m_Body as BaseCreature;
             if (hire != null)
             {
                 // BaseAI already checked loyalty for a native 'guard me'.
@@ -78,20 +78,23 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
                 m_Body.Combatant = null;
                 m_Body.Warmode = false;
-                if (hire != null)
-                    hire.FocusMob = null;
+                if (m_Body is BaseCreature)
+                    ((BaseCreature)m_Body).FocusMob = null;
             }
             m_ScanAfter = DateTime.MinValue;
-            if (hire == null)
+            if (m_Profile != null)
                 ActorRoutine.Alert((ResidentMobile)m_Body);
             string answer = m_Stance == Stance.Passive ? "I'll wait for your attack order." :
-                m_Stance == Stance.Defensive ? "I'll defend the party." : "I'll engage nearby hostiles.";
+                m_Stance == Stance.Defensive ? "I'll defend the party." :
+                m_Double ? "I'll help engage the foes you fight." : "I'll engage nearby hostiles.";
             Answer(channel, order.ToString(), replied ? null : answer);
             replied = true;
         }
 
         private static bool PatrolOrder(BaseCreature hire)
         {
+            if (hire.IsOfflineDouble)
+                return true;
             return hire.ControlOrder == OrderType.Guard || hire.ControlOrder == OrderType.Come ||
                 (hire.ControlOrder == OrderType.Follow && hire.ControlTarget == hire.ControlMaster);
         }
@@ -100,7 +103,7 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionParty seat;
             return Seats.Count > 0 && Seats.TryGetValue(hire, out seat) && seat.m_Joined &&
-                seat.m_Stance != Stance.Native && hire.ControlMaster == seat.m_Owner &&
+                seat.m_Stance != Stance.Native && (seat.m_Double || hire.ControlMaster == seat.m_Owner) &&
                 !hire.BardProvoked && hire.ControlOrder != OrderType.Attack &&
                 hire.ControlOrder != OrderType.Transfer && hire.ControlOrder != OrderType.Release;
         }
@@ -123,6 +126,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 m_Body.Hits * 100L <= m_Body.HitsMax * 35L ||
                 !m_Body.InRange(m_Owner, 14) || !foe.InRange(m_Owner, 14))
                 return false;
+            if (m_Double)
+                return JoinedFight(foe) && (threat || m_Stance == Stance.Aggressive || m_Owner.Combatant == foe);
             if (threat)
                 return true;
             return m_Stance == Stance.Aggressive && foe.InRange(m_Owner, 8) &&
@@ -153,7 +158,7 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile resident = m_Body as ResidentMobile;
             if (resident != null && (!ResidentDefense.Fighter(resident, m_Profile) || !ExpeditionKit.Stocked(resident)))
                 return null;
-            if (hire != null && (!hire.Commandable || !PatrolOrder(hire)))
+            if (hire != null && !m_Double && (!hire.Commandable || !PatrolOrder(hire)))
                 return null;
             if (m_OrderedFoe != null && Threatens(m_OrderedFoe))
                 return m_OrderedFoe;
@@ -208,6 +213,36 @@ namespace Server.Custom.Confictura.Shardfolk
                 seat.Scan();
         }
 
+        // This is a normal AI decision. Never synthesize a pet order or attack
+        // on the leader's behalf. Revalidate the engagement again at impact.
+        internal static Mobile DoubleOpponent(BaseCreature body)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(body, out seat) || !seat.m_Double || !seat.Bound())
+                return null;
+            seat.CheckOrders();
+            if (seat.m_OrderedFoe == null)
+                seat.Scan();
+            BaseCreature foe = seat.m_OrderedFoe;
+            return foe != null && seat.LiveOrder(foe) && body.CanBeHarmful(foe, false) ? foe : null;
+        }
+
+        internal static void TravelTogether(BaseCreature body, BaseAI ai)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(body, out seat) || !seat.m_Double || !seat.Bound() || seat.m_PostMap != null ||
+                seat.m_OrderedFoe != null || (seat.m_Care != null && seat.m_Care.Active()) || body.Frozen || body.Paralyzed ||
+                body.Spell != null || body.Target != null || body.BardPacified || body.BardProvoked ||
+                !ActorRoutine.OwnsClock(body) || !ActorRoutine.Perceives(body, seat.m_Leader, body.RangePerception))
+                return;
+
+            bool arrived;
+            if (!CompanionFormation.Approach(ai, body, seat.m_Leader, out arrived))
+                arrived = ai.WalkMobileRange(seat.m_Leader, 1, (seat.m_Leader.Direction & Direction.Running) != 0, 1, 1);
+            if (arrived)
+                seat.m_Regroup = false;
+        }
+
         // Use the ordinary guard combat path without replacing a hire's
         // underlying control order or spending another follower slot.
         internal static bool Guard(BaseCreature body, out Mobile foe)
@@ -229,7 +264,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static Mobile GuardTarget(BaseCreature hire)
         {
             CompanionParty seat;
-            return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) && seat.m_Automatic &&
+            return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) && (seat.m_Double || seat.m_Automatic) &&
                 seat.LiveOrder(seat.m_OrderedFoe) ? seat.m_OrderedFoe : null;
         }
     }

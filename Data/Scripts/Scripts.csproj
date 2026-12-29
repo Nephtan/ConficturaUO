@@ -172,6 +172,7 @@
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\BackpackClone.cs" />
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\CharacterClone.cs" />
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\CloneHire.cs" />
+    <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\DoubleTombstone.cs" />
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\CheckClonesCommand.cs" />
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\CloneThings.cs" />
     <Compile Include="Custom\PvE\CloneOfflinePlayerCharacters\EtherealMountClone.cs" />

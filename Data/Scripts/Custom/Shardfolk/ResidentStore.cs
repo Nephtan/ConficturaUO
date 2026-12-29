@@ -187,7 +187,7 @@ namespace Server.Custom.Confictura.Shardfolk
             foreach (ResidentRecord profile in result.People)
                 Acquaintance.Prune(profile, result.SavedUtc);
             result.Services = Services.ConvertAll<ServiceRecord>(s => s.Snapshot());
-            CloneOfflinePlayerCharacters.CharacterClone.Capture(result.Services, SavedUtc);
+            CloneOfflinePlayerCharacters.CharacterClone.Capture(result.Services);
             CompanionMemory.Capture(result.Services, SavedUtc);
             result.Stalls = Stalls.Snapshot();
             result.Ledger = Ledger.ConvertAll<SettlementRecord>(t => t.Snapshot());

@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
@@ -55,6 +56,7 @@ namespace Server.Spells.Chivalry
             if (CheckSequence())
             {
                 List<Mobile> targets = new List<Mobile>();
+                Dictionary<Mobile, DoubleTombstone> fallen = new Dictionary<Mobile, DoubleTombstone>();
 
                 IPooledEnumerable eable = Caster.GetMobilesInRange(3); // TODO: Validate range
 
@@ -64,6 +66,15 @@ namespace Server.Spells.Chivalry
                     {
                         if (m is BaseCreature && ((BaseCreature)m).IsAnimatedDead)
                             continue;
+
+                        CharacterClone copy = m as CharacterClone;
+                        if (copy != null && copy.Fallen)
+                        {
+                            DoubleTombstone marker = copy.Memorial;
+                            if (marker == null || marker.Patient(Caster, 3) != copy || fallen.ContainsKey(m))
+                                continue;
+                            fallen.Add(m, marker);
+                        }
 
                         if (
                             Caster != m
@@ -103,7 +114,9 @@ namespace Server.Spells.Chivalry
                         if (resChance > Utility.RandomDouble())
                         {
                             m.FixedParticles(0x375A, 1, 15, 5005, 5, 3, EffectLayer.Head);
-                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 3))
+                            DoubleTombstone marker;
+                            fallen.TryGetValue(m, out marker);
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 3, marker))
                                 continue;
 
                             // The offer belongs to the fallen target alone. Hires keep their own recovery terms.

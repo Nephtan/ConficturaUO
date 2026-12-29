@@ -132,6 +132,13 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        private Bandage Cloth()
+        {
+            if (m_Double)
+                return ((CloneOfflinePlayerCharacters.CharacterClone)m_Body).Cloth();
+            return m_Body.Backpack == null ? null : RoadCare.Carried(m_Body, typeof(Bandage)) as Bandage;
+        }
+
         private bool CanWrap(Mobile patient)
         {
             BaseCreature pet = patient as BaseCreature;
@@ -151,7 +158,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Contract is HenchmanItem)
                 return m_Body.Hunger > 0 && HenchmanFunctions.ReadyToBandage(m_Body);
 
-            return m_Body.Backpack != null && RoadCare.Carried(m_Body, typeof(Bandage)) != null;
+            return Cloth() != null;
         }
 
         private bool CanCast(Mobile patient)
@@ -194,7 +201,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Body.Skills.Healing.Value < 30 && !BleedAttack.IsBleeding(m_Owner))
                 return "I haven't learned enough about healing.";
             if (m_Contract is HenchmanItem ? m_Body.Hunger <= 0 :
-                m_Body.Backpack == null || RoadCare.Carried(m_Body, typeof(Bandage)) == null)
+                Cloth() == null)
                 return "I need more bandages.";
             return "I'll need a moment before I can bandage again.";
         }
@@ -247,7 +254,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Unavailable();
             if (!canCast && !m_Body.InRange(m_Owner, Bandage.Range) && !WalkForCare())
                 return "Come closer so I can bandage you.";
-            if (hire != null && !hire.CheckControlChance(m_Owner))
+            if (hire != null && !hire.IsOfflineDouble && !hire.CheckControlChance(m_Owner))
                 return String.Empty;
 
             m_HelpUntil = TurnBasedCombatBridge.GetTime(m_Body).AddSeconds(12);
@@ -303,7 +310,7 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             else
             {
-                Bandage cloth = RoadCare.Carried(m_Body, typeof(Bandage)) as Bandage;
+                Bandage cloth = Cloth();
                 if (cloth == null)
                     return false;
                 m_Body.Use(cloth);

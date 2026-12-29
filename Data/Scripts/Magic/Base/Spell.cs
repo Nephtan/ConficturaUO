@@ -330,6 +330,7 @@ namespace Server.Spells
         public virtual bool ConsumeReagents()
         {
             if (m_Scroll != null || (!m_Caster.Player &&
+                !(m_Caster is BaseCreature && ((BaseCreature)m_Caster).IsOfflineDouble) &&
                 !Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsResident(m_Caster)))
                 return true;
 
@@ -652,6 +653,14 @@ namespace Server.Spells
 
         public bool Cast()
         {
+            if (m_Caster is BaseCreature && ((BaseCreature)m_Caster).IsOfflineDouble && m_Scroll == null)
+            {
+                int id = SpellRegistry.GetRegistryNumber(this);
+                if (id < 0 || Spellbook.FindSpellbookInList(Spellbook.FindAllSpellbooks(m_Caster),
+                    m_Caster, id, Spellbook.GetTypeForSpell(id)) == null)
+                    return false;
+            }
+
             m_StartCastTime = TurnBasedCombatBridge.GetTime(m_Caster);
 
             if (
@@ -1293,10 +1302,17 @@ namespace Server.Spells
 
         public bool CheckBSequence(Mobile target, bool allowDead)
         {
+            return CheckBSequence(target, allowDead, null);
+        }
+
+        // Beneficial legality and turn interaction still apply to the patient.
+        // Failure must invalidate the object selected by the actual cursor.
+        protected bool CheckBSequence(Mobile target, bool allowDead, Item selected)
+        {
             if (!target.Alive && !allowDead)
             {
                 m_Caster.SendLocalizedMessage(501857); // This spell won't work on that!
-                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                 return false;
             }
             else if (Caster.CanBeBeneficial(target, true, allowDead))
@@ -1307,7 +1323,7 @@ namespace Server.Spells
 
                 if (!turnDecision.Allowed)
                 {
-                    TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                    TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                     return false;
                 }
 
@@ -1319,7 +1335,7 @@ namespace Server.Spells
             }
             else
             {
-                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                 return false;
             }
         }

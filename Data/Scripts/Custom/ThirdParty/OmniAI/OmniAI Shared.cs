@@ -114,7 +114,7 @@ namespace Server.Mobiles
                         break;
 
                     case SkillName.Necromancy:
-                        if (m_CanUseNecromancy)
+                        if (m_CanUseNecromancy && !m_Mobile.IsOfflineDouble)
                         {
                             if (m_Mobile.UseSkill(SkillName.Spiritualism))
                             {
@@ -125,7 +125,7 @@ namespace Server.Mobiles
                         break;
 
                     case SkillName.Knightship:
-                        if (m_CanUseKnightship)
+                        if (m_CanUseKnightship && !m_Mobile.IsOfflineDouble)
                         {
                             if (m_Mobile.Poisoned)
                             {
@@ -141,6 +141,11 @@ namespace Server.Mobiles
                     case SkillName.Healing:
                         if (m_Mobile.Skills[SkillName.Healing].Value > 10.0)
                         {
+                            if (m_Mobile.IsOfflineDouble)
+                            {
+                                m_Treatment = ((Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)m_Mobile).TreatSelf();
+                                return m_Treatment != null;
+                            }
                             int delay = (int)(5.0 + (0.5 * ((120 - m_Mobile.Dex) / 10)));
                             delay = Math.Max(1, delay);
                             m_Treatment = BandageContext.StartDirectAI(m_Mobile, TimeSpan.FromSeconds(delay));

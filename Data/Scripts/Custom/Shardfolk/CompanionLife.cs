@@ -147,7 +147,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Interest focus = Best(body);
             if (focus == null)
                 return "I'm still finding my trade.";
-            return (body.Paid ? "I'm on duty. My specialty is " : "I take a particular interest in ") + focus.Name + ".";
+            return "I take a particular interest in " + focus.Name + ".";
         }
 
         private static long Loose(Mobile visitor, Type kind)
@@ -200,15 +200,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Supplies(CharacterClone body, Mobile visitor)
         {
-            if (body.Paid && (body.ControlMaster != visitor || !body.InService))
-                return "I discuss supplies with my hirer in private.";
             Interest trade = Best(body);
             if (trade == null)
                 return "I'm still finding my trade.";
 
             string advice;
             int needed = trade.Requirement(out advice);
-            if (body.Paid && visitor.Backpack != null && visitor.Backpack.Parent == visitor)
+            if (CompanionParty.Guide(body) == visitor && visitor.Backpack != null && visitor.Backpack.Parent == visitor)
             {
                 long held = Loose(visitor, trade.Supply);
                 advice += " I count " + held + " loose in your pack.";
@@ -366,8 +364,11 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Wander(CharacterClone body, BaseAI shell)
         {
-            if (ResidentRegistry.Paused || World.Loading || World.Saving || body.Controlled || body.Paid ||
-                body.AIObject != shell || body.ControlMaster != null || body.IsHired || body.Summoned ||
+            if (CompanionParty.HasSeat(body))
+                return true;
+
+            if (ResidentRegistry.Paused || World.Loading || World.Saving || !body.Available ||
+                body.AIObject != shell ||
                 body.Warmode || body.Combatant != null || body.FocusMob != null || body.Hidden || body.Poisoned ||
                 body.Aggressed.Count != 0 || body.Aggressors.Count != 0 || body.BardPacified || body.BardProvoked ||
                 body.Target != null || body.Holding != null || body.Spell != null || body.Paralyzed || body.Frozen ||

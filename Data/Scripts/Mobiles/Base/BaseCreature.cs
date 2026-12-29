@@ -7729,13 +7729,13 @@ namespace Server.Mobiles
             }
         }
 
-        internal bool PaidClone
+        internal bool IsOfflineDouble
         {
             get
             {
                 Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone clone =
                     this as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-                return clone != null && clone.Paid;
+                return clone != null && clone.OfflineDouble;
             }
         }
 
@@ -7745,17 +7745,13 @@ namespace Server.Mobiles
             get { return m_ControlMaster; }
             set
             {
-                if (m_ControlMaster == value || this == value || (value != null && PaidClone))
+                if (m_ControlMaster == value || this == value || (value != null && IsOfflineDouble))
                     return;
 
                 if (m_ControlMaster != null)
                     CompanionParty.Dismiss(this);
                 CancelControllerWork();
                 RemoveFollowers();
-                Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone hire =
-                    this as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-                if (hire != null)
-                    hire.ControlChanging(value);
                 m_ControlMaster = value;
                 if (m_AI == null && AI == AIType.AI_Citizen)
                     Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
@@ -7773,7 +7769,7 @@ namespace Server.Mobiles
             get { return m_SummonMaster; }
             set
             {
-                if (m_SummonMaster == value || this == value)
+                if (m_SummonMaster == value || this == value || (value != null && IsOfflineDouble))
                     return;
 
                 if (value != null)
@@ -11241,8 +11237,8 @@ namespace Server.Mobiles
 
         public bool SetControlMaster(Mobile m)
         {
-            // A paid term belongs to its buyer. Refuse before changing slots, spawner or orders.
-            if (m != null && m != ControlMaster && PaidClone)
+            // Party membership never creates pet authority. Refuse before changing slots or orders.
+            if (m != null && IsOfflineDouble)
                 return false;
 
             if (m == null)

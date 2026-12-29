@@ -45,9 +45,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void Initialize()
         {
-            CharacterClone.LoadedHires();
+            CharacterClone.RestoreDoubles();
             EventSink.Logout += OnLogout;
-            EventSink.Disconnected += OnDisconnected;
             EventSink.Connected += OnConnected;
             EventSink.Login += OnLogin;
             CheckFirstRun();
@@ -91,11 +90,16 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         internal static bool IsCurrent(CharacterClone body)
         {
+            return body.Alive && IsPresent(body);
+        }
+
+        internal static bool IsPresent(CharacterClone body)
+        {
             PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body.Original);
             Map map;
             Point3D site;
             List<CharacterClone> list;
-            return player != null && !body.Deleted && body.Alive && !body.Player && body.Account == null
+            return player != null && !body.Deleted && !body.Player && body.Account == null
                 && body.NetState == null && Copies.TryGetValue(player, out list) && list.Count == 1
                 && list[0] == body && Eligible(player, false, out map, out site);
         }
@@ -106,7 +110,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             Map map;
             Point3D site;
             if (player != null && body.Map == Map.Internal && !body.Deleted && body.Alive
-                && !body.Controlled && !body.Paid && Eligible(player, false, out map, out site))
+                && !body.Controlled && Eligible(player, false, out map, out site))
                 body.MoveToWorld(site, map);
         }
 
@@ -119,6 +123,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         private static bool Reconcile(Mobile mobile, bool logout, ref int needed)
         {
+            if (Shardfolk.ResidentRegistry.Reason != null)
+                return false;
+
             PlayerMobile player = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
             if (player == null || player.AccessLevel != AccessLevel.Player)
                 return false;
@@ -143,7 +150,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                         continue;
                     }
 
-                    if (!c.Alive || (!c.Controlled && !c.IsHired && (c.Map == Map.Internal || !Permitted(c.Region))))
+                    if ((!c.Alive && !c.Fallen) || CharacterClone.LostDuringAbsence(player))
                     {
                         c.Delete();
                         continue;
@@ -161,9 +168,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 }
             }
 
+            if (CharacterClone.LostDuringAbsence(player))
+                return false;
             if (keep != null)
             {
-                if (keep.RaceID != 0)
+                if (!keep.Fallen && keep.RaceID != 0)
                     keep.HueMod = 0;
                 return false;
             }
@@ -190,10 +199,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         private static bool Prefer(CharacterClone candidate, CharacterClone current)
         {
-            if (candidate.IsHired != current.IsHired)
-                return candidate.IsHired;
-            if (candidate.Controlled != current.Controlled)
-                return candidate.Controlled;
             return candidate.Serial.Value < current.Serial.Value;
         }
 
@@ -228,16 +233,13 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 Reconcile(e.Mobile, true);
         }
 
-        private static void OnDisconnected(DisconnectedEventArgs e)
-        {
-            if (e != null && e.Mobile != null)
-                CharacterClone.Disconnect(e.Mobile);
-        }
-
         private static void OnConnected(ConnectedEventArgs e)
         {
             if (e != null && e.Mobile != null)
+            {
+                CharacterClone.Returned(e.Mobile);
                 DeleteClonesOf(e.Mobile);
+            }
         }
 
         private static void OnLogin(LoginEventArgs e)
@@ -246,7 +248,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return;
 
             DeleteClonesOf(e.Mobile);
-            CharacterClone.ReturnToService(e.Mobile);
+            CharacterClone.Returned(e.Mobile);
         }
     }
 }

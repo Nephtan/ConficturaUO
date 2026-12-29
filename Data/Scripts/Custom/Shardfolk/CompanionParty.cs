@@ -32,7 +32,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Party m_Group;
         private readonly ResidentRecord m_Profile;
         private readonly Item m_Contract;
-        private readonly string m_Lease;
+        private readonly Mobile m_Original;
+        private bool m_Double { get { return m_Original != null; } }
         private readonly long m_Binding;
         private readonly DeclineTimer m_Offer;
         private Timer m_Decision;
@@ -47,13 +48,14 @@ namespace Server.Custom.Confictura.Shardfolk
             m_Leader = group.Leader;
             m_Offer = offer;
             m_Profile = ResidentRegistry.ActiveProfile(body as ResidentMobile);
-            m_Stance = m_Profile == null ? Stance.Native : Stance.Aggressive;
+            m_Stance = body is CharacterClone ? Stance.Defensive :
+                m_Profile == null ? Stance.Native : Stance.Aggressive;
             BaseCreature hire = body as BaseCreature;
             if (hire != null)
                 m_Contract = hire.CompanionToken;
             CharacterClone clone = body as CharacterClone;
             if (clone != null)
-                m_Lease = clone.PartyLease;
+                m_Original = clone.Original;
             WorldActors.Resolve(body, out m_Binding);
         }
 
@@ -94,10 +96,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 owner.Followers > owner.FollowersMax)
                 return false;
 
-            CharacterClone clone = hire as CharacterClone;
-            if (clone != null)
-                return clone.InService && CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.IsCurrent(clone);
-
             return HenchmanFunctions.IsHenchman(hire) && HenchmanFunctions.Deployed(hire) &&
                 HenchmanFunctions.HasRoomForHenchman(owner, hire);
         }
@@ -120,7 +118,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Party group = Party.Get(from);
             if (group != null && group.Leader == from && group.Contains(hire))
                 list.Add(new RemoveFromPartyEntry(from, hire));
-            else if (hire.Party == null && !(from.Party is Mobile) && Employed(from, hire))
+            else if (hire.Party == null && !(from.Party is Mobile) && (hire is CharacterClone ?
+                ((CharacterClone)hire).Available && (group == null || group.Leader == from) : Employed(from, hire)))
                 list.Add(new AddToPartyEntry(from, hire));
         }
 
@@ -129,7 +128,7 @@ namespace Server.Custom.Confictura.Shardfolk
             Party group = Party.Get(owner);
             if (group != null && group.Leader != owner)
             {
-                if (body is ResidentMobile || !group.Contains(owner) || !Employed(owner, body as BaseCreature))
+                if (body is ResidentMobile || body is CharacterClone || !group.Contains(owner) || !Employed(owner, body as BaseCreature))
                 {
                     owner.SendLocalizedMessage(1005453);
                     return;
@@ -163,10 +162,26 @@ namespace Server.Custom.Confictura.Shardfolk
                 !ActorRoutine.Perceives(owner, body, 12) || !body.CanSee(owner) || !body.CanSee(leader))
                 return "Come closer where we can see each other.";
 
+            CharacterClone copy = body as CharacterClone;
+            if (copy != null)
+            {
+                if (owner != leader || (kind & Capability.Clone) == 0 || !copy.Available)
+                    return "I cannot join you right now.";
+                if (owner.Kills >= 1)
+                    return "I won't travel with a murderer.";
+                if (copy.Combatant != null || copy.Aggressors.Count != 0 || copy.Aggressed.Count != 0 ||
+                    copy.Poisoned || copy.Hits * 2 <= copy.HitsMax || copy.Paralyzed || copy.Frozen ||
+                    copy.BardPacified || copy.BardProvoked || copy.Spell != null || copy.Target != null ||
+                    copy.Holding != null || BandageContext.GetClockContext(copy) != null ||
+                    TurnBasedCombatBridge.IsParticipant(copy))
+                    return "I need to get clear and recover first.";
+                return null;
+            }
+
             BaseCreature hire = body as BaseCreature;
             if (hire != null)
             {
-                if ((kind & (Capability.Contract | Capability.Clone)) == 0 || !Employed(owner, hire))
+                if ((kind & Capability.Contract) == 0 || !Employed(owner, hire))
                     return "Only the holder of an active hire can enroll this companion.";
                 if (!answering && leader != owner && leader.HasGump(typeof(Consent)))
                     return "The party leader is considering another request.";
@@ -246,8 +261,9 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_Profile != null)
                 return ResidentRegistry.ActiveProfile(m_Body as ResidentMobile) == m_Profile;
             CharacterClone clone = m_Body as CharacterClone;
-            return Employed(m_Owner, m_Body as BaseCreature) &&
-                (clone == null ? ((BaseCreature)m_Body).CompanionToken == m_Contract : clone.PartyLease == m_Lease);
+            if (clone != null)
+                return clone.Original == m_Original && clone.Available;
+            return Employed(m_Owner, m_Body as BaseCreature) && ((BaseCreature)m_Body).CompanionToken == m_Contract;
         }
 
         private void Decide(bool approve)
@@ -291,6 +307,12 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionParty seat = Seats[body];
             seat.m_Joined = true;
+            CharacterClone copy = body as CharacterClone;
+            if (copy != null)
+            {
+                LocalTalk.Interrupt(copy);
+                copy.Outing = null;
+            }
             ResidentMobile resident = body as ResidentMobile;
             if (resident != null)
             {
@@ -333,6 +355,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (seat.m_Care != null)
                 seat.m_Care.Cancel();
             seat.EndAttack();
+            CharacterClone copy = body as CharacterClone;
+            if (copy != null)
+            {
+                copy.CancelCare();
+                copy.FocusMob = null;
+                copy.Combatant = null;
+                copy.Warmode = false;
+            }
             ResidentMobile resident = body as ResidentMobile;
             if (resident != null)
             {
@@ -342,6 +372,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 ActorRoutine.Wake(resident);
             }
             return true;
+        }
+
+        internal static PlayerMobile Guide(CharacterClone copy)
+        {
+            CompanionParty seat;
+            return Seats.TryGetValue(copy, out seat) && seat.Bound() ? seat.m_Leader as PlayerMobile : null;
         }
 
         // Clear a hire's invitation or membership before its body or contract changes hands.

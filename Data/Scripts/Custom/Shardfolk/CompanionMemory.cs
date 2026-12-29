@@ -6,22 +6,27 @@ using Server.Mobiles;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // Contacts and gift categories only. The double's own lifetime
-    // and the deed's current holder bound the life of these acquaintances.
+    // The original's stamp joins only the double's conversations between appearances.
+    // Contract memories still require the same deed in the same holder's custody.
     internal static class CompanionMemory
     {
         private const string Kind = "CompanionContact1";
+        private const string DoubleKind = "DoubleContact1";
         private const long Lifetime = 12 * TimeSpan.TicksPerHour;
         private static readonly Dictionary<IEntity, ServiceRecord> Contacts = new Dictionary<IEntity, ServiceRecord>();
         private static DateTime m_Sweep;
 
-        private static string Stamp(Mobile m)
+        internal static string Stamp(Mobile m)
         {
             return ((int)m.Serial).ToString() + "/" + m.CreationTime.Ticks;
         }
 
         private static Mobile Owner(IEntity anchor)
         {
+            PlayerMobile original = anchor as PlayerMobile;
+            if (original != null && original.AccessLevel == AccessLevel.Player &&
+                ResidentRegistry.AsOriginal(World.FindMobile(original.Serial)) == original)
+                return original;
             CharacterClone copy = anchor as CharacterClone;
             HenchmanItem deed = anchor as HenchmanItem;
             if (copy != null && !copy.Deleted && World.FindMobile(copy.Serial) == copy)
@@ -36,6 +41,10 @@ namespace Server.Custom.Confictura.Shardfolk
             Mobile holder = Owner(anchor);
             if (holder == null || holder.Deleted || !holder.Player || holder.CreationTime == DateTime.MinValue ||
                 holder.Serial != record.Original || Stamp(holder) != record.Id)
+                return false;
+            if (anchor is PlayerMobile)
+                return record.Kind == DoubleKind && record.Body == 0 && record.Contract == 0;
+            if (record.Kind != Kind)
                 return false;
             CharacterClone body = anchor as CharacterClone;
             return body == null ? record.Contract == anchor.Serial && record.Body == 0 :
@@ -60,7 +69,6 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Forget(CharacterClone body)
         {
             LocalTalk.Interrupt(body);
-            Contacts.Remove(body);
         }
 
         internal static void Sweep(DateTime now)
@@ -88,7 +96,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 visitor.CreationTime == DateTime.MinValue || !ResidentRegistry.IsHumanOnline(visitor))
                 return null;
             CharacterClone copy = actor as CharacterClone;
-            IEntity anchor = copy != null ? (IEntity)copy : ((BaseCreature)actor).CompanionToken;
+            if (copy != null && (!copy.Available || copy.Original == visitor))
+                return null;
+            IEntity anchor = copy != null ? (IEntity)copy.Original : ((BaseCreature)actor).CompanionToken;
             if (anchor == null)
                 return null;
             ServiceRecord record;
@@ -101,13 +111,8 @@ namespace Server.Custom.Confictura.Shardfolk
             Mobile holder = Owner(anchor);
             if (!create || holder == null || holder.Deleted || holder.CreationTime == DateTime.MinValue)
                 return null;
-            record = new ServiceRecord { Kind = Kind, Id = Stamp(holder), Original = holder.Serial };
-            if (copy != null)
-            {
-                record.Body = copy.Serial;
-                record.Status = Stamp(copy);
-            }
-            else
+            record = new ServiceRecord { Kind = copy == null ? Kind : DoubleKind, Id = Stamp(holder), Original = holder.Serial };
+            if (copy == null)
                 record.Contract = anchor.Serial;
             Contacts.Add(anchor, record);
             return record;
@@ -178,12 +183,23 @@ namespace Server.Custom.Confictura.Shardfolk
             Dictionary<IEntity, bool> seen = new Dictionary<IEntity, bool>();
             foreach (ServiceRecord record in state.Services)
             {
-                if (record.Kind != Kind || record.Memories == null || record.Memories.Count > 12)
+                if ((record.Kind != Kind && record.Kind != DoubleKind) || record.Memories == null || record.Memories.Count > 12)
                     continue;
-                IEntity anchor = record.Body > 0 ? (IEntity)(World.FindMobile(record.Body) as CharacterClone) :
+                IEntity anchor = record.Kind == DoubleKind ? (IEntity)ResidentRegistry.AsOriginal(World.FindMobile(record.Original)) :
+                    record.Body > 0 ? (IEntity)(World.FindMobile(record.Body) as CharacterClone) :
                     World.FindItem(record.Contract) as HenchmanItem;
                 if (anchor == null || !Current(anchor, record))
                     continue;
+                if (anchor is CharacterClone)
+                {
+                    // Upgrade a legacy body-bound memory only after both identities match.
+                    anchor = Owner(anchor);
+                    record.Kind = DoubleKind;
+                    record.Body = 0;
+                    record.Status = null;
+                    if (!(anchor is PlayerMobile) || !Current(anchor, record))
+                        continue;
+                }
                 if (seen.ContainsKey(anchor))
                 {
                     Contacts.Remove(anchor);
@@ -197,7 +213,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 record.ExpiresUtc = record.Memories[record.Memories.Count - 1].ExpiresUtc;
                 Contacts.Add(anchor, record);
             }
-            state.Services.RemoveAll(x => x.Kind == Kind);
+            state.Services.RemoveAll(x => x.Kind == Kind || x.Kind == DoubleKind);
         }
     }
 }

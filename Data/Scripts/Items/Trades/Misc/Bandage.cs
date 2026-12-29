@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections.Generic;
 using Server;
 using Server.Gumps;
@@ -156,7 +157,7 @@ namespace Server.Items
         }
 
         // A hired henchman's paid supply is recorded on its contract.
-        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage)
+        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage, DoubleTombstone marker = null)
         {
             TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(
                 new TurnActionRequest(
@@ -184,7 +185,7 @@ namespace Server.Items
             bool success = false;
 
             using (TurnBasedCombatBridge.BeginActionScope(decision.Lease))
-                success = BandageContext.BeginHeal(from, patient) != null;
+                success = BandageContext.BeginHeal(from, patient, marker) != null;
 
             TurnBasedCombatBridge.CompleteAction(
                 decision.Lease,
@@ -216,11 +217,13 @@ namespace Server.Items
                     return;
                 }
 
-                if (targeted is Mobile)
+                DoubleTombstone marker = targeted as DoubleTombstone;
+                if (marker != null || targeted is Mobile)
                 {
                     if (from.InRange(m_Bandage.GetWorldLocation(), Bandage.Range))
                     {
-                        if (TryApply(from, (Mobile)targeted, m_Bandage))
+                        Mobile patient = marker == null ? (Mobile)targeted : marker.Aim(from, Range);
+                        if (patient != null && TryApplyStock(from, patient, m_Bandage, marker))
                         {
                             m_Bandage.Consume();
                             Server.Gumps.QuickBar.RefreshQuickBar(from);
@@ -541,6 +544,7 @@ namespace Server.Items
         }
 
         internal Func<bool> CompanionPermit;
+        private DoubleTombstone m_Marker;
 
         public void EndHeal()
         {
@@ -550,6 +554,10 @@ namespace Server.Items
             StopHeal();
 
             if (m_Healer.Deleted || m_Patient.Deleted || (CompanionPermit != null && !CompanionPermit()))
+                return;
+
+            // A second death of the same mobile presents a different marker.
+            if (m_Marker != null && m_Marker.Patient(m_Healer, Bandage.Range) != m_Patient)
                 return;
 
             int healerNumber = -1,
@@ -656,7 +664,7 @@ namespace Server.Items
                         }
                         else
                         {
-                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m_Patient, m_Healer, Bandage.Range))
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m_Patient, m_Healer, Bandage.Range, m_Marker))
                                 healerNumber = 500966;
                         }
                     }
@@ -825,7 +833,17 @@ namespace Server.Items
 
         public static BandageContext BeginHeal(Mobile healer, Mobile patient)
         {
+            return BeginHeal(healer, patient, null);
+        }
+
+        internal static BandageContext BeginHeal(Mobile healer, Mobile patient, DoubleTombstone marker)
+        {
             if (healer == null || patient == null || healer.Deleted || patient.Deleted)
+                return null;
+
+            if (marker != null && marker.Patient(healer, Bandage.Range) != patient)
+                return null;
+            if (marker == null && patient is CharacterClone && ((CharacterClone)patient).Fallen)
                 return null;
 
             if (!healer.CanBeginAction(typeof(VeterinarySupplies)))
@@ -913,6 +931,7 @@ namespace Server.Items
                 seconds *= 1000;
 
                 context = new BandageContext(healer, patient, TimeSpan.FromMilliseconds(seconds));
+                context.m_Marker = marker;
 
                 context.m_Registered = true;
                 TurnBasedCombatBridge.EffectTimerChanged(

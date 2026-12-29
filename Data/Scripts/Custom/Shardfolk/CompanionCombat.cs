@@ -57,7 +57,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (!seat.CanDirect(from, speech != null && speech.Type == MessageType.Whisper ? 1 : 14))
                         continue;
                     BaseCreature hire = seat.m_Body as BaseCreature;
-                    if (hire != null)
+                    if (hire != null && !hire.IsOfflineDouble)
                     {
                         // A named pet command can fail its initial control check. Never reroll it here.
                         if (speech != null && speech.Keywords != null && (speech.HasKeyword(0x15D) || speech.HasKeyword(0x15E)) &&
@@ -198,11 +198,30 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        // Check both the controller and the actual combatant. A party order never
-        // permits player combat or substitutes the original of a paid clone.
+        // A double assists a nearby, participating human. A party roster, an attack
+        // command or a monster picking a stationary bystander is not participation.
+        private bool JoinedFight(BaseCreature foe)
+        {
+            foreach (PartyMemberInfo member in m_Group.Members)
+            {
+                Mobile player = member.Mobile;
+                if (!Present(player) || player.Hidden || player.Blessed || player.Map != foe.Map ||
+                    !player.InRange(foe, 14) || !player.InLOS(foe) || !player.CanSee(foe))
+                    continue;
+                foreach (AggressorInfo attack in foe.Aggressors)
+                    if (!attack.Expired && attack.Attacker == player && attack.Defender == foe &&
+                        DateTime.Now - attack.LastCombatTime <= TimeSpan.FromSeconds(15))
+                        return true;
+            }
+            return false;
+        }
+
+        // Validate both the guide and the actor. A double can never stand in
+        // for the original character for damage attribution or legal rights.
         private bool Legal(BaseCreature foe)
         {
             return foe != null && foe != m_Body && !foe.Hidden && !foe.Player && foe.Account == null &&
+                !foe.IsOfflineDouble && (!m_Double || JoinedFight(foe)) &&
                 !foe.IsBonded && !foe.IsPrisoner && !foe.BardPacified && foe.BardTarget == null &&
                 !foe.InitialInnocent && foe.Party == null && !foe.IsCitizen() &&
                 ResidentDefense.WildTarget(m_Body, foe) && m_Body.Map == m_Owner.Map &&
@@ -216,7 +235,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return foe != null && m_OrderedFoe == foe && Bound() && Legal(foe) &&
                 ActorRoutine.Perceives(m_Body, foe, 16) &&
                 (!m_Automatic || (Interested(foe, Threatens(foe)) && m_PostMap == null &&
-                    (m_Profile != null || PatrolOrder((BaseCreature)m_Body)))) &&
+                    (m_Profile != null || m_Double || PatrolOrder((BaseCreature)m_Body)))) &&
                 (m_Confirmed || ResidentDefense.Threat(foe) < 3.0 * ResidentDefense.Power(m_Body));
         }
 
@@ -262,7 +281,12 @@ namespace Server.Custom.Confictura.Shardfolk
             }
 
             m_Confirm = null;
-            if (hire != null)
+            if (m_Double)
+            {
+                m_PostMap = null;
+                m_Regroup = false;
+            }
+            else if (hire != null)
             {
                 hire.AIObject.EndPickTarget(m_Owner, foe, OrderType.Attack);
                 if (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != foe || !Bound())
@@ -299,7 +323,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseCreature hire = m_Body as BaseCreature;
             if (hire != null)
             {
-                if (automatic)
+                if (automatic || m_Double)
                 {
                     if (hire.FocusMob == previous)
                         hire.FocusMob = null;
@@ -334,7 +358,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseCreature hire = m_Body as BaseCreature;
             // Reassess stock between actions. The last arrow is spent before its hit resolves.
             if ((m_Profile != null && !ExpeditionKit.Stocked((ResidentMobile)m_Body)) ||
-                (!m_Automatic && hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
+                (!m_Automatic && !m_Double && hire != null && (hire.ControlOrder != OrderType.Attack || hire.ControlTarget != m_OrderedFoe)) ||
                 !LiveOrder(m_OrderedFoe))
                 EndAttack();
         }
@@ -361,13 +385,16 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             CompanionParty seat;
             return Seats.Count != 0 && Seats.TryGetValue(hire, out seat) &&
-                seat.m_OrderedFoe != null && (seat.m_Automatic || hire.ControlTarget == seat.m_OrderedFoe) &&
+                seat.m_OrderedFoe != null && (seat.m_Automatic || seat.m_Double || hire.ControlTarget == seat.m_OrderedFoe) &&
                 hire.Combatant == seat.m_OrderedFoe && seat.LiveOrder(seat.m_OrderedFoe);
         }
 
         internal static bool BlocksOrder(BaseCreature hire, Mobile target)
         {
             CompanionParty seat;
+            if (hire.IsOfflineDouble && target != hire)
+                return !Seats.TryGetValue(hire, out seat) || !seat.m_Double || target == null ||
+                    target != seat.m_OrderedFoe || !seat.LiveOrder(seat.m_OrderedFoe);
             if (Seats.Count == 0 || !Seats.TryGetValue(hire, out seat) || target == hire)
                 return false;
             if (Watches(hire))

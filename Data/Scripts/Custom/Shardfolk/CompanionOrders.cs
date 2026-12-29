@@ -233,7 +233,7 @@ namespace Server.Custom.Confictura.Shardfolk
             BaseCreature hire = m_Body as BaseCreature;
             int wraps = hire != null && m_Contract is HenchmanItem ? hire.Hunger :
                 m_Body.Backpack == null ? 0 : m_Body.Backpack.GetAmount(typeof(Bandage));
-            string action = hire != null ? hire.ControlOrder.ToString() :
+            string action = hire != null && !hire.IsOfflineDouble ? hire.ControlOrder.ToString() :
                 m_OrderedFoe != null ? "Attacking" : m_PostMap != null ? "Holding position" :
                 m_Passage != null ? "Heading for the crossing" : m_Rejoin != null ? "Finding a way back" :
                 m_Body.Map != m_Owner.Map ? "Waiting for a crossing" : m_Regroup ? "Regrouping" : "Following";
@@ -271,7 +271,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private void Instruct(Instruction order, SpeechEventArgs speech, bool direct, ref bool replied)
         {
             string channel = speech != null ? "spoken" : direct ? "private" : "party";
-            BaseCreature hire = m_Body as BaseCreature;
+            BaseCreature hire = m_Body is CharacterClone ? null : m_Body as BaseCreature;
             LocalTalk.Interrupt(m_Body);
             string answer;
             switch (order)
@@ -282,7 +282,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     SetStance(order, speech, channel, ref replied);
                     return;
                 case Instruction.Help:
-                    answer = "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
+                    answer = m_Body is CharacterClone ?
+                        "Try follow, stay, come, attack, heal, cure, defensive, passive, status or leave. I only help with your fights." :
+                        "Try follow, stay, come, attack, heal, cure, aggressive, defensive, passive, status or leave. Say my name or all, or use party chat.";
                     if (m_Profile != null && m_Leader == m_Owner)
                         answer += " Name one companion to collect obelisk.";
                     break;

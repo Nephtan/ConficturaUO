@@ -138,9 +138,10 @@ namespace Server.Misc
             {
                 if (creature is BaseCreature && creature.Map == Map.Internal && !possessed.Contains(creature))
                 {
-                    Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone hire =
-                        creature as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-                    if (hire != null && hire.HeldForHirer)
+                    // Order-independent load. The clone manager validates or releases legacy
+                    // storage after binding the matching profile, including any prepaid holds.
+                    if (creature is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone &&
+                        ((BaseCreature)creature).IsOfflineDouble)
                         continue;
 
                     if (((BaseCreature)creature).IsStabled) { } // DO NOTHING

@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using System.Collections.Generic;
 using Server.Gumps;
@@ -40,7 +41,12 @@ namespace Server.Spells.HolyMan
 
         public void Target(Mobile m)
         {
-            if (!Caster.CanSee(m))
+            Target(m, null);
+        }
+
+        private void Target(Mobile m, DoubleTombstone marker)
+        {
+            if (marker == null && !Caster.CanSee(m))
             {
                 Caster.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -92,17 +98,17 @@ namespace Server.Spells.HolyMan
                 Caster.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile && CheckBSequence(m, true))
+            else if ((m is PlayerMobile || marker != null) && CheckBSequence(m, true, marker))
             {
                 SpellHelper.Turn(Caster, m);
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2))
+                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2, marker))
                     DrainSoulsInSymbol(Caster, RequiredTithing);
             }
-            else if (m is BaseCreature)
+            else if (marker == null && m is BaseCreature)
             {
                 BaseCreature pet = (BaseCreature)m;
                 if (!PetResurrectGump.CanOffer(Caster, pet) || !CheckBSequence(m, true))
@@ -167,7 +173,14 @@ namespace Server.Spells.HolyMan
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                DoubleTombstone marker = o as DoubleTombstone;
+                if (marker != null)
+                {
+                    Mobile patient = marker.Aim(from, 1);
+                    if (patient != null)
+                        m_Owner.Target(patient, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Owner.Target((Mobile)o);
                 }

@@ -5302,6 +5302,11 @@ namespace Server.Mobiles
 
         public override bool CanSee(Mobile m)
         {
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
+                m as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            if (copy != null && copy.Fallen)
+                return false;
+
             if (m is CharacterStatue)
                 ((CharacterStatue)m).OnRequestedAnimation(this);
 
@@ -5322,7 +5327,7 @@ namespace Server.Mobiles
         public override void OnAfterDelete()
         {
             base.OnAfterDelete();
-            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone.HirerDeleted(this);
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone.Returned(this);
             Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.DeleteClonesOf(this);
 
             Faction faction = Faction.Find(this);

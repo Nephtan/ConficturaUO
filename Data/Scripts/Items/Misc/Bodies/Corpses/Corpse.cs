@@ -534,6 +534,10 @@ namespace Server.Items
             List<Item> equipItems
         )
         {
+            BaseCreature fallen = owner as BaseCreature;
+            if (fallen != null && fallen.IsOfflineDouble)
+                return null;
+
             bool shouldFillCorpse = true;
 
             //if ( owner is BaseCreature )

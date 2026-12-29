@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using System.Collections.Generic;
 using Server.Gumps;
@@ -35,7 +36,12 @@ namespace Server.Spells.Undead
 
         public void Target(Mobile m)
         {
-            if (!Caster.CanSee(m))
+            Target(m, null);
+        }
+
+        private void Target(Mobile m, DoubleTombstone marker)
+        {
+            if (marker == null && !Caster.CanSee(m))
             {
                 Caster.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -90,7 +96,7 @@ namespace Server.Spells.Undead
                 Caster.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile && CheckBSequence(m, true))
+            else if ((m is PlayerMobile || marker != null) && CheckBSequence(m, true, marker))
             {
                 SpellHelper.Turn(Caster, m);
 
@@ -98,9 +104,9 @@ namespace Server.Spells.Undead
                 m.FixedParticles(0x375A, 1, 17, 9919, 33, 7, EffectLayer.Waist);
                 m.FixedParticles(0x3728, 1, 13, 9502, 33, 7, (EffectLayer)255);
 
-                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2);
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2, marker);
             }
-            else if (m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
+            else if (marker == null && m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
             {
                 BaseCreature pet = (BaseCreature)m;
                 SpellHelper.Turn(Caster, m);
@@ -199,7 +205,14 @@ namespace Server.Spells.Undead
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                DoubleTombstone marker = o as DoubleTombstone;
+                if (marker != null)
+                {
+                    Mobile patient = marker.Aim(from, 1);
+                    if (patient != null)
+                        m_Owner.Target(patient, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Owner.Target((Mobile)o);
                 }

@@ -3,6 +3,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.PartySystem;
 using Server.Guilds;
 using Server.Items;
@@ -133,18 +135,60 @@ namespace Server.Mobiles
         public OmniAI(BaseCreature m)
             : base(m) { }
 
-        public override bool Obey()
+        // A double has no pet orders. Use its own AI pulse and the live party
+        // seat, never a controller timer or a remembered target from a prior seat.
+        private bool ThinkDouble(CharacterClone body)
         {
-            // Let the order select a replacement opponent before deciding a fight ended.
-            bool result = base.Obey();
-            if (m_Mobile.Target != null && CurrentController)
+            if (!CurrentController || !body.Available || World.Loading || World.Saving ||
+                ResidentRegistry.Paused || !ActorRoutine.OwnsClock(body))
+                return true;
+
+            Mobile foe = CompanionParty.DoubleOpponent(body);
+            if (foe != null)
             {
-                Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone body =
-                    m_Mobile as Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-                if (body != null)
-                    body.FinishIdleCast();
+                if (Action != ActionType.Combat)
+                    Action = ActionType.Combat;
+                if (body.Combatant != foe)
+                    body.Combatant = foe;
             }
-            return result;
+            else if (Action != ActionType.Wander || body.Combatant != null)
+                Action = ActionType.Wander;
+
+            if (body.Target != null)
+            {
+                if (foe == null)
+                    body.FinishIdleCast();
+                else
+                    ProcessTarget();
+                return true;
+            }
+            if (body.Spell != null || BandageContext.GetClockContext(body) != null ||
+                CompanionParty.AidHire(body) || TryToHeal())
+                return true;
+
+            // Outside a joined fight move clear of an attacker instead of killing
+            // unattended. No conjured allies, pets, corpse harvesting or generated ammo.
+            foreach (AggressorInfo attack in body.Aggressors)
+            {
+                Mobile threat = attack.Attacker;
+                if (!attack.Expired && (foe == null || body.Hits * 5 < body.HitsMax) &&
+                    threat != null && threat.Alive && ActorRoutine.Perceives(body, threat, 6))
+                {
+                    WalkMobileRange(threat, 1, true, 7, 9);
+                    return true;
+                }
+            }
+
+            if (foe != null)
+            {
+                if (body.CanBeHarmful(foe, false))
+                    DoActionCombat();
+            }
+            else if (CompanionParty.HasSeat(body))
+                CompanionParty.TravelTogether(body, this);
+            else if (CheckMove())
+                CompanionLife.Wander(body, this);
+            return true;
         }
 
         #region getoutofmyway
@@ -152,6 +196,8 @@ namespace Server.Mobiles
         {
             if (m_Mobile.Deleted)
                 return false;
+            if (m_Mobile.IsOfflineDouble)
+                return ThinkDouble((CharacterClone)m_Mobile);
 
             if (ActorTime > m_NextFieldCheck)
             {
@@ -332,6 +378,18 @@ namespace Server.Mobiles
             )
             {
                 m_NextCastTime = ActorTime + TimeSpan.FromSeconds(1);
+
+                if (m_Mobile.IsOfflineDouble)
+                {
+                    // The common AI also summons allies and raises other people's
+                    // corpses. A temporary double draws only on its own combat kit.
+                    Spell choice = m_CanUseMagery && (!m_CanUseNecromancy ||
+                        m_Mobile.Skills.Magery.Value >= m_Mobile.Skills.Necromancy.Value) ?
+                        GetRandomMageryDamageSpell() : (m_CanUseNecromancy ? GetNecromancerCurseSpell() : null);
+                    if (choice != null && choice.Cast())
+                        m_NextCastTime = ActorTime + choice.GetCastDelay() + choice.GetCastRecovery();
+                    return true;
+                }
 
                 List<int> skill = new List<int>();
 

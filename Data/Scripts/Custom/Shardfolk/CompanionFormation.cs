@@ -30,7 +30,7 @@ namespace Server.Custom.Confictura.Shardfolk
             CharacterClone copy = body as CharacterClone;
             if (copy != null)
             {
-                // CharacterClone calculates weapon and magic reach from the original.
+                // Use the actual snapshot's effective weapon and magic reach.
                 if (copy.RangeFight == 10)
                     return Place.Flank;
                 return copy.RangeFight > 1 ? Place.Rear : Place.Front;
@@ -44,21 +44,21 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static bool Traveling(BaseCreature body, PlayerMobile owner)
         {
-            if (body == null || body.Deleted || !body.Alive || body.IsDeadPet || !body.Controlled ||
-                body.ControlMaster != owner || body.Summoned || body.Map != owner.Map || body.Region != owner.Region ||
+            if (body == null || body.Deleted || !body.Alive || body.IsDeadPet ||
+                body.Summoned || body.Map != owner.Map || body.Region != owner.Region ||
                 body.Hidden || body.Combatant != null || body.Frozen || body.Paralyzed || body.Spell != null ||
                 body.CantWalk || body.DisallowAllMoves || body.BardPacified || body.BardProvoked ||
                 body.WalkRegion != null || body.TargetLocation != null || !body.InRange(owner, body.RangePerception) ||
                 TurnBasedCombatBridge.IsParticipant(body))
                 return false;
 
-            if (body.ControlOrder != OrderType.Guard && body.ControlOrder != OrderType.Come &&
-                !(body.ControlOrder == OrderType.Follow && body.ControlTarget == owner))
-                return false;
-
             CharacterClone copy = body as CharacterClone;
             if (copy != null)
-                return copy.InService && CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.IsCurrent(copy);
+                return CompanionParty.Guide(copy) == owner;
+            if (!body.Controlled || body.ControlMaster != owner ||
+                (body.ControlOrder != OrderType.Guard && body.ControlOrder != OrderType.Come &&
+                !(body.ControlOrder == OrderType.Follow && body.ControlTarget == owner)))
+                return false;
             return HenchmanFunctions.IsHenchman(body) && HenchmanFunctions.Deployed(body);
         }
 
@@ -480,7 +480,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return false;
 
             PlayerMobile owner = target as PlayerMobile;
-            if (owner == null || body.ControlMaster != owner || owner.Deleted || !owner.Alive || owner.Hidden ||
+            if (owner == null || owner.Deleted || !owner.Alive || owner.Hidden ||
                 owner.Combatant != null || body.AIObject != ai ||
                 !body.InRange(owner, 3) || World.Loading || World.Saving || ResidentRegistry.Paused ||
                 MyServerSettings.FriendsAvoidHeels() || !ResidentRegistry.IsHumanOnline(owner) ||
@@ -507,7 +507,29 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                     return false;
             }
-            if (!listed || (first == null && !CompanionParty.NearbyResident(owner)))
+            // Party doubles are deliberately absent from the pet list.
+            Server.Engines.PartySystem.Party party = Server.Engines.PartySystem.Party.Get(owner);
+            if (party != null)
+            {
+                foreach (Server.Engines.PartySystem.PartyMemberInfo member in party.Members)
+                {
+                    CharacterClone other = member.Mobile as CharacterClone;
+                    if (other == null)
+                        continue;
+                    if (other == body)
+                        listed = true;
+                    else if (Traveling(other, owner))
+                    {
+                        if (first == null)
+                            first = other;
+                        else if (second == null)
+                            second = other;
+                        else
+                            return false;
+                    }
+                }
+            }
+            if (!listed || (first == null && !body.IsOfflineDouble && !CompanionParty.NearbyResident(owner)))
                 return false;
 
             int x = owner.X, y = owner.Y;

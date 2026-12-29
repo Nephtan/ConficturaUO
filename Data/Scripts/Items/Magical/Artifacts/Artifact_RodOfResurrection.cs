@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Gumps;
 using Server.Items;
 using Server.Misc;
@@ -34,7 +35,12 @@ namespace Server.Items
 
         public void Target(Mobile m, Mobile from, Artifact_RodOfResurrection rod)
         {
-            if (!from.CanSee(m))
+            Target(m, from, rod, null);
+        }
+
+        private void Target(Mobile m, Mobile from, Artifact_RodOfResurrection rod, DoubleTombstone marker)
+        {
+            if (marker == null && !from.CanSee(m))
             {
                 from.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -55,16 +61,20 @@ namespace Server.Items
                 from.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile)
+            else if (m is PlayerMobile || marker != null)
             {
-                if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile &&
+                if ((marker != null || m is Server.Custom.Confictura.Shardfolk.ResidentMobile) &&
                     (rod != this || rod.Deleted || rod.Parent != from))
+                {
+                    if (marker != null)
+                        TurnBasedCombatBridge.InvalidateTargetIntent(from, marker);
                     return;
+                }
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2);
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2, marker);
             }
             else if (m is BaseCreature && rod == this && !Deleted && Parent == from)
             {
@@ -168,7 +178,14 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                DoubleTombstone marker = o as DoubleTombstone;
+                if (marker != null)
+                {
+                    Mobile patient = marker.Aim(from, 1);
+                    if (patient != null)
+                        m_Rod.Target(patient, from, m_Rod, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Rod.Target((Mobile)o, from, m_Rod);
                 }

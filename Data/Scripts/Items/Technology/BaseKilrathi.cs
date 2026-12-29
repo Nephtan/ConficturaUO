@@ -105,7 +105,10 @@ namespace Server.Items
             BaseQuiver quiver = attacker.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
             Container pack = attacker.Backpack;
 
-            if (attacker.Player)
+            bool copy = attacker is Server.Mobiles.BaseCreature && ((Server.Mobiles.BaseCreature)attacker).IsOfflineDouble;
+            if (copy && !BaseRanged.HasDoubleAmmo(attacker, AmmoType))
+                return false;
+            if (attacker.Player || copy)
             {
                 if (
                     quiver == null

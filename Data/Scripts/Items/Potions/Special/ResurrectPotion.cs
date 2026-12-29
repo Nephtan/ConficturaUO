@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using Server;
 using Server.Gumps;
@@ -56,7 +57,12 @@ namespace Server.Items
 
         public void Target(Mobile m, Mobile from, ResurrectPotion potion)
         {
-            if (!from.CanSee(m))
+            Target(m, from, potion, null);
+        }
+
+        private void Target(Mobile m, Mobile from, ResurrectPotion potion, DoubleTombstone marker)
+        {
+            if (marker == null && !from.CanSee(m))
             {
                 from.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -77,16 +83,20 @@ namespace Server.Items
                 from.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile)
+            else if (m is PlayerMobile || marker != null)
             {
-                if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile &&
+                if ((marker != null || m is Server.Custom.Confictura.Shardfolk.ResidentMobile) &&
                     (potion != this || !Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion)))
+                {
+                    if (marker != null)
+                        TurnBasedCombatBridge.InvalidateTargetIntent(from, marker);
                     return;
+                }
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2))
+                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2, marker))
                     ConsumeCharge(potion, from);
             }
             else if (m is BaseCreature && potion == this && Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion))
@@ -196,7 +206,14 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                DoubleTombstone marker = o as DoubleTombstone;
+                if (marker != null)
+                {
+                    Mobile patient = marker.Aim(from, 1);
+                    if (patient != null)
+                        m_Potion.Target(patient, from, m_Potion, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Potion.Target((Mobile)o, from, m_Potion);
                 }

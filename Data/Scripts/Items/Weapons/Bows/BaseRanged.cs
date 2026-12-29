@@ -270,6 +270,15 @@ namespace Server.Items
             base.OnMiss(attacker, defender);
         }
 
+        // A nonplayer double must have real ammunition, even when the quiver
+        // saves a shot. Never enter either of the player-only recovery paths.
+        internal static bool HasDoubleAmmo(Mobile attacker, Type ammo)
+        {
+            BaseQuiver quiver = attacker.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
+            return ammo != null && ((quiver != null && quiver.FindItemByType(ammo) != null) ||
+                (attacker.Backpack != null && attacker.Backpack.FindItemByType(ammo) != null));
+        }
+
         public virtual bool OnFired(Mobile attacker, Mobile defender)
         {
             Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
@@ -363,11 +372,17 @@ namespace Server.Items
                 }
             }
 
-            attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
+            bool copy = attacker is BaseCreature && ((BaseCreature)attacker).IsOfflineDouble;
+            if (copy && !HasDoubleAmmo(attacker, AmmoType))
+                return false;
 
-            Server.Gumps.QuickBar.RefreshQuickBar(attacker);
+            if (!copy)
+            {
+                attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
+                Server.Gumps.QuickBar.RefreshQuickBar(attacker);
+            }
 
-            if (attacker.Player)
+            if (attacker.Player || copy)
             {
                 BaseQuiver quiver = attacker.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
                 Container pack = attacker.Backpack;
@@ -390,6 +405,8 @@ namespace Server.Items
                 }
             }
 
+            if (copy)
+                attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
             return true;
         }
 

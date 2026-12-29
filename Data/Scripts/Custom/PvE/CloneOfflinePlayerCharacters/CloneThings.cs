@@ -86,52 +86,14 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CloneMobileItems(Mobile source, Mobile target)
         {
-            if (source.Items == null)
+            foreach (Item item in source.Items.ToArray())
             {
-                return;
-            }
-
-            List<Item> items = new List<Item>(source.Items);
-            List<Item> newItems = new List<Item>();
-
-            foreach (Item item in items)
-            {
-                if (item == null || item.Parent != source || item == source.Backpack || item.Layer == Layer.Mount)
-                {
+                if (item.Parent != source || item == source.Backpack || item.Layer == Layer.Mount)
                     continue;
-                }
 
-                if (!item.Stackable && item.Amount > 1)
-                {
-                    for (int i = 0; i < item.Amount; i++)
-                    {
-                        Item newItem = CloneItem(item);
-
-                        if (newItem == null)
-                        {
-                            continue;
-                        }
-
-                        newItem.Amount = 1;
-                        newItems.Add(newItem);
-                    }
-                }
-                else
-                {
-                    Item newItem = CloneItem(item);
-
-                    if (newItem == null)
-                    {
-                        continue;
-                    }
-
-                    newItems.Add(newItem);
-                }
-            }
-
-            if (newItems.Count > 0)
-            {
-                target.AddItem(newItems);
+                Item copy = Snapshot(item, target);
+                if (copy != null)
+                    target.AddItem(copy);
             }
         }
 
@@ -150,61 +112,94 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (originalBackpack != null)
             {
                 BackpackClone clonedBackpack = new BackpackClone();
+                clonedBackpack.Movable = false;
                 target.AddItem(clonedBackpack);
-                CloneContainerContents(originalBackpack, clonedBackpack);
+                CopyContents(originalBackpack, clonedBackpack, target);
             }
         }
 
-        public static void CloneContainerContents(
-            Server.Items.Container sourceContainer,
-            Server.Items.Container targetContainer
-        )
+        private static void CopyContents(Container source, Container target, Mobile body)
         {
-            Item[] itemsCopy = sourceContainer.Items.ToArray();
-
-            foreach (Item item in itemsCopy)
+            foreach (Item item in source.Items.ToArray())
             {
-                if (!item.Stackable && item.Amount > 1)
-                {
-                    for (int i = 0; i < item.Amount; i++)
-                    {
-                        Item clonedItem = CloneItem(item);
-
-                        if (clonedItem == null)
-                        {
-                            continue;
-                        }
-
-                        clonedItem.Amount = 1;
-                        targetContainer.AddItem(clonedItem);
-
-                        Server.Items.Container sourceNestedContainer = item as Server.Items.Container;
-                        Server.Items.Container targetNestedContainer = clonedItem as Server.Items.Container;
-
-                        if (sourceNestedContainer != null && targetNestedContainer != null)
-                        {
-                            CloneContainerContents(sourceNestedContainer, targetNestedContainer);
-                        }
-                    }
-                }
-                else
-                {
-                    Item clonedItem = CloneItem(item);
-
-                    if (clonedItem != null)
-                    {
-                        targetContainer.AddItem(clonedItem);
-
-                        Server.Items.Container sourceNestedContainer = item as Server.Items.Container;
-                        Server.Items.Container targetNestedContainer = clonedItem as Server.Items.Container;
-
-                        if (sourceNestedContainer != null && targetNestedContainer != null)
-                        {
-                            CloneContainerContents(sourceNestedContainer, targetNestedContainer);
-                        }
-                    }
-                }
+                if (item.Parent != source)
+                    continue;
+                Item copy = Snapshot(item, body);
+                if (copy != null)
+                    target.AddItem(copy);
             }
+        }
+
+        // Only equipment and supplies the double can actually use need their native
+        // behavior. Never activate a second bank, quest, deed, vendor, reward or timer
+        // just because an item was carried. Keep the rest as inert pack contents.
+        private static Item Snapshot(Item item, Mobile body)
+        {
+            if (item.Deleted || item.Amount <= 0 || item is BankBox || IsQuestRecord(item) ||
+                IsCompanionRecord(item) || item.QuestItem || item.Layer == Layer.Mount)
+                return null;
+
+            bool usable = item is BaseWeapon || item is BaseArmor || item is BaseClothing ||
+                item is BaseJewel || item is Spellbook || item is BaseQuiver || item is BaseReagent ||
+                item is Bandage || item is Arrow || item is Bolt || item is HarpoonRope ||
+                item is ThrowingWeapon || item is MageEye || item is Krystal;
+            Item copy = null;
+            try
+            {
+                if (usable)
+                {
+                    if (item is StaffFiveParts)
+                        copy = new StaffFiveParts(body, ((StaffFiveParts)item).Staff_Magic);
+                    else
+                    {
+                        ConstructorInfo constructor = item.GetType().GetConstructor(Type.EmptyTypes);
+                        if (constructor != null)
+                            copy = (Item)constructor.Invoke(null);
+                    }
+                    if (copy != null)
+                        CopyProperties(copy, item, true);
+                }
+                if (copy == null)
+                    copy = item is Container ? (Item)new Bag() : new Item(item.ItemID);
+                copy.ItemID = item.ItemID;
+                copy.Hue = item.Hue;
+                copy.Name = item.Name;
+                copy.Layer = item.Layer;
+                copy.Visible = item.Visible;
+                copy.Stackable = item.Stackable;
+                copy.Amount = item.Amount;
+                copy.Location = item.Location;
+                copy.Movable = false;
+
+                Container container = copy as Container;
+                if (container != null)
+                {
+                    // Includes worn quivers. Constructor stock is never part of the snapshot.
+                    foreach (Item generated in container.Items.ToArray())
+                        generated.Delete();
+                    CopyContents((Container)item, container, body);
+                }
+                return copy;
+            }
+            catch
+            {
+                if (copy != null)
+                    copy.Delete();
+                throw;
+            }
+        }
+
+        internal static void Protect(Mobile body)
+        {
+            foreach (Item item in body.Items)
+                Protect(item);
+        }
+
+        private static void Protect(Item item)
+        {
+            item.Movable = false;
+            foreach (Item child in item.Items)
+                Protect(child);
         }
 
         internal static bool IsCompanionRecord(Item item)
@@ -317,10 +312,21 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CopyProperties(Item dest, Item src)
         {
-            PropertyInfo[] props = src.GetType().GetProperties();
+            CopyProperties(dest, src, false);
+        }
+
+        private static void CopyProperties(Item dest, Item src, bool snapshot)
+        {
+            PropertyInfo[] props = snapshot ? src.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance) :
+                src.GetType().GetProperties();
 
             foreach (PropertyInfo prop in props)
             {
+                // No aliases to original owners, children, mobiles or mutable attribute objects.
+                // Native OnAfterDuped below rebinds the supported attribute sets.
+                if (snapshot && (prop.DeclaringType == typeof(Item) || prop.GetSetMethod() == null ||
+                    (!prop.PropertyType.IsValueType && prop.PropertyType != typeof(string))))
+                    continue;
                 try
                 {
                     if (prop.CanRead && prop.CanWrite)

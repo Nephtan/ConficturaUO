@@ -1,4 +1,5 @@
 using Server.Gumps;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -6,8 +7,13 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         // Called at the existing offer point, after the source action's checks. Ordinary
         // characters still choose through their own gump, even if they are disconnected.
-        internal static bool Offer(Mobile patient, Mobile helper, int range)
+        internal static bool Offer(Mobile patient, Mobile helper, int range, DoubleTombstone marker = null)
         {
+            if (marker != null)
+                return marker.Patient(helper, range) == patient && marker.Rescue(helper, range);
+            if (patient is CharacterClone && ((CharacterClone)patient).Fallen)
+                return false;
+
             ResidentMobile body = patient as ResidentMobile;
             if (body == null)
             {

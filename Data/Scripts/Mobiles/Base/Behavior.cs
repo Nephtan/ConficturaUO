@@ -9904,7 +9904,7 @@ namespace Server.Mobiles
                         list.Add(
                             new InternalEntry(from, 6099, 14, m_Mobile, this, OrderType.Unfriend)
                         ); // Remove Friend
-                        if (!m_Mobile.PaidClone)
+                        if (!m_Mobile.IsOfflineDouble)
                             list.Add(new InternalEntry(from, 6113, 14, m_Mobile, this, OrderType.Transfer));
                     }
 
@@ -9929,12 +9929,12 @@ namespace Server.Mobiles
                 created.Origin = new WeakReference(speech);
         }
 
-        private bool RefuseHireTransfer(Mobile from, OrderType order)
+        private bool RefuseDoubleTransfer(Mobile from, OrderType order)
         {
-            if (order != OrderType.Transfer || !m_Mobile.PaidClone)
+            if (order != OrderType.Transfer || !m_Mobile.IsOfflineDouble)
                 return false;
 
-            from.SendMessage("A paid hire stays with the original buyer.");
+            from.SendMessage("An offline double cannot be transferred.");
             return true;
         }
 
@@ -9961,7 +9961,7 @@ namespace Server.Mobiles
             )
                 return;
 
-            if (RefuseHireTransfer(from, order))
+            if (RefuseDoubleTransfer(from, order))
                 return;
 
             if (from.Target == null)
@@ -10021,7 +10021,7 @@ namespace Server.Mobiles
             )
                 return;
 
-            if (RefuseHireTransfer(from, order))
+            if (RefuseDoubleTransfer(from, order))
                 return;
 
             if (order == OrderType.Attack)
@@ -11676,7 +11676,7 @@ namespace Server.Mobiles
             if (m_Mobile.DeleteOnRelease || m_Mobile.IsDeadPet)
                 m_Mobile.Delete();
 
-            // An eligible offline character remains in the world after a hire ends.
+            // A legacy release must not delete the offline double.
             CharacterClone releasedClone = m_Mobile as CharacterClone;
             if (releasedClone == null || releasedClone.Original == null || !releasedClone.Original.Player
                 || releasedClone.Original.AccessLevel != AccessLevel.Player)
@@ -11801,7 +11801,7 @@ namespace Server.Mobiles
                 if (
                     Deleted
                     || m_Creature == null
-                    || (accepted && m_Creature.PaidClone)
+                    || (accepted && m_Creature.IsOfflineDouble)
                     || m_Creature.Deleted
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
@@ -11875,7 +11875,7 @@ namespace Server.Mobiles
                 if (
                     m_Creature == null
                     || m_Creature.Deleted
-                    || m_Creature.PaidClone
+                    || m_Creature.IsOfflineDouble
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
                     || !to.CheckAlive()
@@ -11917,7 +11917,7 @@ namespace Server.Mobiles
 
         public virtual bool DoOrderTransfer()
         {
-            if (m_Mobile.PaidClone)
+            if (m_Mobile.IsOfflineDouble)
             {
                 m_Mobile.ControlTarget = null;
                 m_Mobile.ControlOrder = OrderType.Stay;

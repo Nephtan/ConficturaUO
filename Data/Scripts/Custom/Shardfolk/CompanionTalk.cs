@@ -21,13 +21,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             CharacterClone copy = actor as CharacterClone;
             if (copy != null)
-            {
-                if (!CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.IsCurrent(copy))
-                    return Voice.None;
-                if (!copy.Controlled && copy.ControlMaster == null && !copy.Paid && !copy.IsHired)
-                    return Voice.Double;
-                return copy.InService ? Voice.Double : Voice.None;
-            }
+                return copy.Available ? Voice.Double : Voice.None;
 
             BaseCreature companion = (BaseCreature)actor;
             if (companion.Controlled && ResidentRegistry.IsHumanOnline(companion.ControlMaster) &&
@@ -82,7 +76,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (Identify(actor) != role || (role != Voice.Double && role != Voice.Henchman))
                 return null;
             CharacterClone copy = actor as CharacterClone;
-            bool master = ((BaseCreature)actor).ControlMaster == visitor;
+            bool master = copy != null ? CompanionParty.Guide(copy) == visitor : ((BaseCreature)actor).ControlMaster == visitor;
             bool familiar = CompanionMemory.Recognizes(actor, visitor, now);
             switch (topic)
             {
@@ -96,8 +90,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Topic.Greeting:
                     if (familiar)
                         return master ? "Welcome back. Shall we be off?" : "Good to see you again.";
-                    if (copy != null && !copy.Paid)
-                        return "Well met. Ask me about my work or what I can teach.";
+                    if (copy != null)
+                        return "I'm an offline double. You can invite me to your party or ask about my work.";
                     return master ? "Ready when you are." : "Well met, traveler.";
                 case Topic.Origin:
                     return copy != null ? "The adventurer I stand in for keeps a private hearth." :
@@ -106,22 +100,12 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (copy == null)
                         return master ? "I can use bandages for the road. Ask for a report to check my supplies." :
                             "My service is promised already.";
-                    if (copy.Paid)
-                        return master ? "You've paid for my time already." : "I'm already in service.";
                     if (copy.CheckTeachingMatch(visitor))
                         return "We've a lesson pending. The next coins you hand me are for training.";
-                    return copy.Pay > 0 ? "My rate is " + copy.Pay + " gold per full hour. I'll give you change." :
-                        "I haven't the training to hire out yet.";
+                    return "I don't trade, but I can tell you about my work.";
                 case Topic.Day:
                     if (copy != null)
-                    {
-                        if (!copy.Paid)
-                            return CompanionLife.Today(copy, now);
-                        if (!master)
-                            return "I'm on duty today.";
-                        long minutes = (copy.PaidTicks + TimeSpan.TicksPerMinute - 1) / TimeSpan.TicksPerMinute;
-                        return "We have about " + minutes + (minutes == 1 ? " minute" : " minutes") + " left together.";
-                    }
+                        return CompanionParty.Guide(copy) != null ? "I'm traveling with a party." : CompanionLife.Today(copy, now);
                     if (master)
                         return "I have " + actor.Hunger + " bandages and about " + (actor.Fame / 5) + " minutes of travel left.";
                     return "I'm keeping watch for trouble.";
