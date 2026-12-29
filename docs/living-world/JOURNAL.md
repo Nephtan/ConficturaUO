@@ -2387,3 +2387,7 @@ Adopted the reviewed 02f85e54 check unchanged. Self-test and historical replay p
 ## 2026-12-29 09:35 UTC · M4-24 · Integrate the reviewed resident code into the branch and verify startup
 
 Reproduced all 121 M4 housing candidate script hashes. Brought the sixteen changed or missing scripts into Data with no fixture switch, plus four explicit project includes. ide03 CS0103 retained. Restored the paid amount in IronInputs. ide04 passed, same paths and bytes used by lw365 for the separate forced startup compiler. No core change, accounts, deployment or growth. Stage released. The historical cases remain bounded.
+
+## 2026-12-29 09:51 UTC · M4-25 · One paid offline hire in ClassicUO
+
+M4.md records the two-account agreement, original bank, change and two guarded disconnects on one disposable copy. Preflight pinned 6,772 scripts. Both reviews accept M4-22 and M4-24 within scope. No scale clearance.

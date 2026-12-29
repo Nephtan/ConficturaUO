@@ -21,6 +21,9 @@ def inspect(lab, path, base):
 
 def prepare(lab, meta, env):
     lab.require(not ctypes.windll.shell32.IsUserAnAdmin(), "Do not elevate the test viewer")
+    if meta["args"].get("visit_hire"):
+        import visit_hire
+        visit_hire.install(lab, meta)
     if meta["args"].get("visit_plots"):
         import home_plots
         home_plots.install(lab, meta)
@@ -345,6 +348,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 
 
 def series(lab, args, meta, env):
+    if getattr(args, "visit_hire", False):
+        import visit_hire
+        return visit_hire.series(lab, args, meta, env)
     if getattr(args, "visit_plots", False):
         import home_plots
         return home_plots.series(lab, args, meta, env)

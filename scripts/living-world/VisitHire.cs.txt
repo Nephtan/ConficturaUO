@@ -1,0 +1,242 @@
+// Disposable visit only. Real account login, payment, disconnect and contract load.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Doubles = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class VisitHire
+    {
+        private const string Log = "_lw/hire.tsv";
+        private static Account Artist;
+        private static PlayerMobile Visitor;
+        private static PlayerMobile Source;
+        private static CharacterClone Double;
+        private static int Boot;
+        private static int Cuts;
+        private static int Logins;
+        private static int Exits;
+        private static int Paid;
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                Write("stop", DateTime.UtcNow.Ticks, reason);
+                throw new InvalidOperationException("Isolated hire visit " + reason);
+            }
+        }
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void OfflineAccount()
+        {
+            Need(Accounts.Count == 1 && Environment.GetEnvironmentVariable("LW_INDEX") == "0", "account");
+            Artist = new Account("lw-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+                Guid.NewGuid().ToString("N"));
+            Artist.Young = false;
+            Artist.Banned = true;
+        }
+
+        private static PlayerMobile Create(Account account, bool offline)
+        {
+            Need(account.Count == 0 && account.AccessLevel == AccessLevel.Player && account.Banned == offline, "role");
+            PlayerMobile p = new PlayerMobile();
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = offline ? "Mira" : "Alric";
+            p.Race = Race.Human;
+            p.Female = offline;
+            p.Body = offline ? 401 : 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            Shirt shirt = new Shirt();
+            shirt.Hue = offline ? 33 : 1150;
+            p.AddItem(shirt);
+            if (offline)
+                p.AddItem(new Skirt());
+            else
+                p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            if (offline)
+            {
+                p.Skills[SkillName.Healing].Base = 50;
+                p.Skills[SkillName.Tactics].Base = 50;
+                pack.DropItem(new Cloth());
+                p.BankBox.DropItem(new Gold(7));
+            }
+            else
+            {
+                p.Skills[SkillName.Blacksmith].Base = 50;
+                p.Skills[SkillName.Mining].Base = 50;
+                pack.DropItem(new Gold(419));
+            }
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = new Point3D(offline ? 960 : 961, 1030, 0);
+            Need(p.Map == Map.Internal && p.LogoutMap.CanFit(p.LogoutLocation, 16, true, true), "floor");
+            return p;
+        }
+
+        internal static void Start(Account visitor)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Boot >= 0 && Boot <= 2 && Accounts.Count == 2 && ResidentRegistry.Count == 0 &&
+                NetState.Instances.Count == 0 && visitor.AccessLevel == AccessLevel.Player && !visitor.Banned, "world");
+            if (Boot == 0)
+            {
+                Need(World.Mobiles.Count == 0 && Artist != null && visitor != Artist, "fresh");
+                Source = Create(Artist, true);
+                Visitor = Create(visitor, false);
+                Doubles.CreateCloneOf(Source);
+            }
+            else
+            {
+                Visitor = visitor[0] as PlayerMobile;
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (!m.Player || m == Visitor)
+                        continue;
+                    Need(Source == null && m is PlayerMobile, "ambiguous");
+                    Source = (PlayerMobile)m;
+                    Artist = Source.Account as Account;
+                }
+            }
+            Need(Visitor != null && Visitor.Account == visitor && Source != null && Artist != null && Artist.Banned &&
+                Artist[0] == Source && Artist != visitor && Source.NetState == null && Source.Map == Map.Internal, "source");
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c != null && c.Original == Source)
+                {
+                    Need(Double == null, "duplicate");
+                    Double = c;
+                }
+            }
+            Need(Double != null && Doubles.IsCurrent(Double), "missing");
+            Observe("ready");
+            Need(Boot == 0 ? !Double.Paid && !Double.Controlled && Double.Pay == 400 &&
+                Visitor.FollowersMax >= Double.ControlSlots : Double.HeldForHirer && Double.ControlMaster == Visitor,
+                "terms");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(e.Mobile == Visitor, "identity");
+                ++Logins;
+                Observe("online");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(e.Mobile == Visitor, "unexpected");
+                ++Exits;
+                Observe("detached");
+            };
+            EventSink.Logout += delegate(LogoutEventArgs e)
+            {
+                Need(e.Mobile == Visitor, "logout");
+                Observe("logout");
+            };
+            Session.Observed += Observe;
+        }
+
+        private static int Id(Mobile body)
+        {
+            return body == null ? 0 : body.Serial.Value;
+        }
+
+        private static void Items(Mobile owner, Item item, int parent)
+        {
+            Write("item", Cuts, Id(owner), parent, item.Serial.Value, item.GetType().Name, item.Amount,
+                item.Hue, (int)item.Layer, item.Movable, item.Deleted);
+            foreach (Item sub in item.Items)
+                Items(owner, sub, item.Serial.Value);
+        }
+
+        private static int Bank(Mobile m)
+        {
+            BankBox bank = m.FindBankNoCreate();
+            return bank == null ? 0 : bank.TotalGold;
+        }
+
+        private static int Facet(Mobile m)
+        {
+            return m.Map == null ? -1 : m.Map.MapID;
+        }
+
+        private static void Observe(string kind)
+        {
+            long utc = DateTime.UtcNow.Ticks;
+            int extra = 0;
+            foreach (Mobile m in World.Mobiles.Values)
+                if (m is CharacterClone && m != Double)
+                    ++extra;
+            Write("cut", ++Cuts, Boot, kind, utc, NetState.Instances.Count, Visitor.NetState != null,
+                Id(Visitor), Id(Source), Id(Double), Id(Double.Original), Source.NetState == null,
+                Source.Map == Map.Internal, Doubles.IsCurrent(Double), extra, Visitor.Alive, Double.Alive,
+                Facet(Visitor), Visitor.X, Visitor.Y, Visitor.Z, Facet(Double), Double.X, Double.Y, Double.Z,
+                Visitor.TotalGold, Bank(Visitor), Source.TotalGold, Bank(Source), Visitor.Followers,
+                Visitor.FollowersMax, Double.ControlSlots, Visitor.Holding == null, Visitor.HasTrade);
+            Double.VisitState(Cuts);
+            foreach (Mobile owner in new Mobile[] { Visitor, Source, Double })
+                foreach (Item item in owner.Items)
+                    Items(owner, item, owner.Serial.Value);
+        }
+
+        internal static void Drop(CharacterClone target, Mobile from, Gold money, string phase)
+        {
+            Write("drop", phase, DateTime.UtcNow.Ticks, Id(target), Id(from), money.Serial.Value,
+                money.Amount, money.Deleted, target.Map == from.Map, from.InRange(target, 3), from.InLOS(target),
+                from.NetState != null, target.Pay, money.Parent == Source.FindBankNoCreate());
+            if (phase == "paid")
+            {
+                ++Paid;
+                Observe("paid");
+            }
+        }
+
+        internal static void Receipt(ServiceRecord service, string phase)
+        {
+            Write("lease", phase, service.Kind, service.Id, service.Original, service.Body, service.Hirer,
+                service.Contract, service.Earned, service.Status, service.ResumeUtc, service.ExpiresUtc);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Observe("prewrite");
+            Need(Boot < 2 && Logins == 1 && Exits == 1 && Paid == (Boot == 0 ? 1 : 0) &&
+                Session.Locked == 2 && Accounts.Count == 2 && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && Visitor.NetState == null &&
+                Visitor.Holding == null && !Visitor.HasTrade && Source.NetState == null && Source.Map == Map.Internal &&
+                Double.ControlMaster == Visitor && Double.HeldForHirer && Doubles.IsCurrent(Double) &&
+                Visitor.TotalGold == 19 && Bank(Visitor) == 0 && Bank(Source) == 407, "custody");
+        }
+    }
+}
+
+namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
+{
+    public partial class CharacterClone
+    {
+        internal void VisitState(int cut)
+        {
+            File.AppendAllText("_lw/hire.tsv", String.Join("\t", new object[] {
+                "state", cut, DateTime.UtcNow.Ticks, PartyLease ?? "-", Pay, HoldGold, m_Received, m_Unused,
+                m_Started, Paid, IsHired, Controlled, ControlMaster == m_Hirer, ControlOrder,
+                ControlTarget == m_Hirer, HeldForHirer, InService, m_Hirer == null ? 0 : m_Hirer.Serial.Value,
+                m_Hirer != null && HireTable[m_Hirer] == this, PaidTicks, DateTime.UtcNow.Ticks }) + Environment.NewLine);
+        }
+    }
+}
