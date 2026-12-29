@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T06:59:20Z",
-  "resume": "M4 active. lw356 is stopped at ten, no resumption, 25 remains unproved. Keep P13/P14 and prior milestones intact. Proceed on independent native retreat and remaining functional checks without increasing load.",
+  "updated": "2026-12-29T07:11:09Z",
+  "resume": "M4 underway. lw356 closed under P14. Execute the isolated lw357 encounter once. No advancement past the population stop.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "M3 verified by both reviews. Address the 17-tile repeated retreat separately, preserving visibility, rights, movement costs and native escape checks.",
+      "next": "Observe a native solo retreat under normal eligibility and AP rules, then verify generated loot handling.",
       "reports": [
         "A1",
         "E20",
@@ -534,7 +534,8 @@
         "M3-9",
         "M3-10",
         "M3-11",
-        "M3-12"
+        "M3-12",
+        "M4-4"
       ]
     },
     {
@@ -1840,7 +1841,8 @@
         "M3-10",
         "M3-11",
         "M3-12",
-        "M3-13"
+        "M3-13",
+        "M4-4"
       ]
     },
     "realHuntParity": {
@@ -14210,6 +14212,11 @@
       "receipts": [
         "lw356.json.gz"
       ]
+    },
+    "M4-4": {
+      "utc": "2026-12-29T07:11:09Z",
+      "summary": "Register one native solo defense check for the lost-pursuer loop",
+      "receipts": []
     }
   }
 }

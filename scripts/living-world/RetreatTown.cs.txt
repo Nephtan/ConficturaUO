@@ -1,0 +1,196 @@
+// Disposable, accountless encounter. Prepare a clear approach, never a target or movement.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class RetreatTown
+    {
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly List<string> Lines = new List<string>();
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static int Loops, Written, Dropped;
+        private static ResidentMobile Walker;
+        private static Lizardman Foe;
+        private static TurnBasedCombatManager Manager;
+
+        public static void Initialize()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != "0" || Directory.Exists("Saves"))
+                throw new InvalidOperationException("Sterile retreat only");
+            Session.Observed += Observe;
+        }
+
+        private static void Row(params object[] cells)
+        {
+            if (Lines.Count >= 12000)
+            {
+                ++Dropped;
+                return;
+            }
+            Lines.Add(Clock.ElapsedTicks + "\t" + String.Join("\t", cells));
+        }
+
+        private static int Id(Mobile m) { return m == null ? 0 : m.Serial.Value; }
+
+        private static void View(string name, Mobile who)
+        {
+            if (Walker == null || Foe == null || who != Walker && who != Foe)
+                return;
+            TurnParticipant member = Manager.GetParticipant(who);
+            Row("view", name, Id(who), member == null ? 0 : member.Group.ID,
+                member == null ? 0 : member.Group.Round, member != null && member.Group.Current == member,
+                member == null ? -1 : member.ActionPoints, member == null ? 0L : member.LogicalTime.Ticks,
+                Walker.X, Walker.Y, Walker.Z, Foe.X, Foe.Y, Foe.Z, Walker.Hits, Foe.Hits, Id(Walker.Combatant),
+                Id(Foe.Combatant), Walker.InLOS(Foe), Walker.InRange(Foe, 16), Walker.Alive, Foe.Alive,
+                Walker.Party != null, Walker.Hunt != null, Manager.OwnsAIPulse(Walker));
+        }
+
+        private static void Decision(Mobile actor, BaseAI shell, string action, DateTime local)
+        {
+            View(action, actor);
+        }
+
+        internal static void Edge(TurnParticipant member, string name)
+        {
+            View(name, member.Mobile);
+        }
+
+        internal static void Action(TurnParticipant member, TurnPendingAction move, TurnActionResult result)
+        {
+            Mobile who = member.Mobile;
+            if (who == Walker || who == Foe)
+                Row("ap", move.Lease.ID, result == null ? "reserve" : result.Phase.ToString(), member.Group.ID,
+                    member.Group.Round, Id(who), Id(move.Request.Target as Mobile), move.Request.Kind, move.Cost,
+                    member.ActionPoints, member.LogicalTime.Ticks, result != null && result.Succeeded,
+                    who.X, who.Y, who.Z);
+        }
+
+        internal static void Memory(string mode, ResidentMobile who, ResidentDefense.RetreatLine line)
+        {
+            if (who == Walker)
+                Row("line", mode, line.Group, line.Round, line.Seen.X, line.Seen.Y, line.Seen.Z,
+                    line.Here.X, line.Here.Y, line.Here.Z, line.Epoch);
+        }
+
+        internal static void Release(Mobile actor, DateTime logical, DateTime wall, DateTime due, bool plan)
+        {
+            if (actor == Walker)
+                Row("wall", logical.Ticks, wall.Ticks, due.Ticks, plan);
+        }
+
+        internal static void Gate(Mobile who, string name) { View(name, who); }
+
+        // Fixed scan order on existing terrain only. No edits or outcome-based selection.
+        private static Point3D Ground()
+        {
+            Map map = Map.Sosaria;
+            for (int x = 1280; x <= 1664; x += 8)
+            {
+                for (int y = 1264; y < 1392; y += 2)
+                {
+                    int z = map.GetAverageZ(x, y);
+                    Point3D home = new Point3D(x, y, z);
+                    Point3D staff = new Point3D(x + 1, y + 1, z);
+                    if (!SiteScan.Home(map, home) || SiteScan.Guarded(map, home) ||
+                        !SiteScan.Home(map, staff) || Region.Find(home, map) != Region.Find(staff, map))
+                        continue;
+                    bool clear = true;
+                    for (int n = -1; n <= 36 && clear; ++n)
+                    {
+                        Point3D p = new Point3D(x + n, y, z);
+                        clear = map.GetAverageZ(p.X, p.Y) == z && SiteScan.Home(map, p) && !SiteScan.Guarded(map, p);
+                    }
+                    if (clear)
+                        return home;
+                }
+            }
+            throw new InvalidOperationException("No public approach");
+        }
+
+        private static void Admit()
+        {
+            Manager = TurnBasedCombatManager.Instance;
+            string reason;
+            if (ResidentRegistry.Count != 0 || !Manager.TryEnable(out reason))
+                throw new InvalidOperationException("Unavailable encounter");
+            Point3D home = Ground();
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                ResidentRegistry.Pause(false);
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(home.X + 1, home.Y + 1, home.Z), Map.Sosaria);
+                if (!ResidentRegistry.Create(staff, "Socialite", "retreat-one").StartsWith("Created."))
+                    throw new InvalidOperationException("Admission refused");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile person in ResidentRegistry.DirectoryBodies())
+                Walker = person;
+            if (ResidentRegistry.ActiveCount != 1 || Walker == null || Walker.Location != home ||
+                Walker.Map != Map.Sosaria || Walker.Blessed || Walker.Hidden || Walker.Party != null ||
+                Walker.Hunt != null || ResidentRegistry.ActiveProfile(Walker).Controller != 0 ||
+                ResidentDefense.Fighter(Walker, ResidentRegistry.ActiveProfile(Walker)))
+                throw new InvalidOperationException("Wrong origin or kit");
+            Point3D open = new Point3D(home.X - 1, home.Y, home.Z);
+            ActorRoutine.Observed += Decision;
+            Map.Sosaria.GetSector(home).Activate();
+            Map.Sosaria.GetSector(open).Activate();
+            Foe = new Lizardman();
+            Foe.MoveToWorld(open, Map.Sosaria);
+            bool armed = Manager.ArmTestMobile(Foe);
+            Row("open", Id(Walker), Id(Foe), Map.Sosaria.MapIndex, Manager.Configuration.EscapeRange,
+                Map.MaxLOSDistance, armed, Manager.IsTestArmed(Walker), Foe.Controlled, Foe.Summoned,
+                Foe.CanBeHarmful(Walker, false), Foe.InLOS(Walker), Foe.IsEnemy(Walker),
+                ResidentDefense.WildTarget(Walker, Foe), System.Diagnostics.Stopwatch.Frequency);
+            View("origin", Walker);
+        }
+
+        private static int Size(Type source, string name)
+        {
+            object list = source.GetField(name, Flags).GetValue(null);
+            return (int)list.GetType().GetProperty("Count").GetValue(list, null);
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                Admit();
+                return;
+            }
+            if (mark != "pulse" && mark != "end")
+                throw new InvalidOperationException("Unexpected save");
+            View(mark, Walker);
+            int waiting = Size(typeof(ActorRoutine), "Waiting");
+            int pending = Size(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile actor in claims.Keys)
+                UmbraGuard.Owner(actor == Walker && ResidentRegistry.ActiveProfile(actor) != null);
+            long stamp = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", stamp + "\t" + waiting + "\t" + pending + "\t" + held + Environment.NewLine);
+            Row("poll", mark, stamp, waiting, pending, held, Loops);
+            int count = Lines.Count - Written;
+            using (StreamWriter sw = new StreamWriter("_lw/retreat.tsv", true))
+                while (Written < Lines.Count)
+                    sw.WriteLine(Lines[Written++]);
+            UmbraGuard.Census(waiting, pending, held, count, Loops, Dropped);
+            Loops = 0;
+        }
+    }
+}

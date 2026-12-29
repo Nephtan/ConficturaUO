@@ -378,6 +378,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "ToolReturn":
         import tool_return
         meta["returnInputs"] = tool_return.assemble(sys.modules[__name__], meta)
+    if args.probe == "RetreatTown":
+        import retreat_trial
+        retreat_trial.install(sys.modules[__name__], meta)
     if args.probe == "PaidCarry":
         import iron_inputs
         iron_inputs.install(sys.modules[__name__], meta)
@@ -575,6 +578,8 @@ def prepare(meta, args, predecessor=None):
         supply_terms.install(sys.modules[__name__], meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
+    if args.probe == "RetreatTown":
+        require(meta["registryProof"]["inputs"] == retreat_trial.REGISTRY, "Changed retreat sources")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -639,7 +644,7 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RetreatTown",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display"))
@@ -675,7 +680,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RetreatTown")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
@@ -942,6 +947,10 @@ def launch(meta, args, env, index, write):
             if args.probe == "ToolReturn":
                 import tool_return
                 tool_return.collect(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
+            if args.probe == "RetreatTown":
+                import retreat_trial
+                retreat_trial.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if "umbra" in meta:
                 umbra.retain(sys.modules[__name__], event, folder)
@@ -1423,6 +1432,8 @@ def launch(meta, args, env, index, write):
               dict(audit_result["protectedChanges"]), flush=True)
     if args.probe == "ToolReturn":
         tool_return.verify(event, meta["boots"][index-1] if index else None)
+    if args.probe == "RetreatTown":
+        retreat_trial.verify(meta)
     folder.rename(safe(stage / ("_lw" + str(index))))
     print("Closed", index, rows[-1]["mobiles"], rows[-1]["items"], "pause ms", event.get("pauseMs"), flush=True)
 
@@ -1537,7 +1548,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RetreatTown"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -1915,6 +1926,9 @@ def main():
                 git("rev-parse", "HEAD:Data") == "3712450c70331c921a398b2d011ec381239a9465" and
                 not git("status", "--porcelain") and
                 not (root/"docs/living-world/evidence/lw348.json.gz").exists(), "Only the registered tool return")
+    elif args.probe == "RetreatTown":
+        import retreat_trial
+        retreat_trial.lock(sys.modules[__name__])
     elif args.probe == "IronSave":
         require(args.world == "empty" and args.cold and args.periods == 2 and args.seconds == 8 and
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
@@ -1931,7 +1945,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if args.probe in ("SmithCarry", "ToolReturn") or getattr(args, "visit_community", False) or party_visit(args):
+        if args.probe in ("SmithCarry", "ToolReturn", "RetreatTown") or getattr(args, "visit_community", False) or party_visit(args):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:

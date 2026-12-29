@@ -2303,3 +2303,7 @@ See [M4](M4.md). The original simultaneous ten-resident alarms remain. Use the e
 ## 2026-12-29 06:59 UTC · M4-3 · P14 stops the mixed community at ten during its first work boot
 
 [lw356](evidence/lw356.json.gz) from f302de81. See the [stopped observation](M4.md). Empty G1 retained only as the matching 43-file evidence. At 195.361 seconds the five stride-three readings were 1, 4, 5, 7, 9 held. No write or continuation. No higher admission. The activity report from Test & Integration commit a70df7e6 supplements independent cohort and guard checks.
+
+## 2026-12-29 07:11 UTC · M4-4 · Register one native solo defense check for the lost-pursuer loop
+
+[Scope and evidence](M4.md). The unchanged short-retreat code from c2365489 compiled with native movement, clock and release observation. Keep the 35-second non-writing test independent of the stopped mixed admission. It neither resumes a past expedition nor earns capacity credit.
