@@ -2614,3 +2614,7 @@ ClassicUO showed the offline label, normal invitation, Mira’s admission with a
 ## 2026-12-29 15:49 UTC · M4-74 · Two ordinary marker rescues before a binding handles stop
 
 The rod restored Elsa and the potion restored Mira. A bandage was spent and Nola stayed down. G1 reopened intact before the visit. All three kept their one remaining arrow. Retain lw384 failed at 62.083s, with no post-aid save or full-party invitation. See M4-74 for the separate evidence and limitations.
+
+## 2026-12-29 15:57 UTC · M4-75 · Register the upright marker and exact removal check
+
+Compile-only staging confirmed 120 core files and 6,771 scripts including three disposable probes. The sterile check records real impassability, ordinary grave versus bound marker, another obstacle and the preserved marker through a cold read. No change to the guards or prior results.

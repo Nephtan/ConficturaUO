@@ -1,0 +1,267 @@
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class MarkerFit
+    {
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly Account[] Slots = new Account[2];
+        private static readonly PlayerMobile[] Owners = new PlayerMobile[2];
+        private static readonly CharacterClone[] Actors = new CharacterClone[2];
+        private static int Boot, Lines, Loops, Polls;
+        private static bool Stopped, Ready, Sealed;
+        private const string Log = "_lw/marker_fit.tsv";
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/marker_fit-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("MarkerFit " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 5000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT")
+                && Environment.GetEnvironmentVariable("LW_STERILE") == "1"
+                && Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !File.Exists(Log)
+                && Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot)
+                && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 0 ? "1" : "0"), "entry");
+            Require(Boot >= 0 && Boot <= 1 && ResidentRegistry.Healthy && ResidentRegistry.Count == 0 &&
+                !DialogueProvider.Available, "candidate registry");
+            Require(Accounts.Count == (Boot == 0 ? 0 : 2) && NetState.Instances.Count == 0 &&
+                (Boot != 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 0; i < Slots.Length; ++i)
+            {
+                string name = "lw-fit-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(name, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(name) as Account;
+                Require(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "locked slot");
+            }
+            Session.Locked = 2;
+            File.WriteAllText("_lw/locked.tsv", "2");
+            Session.Observed += Observe;
+        }
+
+        private static void Admit(int i)
+        {
+            PlayerMobile player = new PlayerMobile();
+            Slots[i][0] = player;
+            using (new Server.Misc.RegenRates.RatePreview(player))
+                player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(player);
+            player.Name = i == 0 ? "Mira" : "Nola";
+            player.Race = Race.Human;
+            player.Female = true;
+            player.Body = 401;
+            player.Hunger = player.Thirst = 20;
+            player.InitStats(40, 20, 20);
+            player.AddItem(new Shirt());
+            player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            player.AddItem(pack);
+            player.BankBox.DropItem(new Gold(7 + i));
+            player.Skills[SkillName.Healing].Base = 50;
+            player.Skills[SkillName.Tactics].Base = 50;
+            player.LogoutMap = Map.Sosaria;
+            player.LogoutLocation = new Point3D(960 + i, 1030, 0);
+            Require(player.Map == Map.Internal && player.LogoutMap.CanFit(player.LogoutLocation, 16, true, true), "floor");
+            Copies.CreateCloneOf(player);
+        }
+
+        private static CharacterClone Find(int i)
+        {
+            CharacterClone found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone copy = m as CharacterClone;
+                if (copy == null || copy.Original != Owners[i])
+                    continue;
+                Require(found == null, "duplicate");
+                found = copy;
+            }
+            return found;
+        }
+
+        private static int Id(IEntity thing)
+        {
+            return thing == null ? 0 : thing.Serial.Value;
+        }
+
+        private static Static Obstacle;
+
+        private static void Measure(string cut, int i, bool blocked)
+        {
+            PlayerMobile owner = Owners[i];
+            CharacterClone body = Actors[i];
+            DoubleTombstone stone = body.Memorial;
+            Require(!body.Alive && body.Hidden && body.Fallen && body.Corpse == null && stone != null &&
+                stone.Current && stone.ItemID == 0x1167 && !stone.Movable &&
+                stone.Map == Map.Sosaria && stone.Location == owner.LogoutLocation &&
+                owner.Map == Map.Internal && owner.BankBox.TotalGold == 7 + i, "bound");
+            Map map = stone.Map;
+            bool plain = map.CanFit(stone.Location, 16, false, false);
+            bool bound = DoubleTombstone.Fits(body, stone);
+            bool absent = DoubleTombstone.Fits(body, null);
+            bool wrong = DoubleTombstone.Fits(Actors[1-i], stone);
+            bool other = Map.Internal.CanFitAfterRemoval(stone, 16);
+            long until = ((DateTime)typeof(DoubleTombstone).GetField("m_Until",
+                BindingFlags.NonPublic | BindingFlags.Instance).GetValue(stone)).Ticks;
+            Note("fit", cut, i, Id(owner), Id(body), Id(stone), stone.X, stone.Y, stone.Z, stone.Map.MapID,
+                stone.ItemID, (ulong)stone.ItemData.Flags, stone.ItemData.CalcHeight, plain, bound,
+                absent, wrong, other, until, DateTime.UtcNow.Ticks, Id(Obstacle), owner.BankBox.TotalGold);
+            Require(!plain && bound == !blocked && !absent && !wrong && !other && stone.Current, "fit");
+        }
+
+        private static void Snapshot(string cut)
+        {
+            Require(Obstacle != null && !Obstacle.Deleted && !Obstacle.Movable && Obstacle.Map == Map.Sosaria &&
+                Obstacle.Location == Actors[1].Location && Obstacle.ItemID == 0x1167, "obstruction");
+            Measure(cut, 0, false);
+            Measure(cut, 1, true);
+        }
+
+        private static void Setup()
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                Admit(i);
+                Owners[i] = Slots[i][0] as PlayerMobile;
+                Actors[i] = Find(i);
+                Require(Actors[i] != null && Actors[i].Alive && Actors[i].Location == Owners[i].LogoutLocation,
+                    "available");
+                Actors[i].Kill();
+            }
+
+            // A movable object and a suspended fixed item are not valid removals on this floor.
+            Point3D site = Actors[1].Location;
+            Static wall = new Static(0x1167);
+            wall.MoveToWorld(new Point3D(site.X, site.Y, site.Z + 70), Map.Sosaria);
+            bool suspended = Map.Sosaria.CanFitAfterRemoval(wall, 16);
+            wall.Movable = true;
+            wall.MoveToWorld(new Point3D(site.X, site.Y + 1, site.Z), Map.Sosaria);
+            bool movable = Map.Sosaria.CanFitAfterRemoval(wall, 16);
+            wall.Movable = false;
+            bool floor = Map.Sosaria.CanFitAfterRemoval(wall, 16);
+            Note("support", Id(wall), suspended, movable, floor);
+            Require(!suspended && !movable && floor, "support");
+            Measure("before", 1, false);
+            wall.MoveToWorld(site, Map.Sosaria);
+            Obstacle = wall;
+            CheckDig(wall, Actors[1].Memorial);
+        }
+
+        private static void CheckDig(Static ordinary, DoubleTombstone stone)
+        {
+            PlayerMobile digger = Owners[0];
+            GraveShovel shovel = new GraveShovel();
+            digger.Backpack.DropItem(shovel);
+            Map map;
+            Point3D point;
+            int art, ignored;
+            bool eligible = shovel.HarvestSystem.CheckHarvest(digger, shovel);
+            bool grave = shovel.HarvestSystem.GetHarvestDetails(digger, shovel, ordinary, out art, out map, out point)
+                && point == stone.Location && map == stone.Map && shovel.HarvestSystem.GetDefinition(art) != null;
+            bool target = shovel.HarvestSystem.GetHarvestDetails(digger, shovel, stone, out ignored, out map, out point);
+            int before = shovel.UsesRemaining;
+            bool started = shovel.HarvestSystem.StartHarvestingFromLoop(digger, shovel, stone);
+            Note("dig", Id(digger), Id(shovel), Id(ordinary), Id(stone), eligible, grave, art, target, ignored, started,
+                before, shovel.UsesRemaining, stone.Current);
+            Require(eligible && grave && art == 0x5167 && !target && !started && ignored == 0 && stone.Current &&
+                !shovel.Deleted && shovel.UsesRemaining == before && shovel.RootParent == digger, "digging");
+            shovel.Delete();
+        }
+
+        private static void Reopen()
+        {
+            for (int i = 0; i < 2; ++i)
+            {
+                Owners[i] = Slots[i][0] as PlayerMobile;
+                Actors[i] = Find(i);
+                Require(Owners[i] != null && Actors[i] != null, "reopen");
+            }
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is Static && item.ItemID == 0x1167 && item.Map == Map.Sosaria &&
+                    item.Location == Actors[1].Location)
+                {
+                    Require(Obstacle == null, "duplicate wall");
+                    Obstacle = (Static)item;
+                }
+            }
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        internal static void Seal()
+        {
+            Require(Ready && !Stopped && !Sealed && Boot == 0, "incomplete");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                if (Boot == 0)
+                    Setup();
+                else
+                    Reopen();
+                Snapshot("checked");
+                Ready = true;
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed");
+                Snapshot(mark);
+                return;
+            }
+            Require(mark == "pulse" || mark == "end", "report");
+            int prior = Lines;
+            Snapshot(mark == "pulse" ? "p" + (++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int routes = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + routes + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, routes, held, Loops, Lines - prior + 1);
+            UmbraGuard.Census(waiting, routes, held, Lines - prior, Loops, 0);
+            Require(waiting == 0 && routes == 0 && held == 0, "unexpected work");
+            Loops = 0;
+        }
+    }
+}
