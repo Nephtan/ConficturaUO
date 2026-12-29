@@ -2279,3 +2279,7 @@ Jeremy accepted combining the verified expedition and a distinct continuous part
 ## 2026-12-29 04:36 UTC · M3-10 · Catherine finished before the player joined combat
 
 [lw354](EXPEDITIONS.md#m3-10--catherine-finished-before-the-player-joined-combat) closed partial. A paid and equipped companion completed six rounds against a Ratman in 3.65s. The client retired after dissolution. Two clock releases, recovery, an actual bandage purchase and cold custody passed. No player attack or active interruption. M3 stays open.
+
+## 2026-12-29 04:42 UTC · M3-11 · A player can make the first move
+
+[Single local registration](EXPEDITIONS.md#m3-11--a-player-can-make-the-first-move) for lw355. A native retaliatory creature makes a player opening possible. Verify the actual encounter from normal ClassicUO through interrupted authority, combat outcome and cold readback. Retain the earlier owner decision and all stops.

@@ -149,7 +149,8 @@ def encounter(stream):
 
 
 def evidence(data):
-    assert data['success'] and data['args']['label'] == case.args[0] and data['args']['visit_recovery']
+    label = data['args']['label']
+    assert data['success'] and label in ('lw354', 'lw355') and data['args']['visit_recovery']
     assert data['args']['world'] == 'empty' and data['expedition']['durations'] == list(base.seconds)
     pins_for(data)
     version = data['head']
@@ -163,7 +164,7 @@ def evidence(data):
     code = source('VisitExpedition.cs.txt').decode('utf-8-sig')
     seats = source('VisitParty.cs.txt').decode('utf-8-sig')
     built = code.replace('// Include stored seats', seats[seats.index('namespace Server.Custom'):seats.index('namespace LW')].rstrip())
-    assert sha256(case.observer(built).encode('utf-8-sig')).hexdigest() == data['recovery']['observer'] == data['probes']['VisitExpedition']
+    assert sha256(case.observer(built, label).encode('utf-8-sig')).hexdigest() == data['recovery']['observer'] == data['probes']['VisitExpedition']
     assert data['recovery']['base'] == data['expedition']['observer']
     assert data['registryProof']['files'] == 6772
     first, visit, read = data['boots']
@@ -210,7 +211,14 @@ def evidence(data):
 def validate(data):
     stream = evidence(data)
     first, visit, read = data['boots']
+    assert data['args']['label'] == 'lw355'
+    origin, = rows(visit, 'opener')
+    assert origin[3:6] == ['SwampDragon', 'Aggressor', 'AI_Melee']
+    assert origin[6:14] == ['False'] * 4 + ['0', '0', 'False', 'False']
     outcome = encounter(stream)
+    assert origin[2] == outcome['hostile']
+    assert any(r[2:4] == [outcome['player'], outcome['group']] and r[5] == r[2] and int(r[6]) > 0 and
+               int(r[7]) > int(r[8]) and r[11:14] == [origin[2], 'True', r[2]] for r in rows(visit, 'panel'))
     outcome['cold'] = read['coldComparison']
     outcome['logout'] = any(s.startswith('logout\t') for s in visit['visit'])
     return outcome
@@ -291,7 +299,7 @@ def controls():
     from check_visit_display import accepts
     from copy import deepcopy
     assert accepts(case.args)
-    invalid = [['lw353', *case.args[1:]], [*case.args, '--visit-expedition'], [*case.args, '--profile'],
+    invalid = [['lw353', *case.args[1:]], ['lw354', *case.args[1:]], [*case.args, '--visit-expedition'], [*case.args, '--profile'],
                [*case.args[:7], '481', *case.args[8:]], [*case.args[:-1], '--visit-community']]
     assert not any(accepts(a) for a in invalid)
     stream = example()

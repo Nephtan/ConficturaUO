@@ -5,9 +5,9 @@ import re
 import umbra
 import visit_expedition as base
 
-args = ['lw354', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
+args = ['lw355', '--world', 'empty', '--probe', 'Visit', '--cold', '--seconds', '480', '--cpu', 'six',
         '--arch', 'x86', '--visit-display', '--visit-recovery']
-extra = 'health|state|withdraw|ready|meeting|ap|rebase|advance|attempt|join'
+extra = 'health|state|withdraw|ready|meeting|ap|rebase|advance|attempt|join|opener|panel'
 safe = re.compile(r'(' + base.kinds + '|' + extra + r')(\t[-a-zA-Z0-9_./|,+:]{1,140}){1,44}')
 
 
@@ -18,7 +18,7 @@ def replace_section(body, start, end, new=''):
     return body[:a] + new + body[b:]
 
 
-def observer(body):
+def observer(body, label):
     # Reuse the existing private account, observation hooks, admission, equipment counter and custody.
     # Remove all portals, creature generators, solo hunt objectives, cash goals and travel.
     body = umbra.one(body, 'internal static class VisitDisplay', 'internal static partial class VisitDisplay')
@@ -74,13 +74,19 @@ def observer(body):
                 Exited = true;
                 State("disconnected");''')
     assert not any(token in body for token in ('new Teleporter', 'PremiumSpawner', 'PlanMeeting', 'Spawns()'))
+    assert label in ('lw354', 'lw355')
+    if label == 'lw355':
+        # Only observation filters and the cold lookup. The dormant native foe is created in VisitRecovery.
+        assert body.count(' is Ratman') == 6
+        body = body.replace(' is Ratman', ' is SwampDragon')
     return body
 
 
 def install(lab, meta, edit):
     template = lab.safe(lab.stage/lab.SCRIPT/'LWVisitExpedition.cs')
     src = template.read_text('utf-8-sig')
-    edit('LWVisitExpedition.cs', (src, observer(src)))
+    assert meta['args']['label'] == 'lw355'
+    edit('LWVisitExpedition.cs', (src, observer(src, args[0])))
     lab.install(meta, 'VisitRecovery')
     meta['recovery'] = dict(driver=lab.sha(Path(__file__)), observer=meta['probes']['VisitExpedition'],
                             additions=meta['probes']['VisitRecovery'], base=meta['expedition']['observer'])
@@ -101,6 +107,7 @@ def install(lab, meta, edit):
     step = '                next.LogicalTime += elapsed;'
     join = '            m_Participants[mobile] = participant;'
     attack = '        private TurnActionDecision BeginAttack(TurnActionRequest request)\n        {'
+    panel = '                    mobile.SendGump(new TurnBasedCombatGump(mobile, group));'
     edit('Custom/Combat/TurnBased/TurnBasedCombatManager.cs',
          (hold, hold + '\n            LW.VisitDisplay.ActionRow(participant, pending, null);'),
          (settle, settle + '\n            LW.VisitDisplay.ActionRow(participant, pending, result);'),
@@ -109,6 +116,7 @@ def install(lab, meta, edit):
          (step, step + '\n                LW.VisitDisplay.ClockEvent("advance", next, elapsed.Ticks);'),
          (join, join + '\n            LW.VisitDisplay.ClockEvent("join", participant, 0);'),
          (attack, attack + '\n            LW.VisitDisplay.Attempt(request);'),
+         (panel, panel + '\n                    LW.VisitDisplay.Panel(mobile, group);'),
          ('            TurnParticipant participant = GetParticipant(e.Mobile);\n\n            if (participant != null)\n            {\n                participant.Disconnected = true;',
           '''            TurnParticipant participant = GetParticipant(e.Mobile);
 

@@ -120,9 +120,12 @@ namespace LW
                                 !Player.InRange(point, Player.Weapon.MaxRange) || !Hunter.InRange(point, radius) ||
                                 !Player.InLOS(point) || !Hunter.InLOS(point))
                                 continue;
-                            Ratman foe = new Ratman();
+                            SwampDragon foe = new SwampDragon();
                             Last = foe;
                             foe.MoveToWorld(point, Town);
+                            Row("opener", Id(foe), foe.GetType().Name, foe.FightMode, foe.AI, foe.Controlled,
+                                foe.Summoned, foe.InitialInnocent, foe.IsBonded, Id(foe.Rider), Id(foe.Combatant),
+                                Player.Criminal, Hunter.Criminal, Player.Warmode);
                             Armed = TurnBasedCombatManager.Instance.ArmTestMobile(foe);
                             Row("meeting", "opponent", Id(foe), foe.Hits, foe.HitsMax, foe.X, foe.Y, foe.Z,
                                 foe.RangePerception, Player.X, Player.Y, Hunter.X, Hunter.Y, Player.Weapon.MaxRange,
@@ -152,6 +155,17 @@ namespace LW
             Mobile target = request.Target as Mobile;
             Row("attempt", Id(request.Actor), Id(target), Group(request.Actor), Group(target),
                 request.Kind, Profile.Controller, Player.NetState != null);
+        }
+
+        // A native panel send does not attest receipt or a usable client view.
+        internal static void Panel(Mobile who, TurnCombatGroup group)
+        {
+            if (Index != 1 || who != Player || Hunter == null)
+                return;
+            TurnParticipant current = group.Current;
+            Row("panel", Id(who), group.ID, group.Round, current == null ? 0 : Id(current.Mobile),
+                current == null ? 0 : current.ActionPoints, group.TurnDeadline.Ticks, DateTime.Now.Ticks,
+                Group(Hunter), Group(Last), Id(Last), Last != null && Last.Alive, Profile.Controller);
         }
 
         internal static void ActionRow(TurnParticipant participant, TurnPendingAction action, TurnActionResult result)

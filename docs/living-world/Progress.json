@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T04:36:36Z",
-  "resume": "M3-10 partial, no replay. Verify a real player opening, partnered combat, authority loss in a live group, return to wall time, recovery and cold custody.",
+  "updated": "2026-12-29T04:42:30Z",
+  "resume": "M3-11. One distinct lw355 opening. Stop on any alarm, preserve the outcome, obtain both reviews.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Keep actual AP, release and cold custody checks for both partners.",
+      "next": "Check both weapon actions and the actual outcome of a player opening.",
       "reports": [
         "A1",
         "E20",
@@ -532,7 +532,8 @@
         "M3-7",
         "M3-8",
         "M3-9",
-        "M3-10"
+        "M3-10",
+        "M3-11"
       ]
     },
     {
@@ -567,7 +568,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "Establish an opening for both participants, interrupt during combat and verify the outcome.",
+      "next": "Follow the same fight through loss of party authority, release and cold recovery.",
       "reports": [
         "V9",
         "V10",
@@ -581,7 +582,8 @@
         "M3-7",
         "M3-8",
         "M3-9",
-        "M3-10"
+        "M3-10",
+        "M3-11"
       ]
     },
     {
@@ -826,7 +828,8 @@
         "C1",
         "M3-8",
         "M3-9",
-        "M3-10"
+        "M3-10",
+        "M3-11"
       ]
     },
     "spawnsAndFacets": {
@@ -1822,7 +1825,8 @@
         "M3-7",
         "M3-8",
         "M3-9",
-        "M3-10"
+        "M3-10",
+        "M3-11"
       ]
     },
     "realHuntParity": {
@@ -1882,7 +1886,8 @@
         "M3-7",
         "M3-8",
         "M3-9",
-        "M3-10"
+        "M3-10",
+        "M3-11"
       ]
     },
     "cloudflareFreeLive": {
@@ -14057,6 +14062,21 @@
       ],
       "pressureWindows": 62,
       "pass": false
+    },
+    "M3-11": {
+      "utc": "2026-12-29T04:42:30Z",
+      "summary": "A player can make the first move",
+      "receipts": [],
+      "parent": "d21e9f5f",
+      "registration": "lw355",
+      "preflight": {
+        "negativeCases": 21,
+        "excludedCommands": 6,
+        "core": 120,
+        "scripts": 6772
+      },
+      "live": false,
+      "release": false
     }
   }
 }
