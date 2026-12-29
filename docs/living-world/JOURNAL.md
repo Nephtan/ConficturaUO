@@ -2582,3 +2582,7 @@ The approved plan in M4.md replaces paid double hiring and supersedes proposals 
 ## 2026-12-29 14:43 UTC · M4-66 · Rescue the same double at its tombstone
 
 Jeremy selected player rescue through every applicable form of player-to-player resurrection. The initial source matrix and timing choice are in M4.md. Keep M4-65's temporary inventory and no-hire boundary. No result, rollout or new population admission.
+
+## 2026-12-29 14:46 UTC · M4-67 · Record the limited prospective reservation observation
+
+Owner approval covers a single normal interval with admissions and writes withheld for an otherwise fully verified reservation-only rise involving genuinely fresh first steps. Keep lw356 stopped. No change to guard code or population enrollment in this entry. Both reviews and offline adverse cases precede a fresh integrated ramp after the double work.
