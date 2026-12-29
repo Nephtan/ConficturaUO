@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T07:35:56Z",
-  "resume": "M4-7 registered only. Check output/lw/lw358 before starting the single guarded mage opportunity. Any attempt closes that label. Keep mixed community P14 and all earlier stops.",
+  "updated": "2026-12-29T07:47:10Z",
+  "resume": "M4-8 documented mage death, no positive loot credit. Keep lw356 stop, lw357 and lw358 closed. Check existing reagent goal against complete sets, current stock, reserve and pack space before further admission.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -510,7 +510,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Seek both reviews on the native retreat. Trace lawful generated spoils beyond coin and gem intake.",
+      "next": "Check preparation for already-learned attack spells before a distinct lawful drop opportunity.",
       "reports": [
         "A1",
         "E20",
@@ -536,7 +536,8 @@
         "M3-11",
         "M3-12",
         "M4-4",
-        "M4-5"
+        "M4-5",
+        "M4-8"
       ]
     },
     {
@@ -1869,7 +1870,8 @@
         "M3-6",
         "M3-7",
         "M4-6",
-        "M4-7"
+        "M4-7",
+        "M4-8"
       ]
     },
     "offlineClones": {
@@ -14239,6 +14241,13 @@
       "utc": "2026-12-29T07:35:56Z",
       "summary": "Register a guarded native mage and generated-silk opportunity",
       "receipts": []
+    },
+    "M4-8": {
+      "utc": "2026-12-29T07:47:10Z",
+      "summary": "Retain the native mage loss and empty pack across a guarded restart",
+      "receipts": [
+        "lw358.json.gz"
+      ]
     }
   }
 }

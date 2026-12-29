@@ -52,6 +52,127 @@ def preflight():
             raise RuntimeError("Missed compiler boundary")
 
 
+def purchases(rows, units):
+    camp, = [r for r in rows if r[0] == "camp"]
+    actor, shop = camp[2], camp[6]
+    opening = [r[3:] for r in rows if r[0] == "actor" and r[2] == "admission"]
+    first, = opening
+    assert first[0] == actor and first[6:8] == ["0", "0"] and first[-2:] == ["0", "0"]
+    assert [r[3:5] for r in rows if r[0] == "skill" and r[2] == "admission"] == [["Magery", "500"], ["Meditation", "500"]]
+    terms = {"Spellbook": (18, 3), "HarmScroll": (22, 3), "Nightshade": (3, 12), "SpidersSilk": (3, 12)}
+    names = ["Gold", *terms]
+    stock = {k: v[1] for k,v in terms.items()}
+    balance = 0
+    tickets = []
+    goods = {}
+    for count, name in enumerate(names, 1):
+        at = "change" + str(count)
+        version, = [r[3:] for r in rows if r[0] == "actor" and r[2] == at]
+        assert version[:6] == first[:6] and version[-2:] == [str(count), "0"]
+        lines = [r[3:] for r in rows if r[0] == "bill" and r[2] == at]
+        assert lines[:-1] == tickets and len(lines) == count
+        ticket, status, kind, host, item, amount, price, tax, ticks, spawn = lines[-1]
+        assert ticket == first[1] + "/" + str(count) and status == "Settled" and tax == "0" and spawn == "-1"
+        if count == 1:
+            assert (kind, host, item, amount, price) == ("Grant", "0", "0", "1", "1000")
+            balance = 1000
+        else:
+            quantity = 1 if count < 4 else units
+            assert (kind, host, amount, int(price)) == ("Purchase", shop, str(quantity), quantity*terms[name][0])
+            assert int(ticks) >= int(tickets[-1][-2]) and int(item) > 0
+            stock[name] -= quantity
+            balance -= int(price)
+        assert version[6:8] == [str(balance), "0"]
+        tickets = lines
+        shelf = [r[3:] for r in rows if r[0] == "stock" and r[2] == at]
+        assert len(shelf) == 4 and all(r[0] == shop for r in shelf)
+        assert {r[2]:tuple(map(int, r[3:])) for r in shelf} == {
+            k:(cost, stock[k], limit) for k,(cost,limit) in terms.items()}
+        gear = [r[3:] for r in rows if r[0] == "gear" and r[2] == at]
+        cash, = [r for r in gear if r[3] == "Gold"]
+        assert cash[:2] == [actor, first[4]] and int(cash[4]) == balance
+        if count == 1:
+            goods["Gold"] = cash[2]
+        assert cash[2] == goods["Gold"]
+        if count >= 2:
+            book, = [r for r in gear if r[3] == "Spellbook"]
+            assert book[2] == tickets[1][4] and book[-1] == str(count >= 3)
+            assert not any(r[3] == "HarmScroll" for r in gear)
+            goods[name] = item
+        for reagent in names[3:count]:
+            held, = [r for r in gear if r[3] == reagent]
+            assert held[:3] == [actor, first[4], goods[reagent]] and int(held[4]) == units
+    assert len(set(goods.values())) == 5
+    return tickets, goods, balance, shelf
+
+
+def loss(rows, state):
+    bills, goods, cash, shelf = purchases(rows, 1)
+    assert cash == 954 and state["bill"] == bills and state["stock"] == sorted(shelf)
+    assert not state.get("lot") and not any(r[0] == "choice" for r in rows)
+    assert state["actor"][0][6:8] == ["0","0"]
+    assert not any(r[2] in goods.values() or r[3] in goods for r in state["gear"])
+    camp, = [r for r in rows if r[0] == "camp"]
+    spawn, = [r for r in rows if r[0] == "spawn"]
+    actor, source = camp[2], camp[10]
+    foe = spawn[3]
+    assert spawn[2] == spawn[10] == source and spawn[4] == "LargeSpider"
+    assert spawn[8:10] == ["21","21"] and actor != foe
+    start, withdraw = [r for r in rows if r[0] == "round" and r[2] != "selected"]
+    assert (start[2], withdraw[2]) == ("started", "withdrew")
+    assert all(r[3] == foe and r[8] == source and r[4] == "21" for r in [start, withdraw])
+    assert start[9] == "140" and withdraw[9] == "42"
+    views = [r for r in rows if r[0] == "view" and r[3] == actor]
+    armed = [r for r in views if r[8:12] == ["100", "1", "1", "5"] and r[1] <= start[1]]
+    empty = [r for r in views if r[8:12] == ["94", "0", "0", "5"] and start[1] <= r[1] < withdraw[1]]
+    assert armed and empty
+    death, = [r for r in rows if r[0] == "death"]
+    damage, = [r for r in rows if r[0] == "damage"]
+    assert death[1] > withdraw[1] and death[2:5] == [actor, "ResidentMobile", foe]
+    assert death[6:11] == [foe, actor, "1", "2", "1"] and death[11:14] == death[14:17]
+    assert damage[1:] == [death[1], actor, foe, "156", "False", "0"]
+    content = [r for r in rows if r[0] == "corpse"]
+    assert len(content) == 2 and all(r[1:3] == [death[1], death[5]] and r[6] == "True" for r in content)
+    assert {(r[3],r[4],r[5]) for r in content} == {(goods["Gold"],"Gold",str(cash)), (goods["Spellbook"],"Spellbook","1")}
+    lost = next(r for r in views if r[1] > death[1] and r[14] == "False")
+    healed = next(r for r in views if r[1] > lost[1] and r[14] == "True")
+    assert lost[7] == "0" and healed[4:7] == camp[3:6] and healed[7] == "140"
+    assert views[-1][4:12] == healed[4:12] and views[-1][14:] == ["True","0"]
+    return round((int(healed[1])-int(death[1]))/10**7,3)
+
+
+def closed_358():
+    raw = gzip.decompress((lab.root / "docs/living-world/evidence/lw358.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "7412bfc52e0c8875d203d2d6679883154989beef97819a1e63749ec5779b670b"
+    meta = json.loads(raw)
+    assert meta["success"] and meta["head"] == meta["source"] == "e0bfb5b3672f63bfbc9cf14d71dc8617e0e7a1e4"
+    assert len(meta["boots"]) == 2 and len(meta["lootFiles"]) == 43
+    state = trial.verify(meta)
+    rows = [line.split("\t") for line in meta["boots"][0]["loot"]]
+    windows = sum(max(0, len(b[k])-4*s)*n for b in meta["boots"] for s in (1,3)
+                  for k,n in (("rows",2),("queues",3)))
+    assert windows == 868
+    delay = loss(rows, state)
+    print("lw358 loss. First alive view after death", delay, "s. 0g in custody.", windows, "clear windows.")
+    print("Reopened", {k:len(v) for k,v in state.items()}, "No monster claim.")
+    errors = [(19,10,"0"), (112,7,"955"), (113,10,"False"), (125,9,"4"), (129,7,"10"),
+              (165,3,"7"), (301,4,"0"), (375,6,"0"), (377,3,"0"), (378,6,"False")]
+    for index, field, value in errors:
+        altered = [r[:] for r in rows]
+        assert altered[index][field] != value
+        altered[index][field] = value
+        try:
+            loss(altered, state)
+        except AssertionError:
+            continue
+        raise AssertionError((index, field))
+    print("Rejected", len(errors), "altered source, custody, checkout or combat records.")
+
+
 if __name__ == "__main__":
-    assert __debug__ and sys.argv[1:] == ["--preflight"]
-    preflight()
+    if __debug__ and sys.argv[1:] == ["--preflight"]:
+        preflight()
+    elif __debug__ and sys.argv[1:] == ["--closed-358"]:
+        closed_358()
+    else:
+        raise SystemExit("Use --closed-358 for archived evidence or --preflight for registration")

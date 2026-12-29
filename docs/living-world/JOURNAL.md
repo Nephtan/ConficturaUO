@@ -2319,3 +2319,7 @@ Both reviews uphold lw356, accept the scoped lw357 retreat and concur on Test & 
 ## 2026-12-29 07:35 UTC · M4-7 · Register a guarded native mage and generated-silk opportunity
 
 From e1ac96f5, isolated spellcaster, four finite authored lines, ordinary LargeSpider nest and bank. [Question, alternatives, stop and acceptance](M4.md#m4-7--a-hunter-who-can-use-the-drop). Compile-only 120 core and 6,765 script inputs. Registration first stopped at the deliberately empty pins after compilation. Fresh offline preflight then confirmed the locks, 120 core and 6,770 scripts including observers. Existing unrelated compiler warnings. No earlier server launch or native outcome. Review by encounter, actual transfer, source, action and matched generation, never a balance alone.
+
+## 2026-12-29 07:47 UTC · M4-8 · Retain the native mage loss and empty pack across a guarded restart
+
+The spider killed the mage. The original 954g and learned spellbook entered the corpse. Matched six inventory records, five bills, seven skills, four counter rows and the actor with 0g at both cold cuts. All 868 pressure windows cleared. No monster loot opportunity. [M4-8](M4.md#m4-8--the-mage-lost-the-spellbook-and-954g) traces the one-set shopping behavior.
