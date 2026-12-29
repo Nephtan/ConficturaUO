@@ -1,0 +1,143 @@
+"""Disposable native marker rescue via one ordinary visitor. No target or response automation."""
+import re
+import sys
+
+from matched import Parent, stage_files
+import umbra
+
+ARGS = ["lw384", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
+        "--cpu", "six", "--arch", "x86", "--visit-aid", "remedies"]
+TREE = "554bbf8af1fd7bb95e7f7749e4af31167a60cf19"
+REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
+
+
+def lock(lab):
+    receipt = lab.root / "docs/living-world/evidence" / (ARGS[0] + ".json.gz")
+    lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse", "HEAD:Data") == TREE
+                and not receipt.exists() and not lab.git("status", "--porcelain"),
+                "Only the registered aid visit")
+
+
+def pin(meta):
+    if meta["args"]["visit_aid"] != ARGS[-1] or meta["registryProof"]["inputs"] != REGISTRY:
+        raise RuntimeError("Unexpected aid inputs")
+
+
+def install(lab, meta):
+    lab.require(meta["args"]["visit_aid"] == ARGS[-1] and not meta["edits"] and meta["args"]["world"] == "empty"
+                and meta["args"]["label"] == ARGS[0] and lab.git("rev-parse", "HEAD:Data") == TREE,
+                "One disposable player only")
+    sources = {}
+    meta["aidInputs"] = dict(tree=TREE, drivers={p:lab.sha(lab.here/p) for p in
+                              ("viewer.py","check_visit_doubles.py","visit_tailor.py","umbra.py","visit_aid.py","check_visit_aid.py","lab.py")}, observe=sources)
+    lab.install(meta, "VisitAid")
+    lab.install(meta, "UmbraGuard")
+    lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unexpected guard")
+    base = lab.stage / lab.SCRIPT
+
+    def edit(file, changes):
+        path = lab.safe(base/file)
+        before = lab.sha(path)
+        code = path.read_text("utf-8-sig")
+        for left, right in changes:
+            code = umbra.one(code, left, right)
+        lab.atomic(path, code.encode("utf-8-sig"))
+        sources[file] = [before, lab.sha(path)]
+        if file.startswith("LW"):
+            meta["probes"][path.stem[2:]] = lab.sha(path)
+    watch = '            RegenRateHandler mana = Mobile.ManaRegenRateHandler;'
+    edit("LWVisit.cs", [
+        ("Accounts.Count == (fresh ? 0 : 1)", "Accounts.Count == (fresh ? 0 : 2)"),
+        ("Accounts.Count == 1 && Account.Count ==", "Accounts.Count == (fresh ? 1 : 2) && Account.Count =="),
+        ("Account = new Account(id, pass);", "Account = new Account(id, pass);\n                Account.Young = false;"),
+        ("Session.Locked = 1;", "if (fresh)\n                VisitAid.OfflineAccount();\n            Session.Locked = 2;"),
+        ("Accounts.Count == 1 && Account.Count <=", "Accounts.Count == 2 && Account.Count <="),
+        (watch, "            VisitAid.Start(Account);\n" + watch)])
+
+    full = '''            {
+                owner.SendLocalizedMessage(1008095);
+                return;
+            }
+            if (group != null && group.Leader != owner)'''
+    edit("Custom/Shardfolk/CompanionParty.cs", [
+        (full, full.replace("owner.SendLocalized", 'LW.VisitAid.Action("full", owner, null, body);\n                owner.SendLocalized'))])
+
+    def after(indent, anchor, label, who, item, mobile):
+        return (anchor, anchor + '\n' + ' '*indent + f'LW.VisitAid.Action("{label}", {who}, {item}, {mobile});')
+    ward = "Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs"
+    edit(ward, [after(12, 'helper.SendMessage("The offline double has been restored.");',
+                     'restored','helper','this','body')])
+    wrap = "Items/Trades/Misc/Bandage.cs"
+    edit(wrap, [
+        after(24, 'Mobile patient = marker == null ? (Mobile)targeted : marker.Aim(from, Range);',
+              'wrap','from','marker','patient'),
+        after(28, '                            m_Bandage.Consume();','charged','from','m_Bandage','patient'),
+        after(12, '// A second death of the same mobile presents a different marker.',
+              'resolve','m_Healer','m_Marker','m_Patient')])
+    for name, source, handler in (
+        ("potion","Items/Potions/Special/ResurrectPotion.cs","m_Potion"),
+        ("rod","Items/Magical/Artifacts/Artifact_RodOfResurrection.cs","m_Rod")):
+        call = f'                        {handler}.Target(patient, from, {handler}, marker);'
+        edit(source, [
+            after(20,'Mobile patient = marker.Aim(from, 1);',name,'from','marker','patient'),
+            after(20,call,name + 'End','from',handler,'patient')])
+    point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
+    check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
+            const int expected = 0;
+            invalid |= (int)line[8] != expected || (int)line[9] != expected ||
+                (int)line[5] > (boot == "1" && kind == "pulse" ? 1 : 0);
+            if (poll)
+            {
+                int w = Size(typeof(ActorRoutine), "Waiting");
+                int r = Size(typeof(ResidentTravel), "Pending");
+                int h = StandingSpots.Count;
+                invalid |= w < 0 || w > expected || r != 0 || h != 0;
+                Census(w, r, h, 0, (int)line[20], 0);
+                File.AppendAllText("_lw/queues.tsv", ms + "\\t" + w + "\\t" + r + "\\t" + h + Environment.NewLine);
+            }
+'''
+    town = (lab.here/"Town.cs.txt").read_text("utf-8-sig")
+    size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
+    site = '        internal static void Record(object[] line)'
+    edit("LWUmbraGuard.cs", [
+        ('using Server;', 'using Server;\nusing System.Reflection;\nusing Server.Custom.Confictura.Shardfolk;'),
+        (site, size + site), (point, check + point), ('rows < 1', 'rows != 0'),
+        ('(int)line[5] != 0 || ', '')])
+    session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
+    seal = '            UmbraGuard.BeforeWrite(name);'
+    edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            VisitAid.BeforeWrite();')])
+
+
+def collect(lab, event, folder):
+    path = lab.safe(folder/"aid.tsv")
+    if path.exists():
+        rows = path.read_text("utf-8-sig").splitlines()
+        lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
+            r"(?:cut|double|action|loss|item|stop)(?:\t[-a-zA-Z0-9_+/=]+)+", r) for r in rows),
+            "Unexpected double evidence")
+        event["aid"] = rows
+
+
+def series(lab, args, meta, env):
+    import check_visit_aid as check
+    meta["aidImages"] = []
+    parent = None
+    for i in range(3):
+        if i:
+            lab.require(stage_files(lab) == parent.hashes and lab.verify_pair() == parent.pair,
+                        "Changed aid visit parent")
+        try:
+            lab.launch(meta, args, env, i, i < 2)
+        finally:
+            if i == 2 and len(meta["boots"]) == 3 and "exit" in meta["boots"][2]:
+                lab.available(lab.port)
+                files = stage_files(lab)
+                meta["aidImages"].append({k.as_posix():v for k,v in files.items()})
+                lab.require(files == parent.hashes and lab.verify_pair() == parent.pair,
+                            "Aid read changed the paired world")
+        if i < 2:
+            parent = Parent(lab, meta["boots"][i]["pair"], i+1)
+            meta["aidImages"].append({k.as_posix():v for k,v in parent.hashes.items()})
+        check.prefix(meta["boots"])
+        print("Aid visit cut", i, "closed.", flush=True)
+    check.verify(meta)

@@ -1,0 +1,285 @@
+// Disposable Visit only. Native death, one client, actual marker aid and guarded cold recovery.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Engines.PartySystem;
+using Server.Mobiles;
+using Server.Network;
+using Doubles = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class VisitAid
+    {
+        private const string Log = "_lw/aid.tsv";
+        private static Account Artist;
+        private static PlayerMobile Visitor;
+        private static readonly string[] Names = { "Mira", "Nola", "Elsa" };
+        private static readonly Point3D[] Sites = { new Point3D(960,1031,0), new Point3D(962,1031,0), new Point3D(962,1029,0) };
+        private static readonly CharacterClone[] Patients = new CharacterClone[Names.Length];
+        private static int Boot, Cuts, Logins, Exits;
+        private static Party Full;
+        private static Mobile[] StandIns;
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                Write("stop", DateTime.UtcNow.Ticks, reason);
+                throw new InvalidOperationException("Isolated aid visit " + reason);
+            }
+        }
+
+        private static void Write(params object[] fields)
+        {
+            File.AppendAllText(Log, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void OfflineAccount()
+        {
+            Need(Accounts.Count == 1 && Environment.GetEnvironmentVariable("LW_INDEX") == "0", "account");
+            Artist = new Account("lw-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+                Guid.NewGuid().ToString("N"));
+            Artist.Young = false;
+            Artist.Banned = true;
+        }
+
+        private static PlayerMobile Create(Account account, bool offline, int slot)
+        {
+            Need(account.Count == slot && account.AccessLevel == AccessLevel.Player && account.Banned == offline, "role");
+            PlayerMobile p = new PlayerMobile();
+            account[slot] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = offline ? Names[slot] : "Alric";
+            p.Race = Race.Human;
+            p.Female = offline;
+            p.Body = offline ? 401 : 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            Shirt shirt = new Shirt();
+            shirt.Hue = offline ? (slot == 0 ? 33 : slot == 1 ? 5 : 55) : 1150;
+            p.AddItem(shirt);
+            if (offline)
+                p.AddItem(new Skirt());
+            else
+                p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            if (offline)
+            {
+                p.Skills[SkillName.Healing].Base = 50;
+                p.Skills[SkillName.Tactics].Base = 50;
+                pack.DropItem(new Arrow(2));
+                p.BankBox.DropItem(new Gold(7));
+            }
+            else
+            {
+                Equip(p, pack);
+            }
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = offline ? Sites[slot] : new Point3D(961,1030,0);
+            Need(p.Map == Map.Internal && p.LogoutMap.CanFit(p.LogoutLocation, 16, true, true), "floor");
+            return p;
+        }
+
+        private static CharacterClone CopyOf(PlayerMobile original)
+        {
+            CharacterClone found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c == null || c.Original != original)
+                    continue;
+                Need(found == null && !c.Deleted, "duplicate");
+                found = c;
+            }
+            return found;
+        }
+
+        private static void Equip(PlayerMobile p, Backpack pack)
+        {
+            p.Skills[SkillName.Healing].Base = 100;
+            p.Skills[SkillName.Anatomy].Base = 100;
+            Put(pack, new Bandage(), 52);
+            Put(pack, new ResurrectPotion(), 100);
+            Put(pack, new Gold(100), 145);
+            Need(p.EquipItem(new Artifact_RodOfResurrection()), "equip");
+        }
+
+        private static void Put(Backpack pack, Item item, int x)
+        {
+            pack.DropItem(item);
+            item.Location = new Point3D(x, 84, 0);
+        }
+
+        internal static void Start(Account visitor)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Boot >= 0 && Boot <= 2 && Accounts.Count == 2 && ResidentRegistry.Count == 0 &&
+                NetState.Instances.Count == 0 && visitor.AccessLevel == AccessLevel.Player && !visitor.Banned, "world");
+            if (Boot == 0)
+            {
+                Need(World.Mobiles.Count == 0 && Artist != null && visitor != Artist, "fresh");
+                ResidentRegistry.Pause(true);
+                Visitor = Create(visitor, false, 0);
+                for (int i = 0; i < Names.Length; ++i)
+                {
+                    PlayerMobile owner = Create(Artist, true, i);
+                    Doubles.CreateCloneOf(owner);
+                    CharacterClone c = CopyOf(owner);
+                    Need(c != null && c.Available && c.Location == Sites[i], "copy");
+                    Arrow ammo = c.Backpack.FindItemByType(typeof(Arrow)) as Arrow;
+                    Need(ammo != null && ammo.Amount == 2 && ammo.RootParent == c, "stock");
+                    ammo.Consume(1);
+                    c.Kill();
+                    Write("loss", DateTime.UtcNow.Ticks, Id(owner), Id(c), Id(ammo), Id(c.Memorial));
+                }
+            }
+            else
+            {
+                Visitor = visitor[0] as PlayerMobile;
+                foreach (Mobile m in World.Mobiles.Values)
+                {
+                    if (!m.Player || m == Visitor)
+                        continue;
+                    Need(m is PlayerMobile && (Artist == null || Artist == m.Account), "ambiguous");
+                    Artist = m.Account as Account;
+                }
+            }
+            Need(Visitor != null && Visitor.Account == visitor && Artist != null && Artist.Count == Names.Length &&
+                Artist != visitor && Artist.Banned && ResidentRegistry.Paused, "source");
+            for (int i = 0; i < Names.Length; ++i)
+            {
+                PlayerMobile owner = Artist[i] as PlayerMobile;
+                Need(owner != null && owner.Name == Names[i] && owner.Map == Map.Internal, "owner");
+                CharacterClone c = Patients[i] = CopyOf(owner);
+                Need(c != null && (Boot == 2 || (c.Fallen && c.Location == Sites[i])), "missing");
+            }
+            Observe("ready");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && ++Logins == 1 && CopyOf(Visitor) == null &&
+                    Visitor.Party == null && Visitor.Followers == 0, "identity");
+                PrepareParty();
+                ResidentRegistry.Pause(false);
+                Need(!ResidentRegistry.Paused, "resume");
+                Observe("online");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(e.Mobile == Visitor && ++Exits == 1, "unexpected");
+                Observe("detached");
+                ResidentRegistry.Pause(true);
+                RetireParty();
+            };
+            Session.Observed += Observe;
+        }
+
+        // Inert members on Internal hold a real roster at capacity throughout aid.
+        // Disband this fixture only, after it has been observed at disconnect.
+        private static void PrepareParty()
+        {
+            Visitor.Party = Full = new Party(Visitor);
+            StandIns = new Mobile[Party.Capacity - 1];
+            for (int i = 0; i < StandIns.Length; ++i)
+            {
+                Mobile away = StandIns[i] = new Mobile();
+                away.Name = "Away";
+                Full.Add(away);
+            }
+        }
+
+        private static void RetireParty()
+        {
+            Need(Full.Count == Party.Capacity && Full.Leader == Visitor && Full.Candidates.Count == 0, "roster");
+            foreach (Mobile m in StandIns)
+                Need(Full.Contains(m) && m.Map == Map.Internal && m.NetState == null, "seat");
+            Full.Disband();
+            foreach (Mobile m in StandIns)
+                m.Delete();
+            StandIns = null;
+            Full = null;
+        }
+
+        private static int Id(IEntity value)
+        {
+            return value == null ? 0 : value.Serial.Value;
+        }
+
+        internal static void Action(string kind, Mobile from, Item target, Mobile patient)
+        {
+            if (Visitor == null || from != Visitor || Boot != 1)
+                return;
+            Party p = Party.Get(Visitor);
+            Write("action", DateTime.UtcNow.Ticks, kind, Id(from), Id(target), Id(patient),
+                target != null && target.Deleted, patient != null && patient.Alive,
+                patient == null ? -1 : patient.Hits, p == null ? 0 : p.Count,
+                patient != null && p != null && p.Contains(patient), Visitor.Hits, Visitor.Mana,
+                Visitor.Stam, Visitor.Karma, Visitor.Followers, Visitor.Backpack.GetAmount(typeof(Bandage)),
+                Visitor.Backpack.GetAmount(typeof(ResurrectPotion)), Visitor.Backpack.GetAmount(typeof(Bottle)));
+        }
+
+        private static void Stock(Mobile who, Item item, int parent)
+        {
+            Write("item", Cuts, Id(who), Id(item), parent, item.GetType().Name, item.Hue, item.Amount,
+                (int)item.Layer, item.RootParent == who, item.ItemID, item.X, item.Y);
+            foreach (Item sub in item.Items)
+                Stock(who, sub, Id(item));
+        }
+
+        private static void Actor(int index)
+        {
+            PlayerMobile source = (PlayerMobile)Artist[index];
+            CharacterClone c = Patients[index];
+            DoubleTombstone stone = c.Memorial;
+            Need(source.Map == Map.Internal && source.NetState == null && source.BankBox.TotalGold == 7 &&
+                c.Original == source && !c.Player && c.Followers == 0 && c.ControlMaster == null &&
+                c.ControlSlots == 0 && !c.Controlled && c.Corpse == null && c.Party == null &&
+                c.Backpack.GetAmount(typeof(Arrow)) == 1 && source.Backpack.GetAmount(typeof(Arrow)) == 2 &&
+                (c.Alive ? c.Available && stone == null && !c.Fallen :
+                    c.Fallen && c.Hidden && stone != null && stone.Current && !stone.Movable && stone.Items.Count == 0),
+                "custody");
+            Write("double", Cuts, Id(source), Id(c), c.Alive, c.X, c.Y, c.Map.MapID, c.Hits, c.HitsMax,
+                c.Hidden, c.Fallen, Id(stone), Id(c.Corpse), source.BankBox.TotalGold, source.Skills.GetBaseTotal(),
+                c.Skills[SkillName.Healing].BaseFixedPoint, c.Skills[SkillName.Tactics].BaseFixedPoint,
+                stone == null ? -1 : stone.ItemID, stone != null && Visitor.CanSee(stone),
+                Visitor.CanSee(c), Visitor.InRange(c, 1), Visitor.InLOS(c), Id(c.ControlMaster), c.ControlSlots);
+            foreach (Item item in source.Items)
+                Stock(source, item, Id(source));
+            foreach (Item item in c.Items)
+                Stock(c, item, Id(c));
+        }
+
+        private static void Observe(string kind)
+        {
+            Party p = Party.Get(Visitor);
+            Write("cut", ++Cuts, DateTime.UtcNow.Ticks, kind, Id(Visitor), Visitor.NetState != null,
+                Visitor.TotalGold, Visitor.Followers, Visitor.FollowersMax, p == null ? 0 : p.Count,
+                p == null ? 0 : p.Candidates.Count, Id(CopyOf(Visitor)), Visitor.X, Visitor.Y, ResidentRegistry.Paused,
+                Visitor.Hits, Visitor.Mana, Visitor.Stam, Visitor.Karma, Visitor.Fame, Id(Visitor.Backpack));
+            for (int i = 0; i < Patients.Length; ++i)
+                Actor(i);
+            foreach (Item item in Visitor.Items)
+                Stock(Visitor, item, Id(Visitor));
+        }
+
+        internal static void BeforeWrite()
+        {
+            Observe("prewrite");
+            Need(Boot < 2 && Logins == Boot && Exits == Boot && StandIns == null && Visitor.Party == null &&
+                Session.Locked == 2 && Accounts.Count == 2 && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 0 &&
+                Visitor.NetState == null && Visitor.Holding == null && !Visitor.HasTrade && Visitor.TotalGold == 100 &&
+                Visitor.Target == null && Visitor.Spell == null && BandageContext.GetClockContext(Visitor) == null,
+                "guard");
+        }
+    }
+}

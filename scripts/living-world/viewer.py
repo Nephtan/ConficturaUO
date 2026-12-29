@@ -27,6 +27,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_doubles"):
         import visit_doubles
         visit_doubles.install(lab, meta)
+    if meta["args"].get("visit_aid"):
+        import visit_aid
+        visit_aid.install(lab, meta)
     if meta["args"].get("visit_saves"):
         import visit_saves
         visit_saves.install(lab, meta)
@@ -374,6 +377,9 @@ def series(lab, args, meta, env):
     if getattr(args, "visit_doubles", False):
         import visit_doubles
         return visit_doubles.series(lab, args, meta, env)
+    if getattr(args, "visit_aid", False):
+        import visit_aid
+        return visit_aid.series(lab, args, meta, env)
     if getattr(args, "visit_stations", False):
         import visit_stations
         return visit_stations.series(lab, args, meta, env)

@@ -2606,3 +2606,7 @@ One isolated free-party visit at b563474e. IDE10 built and staged scripts compil
 ## 2026-12-29 15:33 UTC · M4-72 · Observe a free party seat, a refusal and the binding P13 stop
 
 ClassicUO showed the offline label, normal invitation, Mira’s admission with a 5/5 mule and Nola’s injury refusal. Same 22 item records throughout. Original login removed Alric’s double. No full-party response reached. P13 at 62.290s with zero remaining connections, no second write or logout credit. Preserve lw383 stopped.
+
+## 2026-12-29 15:42 UTC · M4-73 · Require distinct weapon intent and stage three ordinary marker remedies
+
+06d33ffd restores resident weapon lessons and identifies the human membership, actual request and impact. ac3b8724 retains the later qualifying time when an automatic strike follows spell damage. Register one sterile synthetic ClassicUO remedies visit on this candidate. No replay of the stopped invitation, pet or population cases.
