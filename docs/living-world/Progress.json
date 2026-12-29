@@ -2,7 +2,7 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T14:58:04Z",
+  "updated": "2026-12-29T15:09:09Z",
   "resume": "M4-65/66 active on isolated copies. Prove the free party lifecycle and same-stock player rescue. All earlier guards and stops remain.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
@@ -2005,7 +2005,8 @@
         "M4-56",
         "M4-65",
         "M4-66",
-        "M4-68"
+        "M4-68",
+        "M4-69"
       ]
     },
     "allHenchmen": {
@@ -2040,7 +2041,8 @@
         "M3-11",
         "M3-12",
         "M4-65",
-        "M4-68"
+        "M4-68",
+        "M4-69"
       ]
     },
     "cloudflareFreeLive": {
@@ -14814,6 +14816,13 @@
       "summary": "Stage the temporary offline double and rescue paths",
       "receipts": [
         "ide08.json"
+      ]
+    },
+    "M4-69": {
+      "utc": "2026-12-29T15:09:09Z",
+      "summary": "Close source gaps and pin the first finite-stock test",
+      "receipts": [
+        "ide09.json"
       ]
     }
   }

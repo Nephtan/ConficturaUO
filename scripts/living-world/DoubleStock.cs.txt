@@ -1,0 +1,350 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+using Server.Spells.First;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class DoubleStock
+    {
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly Account[] Slots = new Account[2];
+        private static readonly PlayerMobile[] Owners = new PlayerMobile[2];
+        private static readonly CharacterClone[] Actors = new CharacterClone[2];
+        private static int Boot, Lines, Loops, Polls;
+        private static bool Stopped, Ready, Sealed;
+        private const string Log = "_lw/double_stock.tsv";
+
+        private static void Require(bool ok, string why)
+        {
+            if (ok)
+                return;
+            if (!Stopped)
+                File.WriteAllText("_lw/double_stock-stop.txt", why);
+            Stopped = true;
+            throw new InvalidOperationException("DoubleStock " + why);
+        }
+
+        private static void Note(params object[] row)
+        {
+            Require(++Lines <= 5000, "record limit");
+            File.AppendAllText(Log, String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT")
+                && Environment.GetEnvironmentVariable("LW_STERILE") == "1"
+                && Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !File.Exists(Log)
+                && Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot)
+                && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0"), "entry");
+            Require(Boot >= 0 && Boot <= 2 && ResidentRegistry.Healthy && ResidentRegistry.Count == 0 &&
+                !DialogueProvider.Available, "candidate registry");
+            Require(Accounts.Count == (Boot == 0 ? 0 : 2) && NetState.Instances.Count == 0 &&
+                (Boot != 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 0; i < Slots.Length; ++i)
+            {
+                string name = "lw-double-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(name, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(name) as Account;
+                Require(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "locked slot");
+            }
+            Session.Locked = 2;
+            File.WriteAllText("_lw/locked.tsv", "2");
+            Session.Observed += Observe;
+        }
+
+        private static void Admit(int i)
+        {
+            PlayerMobile player = new PlayerMobile();
+            Slots[i][0] = player;
+            using (new Server.Misc.RegenRates.RatePreview(player))
+                player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(player);
+            player.Name = i == 0 ? "Mira" : "Nola";
+            player.Race = Race.Human;
+            player.Female = true;
+            player.Body = 401;
+            player.Hunger = player.Thirst = 20;
+            player.InitStats(40, 20, 20);
+            player.AddItem(new Shirt());
+            player.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            player.AddItem(pack);
+            player.BankBox.DropItem(new Gold(7 + i));
+            if (i == 0)
+            {
+                player.Skills[SkillName.Marksmanship].Base = 50;
+                player.Skills[SkillName.Tactics].Base = 50;
+                player.AddItem(new Bow());
+                ElvenQuiver quiver = new ElvenQuiver();
+                player.AddItem(quiver);
+                quiver.DropItem(new Arrow());
+            }
+            else
+            {
+                player.Skills[SkillName.Healing].Base = 50;
+                player.Skills[SkillName.Magery].Base = 50;
+                pack.DropItem(new Bandage());
+                pack.DropItem(new Spellbook(8UL));
+                Bag bag = new Bag();
+                pack.DropItem(bag);
+                bag.DropItem(new Garlic());
+                bag.DropItem(new Ginseng());
+                bag.DropItem(new SpidersSilk());
+            }
+            player.LogoutMap = Map.Sosaria;
+            player.LogoutLocation = new Point3D(960 + i, 1030, 0);
+            Require(player.Map == Map.Internal && player.LogoutMap.CanFit(player.LogoutLocation, 16, true, true), "floor");
+            Copies.CreateCloneOf(player);
+        }
+
+        private static CharacterClone Find(int i)
+        {
+            CharacterClone found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone copy = m as CharacterClone;
+                if (copy == null || copy.Original != Owners[i])
+                    continue;
+                Require(found == null, "duplicate");
+                found = copy;
+            }
+            return found;
+        }
+
+        private static int Id(IEntity thing)
+        {
+            return thing == null ? 0 : thing.Serial.Value;
+        }
+
+        private static void Capture(string cut, Mobile m, Item item, int parent, bool copy)
+        {
+            Require(item != null && !item.Deleted && item.RootParent == m, "parent");
+            Note("asset", cut, Id(m), Id(item), parent, item.GetType().Name, item.ItemID, item.Amount,
+                item.Layer, item.Movable, item is Spellbook ? ((Spellbook)item).Content : 0UL);
+            if (copy)
+                Require(!item.Movable && !(item is BankBox), "escape");
+            foreach (Item child in item.Items)
+                Capture(cut, m, child, Id(item), copy);
+        }
+
+        private static void Record(string cut, int i, Mobile m)
+        {
+            CharacterClone body = m as CharacterClone;
+            Note("actor", cut, i, Id(m), Id(Owners[i]), m.Map.MapID, m.X, m.Y, m.Z, m.Alive,
+                m.Hidden, m.Player, Id(m.Backpack), Id(m.FindBankNoCreate()), m.Followers, body == null ? ((PlayerMobile)m).AllFollowers.Count : -1,
+                body == null ? -1 : body.ControlSlots, body != null && body.Fallen, Id(body == null ? null : body.Memorial),
+                m.Skills[SkillName.Marksmanship].BaseFixedPoint, m.Skills[SkillName.Magery].BaseFixedPoint);
+            if (body != null)
+                Require(!body.Player && body.NetState == null && body.Account == null && !body.Controlled &&
+                    body.ControlMaster == null && body.SummonMaster == null && body.ControlSlots == 0 &&
+                    body.Party == null && body.Available == body.Alive, "authority");
+            foreach (Item item in m.Items)
+                Capture(cut, m, item, Id(m), body != null);
+        }
+
+        private static void Snapshot(string cut)
+        {
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && NetState.Instances.Count == 0 &&
+                Accounts.Count == 2, "isolation");
+            int stones = 0, corpses = 0, loose = 0;
+            foreach (Item item in World.Items.Values)
+            {
+                DoubleTombstone marker = item as DoubleTombstone;
+                if (marker != null)
+                {
+                    ++stones;
+                    DateTime until = (DateTime)typeof(DoubleTombstone).GetField("m_Until",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(marker);
+                    Note("grave", cut, Id(marker), marker.Map.MapID, marker.X, marker.Y, marker.Z, marker.ItemID,
+                        marker.Movable, marker.Current, until.Ticks, DateTime.UtcNow.Ticks);
+                    Require(marker.Current && marker.Parent == null && marker.Items.Count == 0 &&
+                        marker.Map.CanFit(marker.Location, 16, false, false), "grave");
+                }
+                if (item is Corpse)
+                    ++corpses;
+                if (item is Arrow && item.RootParent != Owners[0] && item.RootParent != Actors[0])
+                    ++loose;
+            }
+            Note("cut", cut, stones, corpses, loose, CharacterClone.LostDuringAbsence(Owners[0]));
+            Require(corpses == 0 && loose == 0, "residue");
+            for (int i = 0; i < 2; ++i)
+            {
+                PlayerMobile p = Owners[i];
+                Require(p != null && !p.Deleted && p.Account == Slots[i] && p.Map == Map.Internal &&
+                    p.NetState == null && p.Player && p.Followers == 0 && p.AllFollowers.Count == 0, "identity");
+                Record(cut, i, p);
+                CharacterClone c = Find(i);
+                if (c != null)
+                    Record(cut, i, c);
+                Require(c == Actors[i] && (c != null || (i == 0 && CharacterClone.LostDuringAbsence(p))), "body");
+            }
+        }
+
+        private static void Dismount()
+        {
+            // Unowned templates. Neither replica may survive detachment or accept a human rider.
+            CharacterClone rider = Actors[0];
+            Horse horse = new Horse();
+            EtherealHorse statue = new EtherealHorse();
+            MountClone physical = new MountClone(horse);
+            EtherealMountClone spectral = new EtherealMountClone(statue);
+            physical.Rider = Owners[1];
+            spectral.Rider = Owners[1];
+            Require(Owners[1].Mount == null && Owners[1].Followers == 0, "foreign rider");
+            physical.Rider = rider;
+            Require(physical.Rider == rider && rider.Mount == physical && rider.Followers == 0, "mount");
+            physical.Rider = null;
+            Require(physical.Deleted && rider.Mount == null, "stray horse");
+            spectral.Rider = rider;
+            Require(spectral.Rider == rider && rider.Mount == spectral && rider.Followers == 0, "statue");
+            spectral.Rider = null;
+            Note("mounted", Id(rider), Id(horse), Id(physical), Id(statue), Id(spectral), physical.Deleted,
+                spectral.Deleted, horse.Deleted, statue.Deleted, rider.Followers, Id(rider.Mount as IEntity));
+            Require(spectral.Deleted && rider.Mount == null && !statue.Deleted && !horse.Deleted, "stray mount");
+            horse.Delete();
+            statue.Delete();
+        }
+
+        private static void Spend()
+        {
+            CharacterClone archer = Actors[0], healer = Actors[1];
+            Bow bow = archer.Weapon as Bow;
+            BaseQuiver quiver = archer.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
+            Require(bow != null && quiver != null && quiver.LowerAmmoCost == 0 && archer.Backpack.Items.Count == 0,
+                "archer");
+            Arrow ammo = quiver.FindItemByType(typeof(Arrow)) as Arrow;
+            Require(ammo != null && ammo.Amount == 1, "arrow");
+            LRReason reject = LRReason.Inspecific;
+            Require(!archer.CheckLift(Owners[1], ammo, ref reject) && !archer.CheckItemUse(Owners[1], bow) &&
+                !archer.AllowEquipFrom(Owners[1]) && !archer.SetControlMaster(Owners[1]), "ownership");
+            bool shot = bow.OnFired(archer, healer);
+            if (shot)
+                bow.OnMiss(archer, healer);
+            bool second = bow.OnFired(archer, healer);
+            Note("shot", Id(archer), Id(bow), Id(quiver), Id(ammo), shot, ammo.Deleted, second);
+            Require(shot && ammo.Deleted && !second, "wear");
+
+            healer.Hits = Math.Max(1, healer.HitsMax / 2);
+            Bandage cloth = healer.Cloth();
+            Require(cloth != null && cloth.Amount == 1, "cloth");
+            BandageContext care = healer.TreatSelf();
+            bool started = care != null && care.Patient == healer;
+            healer.CancelCare();
+            Note("aid", Id(healer), Id(cloth), started, cloth.Deleted, BandageContext.GetClockContext(healer) == null,
+                healer.TreatSelf() == null);
+            Require(started && cloth.Deleted && healer.Cloth() == null && BandageContext.GetClockContext(healer) == null,
+                "care");
+            HealSpell heal = new HealSpell(healer, null);
+            bool first = heal.ConsumeReagents();
+            bool again = heal.ConsumeReagents();
+            Note("spell", Id(healer), first, again);
+            Require(first && !again, "ingredients");
+            Snapshot("spent");
+            archer.Kill();
+            DoubleTombstone grave = archer.Memorial;
+            Note("death", Id(archer), Id(grave), archer.Alive, archer.Hidden, archer.Fallen, archer.Party == null,
+                Id(archer.Corpse), archer.CheckResurrect());
+            Require(!archer.Alive && archer.Fallen && archer.Hidden && grave != null && grave.Current &&
+                archer.Corpse == null && !archer.CheckResurrect(), "death");
+        }
+
+        private static void Expire()
+        {
+            CharacterClone archer = Actors[0];
+            DoubleTombstone stone = archer.Memorial;
+            Require(stone != null && stone.Current && archer.Fallen && !archer.Alive && archer.Hidden, "fallen");
+            // Only this marker's deadline is prepared, after checking the real cold entry.
+            const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+            DateTime expired = DateTime.UtcNow.AddMilliseconds(-1);
+            typeof(DoubleTombstone).GetField("m_Until", flags).SetValue(stone, expired);
+            Require(!stone.Current, "late");
+            typeof(DoubleTombstone).GetMethod("Schedule", flags).Invoke(stone, null);
+            Copies.CreateCloneOf(Owners[0]);
+            Note("expired", Id(archer), Id(stone), expired.Ticks, archer.Deleted, stone.Deleted,
+                CharacterClone.LostDuringAbsence(Owners[0]), Id(Find(0)));
+            Require(archer.Deleted && stone.Deleted && Find(0) == null &&
+                CharacterClone.LostDuringAbsence(Owners[0]), "replacement");
+            Actors[0] = null;
+        }
+
+        private static int Count(Type type, string name)
+        {
+            object value = type.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            return (int)value.GetType().GetProperty("Count").GetValue(value, null);
+        }
+
+        internal static void Seal()
+        {
+            Require(Ready && !Stopped && !Sealed && Boot < 2, "incomplete");
+            Snapshot("seal");
+            Sealed = true;
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                for (int i = 0; i < 2; ++i)
+                {
+                    if (Boot == 0)
+                        Admit(i);
+                    Owners[i] = Slots[i][0] as PlayerMobile;
+                    Actors[i] = Find(i);
+                    Require(Owners[i] != null && (Actors[i] != null) == (Boot != 2 || i == 1), "availability");
+                }
+                if (Boot == 0)
+                    Dismount();
+                Snapshot("opened");
+                if (Boot == 0)
+                    Spend();
+                else if (Boot == 1)
+                    Expire();
+                else
+                    Copies.CreateCloneOf(Owners[0]);
+                Snapshot("checked");
+                Ready = true;
+                return;
+            }
+            if (mark == "saved")
+            {
+                Require(Sealed, "unsealed");
+                Snapshot(mark);
+                return;
+            }
+            Require(mark == "pulse" || mark == "end", "report");
+            int prior = Lines;
+            Snapshot(mark == "pulse" ? "p" + (++Polls) : mark);
+            int waiting = Count(typeof(ActorRoutine), "Waiting");
+            int routes = Count(typeof(ResidentTravel), "Pending");
+            int held = StandingSpots.Count;
+            long ms = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", ms + "\t" + waiting + "\t" + routes + "\t" + held + "\n");
+            Note("poll", mark, ms, waiting, routes, held, Loops, Lines - prior + 1);
+            UmbraGuard.Census(waiting, routes, held, Lines - prior, Loops, 0);
+            Require(waiting == 0 && routes == 0 && held == 0, "unexpected work");
+            Loops = 0;
+        }
+    }
+}

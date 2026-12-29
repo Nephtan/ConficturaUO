@@ -316,8 +316,8 @@ def prepare(meta, args, predecessor=None):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn", "EstateBridge", "QuestBridge")))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "PairRestore", "WriteEdge")
+    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "DoubleStock")))
+    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "PairRestore", "WriteEdge")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
                or (args.probe in ("EstateBridge", "QuestBridge") and not native_control)
                or args.trade_audit or "nativeGate" in meta)
@@ -390,6 +390,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "ReturnWalk":
         import return_walk
         return_walk.install(sys.modules[__name__], meta)
+    if args.probe == "DoubleStock":
+        import double_stock
+        double_stock.install(sys.modules[__name__], meta)
     if args.probe == "PairRestore":
         import pair_restore
         pair_restore.install(sys.modules[__name__], meta)
@@ -628,6 +631,8 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == resale.REGISTRY, "Changed resale sources")
     if args.probe == "ReturnWalk":
         require(meta["registryProof"]["inputs"] == return_walk.REGISTRY, "Changed return_walk sources")
+    if args.probe == "DoubleStock":
+        require(meta["registryProof"]["inputs"] == double_stock.REGISTRY, "Changed double_stock sources")
     if args.probe == "PairRestore":
         require(meta["registryProof"]["inputs"] == pair_restore.REGISTRY, "Changed pair_restore sources")
     if args.probe == "WriteEdge":
@@ -716,19 +721,19 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_stations", "visit_saves"))
     require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
     if stamped is not None or file.exists():
-        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge"):
+        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock"):
             count = int(safe(folder / "locked.tsv").read_text())
             if meta["args"]["probe"] == "ContractSave":
                 require(count == 12, "Unexpected companion slot count")
             if meta["args"]["probe"] == "StableReturn":
                 require(count == 5, "Unexpected pending contract count")
-            if meta["args"]["probe"] in ("EstateBridge", "QuestBridge"):
+            if meta["args"]["probe"] in ("EstateBridge", "QuestBridge", "DoubleStock"):
                 require(count == 2, "Unexpected estate slot count")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
@@ -757,7 +762,7 @@ def pressure(meta, event, folder, stamped=None):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations")
@@ -891,6 +896,10 @@ def launch(meta, args, env, index, write):
         import return_walk
         require(index in range(3) and write == (index < 2), "Unexpected return_walk boot")
         seconds = return_walk.SECONDS[index]
+    if args.probe == "DoubleStock":
+        import double_stock
+        require(index in range(3) and write == (index < 2), "Unexpected double_stock boot")
+        seconds = double_stock.SECONDS[index]
     if args.probe == "PairRestore":
         import pair_restore
         require((index in range(4) or index in pair_restore.FAULTS) and write == (index < 2), "Unexpected pair_restore boot")
@@ -1074,6 +1083,8 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "ReturnWalk":
                 return_walk.collect(sys.modules[__name__], event, folder)
+            if args.probe == "DoubleStock":
+                double_stock.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
             if args.probe == "PairRestore":
                 pair_restore.collect(sys.modules[__name__], event, folder)
@@ -1620,6 +1631,8 @@ def launch(meta, args, env, index, write):
         resale.verify_closed(sys.modules[__name__], meta)
     if args.probe == "ReturnWalk":
         return_walk.verify_closed(sys.modules[__name__], meta)
+    if args.probe == "DoubleStock":
+        double_stock.verify_closed(sys.modules[__name__], meta)
     if args.probe == "PairRestore":
         pair_restore.verify_closed(sys.modules[__name__], meta)
     if args.probe == "WriteEdge":
@@ -1743,7 +1756,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -2159,6 +2172,9 @@ def main():
     elif args.probe == "ReturnWalk":
         import return_walk
         return_walk.lock(sys.modules[__name__])
+    elif args.probe == "DoubleStock":
+        import double_stock
+        double_stock.lock(sys.modules[__name__])
     elif args.probe == "PairRestore":
         import pair_restore
         pair_restore.lock(sys.modules[__name__])
@@ -2191,7 +2207,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_saves", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
@@ -2268,6 +2284,8 @@ def main():
                         resale.before_read(sys.modules[__name__], meta)
                     if args.probe == "ReturnWalk":
                         return_walk.before_read(sys.modules[__name__], meta)
+                    if args.probe == "DoubleStock":
+                        double_stock.before_read(sys.modules[__name__], meta)
                     launch(meta, args, env, index, index < final_read)
                     if index == final_read:
                         require(verify_pair() == parent, "Unexpected child writes")

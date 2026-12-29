@@ -2590,3 +2590,7 @@ Owner approval covers a single normal interval with admissions and writes withhe
 ## 2026-12-29 14:58 UTC · M4-68 · Stage the temporary offline double and rescue paths
 
 Isolated Release project build ide08 matched all 43 staged sources, 6,768 entries, no errors and 51 warnings. New marker and CharacterClone version 1 are test-only. M4-65/66 remain active pending native spend, permission, lifecycle, client and cold custody checks. No population admission, prior suite reuse or deployment.
+
+## 2026-12-29 15:09 UTC · M4-69 · Close source gaps and pin the first finite-stock test
+
+The first compile caught a runtime assembly mismatch before server admission. The follow-up source also closes copied mount, level reward, recent human contribution and staff custody gaps. IDE09 verified project inclusion and compilation. Register lw382 only for stock, death, expiry and custody on the corrected isolated candidate. Client, reward and rescue outcomes remain open.
