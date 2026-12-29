@@ -2263,3 +2263,7 @@ Read-only combat and connection review. Chava’s last 16-tile separation indepe
 ## 2026-12-29 03:32 UTC · P13-H5 · One connection through its natural close if permitted
 
 Register the two reviewers’ agreed bounded loopback question after 09f2ef31. The H2 compiler, reference and meter checks pass. One asynchronous listener, one separate peer, a fixed 20-exchange burst and unforced close or immediate refusal. No shard, game action, forced collection or changed gate. See [the registration](EXPEDITIONS.md#p13-h5--one-connection-through-its-natural-close-if-permitted).
+
+## 2026-12-29 03:43 UTC · P13-H6 · All socket operations settled, three retired workers still had Windows handles
+
+The [bounded loopback receipt](evidence/connection-lifetime.json) from 3a194ea7 had one accept and rearm, 20 checked echoes, a normal half-close and EOF. Listener disposal resolved the last pending accept. All 26 handle windows clear. Three callback thread objects still had references at 95 s, 30–65 s after first observed termination. The final reading was 311 handles with none of those callback IDs active. The [offline check and limits](EXPEDITIONS.md#p13-h6--closed-connection-outstanding-windows-references) distinguish the transition at disposal from the stable readings. No forced collection, game visit, guard change, release verdict or cause assigned to earlier stops. M3 remains open.
