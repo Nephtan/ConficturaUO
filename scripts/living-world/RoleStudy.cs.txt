@@ -1,0 +1,335 @@
+// Disposable comparison. Only a named actor's first directed decision can use the alternative.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class RolePreference
+    {
+        internal static bool Ordinary(BaseCreature actor)
+        {
+            return actor != null && actor.Alive && !actor.Deleted && !actor.Controlled &&
+                !actor.Summoned && !actor.BardProvoked && !actor.BardPacified &&
+                actor.Team > 0 && actor.FightMode == FightMode.Closest &&
+                actor.ConstantFocus == null && actor.AIObject != null && actor.Map != null &&
+                actor.Map != Map.Internal && actor.AccessLevel == AccessLevel.Player;
+        }
+
+        internal static bool Offense(BaseCreature self, Mobile subject, FightMode mode, bool players,
+            bool friends, bool foes)
+        {
+            if (!Ordinary(self) || mode != FightMode.Closest || players || friends || !foes)
+                return false;
+            Type type = self.GetType();
+            bool mage = (type == typeof(RatmanMage) || type == typeof(OrcishMage)) &&
+                self.AI == AIType.AI_Mage && self.AIObject.GetType() == typeof(MageAI);
+            bool archer = type == typeof(RatmanArcher) && self.AI == AIType.AI_Archer &&
+                self.AIObject.GetType() == typeof(ArcherAI) &&
+                self.TacticalTargetProfile == AITacticalTargetProfile.Skirmisher;
+            BaseCreature foe = subject as BaseCreature;
+            if ((!mage && !archer) || !Ordinary(foe) || foe.Blessed || !self.InLOS(foe) ||
+                foe.TacticalTargetProfile == AITacticalTargetProfile.None)
+                return false;
+            BaseCreature peer = foe.Combatant as BaseCreature;
+            return Ordinary(peer) && peer != self && peer.Combatant == foe && peer.Team == self.Team &&
+                peer.TacticalTargetProfile != AITacticalTargetProfile.None && self.InRange(peer, 8) &&
+                self.CanSee(peer) && self.InLOS(peer) && self.IsFriend(peer) &&
+                peer.CanSee(foe) && peer.InLOS(foe) && peer.IsEnemy(foe) && peer.CanBeHarmful(foe, false);
+        }
+
+        internal static bool Support(BaseCreature self, Mobile subject, bool opening, int need)
+        {
+            BaseCreature patient = subject as BaseCreature;
+            return opening && need < 2 && Ordinary(self) && self.GetType() == typeof(Daemon) &&
+                self.AI == AIType.AI_Healer && self.AIObject.GetType() == typeof(HealerAI) &&
+                Ordinary(patient) && patient.GetType() == typeof(Orc) && self.Team == patient.Team &&
+                self.IsFriend(patient) && self.CanSee(patient) && self.InLOS(patient) &&
+                self.CanBeBeneficial(patient, false);
+        }
+    }
+
+    public static class RoleStudy
+    {
+        private static readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
+        private static readonly List<string> Rows = new List<string>();
+        private static readonly List<BaseCreature> Cast = new List<BaseCreature>();
+        private const BindingFlags Flags = BindingFlags.NonPublic | BindingFlags.Static;
+        private static int Lost, Written, Loops, Case;
+        private static bool Opening, Pilot;
+        private static BaseCreature Actor, Near, Far, Ally;
+        private static Point3D Home;
+
+        public static void Initialize()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != "0" || Directory.Exists("Saves"))
+                throw new InvalidOperationException("Role comparison requires a sterile copy");
+            Session.Observed += Observe;
+        }
+
+        private static void Row(params object[] cells)
+        {
+            if (Rows.Count >= 6000)
+                ++Lost;
+            else
+                Rows.Add(Clock.ElapsedTicks + "\t" + Case + "\t" + String.Join("\t", cells));
+        }
+
+        private static int Id(Mobile actor) { return actor == null ? 0 : actor.Serial.Value; }
+        private static string Kind(object value) { return value == null ? "-" : value.GetType().Name; }
+        private static long Scale(double value) { return (long)Math.Round(value * 1000000.0); }
+
+        // The caller has already passed native rank, mode, faction, visibility and harmful gates.
+        internal static double Select(BaseCreature source, Mobile target, FightMode mode, bool players,
+            bool friends, bool foes, double rank)
+        {
+            if (!Opening || source != Actor)
+                return rank;
+            bool applies = Pilot && RolePreference.Offense(source, target, mode, players, friends, foes);
+            double after = applies ? Math.Min(rank + 1.0, 4.0 - source.GetDistanceToSqrt(target)) : rank;
+            Row("score", Id(source), Id(target), mode, players, friends, foes, Scale(rank), Scale(after),
+                Id(target.Combatant), Id(Ally.Combatant), source.InLOS(target), source.InLOS(Ally));
+            return after;
+        }
+
+        internal static double Assist(BaseCreature source, Mobile target, bool all, int need, double rank)
+        {
+            if (!Opening || source != Actor)
+                return rank;
+            bool applies = Pilot && RolePreference.Support(source, target, all, need);
+            double after = applies ? rank + 1.0 : rank;
+            Row("aid", Id(source), Id(target), all, need, target.HitsMax - target.Hits, Scale(rank),
+                Scale(after), source.InLOS(target), source.CanBeBeneficial(target, false));
+            return after;
+        }
+
+        internal static void Recipient(BaseCreature source, Mobile target, object cursor, string phase)
+        {
+            if (source == Actor)
+                Row("cursor", phase, Id(source), Id(target), Kind(cursor), Kind(source.Spell),
+                    source.Mana, target.Hits, target.HitsMax, source.CanSee(target), source.InLOS(target));
+        }
+
+        internal static void Spent(Mobile source, object spell, int before, int cost)
+        {
+            if (source == Actor)
+                Row("mana", Id(source), Kind(spell), before, cost, source.Mana);
+        }
+
+        internal static void Patient(BaseCreature source, Mobile patient)
+        {
+            if (Opening && source == Actor)
+                Row("patient", Id(source), Id(patient), source.Mana);
+        }
+
+        private static Point3D Ground()
+        {
+            Map map = Map.Sosaria;
+            for (int x = 1280; x <= 1664; x += 8)
+            {
+                for (int y = 1264; y < 1392; y += 2)
+                {
+                    int z = map.GetAverageZ(x, y);
+                    Point3D home = new Point3D(x, y, z);
+                    bool ok = true;
+                    for (int i = 0; ok && i < 5; ++i)
+                        for (int j = 0; ok && j < 2; ++j)
+                        {
+                            Point3D p = new Point3D(x + i, y + j, z);
+                            ok = map.GetAverageZ(p.X, p.Y) == z && SiteScan.Home(map, p) &&
+                                !SiteScan.Guarded(map, p) && Region.Find(home, map) == Region.Find(p, map);
+                        }
+                    if (ok)
+                        return home;
+                }
+            }
+            throw new InvalidOperationException("No public arena");
+        }
+
+        private static BaseCreature Place(BaseCreature actor, int x, int y, int team)
+        {
+            Point3D p = new Point3D(Home.X + x, Home.Y + y, Home.Z);
+            Map.Sosaria.GetSector(p).Activate();
+            actor.Team = team;
+            actor.MoveToWorld(p, Map.Sosaria);
+            Cast.Add(actor);
+            return actor;
+        }
+
+        private static void View(string phase)
+        {
+            Row("state", phase, Id(Actor), Kind(Actor), Kind(Actor.AIObject), Actor.AI, Actor.Team,
+                Actor.TacticalTargetProfile, Id(Actor.Combatant), Id(Actor.FocusMob), Kind(Actor.Spell),
+                Actor.Mana, Actor.Hits, Actor.Alive, Id(Near), Near.Hits, Id(Far), Far.Hits, Id(Ally));
+        }
+
+        private static void Clear()
+        {
+            Opening = false;
+            Actor = Near = Far = Ally = null;
+            foreach (BaseCreature actor in Cast)
+                if (!actor.Deleted)
+                    actor.Delete();
+            Cast.Clear();
+        }
+
+        private static void Negative(string name, BaseCreature actor, FightMode mode, bool playerOnly)
+        {
+            bool offense = RolePreference.Offense(actor, Far, mode, playerOnly, false, true);
+            bool support = RolePreference.Support(actor, Near, true, 1);
+            Row("out", name, Kind(actor), Kind(actor.AIObject), actor.Team, actor.TacticalTargetProfile,
+                offense, support);
+        }
+
+        private static void Exclusions()
+        {
+            Actor = Place(new RatmanMage(), 0, 0, 17);
+            Near = Place(new Lizardman(), 3, 0, 18);
+            Far = Place(new Lizardman(), 3, 1, 18);
+            Ally = Place(new Ratman(), 4, 1, 17);
+            Negative("idle", Actor, FightMode.Closest, false);
+            Ally.Combatant = Far;
+            Far.Combatant = Ally;
+            Negative("strong", Actor, FightMode.Strongest, false);
+            Negative("weak", Actor, FightMode.Weakest, false);
+            Negative("player", Actor, FightMode.Closest, true);
+            Far.Blessed = true;
+            Negative("blessed", Actor, FightMode.Closest, false);
+            Far.Blessed = false;
+            Actor.Team = 0;
+            Negative("unassigned", Actor, FightMode.Closest, false);
+            Actor.Team = 17;
+            Actor.BardPacified = true;
+            Negative("pacified", Actor, FightMode.Closest, false);
+            Actor.BardPacified = false;
+            Actor.AI = AIType.AI_Melee;
+            Negative("switched", Actor, FightMode.Closest, false);
+            Clear();
+            Near = Place(new Orc(), 3, 0, 17);
+            Far = Place(new Lizardman(), 3, 1, 18);
+            Ally = Place(new Ratman(), 4, 1, 17);
+            Ally.Combatant = Far;
+            Far.Combatant = Ally;
+            Negative("townHealer", Place(new Healer(), 0, 0, 17), FightMode.Closest, false);
+            Negative("townShop", Place(new Server.Mobiles.Blacksmith(), 0, 1, 17), FightMode.Closest, false);
+            Clear();
+            Actor = Place(new Daemon(), 0, 0, 17);
+            Near = Place(new Orc(), 3, 0, 17);
+            Actor.AI = AIType.AI_Healer;
+            Row("aidOut", RolePreference.Support(Actor, Near, false, 0),
+                RolePreference.Support(Actor, Near, true, 2));
+            Near.Team = 18;
+            Row("otherTeam", RolePreference.Support(Actor, Near, true, 1));
+            Clear();
+        }
+
+        private static void Next()
+        {
+            if (Actor != null)
+            {
+                View("finish");
+                Clear();
+            }
+            if (Case == 8)
+            {
+                Row("complete", Case);
+                return;
+            }
+            ++Case;
+            Pilot = Case % 2 == 0;
+            bool aid = Case > 6;
+            BaseCreature body;
+            if (Case <= 2)
+                body = new RatmanMage();
+            else if (Case <= 4)
+                body = new OrcishMage();
+            else if (!aid)
+                body = new RatmanArcher();
+            else
+            {
+                body = new Daemon();
+                Row("switch", Id(body), body.AI, Kind(body.AIObject));
+                body.AI = AIType.AI_Healer;
+            }
+            Actor = Place(body, 0, 0, 17);
+            if (!aid)
+            {
+                Near = Place(new Lizardman(), 3, 0, 18);
+                Far = Place(new Lizardman(), 3, 1, 18);
+                Ally = Place(new Ratman(), 4, 1, 17);
+                Ally.Combatant = Far;
+                Far.Combatant = Ally;
+                Actor.ForceReacquire();
+            }
+            else
+            {
+                Near = Place(new Orc(), 3, 0, 17);
+                Far = Place(new Orc(), 3, 1, 17);
+                Near.Hits = Near.HitsMax - 11;
+                Far.Hits = Far.HitsMax - 41;
+            }
+            Row("pair", Pilot, Actor.X, Actor.Y, Near.X, Near.Y, Far.X, Far.Y,
+                Near.Team, Far.Team, Near.HitsMax, Far.HitsMax, Actor.Controlled, Actor.Summoned,
+                Actor.BardProvoked, Actor.BardPacified, Actor.InLOS(Near), Actor.InLOS(Far));
+            View("open");
+            Opening = true;
+            try
+            {
+                if (aid)
+                    Actor.AIObject.Think();
+                else
+                    Actor.AIObject.DoActionWander();
+            }
+            finally { Opening = false; }
+            View("selected");
+            Timer.DelayCall(TimeSpan.FromSeconds(9), Next);
+        }
+
+        private static int Size(Type owner, string field)
+        {
+            object list = owner.GetField(field, Flags).GetValue(null);
+            return (int)list.GetType().GetProperty("Count").GetValue(list, null);
+        }
+
+        private static void Observe(string mark)
+        {
+            if (mark == "started")
+            {
+                Clock.Start();
+                Core.Slice += delegate { ++Loops; };
+                Home = Ground();
+                Row("floor", Home.X, Home.Y, Home.Z, System.Diagnostics.Stopwatch.Frequency);
+                Exclusions();
+                Next();
+                return;
+            }
+            if (mark != "pulse" && mark != "end")
+                throw new InvalidOperationException("Unexpected role save");
+            if (Actor != null)
+                View(mark);
+            int w = Size(typeof(ActorRoutine), "Waiting");
+            int r = Size(typeof(ResidentTravel), "Pending");
+            int h = StandingSpots.Count;
+            IDictionary claims = (IDictionary)typeof(StandingSpots).GetField("Claims", Flags).GetValue(null);
+            foreach (ResidentMobile ignored in claims.Keys)
+                UmbraGuard.Owner(false);
+            long stamp = Clock.ElapsedMilliseconds;
+            File.AppendAllText("_lw/queues.tsv", stamp + "\t" + w + "\t" + r + "\t" + h + Environment.NewLine);
+            Row("poll", mark, stamp, w, r, h, Loops);
+            int count = Rows.Count - Written;
+            using (StreamWriter sw = new StreamWriter("_lw/roles.tsv", true))
+                while (Written < Rows.Count)
+                    sw.WriteLine(Rows[Written++]);
+            UmbraGuard.Census(w, r, h, count, Loops, Lost);
+            Loops = 0;
+        }
+    }
+}
