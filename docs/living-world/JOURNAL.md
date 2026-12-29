@@ -2626,3 +2626,7 @@ lw385 preserved both 0x1167 stones through a native save and reload. Only the co
 ## 2026-12-29 16:06 UTC · M4-77 · Register player spell delivery to upright markers
 
 Register lw386 on d84f96a1. The preflight compiled the staged scripts and checked independent simulated failures. The earlier stopped receipt remains rejected for full completion. Require actual held charge, mana, consumable and restoration evidence. Preserve all stops.
+
+## 2026-12-29 16:12 UTC · M4-78 · Identify the actual caster's staff in the presence of a replica
+
+Preserve lw386 before client startup. The G1 write returned but cold ReadTool threw. Its world-wide single-staff assumption did not allow the visitor's own double. Retain the failure and the collector's missing reason. A compile-only attempt at the revised harness needed a local type fix. Register only the corrected observation for the unexposed cast, with the same game, guards and visit limits.

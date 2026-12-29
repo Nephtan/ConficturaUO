@@ -8,9 +8,9 @@ import check_visit_aid as base
 import lab
 import visit_aid
 
-ARGS = ["lw386", *visit_aid.ARGS[1:-1], "arcana"]
+ARGS = ["lw387", *visit_aid.ARGS[1:-1], "arcana"]
 TREE = "d57a984620bc41bd109fc85e6642931a39965a84"
-REGISTRY = "203e145d8d0e9edf25b94fce01f7ecbd6c98887a684a338190d6ce135c2e5d11"
+REGISTRY = "0073d80f154352351a7db2e3078278541dd72d6c4dc23fc68eff25c382f17a34"
 SPELLS = ("Magic/Magery/Magery 8th/Resurrection.cs",
           "Magic/Witch/Effects/VampireGift.cs", "Magic/Druidism/Effects/RestorativeSoilSpell.cs")
 ITEMS = ("ResurrectionMagicStaff", "ResurrectionScroll", "VampireGiftScroll", "RestorativeSoilPotion")
@@ -136,6 +136,20 @@ def prefix(boots):
         previous,state = base.identity(event,previous,count=4,art=0x1167)
         rows = base.records(event)
         magic = [r[1:] for r in rows if r[0]=="magic"]
+        if i or any(r[0]=="copy" for r in rows):
+            replicas = [r[1:] for r in rows if r[0]=="copy"]
+            cuts = [r for r in rows if r[0]=="cut"]
+            for replica,cut,original in zip(replicas,cuts,magic,strict=True):
+                n,serial,deleted,root,charges=replica
+                assert n==cut[1] and serial!=original[1] and serial==replicas[0][1]
+                if serial=="0":
+                    assert cut[11]=="0" and root=="0" and deleted=="False" and charges=="-1"
+                elif deleted=="False":
+                    assert root==cut[11]!="0" and charges==original[2] and cut[5]=="False"
+                else:
+                    assert i==1 and cut[11]=="0"
+            if i==1:
+                assert replicas[0][1]!="0" and replicas[-1][2]=="True"
         assert [r[0] for r in magic]==[str(j) for j in range(1,len(state)+1)]
         if i:
             assert [d[2:8]+d[10:19] for d in state[0][0]]==[d[2:8]+d[10:19] for d in saved[0]]
@@ -161,14 +175,30 @@ def verify(meta):
     return prefix(meta["boots"])
 
 
+def setup_failure():
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw386.json.gz").read_bytes())
+    assert sha256(raw).hexdigest()=="dfbedf5ab7a3c9749729da899502e5b4a9eaf80816f81cfd4e87e3d097eeccee"
+    meta = json.loads(raw)
+    assert meta["head"]=="186f656c2c09500872fd700e5ae45144416f5286" and meta["dataTree"]==TREE
+    assert not meta["success"] and meta["stop"]=="Unexpected double evidence"
+    assert meta["registryProof"]["inputs"]=="203e145d8d0e9edf25b94fce01f7ecbd6c98887a684a338190d6ce135c2e5d11"
+    saved,failed = meta["boots"]
+    assert prefix([saved]) is None and list(map(len,meta["aidImages"]))==[43]
+    assert failed["exit"]==0xe0434352 and not failed["client"]["started"]
+    assert failed["audited"]==0 and not failed["client"]["established"] and "aid" not in failed
+    return "G1 only, startup failed, no client"
+
+
 if __name__=="__main__":
     assert __debug__
     if sys.argv[1:]==["--preflight"]:
         preflight()
+    elif sys.argv[1:]==["--setup-failure"]:
+        print(setup_failure())
     elif sys.argv[1:]==["--closed"]:
         raw = gzip.decompress((lab.root/"docs/living-world/evidence"/(ARGS[0]+".json.gz")).read_bytes())
         meta = json.loads(raw)
         assert meta["success"]
         print(sha256(raw).hexdigest(),verify(meta))
     else:
-        raise SystemExit("Choose --preflight or --closed")
+        raise SystemExit("Choose --preflight, --setup-failure or --closed")

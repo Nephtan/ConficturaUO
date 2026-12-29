@@ -28,23 +28,40 @@ namespace LW
             p.Mana = p.ManaMax;
         }
 
+        private static ResurrectionMagicStaff Replica;
+
         private static void ReadTool()
         {
+            Mobile copy = CopyOf(Visitor);
             foreach (Item item in World.Items.Values)
             {
                 ResurrectionMagicStaff staff = item as ResurrectionMagicStaff;
-                if (staff != null)
+                if (staff == null)
+                    continue;
+
+                if (staff.RootParent == Visitor)
                 {
-                    Need(Tool == null && staff.RootParent == Visitor, "staff identity");
+                    Need(Tool == null, "second original staff");
                     Tool = staff;
                 }
+                else
+                {
+                    Need(copy != null && staff.RootParent == copy && Replica == null && !staff.Movable, "staff origin");
+                    Replica = staff;
+                }
             }
-            Need(Tool != null, "staff missing");
+            Need(Tool != null && (copy == null) == (Replica == null), "staff ownership");
+            if (Replica != null)
+                Need(Tool != Replica && Replica.Charges == Tool.Charges, "staff charges");
         }
 
         private static void ArcaneStock()
         {
             Need(Tool != null && !Tool.Deleted && Tool.RootParent == Visitor, "staff custody");
+            if (Logins > 0)
+                Need(Replica == null || Replica.Deleted, "replica still present");
+            Write("copy", Cuts, Id(Replica), Replica != null && Replica.Deleted,
+                Replica == null ? 0 : Id(Replica.RootParent as Mobile), Replica == null ? -1 : Replica.Charges);
             Write("magic", Cuts, Id(Tool), Tool.Charges, Tool.Parent == Visitor,
                 Visitor.Skills[SkillName.Magery].BaseFixedPoint, Visitor.Skills[SkillName.Druidism].BaseFixedPoint,
                 Visitor.Skills[SkillName.Necromancy].BaseFixedPoint, Visitor.ManaMax);

@@ -12,7 +12,7 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
-    if sys.argv[1:] and sys.argv[1] == "lw386":
+    if sys.argv[1:] and sys.argv[1] == "lw387":
         import visit_arcana
         return visit_arcana.lock(lab)
     receipt = lab.root / "docs/living-world/evidence" / (ARGS[0] + ".json.gz")
@@ -124,7 +124,8 @@ def collect(lab, event, folder):
     if path.exists():
         rows = path.read_text("utf-8-sig").splitlines()
         lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-            r"(?:cut|double|action|loss|item|stop|cast|magic)(?:\t[-a-zA-Z0-9_+/=]+)+", r) for r in rows),
+            r"(?:cut|double|action|loss|item|cast|magic|copy)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
+            or re.fullmatch(r"stop\t[0-9]+\t[a-z ]{1,40}", r) for r in rows),
             "Unexpected double evidence")
         event["aid"] = rows
 
