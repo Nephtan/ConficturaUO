@@ -2267,3 +2267,7 @@ Register the two reviewers’ agreed bounded loopback question after 09f2ef31. T
 ## 2026-12-29 03:43 UTC · P13-H6 · All socket operations settled, three retired workers still had Windows handles
 
 The [bounded loopback receipt](evidence/connection-lifetime.json) from 3a194ea7 had one accept and rearm, 20 checked echoes, a normal half-close and EOF. Listener disposal resolved the last pending accept. All 26 handle windows clear. Three callback thread objects still had references at 95 s, 30–65 s after first observed termination. The final reading was 311 handles with none of those callback IDs active. The [offline check and limits](EXPEDITIONS.md#p13-h6--closed-connection-outstanding-windows-references) distinguish the transition at disposal from the stable readings. No forced collection, game visit, guard change, release verdict or cause assigned to earlier stops. M3 remains open.
+
+## 2026-12-29 03:52 UTC · P13-H6 review complete
+
+Both reviewers [closed the connection diagnostic](EXPEDITIONS.md#review-disposition). The count difference predates traffic. Delayed cleanup is plausible. The probe retained its accept token, and the extra unclassified handles lack proven owners. No new run, networking change, guard adjustment or M3 acceptance change.

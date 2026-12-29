@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T03:43:39Z",
-  "resume": "M3 remains open. Preserve lw353, its solo and party credit, and the missing partnered resolution, interruption, handoff and final custody. P13-H6 completed once. Submit the archive to both reviewers. No fourth attempt, guard change or repeat. Changes to acceptance belong to Jeremy.",
+  "updated": "2026-12-29T03:52:31Z",
+  "resume": "Both reviewers closed P13-H6. No further probe or change to networking or safeguards. Preserve lw353 and its solo and party credit. M3 remains open for linked partnered resolution, interruption, handoff and final custody. No fourth attempt. Changes to acceptance belong to Jeremy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -646,7 +646,7 @@
       "historical": "Pending",
       "status": "Active",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Both reviewers to challenge H6 using its archived receipt only. All prior stops stand. No new connection check, expedition or guard change.",
+      "next": "P13-H6 closed after both reviews. Preserve P13 and P14, all prior stops and the separate M3 acceptance boundary. No new probe or expedition.",
       "reports": [
         "L1",
         "E2",
@@ -13994,13 +13994,15 @@
       "release": false
     },
     "P13-H6": {
+      "review": "Independent Review and Game & Systems Design concur. Close the diagnostic only. Delayed cleanup is plausible. No fault specific to server networking or safe raw-count adjustment established.",
       "utc": "2026-12-29T03:43:39Z",
       "summary": "All socket operations settled, three retired workers still had Windows handles",
       "receipts": [
         "connection-lifetime.json"
       ],
       "parent": "3a194ea7",
-      "sha256": "22b18411eedcb8e09447752e9194061b5e4ba03a602364c1b75da1895ea0f6de"
+      "sha256": "22b18411eedcb8e09447752e9194061b5e4ba03a602364c1b75da1895ea0f6de",
+      "reviewed": "2026-12-29T03:52:31Z"
     }
   }
 }

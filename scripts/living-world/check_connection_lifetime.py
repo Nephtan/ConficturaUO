@@ -31,6 +31,8 @@ def check_sources(data):
     old = next(test for test in base['cases'] if test['mode'] == 'apm')
     readings = [int(s.split()[3]) for s in old['lines'] if s.startswith(('sample ', 'stop '))]
     assert readings[::3] == [272, 283, 284, 289, 294] and old['lines'][-1].startswith('stop ')
+    current = [int(s.split()[3]) for s in data['lines'] if s.startswith('sample ')]
+    assert [a-b for a, b in zip(current[:7], readings)] == [0, 0, 0, 15, 15, 15, 13]
     return [s.split() for s in old['lines'] if s.startswith('done ')]
 
 
@@ -278,6 +280,16 @@ def collection_context():
     assert [r[4] for r in checks] == [2, -70, -50, -64, -82, -65, -66, -85]
     assert [r[5] for r in checks] == [71, 25, 25, 41, 20, 55, 66, 59]
     assert [r[6] for r in checks] == [(1, 1, 1)] + [(2, 1, 1)]*7
+    # Overlapping comparison windows in the same historical subset. Require
+    # both earlier intervals and the next one. Exclude generation 2 in the
+    # interval immediately before the pair or either interval of that pair.
+    others = []
+    for n, boot, i in rows:
+        series = [rows.get((n, boot, i+j)) for j in (-2, -1, 0, 1)]
+        if all(series) and not any(r[0][2] for r in series[1:]):
+            others.append(series[2][1] + series[3][1])
+    assert (len(others), min(others), max(others)) == (237, -5, 12)
+    print('Overlapping comparisons without nearby generation 2', len(others), min(others), max(others))
     print('Older visits (ID, boot, prior pulse index, preceding delta, event delta, above startup, GC increments)')
     for record in checks:
         print(*record)
