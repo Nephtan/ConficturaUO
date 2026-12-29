@@ -127,7 +127,13 @@ def outcome(rows):
         outcomes = []
         for a,b in zip(cursors[::2],cursors[1::2],strict=True):
             assert a[3]=="before" and b[3]=="after" and a[4:7]==b[4:7] and a[4]==actor
-            outcomes.append([a[5],a[7],a[9],b[9]])
+            assert a[11:13] == ["True","True"]
+            diff = int(a[8])-int(b[8])
+            if a[7] == "AttackSpells":
+                # AttackSpells.Target pays directly. Never count a second CheckSequence debit.
+                assert diff in (2,5,7,10,16,36,46)
+                assert not any(int(a[0]) <= int(r[0]) <= int(b[0]) for r in debits)
+            outcomes.append([a[5],a[7],diff,a[9],b[9]])
         results.append((start[5],enabled,chosen,[(r[4],r[6]) for r in debits],outcomes))
     for item in results:
         print(*item)
@@ -148,4 +154,11 @@ if __name__ == "__main__":
     else:
         path = lab.root/"docs/living-world/evidence/lw367.json.gz"
         result = json.loads(gzip.decompress(path.read_bytes()))
-        outcome(trial.verify(lab, result))
+        rows = trial.verify(lab, result)
+        report = outcome(rows)
+        assert [r[2] for r in report] == ["13","18","21","26","29","34","37","41"]
+        assert [c[0] for r in report[:4] for c in r[4]] == ["13","18","18","21","21","26","26"]
+        assert sum(int(v) for r in report for _,v in r[3]) == 77
+        assert sum(c[2] for r in report for c in r[4] if c[1]=="AttackSpells")==7
+        assert all(not r[3] and not r[4] for r in report[-2:])
+        assert [r[5] for r in rows if r[2]=="patient"]==["0","0"]

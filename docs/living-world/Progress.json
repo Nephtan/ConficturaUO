@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T10:27:58Z",
-  "resume": "Run M4-31 once in the isolated lab and retain the outcome. Keep every population and connected stop binding.",
+  "updated": "2026-12-29T10:32:56Z",
+  "resume": "Complete the prepared support check using native before/after spawn. Retain the five existing profiles. Leave prior growth and connected stops intact.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -114,7 +114,7 @@
       "historical": "Passed",
       "status": "Active",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Evaluate the registered RoleStudy once. Keep stock roles and player rights intact.",
+      "next": "Follow only the missing support action through normal spawn, native cursor, mana cost and observed effect. No expansion.",
       "reports": [
         "A1",
         "I3",
@@ -125,7 +125,8 @@
         "G5",
         "M4-29",
         "M4-30",
-        "M4-31"
+        "M4-31",
+        "M4-32"
       ]
     },
     {
@@ -799,7 +800,8 @@
         "Iron-47",
         "Iron-57",
         "M4-10",
-        "M4-24"
+        "M4-24",
+        "M4-32"
       ]
     },
     "projectTruth": {
@@ -873,7 +875,8 @@
         "M4-24",
         "M4-29",
         "M4-30",
-        "M4-31"
+        "M4-31",
+        "M4-32"
       ]
     },
     "spawnsAndFacets": {
@@ -2396,7 +2399,8 @@
         "I5",
         "M4-29",
         "M4-30",
-        "M4-31"
+        "M4-31",
+        "M4-32"
       ]
     },
     "AIOverhaul6": {
@@ -2407,7 +2411,8 @@
         "I4",
         "I5",
         "M4-29",
-        "M4-30"
+        "M4-30",
+        "M4-32"
       ]
     },
     "originalEleven": {
@@ -14457,6 +14462,13 @@
       "utc": "2026-12-29T10:27:58Z",
       "summary": "Register one sterile role comparison on the integrated sources",
       "receipts": []
+    },
+    "M4-32": {
+      "utc": "2026-12-29T10:32:56Z",
+      "summary": "See both hostile mage choices carried through to real spell targeting",
+      "receipts": [
+        "lw367.json.gz"
+      ]
     }
   }
 }

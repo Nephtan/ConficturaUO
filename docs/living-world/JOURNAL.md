@@ -2415,3 +2415,7 @@ inv06 extends the earlier bound inventory with 33 spell damage records. All 1,45
 ## 2026-12-29 10:27 UTC · M4-31 · Register one sterile role comparison on the integrated sources
 
 Use fresh control and alternative openings on the same geometry for RatmanMage, OrcishMage, RatmanArcher and a healer-switched Daemon. Non-eligible probes, later choices, spell mana and both pressure cadences remain distinct. Preflight compiled. No game script edited, no world started or registration for another population.
+
+## 2026-12-29 10:32 UTC · M4-32 · See both hostile mage choices carried through to real spell targeting
+
+lw367 changed the initial opponent in three of three paired hostile comparisons. Both mages used real spells. Support patient choice changed with no mana available. Include normal initialization for the missing cast. Keep stock profiles unchanged. 104 pressure windows clear.
