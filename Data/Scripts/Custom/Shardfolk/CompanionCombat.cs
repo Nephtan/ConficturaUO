@@ -202,18 +202,20 @@ namespace Server.Custom.Confictura.Shardfolk
         // command or a monster picking a stationary bystander is not participation.
         private bool JoinedFight(BaseCreature foe)
         {
-            DateTime now = DateTime.Now;
+            if (m_PartyHits == null)
+                return false;
+            DateTime now = DateTime.UtcNow;
             foreach (PartyMemberInfo member in m_Group.Members)
             {
                 Mobile player = member.Mobile;
                 if (!Present(player) || player.Hidden || player.Blessed || player.Map != foe.Map ||
                     !player.InRange(foe, 14) || !player.InLOS(foe) || !player.CanSee(foe))
                     continue;
-                // AggressorInfo refreshes on either direction of an existing exchange.
-                // Require a recent positive hit by this human, never their pet or the foe.
+                PartyHit hit;
                 foreach (DamageEntry damage in foe.DamageEntries)
                     if (damage.Damager == player && damage.DamageGiven > 0 && !damage.HasExpired &&
-                        damage.LastDamage <= now && now - damage.LastDamage <= TimeSpan.FromSeconds(15))
+                        m_PartyHits.TryGetValue(damage, out hit) && hit.At <= now &&
+                        now - hit.At <= TimeSpan.FromSeconds(15))
                         return true;
             }
             return false;

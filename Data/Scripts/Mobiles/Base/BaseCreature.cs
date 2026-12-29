@@ -2889,7 +2889,7 @@ namespace Server.Mobiles
         public override DamageEntry RegisterDamage(int amount, Mobile from)
         {
             DamageEntry entry = base.RegisterDamage(amount, from);
-            if (amount > 0 && from is ResidentMobile)
+            if (amount > 0 && (from is ResidentMobile || from is PlayerMobile))
                 CompanionParty.Contribution(this, entry, amount);
             return entry;
         }

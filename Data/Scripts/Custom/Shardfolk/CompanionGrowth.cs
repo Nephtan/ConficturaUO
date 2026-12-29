@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -22,6 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Contact : IDisposable
         {
             internal CompanionParty Seat;
+            internal PlayerMobile Player;
             internal BaseCreature Foe;
             internal SkillName Skill;
             internal bool Spell;
@@ -37,6 +39,57 @@ namespace Server.Custom.Confictura.Shardfolk
         [ThreadStatic]
         private static Contact m_Contact;
         private ConditionalWeakTable<DamageEntry, Lesson> m_Lessons;
+
+        private sealed class PartyHit
+        {
+            internal DateTime At;
+        }
+
+        private ConditionalWeakTable<DamageEntry, PartyHit> m_PartyHits;
+
+        // An incoming blow can refresh both an aggression pair and the human's
+        // damage entry (physical reflection). Only mark an actual outbound hit.
+        private static IDisposable HumanContact(Mobile from, BaseCreature foe)
+        {
+            PlayerMobile player = from as PlayerMobile;
+            if (player == null || player.NetState == null || foe == null || Seats.Count == 0 ||
+                !(player.Party is Party))
+                return null;
+            Contact mark = new Contact();
+            mark.Player = player;
+            mark.Foe = foe;
+            mark.Previous = m_Contact;
+            m_Contact = mark;
+            return mark;
+        }
+
+        internal static IDisposable CastingAt(Spells.Spell spell, Mobile from, Mobile defender)
+        {
+            return spell != null && spell.Caster == from ? HumanContact(from, defender as BaseCreature) : null;
+        }
+
+        private static void Outgoing(PlayerMobile player, DamageEntry entry)
+        {
+            Party party = Party.Get(player);
+            if (entry.Damager != player || party == null || !party.Contains(player))
+                return;
+            foreach (PartyMemberInfo member in party.Members)
+            {
+                CompanionParty seat;
+                if (!Seats.TryGetValue(member.Mobile, out seat) || !seat.m_Double ||
+                    !seat.m_Joined || seat.m_Group != party)
+                    continue;
+                if (seat.m_PartyHits == null)
+                    seat.m_PartyHits = new ConditionalWeakTable<DamageEntry, PartyHit>();
+                PartyHit hit;
+                if (!seat.m_PartyHits.TryGetValue(entry, out hit))
+                {
+                    hit = new PartyHit();
+                    seat.m_PartyHits.Add(entry, hit);
+                }
+                hit.At = DateTime.UtcNow;
+            }
+        }
         private DateTime m_LastWrap, m_LastRemedy, m_LowMana;
         private static double m_Growth = 1.0;
         internal static event Action<ResidentMobile, BaseCreature, int> Learned;
@@ -65,6 +118,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static IDisposable ContactWith(Mobile from, Mobile defender, BaseWeapon weapon)
         {
             BaseCreature foe = defender as BaseCreature;
+            if (weapon != null && from is PlayerMobile)
+                return HumanContact(from, foe);
             CompanionParty seat;
             if (!(from is ResidentMobile) || !Teaches(foe) ||
                 !Seats.TryGetValue(from, out seat) || !seat.LiveOrder(foe))
@@ -82,7 +137,14 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Contribution(BaseCreature foe, DamageEntry entry, int amount)
         {
             Contact mark = m_Contact;
-            if (mark == null || mark.Foe != foe || entry == null || entry.Damager != mark.Seat.m_Body)
+            if (mark == null || mark.Foe != foe || entry == null || amount <= 0)
+                return;
+            if (mark.Player != null)
+            {
+                Outgoing(mark.Player, entry);
+                return;
+            }
+            if (entry.Damager != mark.Seat.m_Body)
                 return;
             CompanionParty seat = mark.Seat;
             if (seat.m_Lessons == null)

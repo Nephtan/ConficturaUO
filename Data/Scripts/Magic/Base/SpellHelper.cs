@@ -1179,7 +1179,8 @@ namespace Server.Spells
                 if (target is BaseCreature)
                     ((BaseCreature)target).AlterSpellDamageFrom(from, ref iDamage);
 
-                target.Damage(iDamage, from);
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(spell, from, target))
+                    target.Damage(iDamage, from);
             }
             else
             {
@@ -1311,7 +1312,9 @@ namespace Server.Spells
 
                 WeightOverloading.DFA = dfa;
 
-                int damageGiven = AOS.Damage(target, from, iDamage, phys, fire, cold, pois, nrgy);
+                int damageGiven;
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(spell, from, target))
+                    damageGiven = AOS.Damage(target, from, iDamage, phys, fire, cold, pois, nrgy);
 
                 if (from != null) // sanity check
                 {
@@ -1479,16 +1482,18 @@ namespace Server.Spells
 
                 WeightOverloading.DFA = m_DFA;
 
-                int damageGiven = AOS.Damage(
-                    m_Target,
-                    m_From,
-                    m_Damage,
-                    m_Phys,
-                    m_Fire,
-                    m_Cold,
-                    m_Pois,
-                    m_Nrgy
-                );
+                int damageGiven;
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(m_Spell, m_From, m_Target))
+                    damageGiven = AOS.Damage(
+                        m_Target,
+                        m_From,
+                        m_Damage,
+                        m_Phys,
+                        m_Fire,
+                        m_Cold,
+                        m_Pois,
+                        m_Nrgy
+                    );
 
                 if (m_From != null) // sanity check
                 {
