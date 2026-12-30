@@ -68,6 +68,8 @@ def guard_codes():
 
 
 CATALOG = tuple(guard_codes())
+IMAGE_READ = dict(predicate="helper-image-read", module="observer_win", area="job-audit")
+WATCH_LABELS = tuple(labels for _, _, labels in CATALOG) + (IMAGE_READ,)
 
 # Diagnostic labels only, after Job.audit has already rejected a live member.
 # Match the path already returned for its handle. Never resolve it, open an
@@ -163,6 +165,13 @@ def safe_cause(exc, detail=None):
         # or a synthetic Windows error number for a failed Python check.
         last = exc.__traceback__
         while last and last.tb_next:
+            # A verified member can exit during the image read. Preserve the
+            # original OS error below. Never retry or attribute a previous image.
+            if (detail is not None and isinstance(exc, OSError)
+                    and last.tb_frame.f_code is win.Job.audit.__code__
+                    and last.tb_frame.f_globals is last.tb_next.tb_frame.f_globals is vars(win)
+                    and last.tb_next.tb_frame.f_code is win.filename.__code__):
+                detail.update(IMAGE_READ, line=bounded(last.tb_lineno), imageClass="unavailable")
             last = last.tb_next
         if last is None:
             return "unclassified"
@@ -202,7 +211,7 @@ def put(link, n, value):
 # Use only the unused part of the existing watchdog page. Commit the index
 # last, before retirement. No file access or wait on the stop path.
 def latch(link, detail):
-    index = next(i for i, (_, _, labels) in enumerate(CATALOG, 1) if labels["predicate"] == detail["predicate"])
+    index = next(i for i, labels in enumerate(WATCH_LABELS, 1) if labels["predicate"] == detail["predicate"])
     put(link, 7, PHASES.index(detail["phase"]))
     put(link, 8, detail["line"])
     put(link, 9, detail["audit"])
@@ -213,12 +222,14 @@ def latch(link, detail):
 
 def rescue_detail(link):
     index, phase, line, audit = (get(link, n) for n in range(6, 10))
-    if 1 <= index <= len(CATALOG) and 0 <= phase < len(PHASES) and 1 <= line <= 65535 and 0 <= audit <= 65535:
-        detail = dict(CATALOG[index-1][2], line=line, phase=PHASES[phase], audit=audit)
+    if 1 <= index <= len(WATCH_LABELS) and 0 <= phase < len(PHASES) and 1 <= line <= 65535 and 0 <= audit <= 65535:
+        detail = dict(WATCH_LABELS[index-1], line=line, phase=PHASES[phase], audit=audit)
         if detail["predicate"] == "unexpected-compiler":
             image = get(link, 10)
             if 1 <= image <= len(IMAGE_LABELS):
                 detail["imageClass"] = IMAGE_LABELS[image-1]
+        elif detail["predicate"] == IMAGE_READ["predicate"]:
+            detail["imageClass"] = "unavailable"
         return detail
     return None
 

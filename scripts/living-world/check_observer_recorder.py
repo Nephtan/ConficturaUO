@@ -301,7 +301,11 @@ def receipt(root, image=None):
     s.admission = lambda:None
     s.launch_client = lambda:sys.exit("unexpected synthetic launch")
     active = [True]
+    reads = []
+    lost = image is not None and image[0] is None
     cause = "unexpected-compiler" if image else "job-membership"
+    if lost:
+        cause = "helper-image-read"
 
     def halt():
         notice = observer.rescue_detail(s.watch.link)
@@ -325,18 +329,36 @@ def receipt(root, image=None):
             win.endpoint(None, None, 0, False, False, True)
         return 42
     def member(h, job, matched):
-        assert s.audit_count <= 2
+        assert s.audit_count <= 2 and job == s.job.handle
+        if h != s.server._handle:
+            reads.append(("member", h))
         matched._obj.value = image is not None or s.audit_count == 1
         return 1
-    def helper(pid, birth):
-        assert (pid, birth) == (9, None) and image and active
-        return Box(_handle=2, poll=lambda:None, close=lambda:None)
+    # Exercise the real Owner and filename code on one fake member handle.
+    def helper(access, inherit, pid):
+        assert pid == 9 and image and active and not reads
+        return 2
+    def witness(op, h, value):
+        reads.append((op, h))
+        return value
+    def query(h, flags, buffer, length):
+        witness("read", h, None)
+        if lost:
+            return 0
+        buffer.value = str(image[0])
+        return 1
+    error = OSError(6, PRIVATE)
+    error.winerror = 6
     s.storage = Box(sample=sample, close=lambda:None, high=42, low=[1,2,3,4])
     with patch.multiple(observer, TRACE=s.book.path, HOME=root, STAGE=root/"absent", STATUS=root/"status",
                         SUMMARY=root/"result", clock=lambda:501), patch.object(lab,"scratch",root), \
             patch.multiple(files, endpoint_free=lambda:True, remove_private=lambda:None, CONFIG=root/"absent"), \
-            patch.multiple(win, in_job=member, Owner=helper, filename=lambda h:image[0],
+            patch.multiple(win, in_job=member, open_process=helper, image=query,
+                           birth=lambda h:witness("birth", h, 12000),
+                           wait=lambda h,ms:witness("poll", h, 258),
+                           close_handle=lambda h:witness("close", h, 1),
                            peers=lambda *a:[] if active else [("server",2,0)]*2), \
+            patch.multiple(win.c, get_last_error=lambda:6, WinError=lambda code:error), \
             patch.object(observer.time,"sleep", return_value=None):
         assert s.supervise() is False
         result = json.loads(observer.SUMMARY.read_bytes())
@@ -346,13 +368,21 @@ def receipt(root, image=None):
     assert result["qualified"] is False and result["outcome"] == "unhealthy"
     assert terminal["firstGuard"] == result["firstGuard"] == s.first_guard
     assert terminal["errors"] == result["errors"] == s.errors and len(s.errors) == 2
-    assert s.errors[0].startswith(cause+"-") and s.errors[1].startswith("listener-")
+    assert s.errors[1].startswith("listener-")
+    if lost:
+        assert s.errors[0].startswith("os-error-observer_win-") and s.errors[0].endswith("-6")
+    else:
+        assert s.errors[0].startswith(cause+"-")
     assert s.first_guard["phase"] == "startup" and s.first_guard["audit"] == 2
     assert s.first_guard["predicate"] == cause and s.first_guard["frames"] == 0
     assert PRIVATE.encode() not in records.encode([terminal, result])
     if image:
+        assert reads == [(op, 2) for op in ("birth", "member", "poll", "birth", "read", "close")]
         assert s.first_guard["imageClass"] == image[1]
-        assert s.first_guard["knownCompiler"] is False and s.first_guard["expectedRoot"] is False
+        if lost:
+            assert "knownCompiler" not in s.first_guard and "expectedRoot" not in s.first_guard
+        else:
+            assert s.first_guard["knownCompiler"] is False and s.first_guard["expectedRoot"] is False
     emergency(s.watch.link, cause, image)
     return result["firstGuard"]
 
@@ -384,10 +414,20 @@ def emergency(link, cause, image):
     for invalid in (0, -1, len(observer.IMAGE_LABELS)+1):
         damaged = link.copy()
         observer.put(damaged, 10, invalid)
-        assert "imageClass" not in observer.rescue_detail(damaged)
+        assert observer.rescue_detail(damaged).get("imageClass") == (
+            "unavailable" if cause == "helper-image-read" else None)
 
 
 def privacy():
+    # The same failed lookup outside Job.audit must not identify a helper.
+    with patch.object(win, "image", side_effect=OSError(6, PRIVATE)):
+        try:
+            win.filename(2)
+        except OSError as exc:
+            report = {}
+            assert observer.safe_cause(exc, report).startswith("os-error-") and not report
+        else:
+            raise AssertionError("missing synthetic image failure")
     for text in (PRIVATE, "job-membership", "stage-watch-overrun", PRIVATE+"\\child.exe"):
         try:
             lab.require(False, text)
@@ -428,9 +468,11 @@ if __name__ == "__main__":
         privacy()
         example = receipt(folder)
         for subdir, image in (("known", (Path(win.os.environ["SystemRoot"])/"System32/conhost.exe", "sys32-console")),
-                              ("unknown", (folder/PRIVATE/"conhost.exe", "other"))):
+                              ("unknown", (folder/PRIVATE/"conhost.exe", "other")),
+                              ("lost", (None, "unavailable"))):
             (folder/subdir).mkdir()
-            receipt(folder/subdir, image)
+            captured = receipt(folder/subdir, image)
+            print("Synthetic image", subdir, captured["predicate"], captured["imageClass"])
     assert seen == set(expected), (set(expected)-seen, seen-set(expected))
     print("Synthetic recorder coverage", len(seen), "/", len(expected), "sites. Example", example)
     print("No server, client, network census or process probe. No attribution to the archived pilot.")
