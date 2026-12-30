@@ -1,12 +1,34 @@
 # Disposable Britain observer · O1.1
 
-**Closed without qualification.** Both separately approved visits stopped during startup. Two subsequent server-only checks identified a rejected process at the Windows console host location. The second caught it during runtime compilation. ClassicUO never opened. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. All four assignments are spent.
+**The server reached verified opening. Client observation remains unqualified.** Two earlier visits stopped before login. Two server-only checks then rejected processes at the Windows console host location. The third server-only check completed its opening and cleanup objectives. All five assignments are spent. No client is running. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, acceptance rules and all earlier stops stand.
 
 Jeremy can request a fresh copy during a development pause. In the intended mode he controls ClassicUO, can teleport, inspect and interact, and can leave it open while healthy. There is no gameplay deadline after validation. Closing it discards the world. There is no auto-reconnect, restart, save, replay, background client action or second guest. Normal connection loss ends the visit too. This document proposes an isolation policy for this one purpose. It cannot authorize a launch.
 
-## Next server-only check · registration
+## O1.1e · verified startup only · December 30 at 09:55 CT
 
-Scout relayed a single supervised startup for the changed build on December 30. O1.1e is restricted to the first fault, the verified post-load opening, or 150 seconds. ClassicUO and guest creation stay blocked. Record the job's existing cumulative process counter at opening separately from the later client-admission counter. It can expose a short-lived extra member missed between samples without identifying it. Preserve the reviewed launch inputs and verify cleanup before any handoff.
+Scout relayed one supervised server-only startup. The [registration](../../scripts/living-world/observer_files.py#L25) and cleanup guard used a fresh slot. Design, Independent Review and Test & Integration each verified the exact inputs twice before admission. The staged x86 Release server built with zero errors and a separate build of all 6,771 scripts had 52 warnings and zero errors.
+
+| Verified input | Value |
+| --- | --- |
+| LivingWorld commit | `5ec18d1a1136c17c1127259677e99644e522be09` |
+| Review SHA-256 | `a8a12433df49831fa6a25b67cf67335936518bf9e0e92649e52c6ef4c6a0ac69` |
+| Private image, 7,738 files and 478,074,815 bytes | `a5ae8de13ff2a6a992f7867c9297eb7be35fe66a5930753a3d8561de7302b265` |
+| Server executable SHA-256 | `d7fbe847fdfe2b3a53231b9cb6f7314dbcf7767017375ff04c855b5d0162ade3` |
+
+The [startup command](../../scripts/living-world/observer.py#L841) revalidated the manifest under lock. The first registration and its review remain on disk. Its four redundant working files were reclaimed after comparing the original bytes, sealed terminal and cleanup against the permanent archive. No historical assignment was reused.
+
+- The server was created at 09:55:38.339 CT. Relative to launch initiation, script configuration appeared at 10.898 s, Britain setup at 11.662 s, the first native pulse at 11.663 s and the [verified opening](../../scripts/living-world/observer.py#L610) at 11.726 s. The compiler returned, residents 11 through 14 were present, and the supervisor verified a single listener and no linked sockets. The four roles were carpenter, blacksmith, tailor and tinker.
+- All 96 audits were free of reported faults. The longest audit gap was 126 ms. The only health sample gave 430 handles, 24 threads, 90,927,104 private bytes and 365,723,648 virtual bytes. No multi-sample pressure window was available. One outstanding accept was recorded.
+- [Job accounting](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_basic_accounting_information) gave four cumulative processes. That count includes exited members. The server and the pinned compiler are established. The record cannot identify the other two or exclude a brief console host between audits. No change to admissible executables follows from this count.
+- The opening triggered [immediate forced retirement](../../scripts/living-world/observer.py#L666), as registered. All owned children were gone, the port was free, secrets and the private stage were removed. Time through seal was 1.228 s. The single journal contains one health row and one terminal record. Both checksums matched and all other bytes were zero.
+
+The [six-input receipt](evidence/observer-o11e.json.gz) has decompressed SHA-256 `f431e9943f46bf6ba149462f5f750f561a8697290e98cafcb9da9df0d6b469e2` and journal SHA-256 `bd9e5fc3e63d52de100882117531a34487faea063f8374d9a9840c500c5239c0`. Preserve the command's exit 1, `reason=startup-only`, empty errors, `unhealthy` and `qualified=false`. The [qualification path](../../scripts/living-world/observer.py#L716) requires native settlement and an owner-controlled visit. The forced stop leaves those fields unverified. No client, login, gameplay, sustained health or ordinary shutdown was observed.
+
+Design, Independent Review and Test & Integration each reconciled the closed receipt twice. All three agreed on startup and forced cleanup only. No further server-only check is indicated.
+
+### Client handoff boundary
+
+The verified ClassicUO image `c0e9ef84dee4fa5695699617de7d5673accddb9e6ff1a51629b8e5dfc57669e7` is x64 PE32+ with [Windows GUI subsystem 2](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format). Windows [ignores CREATE_NO_WINDOW for GUI applications](https://learn.microsoft.com/en-us/windows/win32/procthread/process-creation-flags). Leave the existing client flags and helper restrictions intact. A client visit needs a new reviewed registration. Use that visit's own opening total and allow only the registered client to join thereafter. Require authenticated login, a linked loopback peer and a responsive window before announcing readiness. The actual proof still requires the launcher to exit, supervision beyond five minutes, natural recovery, the owner's close and normal verified cleanup.
 
 ## Detached compiler · offline verification
 
