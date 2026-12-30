@@ -26,7 +26,7 @@ CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
            "handle_lifetime.py", "WatchBritain.cs.txt", "VisitorSettings.ps1", "ObserverStation.cs.txt",
-           "ObserverCore.cs.txt", "ObserverEnvelope.cs.txt", "observer_build.py", "observer_files.py",
+           "ObserverCore.cs.txt", "ObserverEnvelope.cs.txt", "ObserverCompiler.cs.txt", "observer_build.py", "observer_files.py",
            "observer_records.py", "observer_win.py", "observer.py", "observer_policy.py", "check_observer.py")
 
 
@@ -157,7 +157,7 @@ def check_manifest(expected):
     meta = json.loads(REVIEW.read_bytes())
     need(meta["drivers"] == source() and meta["source"] == lab.git("rev-parse", "HEAD")
          and meta["dataTree"] == build.TREE and meta["buildTool"] == lab.sha(lab.MSBUILD)
-         and meta["scriptCheck"]["compiler"] == lab.sha(build.COMPILER), "review-build")
+         and meta["scriptCheck"]["compiler"] == lab.sha(build.COMPILER) == build.COMPILER_PIN, "review-build")
     files, summary = image()
     need(summary == meta["staged"] and lab.sha(STAGE/"ConficturaServer.exe") == meta["exe"]
          and lab.sha(CLIENT/"ClassicUO.exe") == meta["engine"]["exe"], "review-stage")

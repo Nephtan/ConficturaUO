@@ -1,4 +1,5 @@
 """Compile the unsaved observer in the disposable lab. No launcher, no trial mode."""
+import hashlib
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from lab import require
 TREE = "d57a984620bc41bd109fc85e6642931a39965a84"
 BASE = "1621943dc5dbe40244903b55e58a98a670060b8d"
 COMPILER = Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe")
+COMPILER_PIN = "9e1257ca87282caebce4a04894a51c594a0453b287cd199c0c8e8bb3b0d6a19f"
 SYSTEM = "Data/System/Source/"
 NETWORK = SYSTEM + "Network/"
 CUSTOM = lab.SCRIPT + "Custom/Shardfolk/"
@@ -93,7 +95,7 @@ def rewrite(meta, path, changes, *, tail=""):
     meta["hooks"][path] = [original, lab.sha(target)]
 
 
-# Keep the native compiler provider, its launch and its warning semantics.
+# Keep the installed provider's formatting, options and warning semantics.
 # This separate page identifies the interval of the call, never a helper's parent.
 PROVIDER_CALL = "CompilerResults results = provider.CompileAssemblyFromFile(parms, files);"
 PROVIDER_MARKS = r'''CompilerResults results;
@@ -110,13 +112,12 @@ PROVIDER_MARKS = r'''CompilerResults results;
                             mark.ReadByte(16) == 0, "provider-binding");
                     }
                     mark.Write(16, (byte)1);
-                    results = provider.CompileAssemblyFromFile(parms, files);
+                    results = compiler.Compile(provider, parms, files);
                     mark.Write(16, (byte)2);
                 }'''
 
 
 def core(meta):
-    rewrite(meta, SYSTEM+"ScriptCompiler.cs", [(PROVIDER_CALL, PROVIDER_MARKS)])
     rewrite(meta, SYSTEM+"Main.cs", [
         ('new FileLogger("Data/Logs/Console.log")', 'TextWriter.Null'),
         ('Process.Start(ExePath, Arguments);', 'ObserverIO.Stop("restart");')
@@ -288,11 +289,42 @@ def scripts(meta):
         meta["probes"][name] = lab.sha(lab.stage/lab.SCRIPT/("LW"+name+".cs"))
 
 
-def script_check(meta, env):
+def references():
     cfg = lab.safe(lab.stage / "Data/System/CFG/Assemblies.cfg")
     names = cfg.read_text("utf-8-sig").splitlines()
     require(names == (lab.root / cfg.relative_to(lab.stage)).read_text("utf-8-sig").splitlines()
-            and "System.Core.dll" not in names and len(names) == 9, "Unexpected script references")
+            and "System.Core.dll" not in names and len(names) == 9
+            and all(re.fullmatch(r"[A-Za-z0-9.]+\.dll", name) for name in names), "Unexpected script references")
+    return names
+
+
+def compiler_source(paths, names):
+    # This digest covers membership only. ScriptCompiler still supplies the actual ordered file list.
+    require(lab.sha(COMPILER) == COMPILER_PIN and len(paths) == len(set(paths)) == 6771, "Compiler inputs")
+    digest = hashlib.sha256("\n".join(sorted(paths)).encode("utf-8")).hexdigest()
+    source = (lab.here/"ObserverCompiler.cs.txt").read_text("utf-8-sig")
+    for key, value in (("CSC", COMPILER_PIN), ("NAMES", digest),
+                       ("REFERENCES", ", ".join('"'+name+'"' for name in names))):
+        marker = "@@"+key+"@@"
+        require(source.count(marker) == 1, "Compiler template")
+        source = source.replace(marker, value)
+    return source
+
+
+def runtime_compiler(meta):
+    folder = lab.stage/lab.SCRIPT
+    paths = [lab.safe(p).relative_to(folder).as_posix() for p in folder.rglob("*.cs")]
+    provider = "using (CSharpCodeProvider provider = new CSharpCodeProvider())"
+    load = "assembly = results.CompiledAssembly;"
+    rewrite(meta, SYSTEM+"ScriptCompiler.cs", [
+        (provider, provider+"\n            using (ObserverCompiler compiler = new ObserverCompiler())"),
+        (PROVIDER_CALL, PROVIDER_MARKS),
+        (load, load+"\n                compiler.Verify(assembly);")
+    ], tail="\n"+compiler_source(paths, references()))
+
+
+def script_check(meta, env):
+    names = references()
     files = sorted((lab.stage/lab.SCRIPT).rglob("*.cs"))
     require(len(files) == meta["registryProof"]["files"], "Script set")
     rsp = lab.safe(lab.stage / "observer.rsp")
@@ -338,6 +370,7 @@ def prepare():
     machine.profile(lab, args, meta)
     core(meta)
     scripts(meta)
+    runtime_compiler(meta)
     machine.build(lab, args, meta, env)
     meta["registryProof"] = register.proof(lab)
     script_check(meta, env)

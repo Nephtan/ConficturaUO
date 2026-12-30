@@ -1,0 +1,361 @@
+// Included only in the private observer's copy of ScriptCompiler.cs.
+namespace Server
+{
+    using System.CodeDom.Compiler;
+    using System.IO;
+    using System.Reflection;
+    using System.Runtime.InteropServices;
+    using System.Security.Cryptography;
+    using System.Text;
+    using Microsoft.CSharp;
+
+    internal sealed class ObserverCompiler : IDisposable
+    {
+        private const string Compiler = @"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe";
+        private const string CompilerHash = "@@CSC@@";
+        private const string NamesHash = "@@NAMES@@";
+        private const int MaxReport = 2 * 1024 * 1024;
+        private FileStream output;
+        private string identity;
+
+        public void Dispose()
+        {
+            if (output != null)
+                output.Dispose();
+        }
+
+        private static string Hash(byte[] data)
+        {
+            using (SHA256 digest = SHA256.Create())
+                return BitConverter.ToString(digest.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
+        private static string Hash(Stream stream)
+        {
+            stream.Position = 0;
+            using (SHA256 digest = SHA256.Create())
+                return BitConverter.ToString(digest.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
+        }
+
+        // The compiler and response stay open with exclusive read sharing throughout the invocation.
+        internal static FileStream Hold(string path, string expected)
+        {
+            FileStream file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            try
+            {
+                if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0 || Hash(file) != expected)
+                    throw new InvalidDataException();
+                return file;
+            }
+            catch
+            {
+                file.Dispose();
+                throw;
+            }
+        }
+
+        internal static void Validate(CompilerParameters options, string[] files, string root, string exe)
+        {
+            string target = Path.Combine(root, @"Data\Data.bin");
+            if (Path.GetFullPath(options.OutputAssembly) != target || File.Exists(target) ||
+                options.GenerateExecutable || options.GenerateInMemory || options.IncludeDebugInformation ||
+                options.TreatWarningsAsErrors || options.WarningLevel != -1 || options.CompilerOptions != "/d:Framework_2_0" ||
+                options.EmbeddedResources.Count != 0 || options.LinkedResources.Count != 0 ||
+                !String.IsNullOrEmpty(options.Win32Resource) || !String.IsNullOrEmpty(options.CoreAssemblyFileName))
+                throw new InvalidDataException();
+
+            string[] references = { @@REFERENCES@@, exe };
+            if (references.Length != options.ReferencedAssemblies.Count)
+                throw new InvalidDataException();
+            for (int i = 0; i < references.Length; ++i)
+                if (references[i] != options.ReferencedAssemblies[i])
+                    throw new InvalidDataException();
+
+            // Compare the reviewed set separately. Compile in the native recursive discovery order.
+            string prefix = Path.Combine(root, @"Data\Scripts\");
+            string[] names = new string[files.Length];
+            for (int i = 0; i < files.Length; ++i)
+            {
+                string path = Path.GetFullPath(files[i]);
+                if (!path.StartsWith(prefix, StringComparison.Ordinal) || path != files[i].Replace('/', '\\'))
+                    throw new InvalidDataException();
+                names[i] = path.Substring(prefix.Length).Replace('\\', '/');
+            }
+            Array.Sort(names, StringComparer.Ordinal);
+            if (Hash(Encoding.UTF8.GetBytes(String.Join("\n", names))) != NamesHash)
+                throw new InvalidDataException();
+        }
+
+        // Ask this Framework's own provider for its options, including any code integrity switch.
+        // Unknown signatures fail closed. No private state is modified.
+        internal sealed class Format
+        {
+            private readonly object formatter;
+            private readonly MethodInfo args, line;
+
+            internal Format(CSharpCodeProvider provider)
+            {
+#pragma warning disable 618
+                formatter = provider.CreateCompiler();
+#pragma warning restore 618
+                Type type = formatter.GetType();
+                if (type.Assembly != typeof(CSharpCodeProvider).Assembly ||
+                    type.FullName != "Microsoft.CSharp.CSharpCodeGenerator")
+                    throw new InvalidDataException();
+                BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance |
+                    BindingFlags.DeclaredOnly | BindingFlags.ExactBinding;
+                args = type.GetMethod("CmdArgsFromParameters", flags, null, new Type[] { typeof(CompilerParameters) }, null);
+                line = type.GetMethod("ProcessCompilerOutputLine", flags, null,
+                    new Type[] { typeof(CompilerResults), typeof(string) }, null);
+                if (args == null || args.ReturnType != typeof(string) || line == null || line.ReturnType != typeof(void))
+                    throw new InvalidDataException();
+            }
+
+            internal byte[] Response(CompilerParameters options, string[] files)
+            {
+                string prefix = (string)args.Invoke(formatter, new object[] { options });
+                if (String.IsNullOrEmpty(prefix) || files.Length == 0)
+                    throw new InvalidDataException();
+                using (MemoryStream buffer = new MemoryStream())
+                {
+                    using (StreamWriter writer = new StreamWriter(buffer, Encoding.UTF8))
+                        writer.Write(prefix + " \"" + String.Join("\" \"", files) + "\"");
+                    return buffer.ToArray();
+                }
+            }
+
+            internal CompilerResults Results(CompilerParameters options, int exit, Stream report)
+            {
+                if (report.Length > MaxReport)
+                    throw new InvalidDataException();
+                CompilerResults results = new CompilerResults(options.TempFiles);
+                results.NativeCompilerReturnValue = exit;
+                if (exit != 0 || options.WarningLevel > 0)
+                {
+                    report.Position = 0;
+                    using (StreamReader reader = new StreamReader(report, Encoding.UTF8, true, 4096, true))
+                    {
+                        string value;
+                        while ((value = reader.ReadLine()) != null)
+                        {
+                            results.Output.Add(value);
+                            line.Invoke(formatter, new object[] { results, value });
+                        }
+                    }
+                }
+                if (exit != 0 && !results.Errors.HasErrors)
+                    results.Errors.Add(new CompilerError("", 0, 0, "CSC", "Framework compiler failed."));
+                return results;
+            }
+        }
+
+        internal CompilerResults Compile(CSharpCodeProvider provider, CompilerParameters options, string[] files)
+        {
+            string fault = "compiler-inputs";
+            try
+            {
+                string root = Core.BaseDirectory;
+                if (!Core.Service || Core.Debug || Core.HaltOnWarning || IntPtr.Size != 4 ||
+                    root != Environment.CurrentDirectory || root != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                    !String.Equals(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "csc.exe"), Compiler,
+                        StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException();
+                Validate(options, files, root, Core.ExePath);
+                fault = "compiler-formatter";
+                Format format = new Format(provider);
+                byte[] response = format.Response(options, files);
+                string folder = Path.Combine(root, "_lw");
+                string rsp = Path.Combine(folder, "runtime.rsp");
+                using (FileStream file = new FileStream(rsp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    file.Write(response, 0, response.Length);
+                fault = "compiler-binding";
+                using (FileStream image = Hold(Compiler, CompilerHash))
+                using (FileStream arguments = Hold(rsp, Hash(response)))
+                using (FileStream input = new FileStream(Path.Combine(folder, "runtime.in"), FileMode.CreateNew,
+                    FileAccess.ReadWrite, FileShare.Inheritable))
+                using (FileStream report = new FileStream(Path.Combine(folder, "runtime.out"), FileMode.CreateNew,
+                    FileAccess.ReadWrite, FileShare.Inheritable))
+                {
+                    fault = "compiler-launch";
+                    long began, ended;
+                    int exit = Run(root, rsp, input, report, out began, out ended, ref fault);
+                    fault = "compiler-result";
+                    CompilerResults results = format.Results(options, exit, report);
+                    if (exit == 0 && results.Errors.Count == 0)
+                    {
+                        fault = "compiler-output";
+                        BindOutput(results, options.OutputAssembly, began, ended);
+                    }
+                    return results;
+                }
+            }
+            catch
+            {
+                ObserverIO.Stop(fault);
+                throw;
+            }
+        }
+
+        // The target was absent before resume. Require a single fresh file within this
+        // compiler's lifetime and keep the same read lock through the native assembly load.
+        internal void BindOutput(CompilerResults results, string path, long began, long ended)
+        {
+            output = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            FileInfoNative info;
+            if (!GetFileInformationByHandle(output.SafeFileHandle.DangerousGetHandle(), out info) ||
+                info.Links != 1 || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                output.Length <= 0 || output.Length > 64 * 1024 * 1024 ||
+                began <= 0 || info.Created < began || info.Created > ended ||
+                info.Written < began || info.Written > ended)
+                throw new InvalidDataException();
+            identity = Hash(output);
+            results.PathToAssembly = path;
+        }
+
+        internal void Verify(Assembly assembly)
+        {
+            ObserverIO.Check(output != null && assembly != null &&
+                String.Equals(assembly.Location, output.Name, StringComparison.OrdinalIgnoreCase) &&
+                identity == Hash(output), "compiler-load");
+        }
+
+        // Native creation remains below the service in the same non-breakaway job.
+        // Restrict inheritance to empty input and a private, seekable diagnostic stream.
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Startup
+        {
+            internal int Size;
+            internal IntPtr Reserved, Desktop, Title;
+            internal int X, Y, Width, Height, Columns, Rows, Fill, Flags;
+            internal short Show, Bytes;
+            internal IntPtr Extra, Input, Output, Error, Attributes;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Child
+        {
+            internal IntPtr Process, Thread;
+            internal int Pid, Tid;
+        }
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        private struct FileInfoNative
+        {
+            internal FileAttributes Attributes;
+            internal long Created, Accessed, Written;
+            internal uint Volume, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern bool GetFileInformationByHandle(IntPtr handle, out FileInfoNative data);
+        [DllImport("kernel32.dll")]
+        private static extern bool GetProcessTimes(IntPtr handle, out long birth, out long exit, out long kernel, out long user);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+        [DllImport("kernel32.dll")]
+        private static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr key, IntPtr data,
+            IntPtr size, IntPtr previous, IntPtr previousSize);
+        [DllImport("kernel32.dll")]
+        private static extern void DeleteProcThreadAttributeList(IntPtr list);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern bool CreateProcessW(string image, StringBuilder command, IntPtr processSecurity,
+            IntPtr threadSecurity, bool inherit, int flags, byte[] environment, string directory,
+            ref Startup startup, out Child child);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern bool QueryFullProcessImageNameW(IntPtr process, int flags, StringBuilder path, ref int size);
+        [DllImport("kernel32.dll")]
+        private static extern bool IsProcessInJob(IntPtr process, IntPtr job, out bool inside);
+        [DllImport("kernel32.dll")]
+        private static extern uint ResumeThread(IntPtr thread);
+        [DllImport("kernel32.dll")]
+        private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+        [DllImport("kernel32.dll")]
+        private static extern bool GetExitCodeProcess(IntPtr process, out int code);
+        [DllImport("kernel32.dll")]
+        private static extern bool TerminateProcess(IntPtr process, int code);
+        [DllImport("kernel32.dll")]
+        private static extern bool CloseHandle(IntPtr handle);
+
+        internal static byte[] EnvironmentBlock(string folder)
+        {
+            return Encoding.Unicode.GetBytes("_ClrRestrictSecAttributes=1\0SystemRoot=C:\\Windows\0TEMP=" +
+                folder + "\0TMP=" + folder + "\0windir=C:\\Windows\0\0");
+        }
+
+        private static int Run(string root, string rsp, FileStream input, FileStream report,
+            out long began, out long ended, ref string fault)
+        {
+            IntPtr size = IntPtr.Zero;
+            if (InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size) ||
+                Marshal.GetLastWin32Error() != 122 || size.ToInt32() <= 0 || size.ToInt32() > 65536)
+                throw new InvalidDataException();
+            Startup info = new Startup();
+            info.Size = Marshal.SizeOf(info);
+            info.Flags = 0x100; // STARTF_USESTDHANDLES
+            info.Input = input.SafeFileHandle.DangerousGetHandle();
+            info.Output = info.Error = report.SafeFileHandle.DangerousGetHandle();
+            IntPtr handles = IntPtr.Zero;
+            bool initialized = false;
+            info.Attributes = Marshal.AllocHGlobal(size);
+            try
+            {
+                handles = Marshal.AllocHGlobal(2 * IntPtr.Size);
+                Marshal.WriteIntPtr(handles, info.Input);
+                Marshal.WriteIntPtr(handles, IntPtr.Size, info.Output);
+                initialized = InitializeProcThreadAttributeList(info.Attributes, 1, 0, ref size);
+                if (!initialized || !UpdateProcThreadAttribute(info.Attributes, 0, new IntPtr(0x20002),
+                    handles, new IntPtr(2 * IntPtr.Size), IntPtr.Zero, IntPtr.Zero))
+                    throw new InvalidDataException();
+                Child child;
+                StringBuilder command = new StringBuilder("\"" + Compiler + "\" /noconfig /fullpaths @\"" + rsp + "\"");
+                // EXTENDED_STARTUPINFO_PRESENT | UNICODE_ENVIRONMENT | DETACHED_PROCESS | SUSPENDED
+                if (!CreateProcessW(Compiler, command, IntPtr.Zero, IntPtr.Zero, true, 0x8040C,
+                    EnvironmentBlock(Path.GetDirectoryName(rsp)), root, ref info, out child))
+                    throw new InvalidDataException();
+                bool done = false;
+                try
+                {
+                    fault = "compiler-identity";
+                    int length = 32768;
+                    StringBuilder path = new StringBuilder(length);
+                    bool inside;
+                    if (!QueryFullProcessImageNameW(child.Process, 0, path, ref length) ||
+                        !String.Equals(path.ToString(), Compiler, StringComparison.OrdinalIgnoreCase) ||
+                        !IsProcessInJob(child.Process, IntPtr.Zero, out inside) || !inside ||
+                        File.Exists(Path.Combine(root, @"Data\Data.bin")) ||
+                        ResumeThread(child.Thread) != 1)
+                        throw new InvalidDataException();
+                    fault = "compiler-wait";
+                    uint wait;
+                    while ((wait = WaitForSingleObject(child.Process, 100)) == 258)
+                        if (report.Length > MaxReport)
+                            throw new InvalidDataException();
+                    int code;
+                    long kernel, user;
+                    if (wait != 0 || !GetExitCodeProcess(child.Process, out code) ||
+                        !GetProcessTimes(child.Process, out began, out ended, out kernel, out user))
+                        throw new InvalidDataException();
+                    done = true;
+                    return code;
+                }
+                finally
+                {
+                    if (!done)
+                        TerminateProcess(child.Process, 75);
+                    bool closed = CloseHandle(child.Thread);
+                    if (!CloseHandle(child.Process) || !closed)
+                        throw new InvalidDataException();
+                }
+            }
+            finally
+            {
+                if (initialized)
+                    DeleteProcThreadAttributeList(info.Attributes);
+                Marshal.FreeHGlobal(handles);
+                Marshal.FreeHGlobal(info.Attributes);
+                GC.KeepAlive(input);
+                GC.KeepAlive(report);
+            }
+        }
+    }
+}

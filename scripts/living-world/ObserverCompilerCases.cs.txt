@@ -1,0 +1,304 @@
+// Offline only. The test build removes all native process API imports before appending this fixture.
+namespace Server
+{
+    using System.CodeDom.Compiler;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Reflection;
+    using System.Runtime.InteropServices;
+    using System.Text;
+    using Microsoft.CSharp;
+
+    internal static class Core
+    {
+        internal static readonly string BaseDirectory = Environment.CurrentDirectory;
+        internal static readonly string ExePath = Path.Combine(BaseDirectory, "ConficturaServer.exe");
+        internal static readonly bool Is64Bit = IntPtr.Size == 8;
+        internal static readonly bool Service = true, Debug = false, HaltOnWarning = false;
+    }
+
+    internal static class ObserverIO
+    {
+        internal static string Failure;
+
+        internal static void Stop(string key)
+        {
+            Failure = key;
+            throw new InvalidDataException(key);
+        }
+
+        internal static void Check(bool ok, string key)
+        {
+            if (!ok)
+                Stop(key);
+        }
+    }
+
+    internal sealed partial class ObserverCompiler
+    {
+        internal static string Case;
+        internal static int AttributeError = 122;
+        internal static int Resumed, Killed, Closed, Released;
+        private static IntPtr inherited;
+
+        private static bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size)
+        {
+            Cases.Need(count == 1 && flags == 0, "attribute-count");
+            size = new IntPtr(48);
+            return list != IntPtr.Zero;
+        }
+
+        private static bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr key, IntPtr data,
+            IntPtr size, IntPtr previous, IntPtr previousSize)
+        {
+            Cases.Need(list != IntPtr.Zero && key.ToInt32() == 0x20002 && size.ToInt32() == 8, "handle-list");
+            inherited = data;
+            return Case != "attributes";
+        }
+
+        private static void DeleteProcThreadAttributeList(IntPtr list)
+        {
+            ++Released;
+        }
+
+        private static bool CreateProcessW(string image, StringBuilder command, IntPtr first, IntPtr second,
+            bool inherit, int flags, byte[] environment, string root, ref Startup info, out Child child)
+        {
+            string folder = Path.Combine(root, "_lw");
+            string response = Path.Combine(folder, "runtime.rsp");
+            Cases.Need(image == Compiler && root == Core.BaseDirectory && inherit && flags == 0x8040C &&
+                command.ToString() == "\"" + image + "\" /noconfig /fullpaths @\"" + response + "\"", "compiler-command");
+            Cases.Need(info.Size == 72 && info.Flags == 0x100 && info.Input != info.Output &&
+                info.Error == info.Output && Marshal.ReadIntPtr(inherited) == info.Input &&
+                Marshal.ReadIntPtr(inherited, 4) == info.Output && info.Attributes != IntPtr.Zero, "stdio");
+            Cases.Need(Encoding.Unicode.GetString(environment) ==
+                "_ClrRestrictSecAttributes=1\0SystemRoot=C:\\Windows\0TEMP=" + folder +
+                "\0TMP=" + folder + "\0windir=C:\\Windows\0\0", "private-environment");
+            Cases.Locked(response);
+            child = new Child { Process = new IntPtr(7), Thread = new IntPtr(8), Pid = 9, Tid = 10 };
+            if (Case == "collision")
+                File.WriteAllText(Cases.Output, "collision");
+            return Case != "create";
+        }
+
+        private static bool QueryFullProcessImageNameW(IntPtr process, int flags, StringBuilder image, ref int size)
+        {
+            image.Append(Case == "image" ? "other" : Compiler);
+            size = image.Length;
+            return true;
+        }
+
+        private static bool IsProcessInJob(IntPtr process, IntPtr job, out bool inside)
+        {
+            inside = Case != "job";
+            return true;
+        }
+
+        private static uint ResumeThread(IntPtr thread)
+        {
+            ++Resumed;
+            if (Case == "resume")
+                return 0;
+            if (Case != "missing")
+                File.WriteAllBytes(Cases.Output, Case == "empty" ? new byte[0] : File.ReadAllBytes("sample.dll"));
+            return 1;
+        }
+
+        private static uint WaitForSingleObject(IntPtr process, uint period)
+        {
+            Cases.Need(period == 100, "poll");
+            return Case == "wait" ? 0xFFFFFFFF : 0;
+        }
+
+        private static bool GetExitCodeProcess(IntPtr process, out int code)
+        {
+            code = Case == "failure" ? 1 : 0;
+            return true;
+        }
+
+        private static bool GetProcessTimes(IntPtr process, out long start, out long end, out long kernel, out long user)
+        {
+            start = Case == "old" ? Int64.MaxValue : 1;
+            end = Case == "late" ? 1 : Int64.MaxValue;
+            kernel = user = 0;
+            return Case != "times";
+        }
+
+        private static bool TerminateProcess(IntPtr process, int code)
+        {
+            Cases.Need(process.ToInt32() == 7 && code == 75, "kill-owned");
+            ++Killed;
+            return true;
+        }
+
+        private static bool CloseHandle(IntPtr handle)
+        {
+            Cases.Need(handle.ToInt32() == 8 - Closed, "close-once");
+            ++Closed;
+            return true;
+        }
+    }
+
+    internal static class Insensitive
+    {
+        internal static bool Equals(string a, string b)
+        {
+            return String.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    public static class Cases
+    {
+@@NATIVE@@
+        internal static readonly string Output = GetUnusedPath("Data");
+        private static int denied;
+
+        internal static void Need(bool ok, string key)
+        {
+            if (!ok)
+                throw new Exception(key);
+        }
+
+        internal static void Locked(string path)
+        {
+            try
+            {
+                using (File.Open(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite))
+                    throw new Exception("writable");
+            }
+            catch (IOException)
+            {
+                ++denied;
+            }
+        }
+
+        private static void Refuse(Action test, string key)
+        {
+            try { test(); }
+            catch (InvalidDataException) { ++denied; return; }
+            throw new Exception(key);
+        }
+
+        private static void Launch(CSharpCodeProvider provider, CompilerParameters options, string[] paths,
+            string what, string failure, int resumed, int killed, int closed)
+        {
+            if (File.Exists(Output))
+                File.Delete(Output);
+            foreach (string name in new string[] { "runtime.rsp", "runtime.out", "runtime.in" })
+                File.Delete(Path.Combine("_lw", name));
+            ObserverCompiler.Case = what;
+            ObserverCompiler.Resumed = ObserverCompiler.Killed = ObserverCompiler.Closed = ObserverCompiler.Released = 0;
+            ObserverIO.Failure = null;
+            using (ObserverCompiler compiler = new ObserverCompiler())
+            {
+                CompilerResults result = null;
+                try { result = compiler.Compile(provider, options, paths); }
+                catch (InvalidDataException) { if (failure == null) throw; }
+                Need(ObserverIO.Failure == failure && ObserverCompiler.Resumed == resumed &&
+                    ObserverCompiler.Killed == killed && ObserverCompiler.Closed == closed &&
+                    ObserverCompiler.Released == 1, "disposition-" + what + "-" + ObserverIO.Failure);
+                if (failure != null)
+                    Need(result == null, "failed-closed");
+                else if (what == "failure")
+                    Need(result.Errors.HasErrors && result.PathToAssembly == null, "silent-nonzero");
+                else
+                {
+                    Need(result.NativeCompilerReturnValue == 0 && result.Errors.Count == 0, "success");
+                    Locked(Output);
+                    Assembly assembly = result.CompiledAssembly;
+                    compiler.Verify(assembly);
+                    Need(assembly.GetType("FixtureProduct") != null, "wrong-assembly");
+                    Refuse(delegate { compiler.Verify(typeof(Cases).Assembly); }, "wrong-load");
+                }
+            }
+        }
+
+        private static int FormatCases(CSharpCodeProvider provider, CompilerParameters options, string[] paths)
+        {
+            ObserverCompiler.Format format = new ObserverCompiler.Format(provider);
+            byte[] actual = format.Response(options, paths);
+            StringBuilder expected = new StringBuilder("/t:library /utf8output ");
+            foreach (string name in GetReferenceAssemblies())
+                expected.Append("/R:\"").Append(name).Append("\" ");
+            expected.Append("/out:\"").Append(Output).Append("\" /debug- /optimize+ /d:Framework_2_0 ");
+            foreach (string file in paths)
+                expected.Append(" \"").Append(file).Append("\"");
+            string text = Encoding.UTF8.GetString(actual);
+            Need(text == "\uFEFF" + expected.ToString(), "native-switches-order-bom");
+            string prior = Path.Combine(Path.GetDirectoryName(Core.BaseDirectory), "run-britain-o11d");
+            int reconstructed = Encoding.UTF8.GetByteCount(text.Replace(Core.BaseDirectory, prior));
+            Need(reconstructed == 968926, "prior-response-size-" + reconstructed);
+
+            byte[] warning = Encoding.UTF8.GetBytes("fixture.cs(1,2): warning CS0168: unused\r\n");
+            byte[] error = Encoding.UTF8.GetBytes("fixture.cs(3,4): error CS0123: test\r\n");
+            Need(format.Results(options, 0, new MemoryStream(warning)).Errors.Count == 0, "native-default");
+            options.WarningLevel = 4;
+            Need(format.Results(options, 0, new MemoryStream(warning)).Errors[0].IsWarning, "warning");
+            options.WarningLevel = -1;
+            CompilerResults failed = format.Results(options, 1, new MemoryStream(error));
+            Need(failed.Errors.HasErrors && failed.Errors[0].Line == 3 && failed.Errors[0].Column == 4 &&
+                failed.Errors[0].ErrorNumber == "CS0123", "error");
+            Refuse(delegate { format.Results(options, 0, new MemoryStream(new byte[2097153])); }, "report-large");
+            return reconstructed;
+        }
+
+        public static string Run()
+        {
+            Need(!Core.Is64Bit && !File.Exists(Output), "x86-only");
+            Directory.CreateDirectory("_lw");
+            string scripts = Path.Combine(Core.BaseDirectory, "Data/Scripts");
+            Directory.CreateDirectory(Path.Combine(scripts, "bin"));
+            Directory.CreateDirectory(Path.Combine(scripts, "Folder"));
+            File.WriteAllText(Path.Combine(scripts, "bin/ignored.cs"), "");
+            File.WriteAllText(Path.Combine(scripts, "Folder/one.cs"), "");
+            File.WriteAllText(Path.Combine(scripts, "two.cs"), "");
+            string[] found = GetScripts("*.cs");
+            Need(found.Length == 2 && found[0].EndsWith("one.cs") && found[1].EndsWith("two.cs"), "discovery");
+
+            string[] names = File.ReadAllLines("names");
+            Need(names.Length == 6771, "fixture-set");
+            Array.Reverse(names);
+            string[] paths = Array.ConvertAll(names,
+                delegate(string x) { return Path.Combine(scripts, x.Replace('/', '\\')); });
+            CompilerParameters options = new CompilerParameters(GetReferenceAssemblies(), Output, false);
+            options.CompilerOptions = GetDefines();
+            Action validate = delegate { ObserverCompiler.Validate(options, paths, Core.BaseDirectory, Core.ExePath); };
+            validate();
+            string first = paths[0];
+            paths[0] = paths[1];
+            Refuse(validate, "duplicate");
+            paths[0] = first + "x";
+            Refuse(validate, "wrong-name");
+            paths[0] = first;
+            options.ReferencedAssemblies.Add("other.dll");
+            Refuse(validate, "references");
+            options.ReferencedAssemblies.RemoveAt(options.ReferencedAssemblies.Count - 1);
+            options.CompilerOptions = "/d:Framework_4_0";
+            Refuse(validate, "defines");
+            options.CompilerOptions = GetDefines();
+            File.WriteAllText(Output, "old");
+            Refuse(validate, "old-output");
+            Refuse(delegate { ObserverCompiler.Hold(Output, "incorrect").Dispose(); }, "wrong-hash");
+            File.Delete(Output);
+            validate();
+
+            using (CSharpCodeProvider provider = new CSharpCodeProvider())
+            {
+                int size = FormatCases(provider, options, paths);
+                foreach (string op in new string[] { "attributes", "create" })
+                    Launch(provider, options, paths, op, "compiler-launch", 0, 0, 0);
+                foreach (string op in new string[] { "image", "job", "collision" })
+                    Launch(provider, options, paths, op, "compiler-identity", 0, 1, 2);
+                Launch(provider, options, paths, "resume", "compiler-identity", 1, 1, 2);
+                foreach (string op in new string[] { "wait", "times" })
+                    Launch(provider, options, paths, op, "compiler-wait", 1, 1, 2);
+                foreach (string op in new string[] { "missing", "empty", "old", "late" })
+                    Launch(provider, options, paths, op, "compiler-output", 1, 0, 2);
+                Launch(provider, options, paths, "failure", null, 1, 0, 2);
+                Launch(provider, options, paths, "ok", null, 1, 0, 2);
+                return "x86 Framework, 6771 scripts, " + size + " prior bytes, 13 rejected cases, " +
+                    denied + " lock and refusal checks, test assembly loaded, process lifecycle simulated";
+            }
+        }
+    }
+}
