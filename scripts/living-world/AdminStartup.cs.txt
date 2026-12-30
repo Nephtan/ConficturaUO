@@ -1,0 +1,73 @@
+
+// Private test process only. Never format exceptions, frame strings or arguments.
+namespace Server
+{
+    using System;
+    using System.Diagnostics;
+    using System.IO;
+    using System.Reflection;
+
+    public static class AdminStartup
+    {
+        public enum Step
+        {
+            Launch, Configure, Regions, Deserialize, WorldEvent, Input, Read, Parsed, Bound,
+            Totals, Initialize, Pump, Maps, Network, Started, Residents, Open
+        }
+
+        public static volatile Step Phase;
+
+        // Only a fixed-width site code for a class in the pinned executable or scripts.
+        // Use the simple declaring type, never a runtime instance or a file path.
+        private static string Site(Exception error)
+        {
+            if (error == null)
+                return "unknown";
+            StackTrace trace = new StackTrace(error, false);
+            for (int i = 0; i < Math.Min(32, trace.FrameCount); ++i)
+            {
+                MethodBase method = trace.GetFrame(i).GetMethod();
+                Type type = method == null ? null : method.DeclaringType;
+                if (type == null || (type.Assembly != typeof(Core).Assembly &&
+                    (ScriptCompiler.Assemblies == null || Array.IndexOf(ScriptCompiler.Assemblies, type.Assembly) < 0)))
+                    continue;
+                uint code = 0;
+                foreach (char ch in type.Name)
+                    code = unchecked(code * 31 + ch);
+                char[] label = new char[8];
+                for (int j = 0; j < label.Length; ++j)
+                    label[j] = (char)('a' + ((code >> (4 * j)) & 15));
+                return new string(label);
+            }
+            return "unknown";
+        }
+
+        public static void Fail(Exception error)
+        {
+            Step step = Phase;
+            if (step == Step.Open)
+                ObserverIO.Stop("private-runtime");
+            string category = "other", site = "unknown";
+            try
+            {
+                for (int i = 0; i < 8 && error != null && error.InnerException != null; ++i)
+                    error = error.InnerException;
+                category = error is UnauthorizedAccessException ? "denied" :
+                    error is System.Security.SecurityException ? "security" :
+                    error is FileNotFoundException ? "missing" :
+                    error is DirectoryNotFoundException ? "directory" :
+                    error is IOException ? "io" :
+                    error is System.Xml.XmlException ? "xml" :
+                    error is InvalidOperationException ? "state" :
+                    error is ArgumentException ? "argument" :
+                    error is NullReferenceException ? "reference" :
+                    error is OutOfMemoryException ? "memory" :
+                    error is IndexOutOfRangeException ? "index" :
+                    error is FormatException ? "format" : "other";
+                site = Site(error);
+            }
+            catch { }
+            ObserverIO.Stop("startup-" + step.ToString().ToLowerInvariant() + "-" + category + "-" + site);
+        }
+    }
+}

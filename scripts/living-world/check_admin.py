@@ -1,4 +1,4 @@
-"""Offline, synthetic A01 checks. No login data, server, player or socket."""
+"""Offline, synthetic Admin checks. No login data, server, player or socket."""
 from pathlib import Path
 import json
 import subprocess
@@ -32,7 +32,10 @@ namespace Server {
         public static Mobile FindMobile(int i) { return Target; }
         public static System.Collections.ArrayList Items, Mobiles;
     }
+    public class Core {}
+    public class ScriptCompiler { public static System.Reflection.Assembly[] Assemblies; }
     public class ObserverIO {
+        public static void Stop(string reason) { throw new System.InvalidOperationException(reason); }
         public static bool Freeze, Entered;
         public static System.Func<Network.NetState,Mobile,int,bool> AdmitSlot;
         public static System.Func<Network.NetState,Mobile,bool> EnterSlot;
@@ -76,6 +79,17 @@ namespace LW {
     public class Test {
         private static void Need(bool yes) { if(!yes)throw new System.Exception(); }
         public static int Main(string[] args) {
+            AdminStartup.Phase=AdminStartup.Step.Initialize;
+            try {
+                try { throw new System.UnauthorizedAccessException("private sentinel"); }
+                catch (System.Exception ex) { AdminStartup.Fail(new System.Reflection.TargetInvocationException(ex)); }
+                return 10;
+            } catch (System.InvalidOperationException stop) {
+                Need(System.Text.RegularExpressions.Regex.IsMatch(stop.Message,"^startup-initialize-denied-[a-p]{8}$"));
+            }
+            AdminStartup.Phase=AdminStartup.Step.Open;
+            try { AdminStartup.Fail(new System.Xml.XmlException("private sentinel")); return 11; }
+            catch (System.InvalidOperationException stop) { Need(stop.Message=="private-runtime"); }
             Account a=Accounts.Primary=new Account{Username="Admin"};
             Account other=new Account{Username="Other"};
             Mobile m=World.Target=new PlayerMobile{Account=a,Serial=101};
@@ -128,7 +142,8 @@ namespace LW {
 def verify(folder):
     assert lab.sha(COMPILER) == COMPILER_PIN
     code = folder/"control.cs"
-    code.write_text((lab.here/"AdminAdmission.cs.txt").read_text("utf-8-sig") + STUB, "utf-8-sig")
+    code.write_text((lab.here/"AdminAdmission.cs.txt").read_text("utf-8-sig") + STUB +
+                    (lab.here/"AdminStartup.cs.txt").read_text("utf-8-sig"), "utf-8-sig")
     compiled = subprocess.run([COMPILER, "/nologo", "/platform:x86", "/out:control.exe", "control.cs"],
                               cwd=folder, capture_output=True, text=True, timeout=20)
     assert compiled.returncode == 0, compiled.stdout[-600:]
@@ -151,7 +166,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a01"
+    test = folder/"run-admin-a02"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
@@ -196,6 +211,12 @@ def stage(digest):
     assert a.count("acct.CheckPassword(pw)")==2 and "admin-authentication-unavailable" in a
     assert "ObserverIO.Entered" in read("Data/Scripts/Custom/Shardfolk/ResidentRemoval.cs")
     assert "OperatorPause" in read("Data/Scripts/LWObserverStation.cs")
+    assert "AdminStartup.Fail(e.ExceptionObject as Exception)" in read("Data/System/Source/Main.cs")
+    assert 'ObserverIO.Stop("admit-mage")' in read("Data/Scripts/LWWatchBritain.cs")
+    assert "public class StatusPage : Timer\n    {\n        public static bool Enabled = false;" in read(
+        "Data/Scripts/System/Misc/Logs.cs")
+    assert not any((admin.STAGE/"Data/Books").iterdir())
+    assert lab.sha(admin.STAGE/"Info/News.txt") == "5a95ab926593c2082a87d0cc39d7613cf29c224d26bbf74e1d75151873dec6dd"
     print("Pinned stage, world projection, credential-free preparation and gameplay dispatch verified.")
 
 

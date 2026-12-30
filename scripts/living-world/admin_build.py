@@ -23,9 +23,23 @@ def provider(text):
 
 
 def packets(meta, hooks):
+    phases = (('ScriptCompiler.Invoke("Configure");', "Configure"), ("Region.Load();", "Regions"),
+              ("World.Load();", "Deserialize"), ('ScriptCompiler.Invoke("Initialize");', "Initialize"),
+              ("MessagePump messagePump = new MessagePump();", "Pump"), ("timerThread.Start();", "Maps"),
+              ("NetState.Initialize();", "Network"), ("EventSink.InvokeServerStarted();", "Started"))
+    crash = 'Console.WriteLine(e.IsTerminating ? "Error:" : "Warning:");\n            Console.WriteLine(e.ExceptionObject);'
     rewrite(meta, SYSTEM+"Main.cs", [
+        (site, "AdminStartup.Phase = AdminStartup.Step." + phase + ";\n            " + site +
+         ("\n            AdminStartup.Phase = AdminStartup.Step.Open;" if phase == "Started" else ""))
+        for site, phase in phases] + [
+        (crash, 'if (e.IsTerminating) AdminStartup.Fail(e.ExceptionObject as Exception);'),
         ("public static Func<Mobile, Item, bool> TravelItem;", """public static Func<NetState, Mobile, int, bool> AdmitSlot;
-        public static Func<NetState, Mobile, bool> EnterSlot;""")])
+        public static Func<NetState, Mobile, bool> EnterSlot;""")],
+        tail="\n"+(lab.here/"AdminStartup.cs.txt").read_text("utf-8-sig"))
+    rewrite(meta, SYSTEM+"World.cs", [
+        ("EventSink.InvokeWorldLoad();", """AdminStartup.Phase = AdminStartup.Step.WorldEvent;
+            EventSink.InvokeWorldLoad();
+            AdminStartup.Phase = AdminStartup.Step.Totals;""")])
     for name in ("CreateCharacter", "CreateCharacter70160", "DeleteCharacter"):
         signature = "public static void " + name + "(NetState state, PacketReader pvSrc)\n        {"
         hooks.append((signature, signature + "\n            if (state != null) { state.Dispose(); return; }"))
@@ -58,7 +72,8 @@ def accounts(meta):
                 ObserverIO.Check(!String.IsNullOrEmpty(newCryptPassword ?? plainPassword ?? cryptPassword),
                     "admin-authentication-unavailable");'''),
         ('string filePath = Path.Combine("Saves/Accounts", "accounts.xml");\n\n            if (!File.Exists(filePath))',
-         '''string filePath = "identity/input";
+         '''AdminStartup.Phase = AdminStartup.Step.Input;
+            string filePath = "identity/input";
             long start = ObserverIO.Now;
             while (!File.Exists("_lw/provisioned"))
             {
@@ -69,12 +84,20 @@ def accounts(meta):
         ("doc.Load(filePath);", """doc.XmlResolver = null;
             using (FileStream input = new FileStream(filePath, FileMode.Open, FileAccess.Read,
                 FileShare.Read | FileShare.Delete))
-            using (XmlReader reader = XmlReader.Create(input, new XmlReaderSettings
-                { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
-                doc.Load(reader);"""),
+            {
+                AdminStartup.Phase = AdminStartup.Step.Read;
+                using (XmlReader reader = XmlReader.Create(input, new XmlReaderSettings
+                    { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+                    doc.Load(reader);
+                AdminStartup.Phase = AdminStartup.Step.Parsed;
+            }"""),
         ("Account acct = new Account(account);", """Account acct = new Account(account);
                     LW.AdminAdmission.Loaded(acct);"""),
-        ('Console.WriteLine("Warning: Account instance load failed");', 'ObserverIO.Stop("private-binding");'),
+        ('Console.WriteLine("Warning: Account instance load failed");\n                }\n            }',
+         '''ObserverIO.Stop("private-binding");
+                }
+            }
+            AdminStartup.Phase = AdminStartup.Step.Bound;'''),
         ("public void SetPassword(string plainPassword)", """internal void ForgetPrivateLogin()
         {
             m_PlainPassword = m_CryptPassword = m_NewCryptPassword = null;
@@ -124,6 +147,7 @@ def station(meta):
                      "ObserverIO.MayUse = Command;")
     commands = span(path, 'case "botlist":', "        private static void Interaction(")
     rewrite(meta, path, [
+        ('WatchBritain.Start(Account);', 'AdminStartup.Phase = AdminStartup.Step.Residents;\n            WatchBritain.Start(Account);'),
         ('!File.Exists("Saves/Accounts/accounts.xml")', 'Directory.Exists("identity") && !File.Exists("Saves/Accounts/accounts.xml")'),
         (configure, '''Check(Environment.GetEnvironmentVariable("LW_STERILE") == "0" &&
                 Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && NetState.Instances.Count == 0,
@@ -193,6 +217,17 @@ def residents(meta):
     opening = span(path, "        // Ordinary shop constructors", "            PlayerMobile staff =")
     enter = span(path, "            Need(e.Mobile == Guest && ++Logins", "            ResidentRegistry.Pause(false);")
     rewrite(meta, path, [
+        ('throw new InvalidOperationException("Observation " + reason);',
+         '''switch (reason)
+                {
+                    case "admission-0": ObserverIO.Stop("admit-adventurer"); break;
+                    case "admission-1": ObserverIO.Stop("admit-mage"); break;
+                    case "admission-2": ObserverIO.Stop("admit-miner"); break;
+                    case "admission-3": ObserverIO.Stop("admit-smith"); break;
+                    case "opening": case "identity": case "ready": case "exit": case "login": case "resume":
+                        ObserverIO.Stop("roster-" + reason); break;
+                    default: ObserverIO.Stop("roster-unknown"); break;
+                }'''),
         ('"carpenter", "blacksmith", "tailor", "tinker"', '"Adventurer", "Mage", "Miner", "blacksmith"'),
         ("int Shops, Logins;", "int Logins;"),
         (opening, '''        internal static void Start(Account account)
@@ -213,6 +248,18 @@ def residents(meta):
 
 
 def install(meta):
+    # MOTD and publisher catalog readers create their missing input on first use.
+    # Supply the tracked public notice and empty catalog without writable game data.
+    news = lab.root/"Info/News.txt"
+    target = lab.safe(lab.stage/"Info/News.txt")
+    lab.require(lab.git("rev-parse", "HEAD:Info/News.txt") == "53ae66068a6dd4b905c619fcbd0a0f58e5069606"
+                and lab.git("hash-object", "Info/News.txt") == "53ae66068a6dd4b905c619fcbd0a0f58e5069606",
+                "Public notice changed")
+    with target.open("xb") as stream:
+        stream.write(news.read_bytes())
+    lab.require(lab.sha(target) == "5a95ab926593c2082a87d0cc39d7613cf29c224d26bbf74e1d75151873dec6dd",
+                "Public notice bytes")
+    lab.safe(lab.stage/"Data/Books").mkdir()
     lab.install(meta, "AdminAdmission")
     accounts(meta)
     station(meta)
