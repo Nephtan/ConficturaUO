@@ -22,9 +22,9 @@ import viewer
 from observer_records import Journal, digest, encode, fingerprint, need, read_record
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-britain-o11e"
-SLOT = lab.scratch / "observer-o11e"
-REVIEW = lab.scratch / "britain-o11e.review.json"
+STAGE = lab.scratch / "run-britain-o11f"
+SLOT = lab.scratch / "observer-o11f"
+REVIEW = lab.scratch / "britain-o11f.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
@@ -49,19 +49,19 @@ def publish(path, value):
 
 
 EVIDENCE = lab.root / "docs/living-world/evidence"
-FIRST_ARCHIVE = "b9658b4347a6fc305737b6d89f86f604861b57f66c70c46aad257d9636a08ff8"
+RETIRED_ARCHIVE = "42c57677a5c967d8ccbf97c938619c35a99244f6778348eb19cefb75c75efd7a"
 
 
-def verified_first():
-    """Only the first, fully archived, pre-login failure is eligible for scratch reuse."""
-    old = valid(lab.scratch/"observer-o11")
-    review = valid(lab.scratch/"britain-o11.review.json")
-    archive = EVIDENCE/"observer-o11.json.gz"
-    need(archive.resolve() == archive and archive.stat().st_size == 14581 and
+def verified_oldest():
+    """Only the oldest remaining, fully archived, pre-login failure is eligible for scratch reuse."""
+    old = valid(lab.scratch/"observer-o11b")
+    review = valid(lab.scratch/"britain-o11b.review.json")
+    archive = EVIDENCE/"observer-o11b.json.gz"
+    need(archive.resolve() == archive and archive.stat().st_size == 14892 and
          lab.git("ls-files", "--", archive.relative_to(lab.root).as_posix()) ==
          archive.relative_to(lab.root).as_posix(), "missing-archive")
     raw = archive.read_bytes()
-    need(digest(raw).hex() == FIRST_ARCHIVE, "archive-digest")
+    need(digest(raw).hex() == RETIRED_ARCHIVE, "archive-digest")
     saved = json.loads(gzip.decompress(raw))
     files = {name: encode(value) for name, value in saved["files"].items()}
     files["telemetry"] = zlib.decompress(base64.b64decode(saved["telemetry"], validate=True))
@@ -89,13 +89,13 @@ def slots(*, claim=False):
     assignment = REVIEW.name.removesuffix(".review.json")+".assigned.json"
     need(not (EVIDENCE/(SLOT.name+".json.gz")).exists() and
          not valid(lab.scratch/assignment).exists(), "spent-slot")
-    if SLOT.name == "observer-o11e":
-        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("", "b", "c", "d")} and
-             SLOT == lab.scratch/"observer-o11e" and STAGE == lab.scratch/"run-britain-o11e" and
-             REVIEW == lab.scratch/"britain-o11e.review.json" and not SLOT.exists(), "retirement-set")
-        retained = valid(lab.scratch/"britain-o11.assigned.json")
+    if SLOT.name == "observer-o11f":
+        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("b", "c", "d", "e")} and
+             SLOT == lab.scratch/"observer-o11f" and STAGE == lab.scratch/"run-britain-o11f" and
+             REVIEW == lab.scratch/"britain-o11f.review.json" and not SLOT.exists(), "retirement-set")
+        retained = valid(lab.scratch/"britain-o11b.assigned.json")
         need(not retained.exists(), "retirement-used")
-        old, files = verified_first()
+        old, files = verified_oldest()
         if not claim:
             return
         # Retain the original registration beside the immutable review. Only remove exact
@@ -187,7 +187,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11e",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11f",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)

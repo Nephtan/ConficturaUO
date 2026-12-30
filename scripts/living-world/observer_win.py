@@ -9,8 +9,8 @@ import subprocess
 
 from lab import require
 
-# This registration has no client role. No argument or environment override.
-SERVER_ONLY = True
+# One reviewed, supervised client validation. No argument or environment override.
+SERVER_ONLY = False
 
 K = c.WinDLL("kernel32", use_last_error=True)
 IP = c.WinDLL("iphlpapi", use_last_error=True)
@@ -203,11 +203,15 @@ class Job:
 
     def start(self, role, command, cwd, env, mask=0, before=None):
         require((not SERVER_ONLY or role == "server") and role in ("server", "client") and role not in self.children and
-                (role == "client") == ("server" in self.children), "child-order")
+                (role == "client") == ("server" in self.children) and
+                (role != "client" or self.admitted_total is not None), "child-order")
         self.verify()
         exe = Path(command[0])
         if role == "client":
-            self.admitted_total = self.total()+1
+            # Never rebase the opening total. A short-lived intervening member
+            # must still be visible here or at the suspended-client audit.
+            self.audit()
+            self.admitted_total += 1
         require(exe.is_absolute() and exe.resolve() == exe and exe.parent == cwd and
                 exe.name == ("ClassicUO.exe" if role == "client" else "ConficturaServer.exe") and
                 (role == "client" or tuple(command[1:]) == ("-service", "-nocache")), "child-image")

@@ -488,14 +488,70 @@ def startup_only(root):
     print("Synthetic server-only opening, listener, deadlines, cleanup and client prohibitions passed")
 
 
+def client_boundary(root):
+    # End-to-end job accounting at the actual handoff, without invoking a Windows process API.
+    def attributes(storage, count, flags, length):
+        length._obj.value = 32
+        return 1
+
+    def member(process, handle, match):
+        match._obj.value = True
+        return 1
+
+    def create(image, command, pa, ta, inherit, flags, env, cwd, si, pi):
+        assert image == str(files.CLIENT/"ClassicUO.exe") and cwd == str(files.CLIENT)
+        assert flags == 0x08080404 and inherit is False and not any(si._obj.std)
+        assert command.value == subprocess.list2cmdline(list(map(str, files.private_client())))
+        pi._obj.process, pi._obj.thread, pi._obj.pid = 42, 43, 44
+        actions.append("created")
+        return 1
+
+    for base, where in ((4, None), (2, None), (4, "before"), (4, "during"), (4, "after")):
+        folder = root/("visit-"+str(base)+"-"+str(where))
+        (folder/"_lw").mkdir(parents=True)
+        def total():
+            unexpected = ((where == "before" and "sampled" in actions) or
+                          (where == "during" and "created" in actions) or
+                          (where == "after" and "resumed" in actions))
+            return base+int("created" in actions)+int(unexpected)
+        actions = []
+        server = SimpleNamespace(pid=41, _handle=41, poll=lambda:None)
+        client = SimpleNamespace(pid=44, _handle=42, poll=lambda:None, key=(44, 45))
+        job = SimpleNamespace(handle=71, verify=lambda:None, children={"server":server},
+                              members=lambda:{x.pid for x in job.children.values()}, total=total, admitted_total=None)
+        job.audit = lambda:win.Job.audit(job)
+        job.start = lambda *a, **kw:win.Job.start(job, *a, **kw)
+        subject = SimpleNamespace(stream=SimpleNamespace(started=True, model=SimpleNamespace(ordinal=1)),
+                                  job=job, server=server, client=None, local={}, opening_job_total=None,
+                                  storage=SimpleNamespace(sample=lambda:actions.append("sampled")), launcher=server)
+        with patch.object(lab, "scratch", root), patch.multiple(observer, STAGE=folder, clock=lambda:100), \
+                patch.multiple(win, make_attrs=attributes, put_attr=lambda *a:1, drop_attrs=lambda *a:None,
+                               start_process=create, Owner=lambda *a, **kw:client, close_handle=lambda h:1,
+                               filename=lambda h:files.CLIENT/"ClassicUO.exe", in_job=member,
+                               resume=lambda h:actions.append("resumed") or 1, endpoint=lambda *a:(1, 0, 1)):
+            try:
+                observer.Supervision.launch_client(subject)
+                job.audit()
+            except RuntimeError as exc:
+                assert where and str(exc) == "unexpected-child-generation", exc
+                COUNTS["unexpected-child-generation"] += 1
+            else:
+                assert where is None and subject.client == client and job.admitted_total == base+1
+            assert subject.opening_job_total == base
+            assert ("created" in actions) == (where != "before")
+            assert ("resumed" in actions) == (where in (None, "after"))
+            assert (folder/"_lw/peer").exists() == ("resumed" in actions)
+    print("Simulated GUI admission, two distinct opening counts and three rejected extra generations")
+
+
 def retirement(root):
-    # Populate an isolated directory from the immutable first stop, never from a working slot.
+    # Populate an isolated directory from the immutable oldest remaining stop, never from a working slot.
     temp = (root/"slots").resolve()
     temp.mkdir()
     assert not temp.is_relative_to(lab.scratch)
-    package = json.loads(gzip.decompress((files.EVIDENCE/"observer-o11.json.gz").read_bytes()))
-    old, next_slot = temp/"observer-o11", temp/"observer-o11e"
-    for suffix in ("", "b", "c", "d"):
+    package = json.loads(gzip.decompress((files.EVIDENCE/"observer-o11b.json.gz").read_bytes()))
+    old, next_slot = temp/"observer-o11b", temp/"observer-o11f"
+    for suffix in ("b", "c", "d", "e"):
         (temp/("observer-o11"+suffix)).mkdir()
     for key, item in package["files"].items():
         assert Path(key).name == key
@@ -503,13 +559,13 @@ def retirement(root):
     raw = zlib.decompress(base64.b64decode(package["telemetry"], validate=True))
     (old/"telemetry").write_bytes(raw)
     original = {f: f.read_bytes() for f in old.iterdir()}
-    keep = temp/"britain-o11.assigned.json"
+    keep = temp/"britain-o11b.assigned.json"
     with patch.object(lab, "scratch", temp), patch.multiple(files, SLOT=next_slot,
-              STAGE=temp/"run-britain-o11e", REVIEW=temp/"britain-o11e.review.json"):
+              STAGE=temp/"run-britain-o11f", REVIEW=temp/"britain-o11f.review.json"):
         files.slots()
         with patch.object(files, "SLOT", temp/"observer-other"), refuses("slot-limit"):
             files.slots(claim=True)
-        with patch.object(files, "FIRST_ARCHIVE", "0"*64), refuses("archive-digest"):
+        with patch.object(files, "RETIRED_ARCHIVE", "0"*64), refuses("archive-digest"):
             files.slots(claim=True)
         for name in ("guardian.json", "incomplete.json", "unknown"):
             (old/name).touch()
@@ -534,13 +590,13 @@ def retirement(root):
         assert {f: f.read_bytes() for f in old.iterdir()} == original and not next_slot.exists()
         files.slots(claim=True)
         assert not old.exists() and keep.read_bytes() == original[old/"assigned.json"]
-        assert (temp/"britain-o11.review.json").read_bytes() == records.encode(package["files"]["britain-o11.review.json"])
+        assert (temp/"britain-o11b.review.json").read_bytes() == records.encode(package["files"]["britain-o11b.review.json"])
         assert len(list(temp.glob("observer-*"))) == 3 and not next_slot.exists()
         with refuses("retirement-set"):
             files.slots(claim=True)
         with patch.object(files, "SLOT", old), refuses("spent-slot"):
             files.slots(claim=True)
-    print("Archived first stop verified on private copies, prior registration preserved")
+    print("Archived oldest remaining stop verified on private copies, prior registration preserved")
 
 
 def main():
@@ -552,7 +608,9 @@ def main():
         lifecycle(root)
         custody()
         transitions(root)
-        if win.SERVER_ONLY:
+        if not win.SERVER_ONLY:
+            client_boundary(root)
+        with patch.object(win, "SERVER_ONLY", True):
             startup_only(root)
         if sys.argv[1] == "--offline":
             mirror(root / "mirror.txt")

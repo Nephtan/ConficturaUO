@@ -465,6 +465,9 @@ class Supervision:
                 out.write("%d %d" % client.key)
         need(self.stream.started and self.server.poll() is None and not self.client and
              self.stream.model.ordinal > 0 and self.launcher.poll() is None, "client-admission")
+        need(self.opening_job_total is None and self.job.admitted_total is None, "opening-job")
+        self.opening_job_total = self.job.total()
+        self.job.admitted_total = self.opening_job_total
         self.last_hot = self.storage.sample()
         self.job.audit()
         bound, _, sockets = win.endpoint(self.server, None, lab.port, True, False, False)
