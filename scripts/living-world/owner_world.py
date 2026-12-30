@@ -156,6 +156,10 @@ def install(meta, rewrite):
     for path, login in (("System/Misc/ShardPoller.cs", "EventSink_Login"),
                         ("Custom/ThirdParty/Staff Toolbar [2.0]/Toolbar.cs", "OnLogin")):
         rewrite(meta, scripts+path, [(f"EventSink.Login += new LoginEventHandler({login});", "")])
+    book = "public static void {}(NetState state, PacketReader pvSrc)\n        {{"
+    rewrite(meta, scripts+"Items/Books/BaseBook.cs", [
+        (book.format(method), book.format(method)+"\n            if (state != null) return;")
+        for method in ("HeaderChange", "OldHeaderChange", "ContentChange")])
     for name in ("OwnerVisit", "Slots"):
         lab.install(meta, name)
     rewrite(meta, scripts+"LWSlots.cs", [

@@ -140,7 +140,8 @@ def core(meta):
         hooks.append((head, head + f"\n            ObserverIO.Interaction(state.Mobile, {i});"))
     # Owner can explore. Do not open an imported mobile, mailbox, readable book,
     # raffle management context or staff editor, even via a non-command packet.
-    for handler in ("ContextMenuRequest", "ContextMenuResponse", "AttackReq", "Edit"):
+    for handler in ("ContextMenuRequest", "ContextMenuResponse", "AttackReq", "Edit",
+                    "RenameRequest", "ProfileReq"):
         head = f"public static void {handler}(NetState state, PacketReader pvSrc)\n        {{"
         if handler in ("ContextMenuResponse", "AttackReq"):
             head += f"\n            ObserverIO.Interaction(state.Mobile, {7 if handler == 'ContextMenuResponse' else 0});"
@@ -149,6 +150,9 @@ def core(meta):
         ("from.Use(item);", "if (ObserverIO.TravelItem != null && ObserverIO.TravelItem(from, item)) from.Use(item);"),
         ("from.Use(m);", "if (m == from) from.OnPaperdollRequest();")])
     rewrite(meta, NETWORK+"PacketHandlers.cs", hooks)
+    rewrite(meta, NETWORK+"Packets.cs", [
+        ("m_Stream.Write(beheld.CanBeRenamedBy(beholder));", "m_Stream.Write(false);"),
+        ("m_Stream.Write(m.CanBeRenamedBy(m));", "m_Stream.Write(false);")])
     rewrite(meta, SYSTEM+"Mobile.cs", [
         ("public bool SendGump(Gump g, bool throwOnOffline)\n        {",
          '''public bool SendGump(Gump g, bool throwOnOffline)
