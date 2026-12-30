@@ -25,9 +25,9 @@ import viewer
 
 PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
-STAGE = lab.scratch / "run-admin-a05"
-HOME = lab.scratch / "admin-a05"
-REVIEW = lab.scratch / "admin-a05-final.review.json"
+STAGE = lab.scratch / "run-admin-a06"
+HOME = lab.scratch / "admin-a06"
+REVIEW = lab.scratch / "admin-a06.review.json"
 RETAINED = {
     "admin-a05.review.json": "d06084934e14509bddffc1be4310a751c3251f1c4f00189f4aa7e7ac821e146f",
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
@@ -58,6 +58,13 @@ RETAINED = {
     "admin-a04/sealed.json": "b2dc12bcb54c56c9df6d4b3477ef1fcf95b824f2dafb1b033503862cc0e6e6d4",
     "admin-a04/status.json": "d362c4bff4ff8de2371b10383994b5bbe316308bbaf48297366427b0c9011af3",
     "admin-a04/telemetry": "75d8e1387c59b1364cfa556cd83cb5c2f9fc1c015b1a5eab9f46ae8d41900170",
+    "admin-a05-final.review.json": "81fe71d1039ca0ccf6e6b252afce0edfe67d35169b3e1326bfa6d93373aab3cf",
+    "admin-a05/assigned.json": "b899a9792a566be36736bd87baa31afa69c1f883b4a64d593256d0796d61ef72",
+    "admin-a05/result.json": "88893247389213d6cf80e65990ac2b71ab2aff9a0157655bbfa64323707f64c5",
+    "admin-a05/screen.json": "6ce9c9777dd82ab5b557f4231bbb8a88771be6461b32b663cf8f81f390c0a86b",
+    "admin-a05/sealed.json": "dbf42ca275b810a214ac4c532ab2ca9338bb243ea91d0bd96b524c3a31841dec",
+    "admin-a05/status.json": "691e191e2f496d80f4463bba1d94cb1f5f931167458ba644c5469219d0aa2d05",
+    "admin-a05/telemetry": "5eb9202959dbdb2969d055ffaa3802cf6a8aa1e69e4bacd8c305c46152211823",
 }
 
 
@@ -74,9 +81,9 @@ def select():
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a05" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a05" and REVIEW == lab.scratch/"admin-a05-final.review.json"
-         and not (files.EVIDENCE/"admin-a05.json.gz").exists(), "spent-private")
+    need(HOME == lab.scratch/"admin-a06" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a06" and REVIEW == lab.scratch/"admin-a06.review.json"
+         and not (files.EVIDENCE/"admin-a06.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
     need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in RETAINED.items()), "prior-private")
@@ -86,7 +93,7 @@ def slots(*, claim=False):
 
 
 def remove_private():
-    need(files.valid(STAGE) == lab.scratch/"run-admin-a05" and STAGE.is_dir(), "retire-root")
+    need(files.valid(STAGE) == lab.scratch/"run-admin-a06" and STAGE.is_dir(), "retire-root")
     files.inventory(STAGE)
     shutil.rmtree(STAGE)
     need(not STAGE.exists(), "stage-cleanup")
@@ -341,7 +348,7 @@ class AdminStream(owner_world.OwnerStream):
     def feed(self, kind, stamp, raw, facts, now, extra):
         if kind == "access":
             need(self.started and len(self.access) < 16 and raw in (
-                "account", "refused", "list", "list-refused", "relay", "game",
+                "account", "admission-refused", "native-check", "refused", "list", "list-refused", "relay", "game",
                 "characters", "game-refused", "selected", "slot-refused"), "access-phase")
             self.access.append([raw, stamp])
             return

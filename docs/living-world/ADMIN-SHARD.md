@@ -1,6 +1,6 @@
 # Private Admin gameplay visit
 
-Jeremy requested a local playable copy on December 30. Only the existing Admin account may sign in. The character must belong to that account and both must have Owner access at entry. Use the normal client, enter the name exactly as `Admin` and type the password locally, leave account saving off and choose the Owner character. The [native stone](<../../Data/Scripts/Custom/Access Level Stone [2.0]/AccessLevelStone.cs>) swaps only the character's level. Unhide first and keep that stone in the backpack. Click it again to restore Owner. Losing or deleting the stone can prevent a return to staff controls.
+Jeremy requested a local playable copy on December 30. Only the existing Admin account may sign in. The character must belong to that account and both must have Owner access at entry. Use the normal client, enter the account name `Admin` and type the password locally, leave account saving off and choose the Owner character. The [native stone](<../../Data/Scripts/Custom/Access Level Stone [2.0]/AccessLevelStone.cs>) swaps only the character's level. Unhide first and keep that stone in the backpack. Click it again to restore Owner. Losing or deleting the stone can prevent a return to staff controls.
 
 ## Session
 
@@ -59,3 +59,15 @@ The host checks active service, process ownership and one authenticated link in 
 The shared test stage inserts a case-sensitive name check ahead of both native password checks. The private launcher omitted all three names until this correction. A04 and the initial A05 assembly have the same staged Accounts.cs hash `88394427c270d970f469c76dac68a50662ea052747e2e4a7e46dbfb2609810ac`. No nonempty name could advance through either handler. The native empty-world control reproduced refusal with a valid synthetic Admin, one proof and both receive/send callback exception flags. This establishes a blocking configuration error. A04 did not identify the individual failed callback.
 
 The [launcher](../../scripts/living-world/admin_shard.py) now sets only `SF_NAME_owner=Admin` on the service. No other names, client defaults or stored passwords are provided. The [offline controls](../../scripts/living-world/check_admin.py) exercise its environment and blank client profile and check both staged handlers. Keep the original A05 build manifest `d06084934e14509bddffc1be4310a751c3251f1c4f00189f4aa7e7ac821e146f` at 8d61ae70 alongside the new driver review. No game, client or staged compilation inputs changed.
+
+### A05 result
+
+The final review at de65b260 was `81fe71d1039ca0ccf6e6b252afce0edfe67d35169b3e1326bfa6d93373aab3cf`. The synthetic protocol control used the exact launcher environments and loaded the sealed game assembly and server executable as libraries. A constructor-created test account reached Owner entry, a war-mode change and reply, the speech handler for [TestClose, disconnect and six empty seconds. A different account and cancellation after receiving the server list each retired without entry. This fixture used an empty world and explicit event wiring. It did not exercise saved identity loading, a real game client or the entire service.
+
+The actual ClassicUO visit stopped before the server list. Two verified connections each reached the account handler and were refused. Both sockets closed and both states retired. A third connection tripped the existing two-transport limit. There were 11 health samples and no raw handle warning. No world entry, normal close or specific reason for either refusal was established. All four external cleanup checks passed, and original world fingerprints and account metadata matched after retirement. The terminal SHA-256 is `5eb9202959dbdb2969d055ffaa3802cf6a8aa1e69e4bacd8c305c46152211823`.
+
+### A06 saved-account compatibility
+
+The original XML loader and the private identity gate both use ordinal case-insensitive name matching. The shared laboratory filter used exact matching. The private overlay now binds the single configured Admin name and compares it with the original native casing rules at both account and game login. Neither player alias is permitted. Before handoff, the existing account must pass its own loopback access policy. No restrictions are removed. Native limiter, password, ban, relay and slot checks remain. A fixed phase records whether a request reached the native checks or stopped at admission. No input, account fields or client text enter the record.
+
+This resolves a verified policy mismatch. It does not identify the actual capitalization or the cause of either A05 refusal. Use a test-only saved XML fixture and the normal loader before considering a new manual session. Keep the old visits and their records closed.

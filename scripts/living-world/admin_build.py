@@ -180,14 +180,26 @@ def accounts(meta):
         ("e.CityInfo = StartingCities;", "e.CityInfo = StartingCities;\n                LW.AdminAdmission.Accepted(e.State, true);")]
     for name in ("PlainPassword", "CryptPassword", "NewCryptPassword"):
         changes.append(("get { return m_" + name + "; }", "get { return null; }"))
+    restricted = '''
+            if (e == null) return;
+            e.Accepted = false;
+            if (String.IsNullOrEmpty(e.Username) ||
+                (e.Username != Environment.GetEnvironmentVariable("SF_NAME_player") &&
+                 e.Username != Environment.GetEnvironmentVariable("SF_NAME_player2") &&
+                 e.Username != Environment.GetEnvironmentVariable("SF_NAME_owner"))) return;'''
     for step, game in (("Account", "false"), ("Game", "true")):
         sig = "public static void EventSink_" + step + "Login(" + step + "LoginEventArgs e)\n        {"
-        changes.append((sig, sig + """
-            if (e != null && !LW.AdminAdmission.Request(e.State, e.Username, """ + game + """))
-            {
-                e.Accepted = false;
+        changes.append((sig + restricted, sig + """
+            if (e == null)
                 return;
-            }"""))
+            e.Accepted = false;
+            if (!String.Equals(e.Username, Environment.GetEnvironmentVariable("SF_NAME_owner"),
+                    StringComparison.OrdinalIgnoreCase) || !LW.AdminAdmission.Request(e.State, e.Username, """ + game + """))
+            {
+                ObserverIO.Phase("admission-refused");
+                return;
+            }
+            ObserverIO.Phase("native-check");"""))
     rewrite(meta, path, changes)
     rewrite(meta, lab.SCRIPT+"Custom/Character Swap/CharacterSwap.cs", [
         ('public static void Initialize()', 'private static void NotRegistered()')])

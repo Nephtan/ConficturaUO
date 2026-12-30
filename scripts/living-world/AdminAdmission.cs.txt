@@ -56,9 +56,15 @@ namespace LW
 
         internal static Account Bind()
         {
+            ObserverIO.Check(Environment.GetEnvironmentVariable("SF_NAME_owner") == "Admin" &&
+                Environment.GetEnvironmentVariable("SF_NAME_player") == null &&
+                Environment.GetEnvironmentVariable("SF_NAME_player2") == null, "admin-name-policy");
             Session.Locked = Accounts.Count - 1;
             ObserverIO.Check(Registered == 1 && Session.Locked > 0 && Session.Locked <= 1504 &&
                 Intact(Owner), "admin-account");
+            // Use the account's ordinary access policy. Do not prompt for a
+            // password on a host from which this account may not sign in.
+            ObserverIO.Check(Owner.HasAccess(IPAddress.Loopback), "admin-local-policy");
             Originals = new Mobile[Owner.Length];
             int eligible = 0;
             for (int i = 0; i < Owner.Length; ++i)

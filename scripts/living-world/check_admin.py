@@ -56,7 +56,10 @@ namespace Server.Network {
 namespace Server.Accounting {
     public class Account {
         public string Username;
-        public bool Banned, Removed;
+        public bool Banned, Removed, Restricted;
+        public bool HasAccess(System.Net.IPAddress address) {
+            return !Restricted && address.Equals(System.Net.IPAddress.Loopback);
+        }
         public AccessLevel AccessLevel=AccessLevel.Owner;
         public Mobile[] Slots = new Mobile[7];
         public int Length { get { return Slots.Length; } }
@@ -94,6 +97,9 @@ namespace LW {
             AdminStartup.Phase=AdminStartup.Step.Open;
             try { AdminStartup.Fail(new System.Xml.XmlException("private sentinel")); return 11; }
             catch (System.InvalidOperationException stop) { Need(stop.Message=="private-runtime"); }
+            Environment.SetEnvironmentVariable("SF_NAME_owner","Admin");
+            Environment.SetEnvironmentVariable("SF_NAME_player",null);
+            Environment.SetEnvironmentVariable("SF_NAME_player2",null);
             Account a=Accounts.Primary=new Account{Username="Admin"};
             Account other=new Account{Username="Other"};
             Mobile m=World.Target=new PlayerMobile{Account=a,Serial=101};
@@ -104,6 +110,9 @@ namespace LW {
             if(args.Length>0) {
                 if(args[0]=="duplicate")AdminAdmission.Loaded(a);
                 if(args[0]=="banned")a.Banned=true;
+                if(args[0]=="restricted")a.Restricted=true;
+                if(args[0]=="missing")Environment.SetEnvironmentVariable("SF_NAME_owner",null);
+                if(args[0]=="alias")Environment.SetEnvironmentVariable("SF_NAME_player2","Other");
                 if(args[0]=="slot")m.Account=other;
                 if(args[0]=="rank")m.AccessLevel=AccessLevel.Administrator;
                 if(args[0]=="account")a.AccessLevel=AccessLevel.Administrator;
@@ -374,7 +383,7 @@ def verify(folder):
     compiled = subprocess.run([COMPILER, "/nologo", "/platform:x86", "/out:control.exe", "control.cs"],
                               cwd=folder, capture_output=True, text=True, timeout=20)
     assert compiled.returncode == 0, compiled.stdout[-600:]
-    for mode in ("", "duplicate", "banned", "slot", "rank", "account"):
+    for mode in ("", "duplicate", "banned", "slot", "rank", "account", "restricted", "missing", "alias"):
         run = subprocess.run([folder/"control.exe"]+([mode] if mode else []), cwd=folder, timeout=5)
         assert run.returncode == 0, mode
 
@@ -401,7 +410,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a05"
+    test = folder/"run-admin-a06"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
@@ -459,7 +468,9 @@ def stage(digest):
     for route in ("Account", "Game"):
         body = a.split("public static void EventSink_"+route+"Login(", 1)[1].split("acct.CheckPassword(pw)", 1)[0]
         assert body.count("LW.AdminAdmission.Request(")==1
-        assert body.count('e.Username != Environment.GetEnvironmentVariable("SF_NAME_owner")')==1
+        assert body.count('String.Equals(e.Username, Environment.GetEnvironmentVariable("SF_NAME_owner")')==1
+        assert "SF_NAME_player" not in body and "StringComparison.OrdinalIgnoreCase" in body
+        assert body.index("LW.AdminAdmission.Request(")<body.index('ObserverIO.Phase("native-check")')<body.index("acct.HasAccess")
     assert a.count("LW.AdminAdmission.Request(")==2 and a.count("LW.AdminAdmission.Accepted(")==2
     assert a.count("acct.CheckPassword(pw)")==2 and "admin-authentication-unavailable" in a
     assert "ObserverIO.Entered" in read("Data/Scripts/Custom/Shardfolk/ResidentRemoval.cs")
