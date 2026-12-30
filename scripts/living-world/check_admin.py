@@ -354,6 +354,16 @@ def transports():
 
 def verify(folder):
     transports()
+    lab.helpers()
+    with patch.object(lab, "stage", folder, create=True), patch.object(admin, "STAGE", folder), \
+            patch.object(admin.files, "CONFIG", folder/"visitor/settings.json"):
+        server, client = admin.credentials("0"*32, 1, folder)
+        assert {key: val for key, val in server.items() if key.upper().startswith("SF_NAME_")} == {
+            "SF_NAME_owner": "Admin"}
+        assert not any(key.upper().startswith("SF_NAME_") for key in client)
+        form = json.loads(admin.files.CONFIG.read_bytes())
+        assert form["username"] == form["password"] == "" and not (form["autologin"] or form["saveaccount"])
+        print("Real launch environment supplies only the exact Admin name to both server handlers.")
     build_guards()
     links()
     windows()
@@ -446,6 +456,10 @@ def stage(digest):
     assert p.index("ObserverIO.AdmitSlot") < p.index("m.NetState.Dispose();",p.index("void PlayCharacter("))
     assert "ObserverIO.EnterSlot" in p and "from.Use(item);" in p and "ObserverIO.TravelItem" not in p
     a = read("Data/Scripts/System/Misc/Accounts.cs")
+    for route in ("Account", "Game"):
+        body = a.split("public static void EventSink_"+route+"Login(", 1)[1].split("acct.CheckPassword(pw)", 1)[0]
+        assert body.count("LW.AdminAdmission.Request(")==1
+        assert body.count('e.Username != Environment.GetEnvironmentVariable("SF_NAME_owner")')==1
     assert a.count("LW.AdminAdmission.Request(")==2 and a.count("LW.AdminAdmission.Accepted(")==2
     assert a.count("acct.CheckPassword(pw)")==2 and "admin-authentication-unavailable" in a
     assert "ObserverIO.Entered" in read("Data/Scripts/Custom/Shardfolk/ResidentRemoval.cs")

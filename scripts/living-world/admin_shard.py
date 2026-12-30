@@ -27,8 +27,9 @@ PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
 STAGE = lab.scratch / "run-admin-a05"
 HOME = lab.scratch / "admin-a05"
-REVIEW = lab.scratch / "admin-a05.review.json"
+REVIEW = lab.scratch / "admin-a05-final.review.json"
 RETAINED = {
+    "admin-a05.review.json": "d06084934e14509bddffc1be4310a751c3251f1c4f00189f4aa7e7ac821e146f",
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
     "admin-a01-final.review.json": "86ee50b0c6a262e14bc60bd7ef0f35d8221c8c236baee360c032ccbf8c49d345",
     "admin-a01/assigned.json": "d88c2bf50072b6dda2b6a606cdfcc73a1d46b4233319dddc0c61a296cd84f943",
@@ -74,7 +75,7 @@ def select():
 
 def slots(*, claim=False):
     need(HOME == lab.scratch/"admin-a05" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a05" and REVIEW == lab.scratch/"admin-a05.review.json"
+         STAGE == lab.scratch/"run-admin-a05" and REVIEW == lab.scratch/"admin-a05-final.review.json"
          and not (files.EVIDENCE/"admin-a05.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
@@ -103,6 +104,10 @@ def environment(root):
 def credentials(tag, mask, assets):
     # No account data or auto-login token. This profile is destroyed on every exit.
     server = environment(STAGE)
+    # The shared isolated stage checks this exact name before BOTH native
+    # authentication handlers. No test aliases or password belong here.
+    need(not any(k.upper().startswith("SF_NAME_") for k in server), "unexpected-login-alias")
+    server["SF_NAME_owner"] = "Admin"
     server.update(LW_VISIT=tag, LW_ROOT=str(STAGE), LW_PORT=str(lab.port), LW_INDEX="0", LW_MASK=str(mask),
                   LW_SAVE="0", LW_LOCKED="1", LW_STERILE="0", LW_ARCH="x86")
     folder = files.CONFIG.parent
