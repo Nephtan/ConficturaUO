@@ -23,7 +23,10 @@ PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
 STAGE = lab.scratch / "run-admin-a01"
 HOME = lab.scratch / "admin-a01"
-REVIEW = lab.scratch / "admin-a01.review.json"
+PREPARED = lab.scratch / "admin-a01.review.json"
+BUILD = "e817f1306f25e29a0c0006a2c61b4d88ead70b3f"
+INPUT = "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601"
+REVIEW = lab.scratch / "admin-a01-final.review.json"
 
 
 def select():
@@ -38,14 +41,45 @@ def select():
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a01" and not os.path.lexists(HOME) and
-         STAGE == lab.scratch/"run-admin-a01" and REVIEW == lab.scratch/"admin-a01.review.json"
+    need(HOME == lab.scratch/"admin-a01" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a01" and REVIEW == lab.scratch/"admin-a01-final.review.json"
          and not (files.EVIDENCE/"admin-a01.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
     box.generation()
     if claim:
         need(REVIEW.is_file() and STAGE.is_dir(), "unprepared")
+
+
+def attest():
+    # Keep the prepared manifest intact. Only the host supervision and its
+    # offline test changed. Bind the new driver pins to the entire original image.
+    files.REVIEW = PREPARED
+    with files.exclusive(profile=PROFILE):
+        need(box.absent(REVIEW) and fingerprint(files.valid(PREPARED)) == INPUT, "preparation")
+        original = json.loads(PREPARED.read_bytes())
+        revision = lab.git("rev-parse", "HEAD")
+        allowed = {"admin_box.py", "check_admin.py", "admin_shard.py"}
+        paths = set(lab.git("diff", "--name-only", BUILD, revision).splitlines())
+        need(original["source"] == BUILD and original["dataTree"] == build_tree() and
+             paths == {"scripts/living-world/"+name for name in allowed}, "host-only")
+        drivers = files.source()
+        need(drivers.keys() == original["drivers"].keys() and
+             {k for k in drivers if drivers[k] != original["drivers"][k]} == allowed, "driver-change")
+        baseline, image = files.image()
+        need(image == original["staged"] and files.endpoint_free() and
+             box.absent(STAGE/"identity") and box.absent(STAGE/"Saves/Accounts") and
+             lab.sha(STAGE/"ConficturaServer.exe") == original["exe"] and
+             lab.sha(files.CLIENT/"ClassicUO.exe") == original["engine"]["exe"], "rechecked-image")
+        owner_world.check_copy(STAGE/"Saves", owner_world.inventory(owner_world.SOURCE, True))
+        need(not lab.git("status", "--porcelain") and lab.git("rev-parse", "HEAD") == revision, "checkout")
+        with files.valid(REVIEW).open("xb") as out:
+            out.write(encode(dict(original, prepared=INPUT, buildRevision=BUILD, drivers=drivers, source=revision)))
+        print("Original image verified", image, revision, fingerprint(REVIEW))
+
+
+def build_tree():
+    return lab.git("rev-parse", "HEAD:Data")
 
 
 def remove_private():
@@ -195,14 +229,14 @@ class Recovery:
             return False
         try:
             target = files.valid(STAGE/"identity/input")
-            if os.path.lexists(target):
+            if not box.absent(target):
                 if not self.child:
                     return False
                 owner_world.checked(STAGE, True)
                 owner_world.checked(target.parent, True)
                 owner_world.checked(target, False)
                 target.unlink()
-            return not os.path.lexists(target)
+            return box.absent(target)
         except Exception:
             return False
 
@@ -325,8 +359,8 @@ def main(args):
     need(sys.dont_write_bytecode and __debug__ and sys.maxsize == 2**63-1 and
          HERE.parent == lab.here and HERE.parents[2] == lab.root, "private-location")
     select()
-    if args == ["prepare"]:
-        files.prepare(PROFILE)
+    if args == ["attest"]:
+        attest()
     elif args == ["_own"]:
         return 0 if service.supervise(json.loads(sys.stdin.buffer.read(2048)), Supervision) else 1
     elif args == ["_watch"]:
@@ -338,7 +372,7 @@ def main(args):
     elif args == ["verify-closed"]:
         cleared()
     else:
-        raise SystemExit("Use prepare, admin <approved-review>, status or verify-closed.")
+        raise SystemExit("Use attest, admin <approved-review>, status or verify-closed.")
     return 0
 
 

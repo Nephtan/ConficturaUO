@@ -76,6 +76,15 @@ def generation():
     return stat.st_ino
 
 
+def absent(path):
+    # A denied metadata query is not evidence of retirement.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
 class Capabilities(c.Structure):
     _fields_ = [("sid", P), ("caps", P), ("count", D), ("reserved", D)]
 
@@ -146,7 +155,7 @@ class Box:
         # code opens an input stream, hashes or decodes the identity file. No client yet.
         need(self.bound and self.input is None and self.source_id is None, "input-reuse")
         target = files.valid(files.STAGE / "identity/input")
-        need(not os.path.lexists(target) and not any(target.parent.iterdir()), "existing-input")
+        need(absent(target) and not any(target.parent.iterdir()), "existing-input")
         self.source_id = generation()
         check(copy(str(ORIGINAL), str(target), True))
         acl(target, "/reset")
@@ -163,7 +172,7 @@ class Box:
         if self.input is not None:
             check(win.close_handle(self.input))
             self.input = None
-        need(not os.path.lexists(files.STAGE/"identity/input"), "input-not-retired")
+        need(absent(files.valid(files.STAGE/"identity/input")), "input-not-retired")
 
     def close(self):
         try:

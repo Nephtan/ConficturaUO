@@ -163,6 +163,14 @@ def verify(folder):
         r.child = gone
         assert not r.retire(live) and target.exists()
         assert r.retire(gone) and not target.exists() and r.retire(gone)
+        with patch.object(Path, "lstat", side_effect=PermissionError()):
+            assert not r.retire(gone)
+            try:
+                box.absent(target)
+            except PermissionError:
+                pass
+            else:
+                raise AssertionError("Denial was accepted as absence")
     print("Synthetic partial-file recovery required both child and supervisor retirement.")
     print("Synthetic admission, original slot, two stone transitions, authority, pause and refusal checks passed.")
 
