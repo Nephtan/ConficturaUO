@@ -23,9 +23,9 @@ import owner_world
 from observer_records import Journal, digest, encode, fingerprint, need, read_record
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-owner-w02"
-SLOT = lab.scratch / "observer-w02"
-REVIEW = lab.scratch / "owner-w02.review.json"
+STAGE = lab.scratch / "run-owner-w03"
+SLOT = lab.scratch / "observer-w03"
+REVIEW = lab.scratch / "owner-w03.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
@@ -51,15 +51,15 @@ def publish(path, value):
 
 
 EVIDENCE = lab.root / "docs/living-world/evidence"
-RETIRED_ARCHIVE = "f2e1741cfa264fc1cefa1ac2866e6da215a3da9f29ab13d52d43d58bb440a14c"
+RETIRED_ARCHIVE = "da5a122311402774248f7c636a380be1c2ae2c384e9bf82b400bb0363793c9c7"
 
 
 def verified_oldest():
-    """Only the oldest remaining, fully archived, pre-login failure is eligible for scratch reuse."""
-    old = valid(lab.scratch/"observer-o11d")
-    review = valid(lab.scratch/"britain-o11d.review.json")
-    archive = EVIDENCE/"observer-o11d.json.gz"
-    need(archive.resolve() == archive and archive.stat().st_size == 15035 and
+    """Only the oldest remaining, fully archived, server-only record is eligible for scratch reuse."""
+    old = valid(lab.scratch/"observer-o11e")
+    review = valid(lab.scratch/"britain-o11e.review.json")
+    archive = EVIDENCE/"observer-o11e.json.gz"
+    need(archive.resolve() == archive and archive.stat().st_size == 15076 and
          lab.git("ls-files", "--", archive.relative_to(lab.root).as_posix()) ==
          archive.relative_to(lab.root).as_posix(), "missing-archive")
     raw = archive.read_bytes()
@@ -76,10 +76,12 @@ def verified_oldest():
     assigned, sealed, final = (saved["files"][k+".json"] for k in ("assigned", "sealed", "result"))
     need(assigned["review"] == terminal["review"] == fingerprint(review) and
          assigned["session"] == sealed["session"] == final["session"] and
-         sealed["size"] == final["size"] == Journal.SIZE and sealed["sizes"] == final["sizes"] == {"terminal": 1}
+         sealed["size"] == final["size"] == Journal.SIZE and sealed["sizes"] == final["sizes"] == {"health": 1, "terminal": 1}
          and sealed["digest"] == final["digest"] == fingerprint(old/"telemetry") and
          read_record(old/"telemetry", sealed["session"], "terminal", 0) == terminal and
-         not final["qualified"] and terminal["forced"] and terminal["client"] is None and
+         assigned["operator"] == final["reason"] == terminal["reason"] == "startup-only" and
+         not final["qualified"] and terminal["forced"] and terminal["client"] is terminal["login"] is None and
+         terminal["counts"] == 1 and read_record(old/"telemetry", sealed["session"], "health", 0)[0][0] == 0 and
          all(terminal["cleanup"][key] for key in ("owned_processes_gone", "port_free", "secrets_removed",
                                                 "stage_removed")), "retirement-seal")
     return old, files
@@ -91,11 +93,11 @@ def slots(*, claim=False):
     assignment = REVIEW.name.removesuffix(".review.json")+".assigned.json"
     need(not (EVIDENCE/(SLOT.name+".json.gz")).exists() and
          not valid(lab.scratch/assignment).exists(), "spent-slot")
-    if SLOT.name == "observer-w02":
-        need(occupied == {lab.scratch/("observer-"+suffix) for suffix in ("o11d", "o11e", "o11f", "w01")} and
-             SLOT == lab.scratch/"observer-w02" and STAGE == lab.scratch/"run-owner-w02" and
-             REVIEW == lab.scratch/"owner-w02.review.json" and not SLOT.exists(), "retirement-set")
-        retained = valid(lab.scratch/"britain-o11d.assigned.json")
+    if SLOT.name == "observer-w03":
+        need(occupied == {lab.scratch/("observer-"+suffix) for suffix in ("o11e", "o11f", "w01", "w02")} and
+             SLOT == lab.scratch/"observer-w03" and STAGE == lab.scratch/"run-owner-w03" and
+             REVIEW == lab.scratch/"owner-w03.review.json" and not SLOT.exists(), "retirement-set")
+        retained = valid(lab.scratch/"britain-o11e.assigned.json")
         need(not retained.exists(), "retirement-used")
         old, files = verified_oldest()
         if not claim:
@@ -189,7 +191,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-owner-w02",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-owner-w03",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)

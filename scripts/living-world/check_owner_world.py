@@ -17,14 +17,33 @@ def model():
     comparison = []
     base = replace(BASE, handles=438, private=530894848, virtual=847564800)
     facts = {k:True for k in policy.REQUIRED}
+
+    def check(guard, i, meter, town, expected, warning=None):
+        verdict = guard.pulse(KEY, i, meter, town, facts)
+        assert verdict.why == expected, (i, meter, town, expected, verdict)
+        flags = sum(1 if j == 1 else 2 for j in guard.counts.flags)
+        assert warning is None or warning == flags, (i, warning, flags)
+        floor = guard.counts.floors[-1] if guard.counts.floors else -1
+        row = [*vars(meter).values(), *(town or (-1,)*4), flags, floor]
+        comparison.append(" ".join(map(str, row))+"|"+",".join(expected))
+
+    def series(handles, expected=(), warning=None, pressure=False):
+        guard = world.OwnerEnvelope(KEY)
+        comparison.append("#")
+        for i, v in enumerate(handles):
+            last = i == len(handles)-1
+            queues = (4,0,0,17+i) if pressure else (4,0,0,17)
+            check(guard, i, replace(base, ms=i*5000, handles=v), queues if i else None,
+                  expected if last else (), warning if last else None)
+
     small = policy.Observer(KEY)
     assert small.pulse(KEY, 0, base, None, facts).why == ("process-budget",)
     for field in ["private", "virtual", "threads"]:
         limit = 48 if field == "threads" else 1792*policy.MIB
         for value in [limit-1, limit]:
-            check = world.OwnerEnvelope(KEY)
-            state = check.pulse(KEY, 0, replace(base, **{field:value}), None, facts)
-            assert state.why == (("process-budget",) if value == limit else ())
+            comparison.append("#")
+            check(world.OwnerEnvelope(KEY), 0, replace(base, **{field:value}), None,
+                  ("process-budget",) if value == limit else ())
     for stride in (1, 3):
         for target in ("handles", "timers", "waiting", "routes", "reserved", "waiting-total", "both"):
             guard = world.OwnerEnvelope(KEY)
@@ -41,12 +60,32 @@ def model():
                 w = "0123"[:residents]+f":{total-residents-2}:2:{total}" if i else ""
                 r, s = ("0123"[:step] if target == name else "" for name in ("routes", "reserved"))
                 town = world.OwnerStream.town(i, w, r, s, 66999)
-                result = guard.pulse(KEY, i, meter, town, facts)
                 alarms = ("waiting", "waiting-total") if target == "both" else (target,)
-                assert result.why == (alarms if i == n else ()), (target, stride, i, result)
-                row = [*vars(meter).values(), *(town or (-1,)*4)]
-                comparison.append(" ".join(map(str, row))+"|"+",".join(result.why))
-    print("Both growth strides stop on all five metrics. Full-world limits checked. Britain limits unchanged.")
+                expected = alarms if target != "handles" and i == n else ()
+                flag = (1 if stride == 1 else 2) if target == "handles" and i == n else 0
+                check(guard, i, meter, town, expected, flag)
+    # Both raw flags survive, including on the exact sample of an unrelated hard stop.
+    series(list(range(432,445)), warning=3)
+    series(list(range(432,438)), ("waiting-total",), warning=1, pressure=True)
+    series([511])
+    series([512], ("startup",))
+    series([432,495])
+    series([432,496], ("handle-jump",))
+    series([432,495,527])
+    series([432,495,528], ("handle-minute",))
+    series([432]+[480]*12+[528])  # the earlier low is outside the trailing minute
+    series([432]+[480]*11+[528], ("handle-minute",))
+    for opening, ceiling in ((432,624), (500,640)):
+        prefix = [opening]+[opening+60]*13+[opening+120]*13
+        if opening == 432:
+            prefix += [opening+170]*13
+        series(prefix+[ceiling-1])
+        series(prefix+[ceiling], ("handle-budget",))
+    series([432]+[492]*13+[552]*13+[559]*94)
+    series([432]+[492]*13+[552]*13+[560]*94, ("high-floor",))
+    series([432]*60+[444]*60+[456]*61, ("rising-floor",))
+    series([432+i//120 for i in range(1081)], ("slow-drift",))
+    print("Raw rises annotated. Both growth strides stop on timers and all four queue series.")
     return comparison
 
 
@@ -151,7 +190,8 @@ public static class Mixed {
             string[] parts = row.Split('|');
             int[] v = Array.ConvertAll(parts[0].Split(' '), Int32.Parse);
             string reason = guard.Pulse(v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9],v[10],v[11],v[12]);
-            if ((reason ?? "") != parts[1]) throw new Exception("mirror "+row+" "+reason);
+            if ((reason ?? "") != parts[1] || guard.Warning != v[13] || guard.Floor != v[14])
+                throw new Exception("mirror "+row+" "+reason);
             ++count;
         }
         return count;

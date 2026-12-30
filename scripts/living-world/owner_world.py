@@ -22,8 +22,7 @@ TOTALS = {"Items": 800483, "Mobiles": 66993, "Guilds": 8}
 PAYLOAD = {f"{key}/{key}.{ext}" for key, exts in FAMILIES.items() for ext in exts}
 ENVELOPE = [
     ("memory < (192L << 20) && address < (512L << 20)",
-     "memory < (1792L << 20) && address < (1792L << 20)"),
-    ("Pattern(0, handles);", 'Pattern(0, handles);\n            Check(Warning == 0, "handles");')]
+     "memory < (1792L << 20) && address < (1792L << 20)")]
 
 
 def checked(path, directory):
@@ -118,7 +117,7 @@ def stage():
 
 
 class OwnerEnvelope(policy.Observer):
-    """The full-world lab's x86 address reserve and binding raw P13 on both strides."""
+    """O1.1 handle warnings and hard stops with full-world memory and mixed queues."""
     process_limits = (48, 1792*policy.MIB, 1792*policy.MIB)
 
     def __init__(self, server):
@@ -134,11 +133,8 @@ class OwnerEnvelope(policy.Observer):
             self.all_waiting.append(town[3])
             town = town[:3]
         verdict = super().pulse(server, number, meter, town, facts)
-        alarms = ["handles"] if self.counts.flags else []
         if policy.rising(self.all_waiting):
-            alarms.append("waiting-total")
-        if alarms:
-            self.stop = policy.decide(list(verdict.why)+alarms, [])
+            self.stop = policy.decide(list(verdict.why)+["waiting-total"], [])
             return self.stop
         return verdict
 
