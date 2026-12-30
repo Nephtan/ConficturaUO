@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import admin_shard as admin
 import admin_box as box
@@ -148,6 +149,21 @@ def verify(folder):
     model.feed("operator",24,"0",None,None,None)
     assert not model.expected_pause(21,0) and model.expected_pause(21,25)
     assert "-skiploginscreen" not in admin.private_client()
+    gone = SimpleNamespace(poll=lambda timeout: 1)
+    live = SimpleNamespace(poll=lambda timeout: None)
+    test = folder/"run-admin-a01"
+    target = test/"identity/input"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"partial synthetic copy")
+    r = admin.Recovery()
+    with patch.object(lab, "scratch", folder), patch.object(admin, "STAGE", test):
+        assert not r.retire(gone) and target.exists()
+        r.child = live
+        assert not r.retire(gone) and target.exists()
+        r.child = gone
+        assert not r.retire(live) and target.exists()
+        assert r.retire(gone) and not target.exists() and r.retire(gone)
+    print("Synthetic partial-file recovery required both child and supervisor retirement.")
     print("Synthetic admission, original slot, two stone transitions, authority, pause and refusal checks passed.")
 
 

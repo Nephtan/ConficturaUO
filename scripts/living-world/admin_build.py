@@ -96,6 +96,8 @@ def accounts(meta):
                 return;
             }"""))
     rewrite(meta, path, changes)
+    rewrite(meta, lab.SCRIPT+"Custom/Character Swap/CharacterSwap.cs", [
+        ('public static void Initialize()', 'private static void NotRegistered()')])
     rewrite(meta, lab.SCRIPT+"Custom/Access Level Stone [2.0]/AccessLevelStone.cs", [
         ('m.SendMessage("AccessLevel changed!");',
          'LW.AdminAdmission.Swapped(m, this);\n                m.SendMessage("AccessLevel changed!");')])
@@ -132,6 +134,7 @@ def station(meta):
         ("m.AccessLevel != AccessLevel.GameMaster", "!AdminAdmission.Body(m)"),
         ('case "observeclose":', 'case "testclose":\n                case "observeclose":'),
         (commands, '''case "botdelete": case "botdeletefacet": case "botretirefacet": case "botresetfacet":
+                case "backgroundsave": case "bgsave": case "savebg":
                 case "save": case "restart": case "shutdown": case "password":
                     m.SendMessage("The private test has a fixed roster, no account edits and no save or restart.");
                     return false;

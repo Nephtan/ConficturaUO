@@ -262,7 +262,7 @@ def rescue_detail(link):
     return None
 
 
-def guardian(request):
+def guardian(request, recovery=None):
     """No job handle. Can end only this supervisor through its original process handle."""
     parent = win.Owner(*request["owner"], terminate=True)
     try:
@@ -273,21 +273,28 @@ def guardian(request):
                 if get(link, 3):
                     put(link, 4, now)
                     return
+                if recovery:
+                    recovery.bind(link)
                 previous, limit = get(link, 0), get(link, 2)
                 if limit not in (1000, 3000, 20000) or now - previous >= limit:
                     parent.terminate_guarded()
+                    recovered = recovery.retire(parent) if recovery else None
                     files.publish(HOME / "guardian.json", dict(reason="supervisor-timeout", stamp=now,
                                                              partner=request["owner"], state="unknown",
-                                                             quarantine=True, firstGuard=rescue_detail(link)))
+                                                             quarantine=True, inputAbsent=recovered,
+                                                             firstGuard=rescue_detail(link)))
                     return
                 put(link, 1, now)
                 time.sleep(.035)
             # The supervisor never acknowledged a clean watchdog stop. The job
             # closes on process death, but its prior receipt cannot certify cleanup.
+            recovered = recovery.retire(parent) if recovery else None
             files.publish(HOME / "guardian.json", dict(reason="supervisor-lost", stamp=clock(),
                                                       partner=request["owner"], state="unknown", quarantine=True,
-                                                      firstGuard=rescue_detail(link)))
+                                                      inputAbsent=recovered, firstGuard=rescue_detail(link)))
     finally:
+        if recovery:
+            recovery.close()
         parent.close()
 
 

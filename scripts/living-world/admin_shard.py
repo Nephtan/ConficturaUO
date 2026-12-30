@@ -122,7 +122,13 @@ def compile_check(meta):
         proc = job.start("server", [STAGE/"ConficturaServer.exe", "-service", "-nocache", "-compileonly"],
                          STAGE, env, mask, before=lambda child: pages.append(provider_page(child)))
         while proc.poll(100) is None:
-            job.audit(True)
+            try:
+                job.audit(True)
+            except Exception as exc:
+                detail = {}
+                print("Compile-only guard", service.safe_cause(exc, detail), detail,
+                      service.provider_mark(pages[0], proc.key), win.clock()-start, flush=True)
+                raise
             need(win.clock()-start < 150000 and files.endpoint_free(), "compile-deadline")
             lab.headroom()
         mark = service.provider_mark(pages[0], proc.key)
@@ -172,6 +178,39 @@ class AdminStream(owner_world.OwnerStream):
         return summary
 
 
+class Recovery:
+    """Independent deletion of the sole OS copy, including a partial copy on supervisor death."""
+    child = None
+
+    def bind(self, link):
+        if self.child is None and service.get(link, 14):
+            self.child = win.Owner(service.get(link, 12), service.get(link, 13))
+            need(win.filename(self.child._handle) == STAGE/"ConficturaServer.exe", "recovery-image")
+            service.put(link, 15, 1)
+
+    def retire(self, parent):
+        if parent.poll(3000) is None:
+            return False
+        if self.child is not None and self.child.poll(3000) is None:
+            return False
+        try:
+            target = files.valid(STAGE/"identity/input")
+            if os.path.lexists(target):
+                if not self.child:
+                    return False
+                owner_world.checked(STAGE, True)
+                owner_world.checked(target.parent, True)
+                owner_world.checked(target, False)
+                target.unlink()
+            return not os.path.lexists(target)
+        except Exception:
+            return False
+
+    def close(self):
+        if self.child:
+            self.child.close()
+
+
 class Supervision(service.Supervision):
     profile = PROFILE
     operator = "manual-admin"
@@ -198,12 +237,23 @@ class Supervision(service.Supervision):
 
     def bind_provider(self, child):
         self.provider = provider_page(child)
+        # Acknowledge the exact suspended child before its first instruction.
+        link = self.watch.link
+        service.put(link, 12, child.key[0])
+        service.put(link, 13, child.key[1])
+        service.put(link, 14, 1)
+        until = win.clock()+1500
+        while service.get(link, 15) != 1:
+            need(win.clock() < until and self.watch.proc.poll() is None, "recovery-bind")
+            time.sleep(.01)
 
     def drain(self, *args):
         super().drain(*args)
         if self.stream.configured and self.box.source_id is None:
             need(not self.stream.setup and self.client is None and self.server.poll() is None and
                  service.provider_mark(self.provider, self.server.key) == "returned", "input-stage")
+            self.job.audit(False)
+            need(service.get(self.watch.link, 15) == 1 and self.watch.proc.poll() is None, "recovery-lost")
             self.box.provision()
 
     def launch_client(self):
@@ -279,7 +329,9 @@ def main(args):
         files.prepare(PROFILE)
     elif args == ["_own"]:
         return 0 if service.supervise(json.loads(sys.stdin.buffer.read(2048)), Supervision) else 1
-    elif args == ["_watch"] or args == ["status"]:
+    elif args == ["_watch"]:
+        service.guardian(json.loads(sys.stdin.buffer.read(2048)), Recovery())
+    elif args == ["status"]:
         return service.main(args)
     elif len(args) == 2 and args[0] == "admin":
         return launch(args[1])
