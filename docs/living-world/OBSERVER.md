@@ -1,8 +1,24 @@
 # Disposable Britain observer · O1.1
 
-**Closed without qualification.** Both separately approved visits stopped during startup, before ClassicUO launched. On December 30 the supervisor identified an additional process inside the isolated job that failed both compiler checks. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. Neither assignment can be reused.
+**Closed without qualification.** Both separately approved visits stopped during startup. A subsequent server-only check identified a rejected process at the Windows console host location. ClassicUO never opened. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. All three assignments are spent.
 
 Jeremy can request a fresh copy during a development pause. In the intended mode he controls ClassicUO, can teleport, inspect and interact, and can leave it open while healthy. There is no gameplay deadline after validation. Closing it discards the world. There is no auto-reconnect, restart, save, replay, background client action or second guest. Normal connection loss ends the visit too. This document proposes an isolation policy for this one purpose. It cannot authorize a launch.
+
+## Server-only startup · December 30 at 09:10 CT
+
+The one authorized diagnostic used recorder `7cbebbb5` with registration `d17df44945104021f07a9c317143e9fe90bff608`. The [entry point](../../scripts/living-world/observer.py#L781) accepted `startup` with the exact digest below. [Credentials](../../scripts/living-world/observer_files.py#L167) skipped the guest profile. Both the [supervisor](../../scripts/living-world/observer.py#L562) and [job](../../scripts/living-world/observer_win.py#L204) blocked client creation. The first fault, verified opening or 150-second deadline ended the check. Design, Independent Review and Test & Integration checked the registration and the closed result independently.
+
+| Verified input | SHA-256 |
+| --- | --- |
+| Review manifest | `6fb28ce438e0933ad05daa9754753ab85e9927c22b4599534b946a49435c0d3b` |
+| Private image, 7,738 files and 477,994,359 bytes | `31616a28817223383eb97d1ad2238254106a3448b3788f0c388dac94f9da6d1f` |
+| Server executable | `bcdfbd51d4641b27e88967274831117cdcaf78d4cc19691f9da41860f9df0112` |
+
+The server was born at 09:10:59.391 CT. [Job audit](../../scripts/living-world/observer_win.py#L171) 2 rejected one live extra member, with the first error recorded 199 ms after launch initiation (1,404,571,969 − 1,260 − 1,404,570,510 ms). Both the terminal and final record contain `unexpected-compiler-observer_win-196` and `imageClass=sys32-console`. The [bounded comparison](../../scripts/living-world/observer.py#L93) matched the exact System32 location of `conhost.exe`. Neither compiler test passed. This establishes its location inside the job, leaving binary authenticity, parentage, purpose and any connection to the two previous stops unknown. The `compiling` flag covers the whole pre-opening phase.
+
+The x86 Release build and separate check of 6,771 scripts preceded launch. There were zero accepted native frames, health windows or client events. Runtime compilation, service readiness and normal shutdown remain unverified. [Forced cleanup](../../scripts/living-world/observer.py#L614) verified all owned processes gone, port free, private stage and secrets removed. The six false [native settlement fields](../../scripts/living-world/observer.py#L664) share the missing settlement witness. They cannot establish a write or restart.
+
+The [closed six-input receipt](evidence/observer-o11c.json.gz) preserves the exact review and five slot files. The 3,440,640-byte journal has SHA-256 `a3e2e6aed36ae702482d047eb80db4903ec7a2f854390f6ae2f2588267a73e2d`, one verified terminal and zero elsewhere. The decompressed archive has SHA-256 `19d48467b462584b2c4974106a8aa673a4984e85e9d1edb7501f51809221f11c`.
 
 ## Corrected pilot record · December 30
 
@@ -26,7 +42,7 @@ All three reviewers independently confirmed the stop and its limits. The [closed
 
 Only the five slot files and prior review manifest belong to this observation. None retains an extra process identity or parent relation for the recorded server during those 218 ms. The terminal record fills the only nonzero journal slot. The [core restart call](../../Data/System/Source/Main.cs#L449) was [replaced by a stop](../../scripts/living-world/observer_build.py#L96). [Runtime compilation](../../Data/System/Source/Main.cs#L582) can call the [C# provider](../../Data/System/Source/ScriptCompiler.cs#L215). The receipt cannot say which instruction the server had reached. No system or unrelated process logs were consulted.
 
-### Rejected image classification · offline only
+### Rejected image classification · added after both client registrations closed
 
 The [diagnostic](../../scripts/living-world/observer.py#L93) runs only on the exact [unexpected compiler rejection](../../scripts/living-world/observer_win.py#L193). It compares the image path already supplied for that one verified job member with fixed full paths. It performs no new process or file lookup. It emits a constant `imageClass` for a match, `other` for an unknown path or `unavailable` on classification failure. The receipt contains no raw image name, user directory, command line, path digest or new process identifier. A location match proves neither binary authenticity nor purpose. Every one of these cases still stops.
 
@@ -143,7 +159,9 @@ Only three prefixes contain an entire five-minute block. The 57 uninterrupted po
 
 Synthetic checks include boot and cumulative bounds, rapid growth and dips, accelerated growth, partial blocks, delayed drift after a day, two days of bounded cycles, identical totals with different obligations, changed identity, control loss, simultaneous failures, both queue strides, telemetry wrap arithmetic, owner close, isolation and teardown failures. With exact five-second cadence, +1 handle per 10/20/60 minutes triggers in 90/180/720 minutes respectively. The first review also found that +1 every two hours escaped the 12-hour history. The 24-hour history detects this synthetic sequence at 24 hours. An initial 90-minute-only design missed the 20-minute drip over a full day. The sliding longer groups address that counterexample. At 5.000–5.299 s sampling, 72 synthetic bounded days completed and 40 drifting sequences stopped after 90–210 minutes. These are selected controls, not native uptime. Boolean predicate failures exercise the decision boundary only. The corrected controls also reject the 296-second capture span, an unpaired or overlapping collection, an incorrect type total and only 0.5 seconds continuously disconnected. A 640-handle sample at a 20-second gap reports both reasons, with the known breach taking precedence. No OS containment, disk rollover, new runtime monitor, original protection, or human control was tested.
 
-## Operating the single validation
+## Supervised client protocol for a separately authorized registration
+
+The current server-only registration cannot start a client. The following describes the earlier validation protocol. Its commands do not reopen any assignment.
 
 Development prepares the isolated build from this worktree with `python -B scripts/living-world/observer.py prepare`. This step compiles an x86 server and checks the staged scripts without starting either application. The original 6f55510e preflight digest was `2856fd41db75b2ff70496ed3244d44f33a1febf250cd74ef42d100f90856046f`. Review caught timing and ownership defects before admission. Discard that unused stage. Only the corrected manifest and matching clean source can be used after independent review. `python -B scripts/living-world/check_observer.py --offline` checks the C# numeric envelope against the host, the synthetic message stream, ownership, deadlines, overlapping events, watchdog loss and publication. No game process is involved.
 
