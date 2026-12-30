@@ -1,8 +1,22 @@
 # Disposable Britain observer · O1.1
 
-**Closed without qualification.** Both separately approved visits stopped during startup. A subsequent server-only check identified a rejected process at the Windows console host location. ClassicUO never opened. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. All three assignments are spent.
+**Closed without qualification.** Both separately approved visits stopped during startup. Two subsequent server-only checks identified a rejected process at the Windows console host location. The second caught it during runtime compilation. ClassicUO never opened. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. All four assignments are spent.
 
 Jeremy can request a fresh copy during a development pause. In the intended mode he controls ClassicUO, can teleport, inspect and interact, and can leave it open while healthy. There is no gameplay deadline after validation. Closing it discards the world. There is no auto-reconnect, restart, save, replay, background client action or second guest. Normal connection loss ends the visit too. This document proposes an isolation policy for this one purpose. It cannot authorize a launch.
+
+## Detached server verification · December 30 at 09:27 CT
+
+Registration `cefd2b20108672e37d7e294446211050c785a16f` preserved the reviewed `0c961e86` correction and changed four [private registration paths](../../scripts/living-world/observer_files.py#L22). Independent Review, Design and Test & Integration each confirmed the exact input set in two passes. The private server built cleanly. The separate check of 6,771 scripts produced 52 warnings and zero errors. Compared with the preceding image, all 23 earlier overlays and 122 of 123 core inputs matched. Only the staged compiler source gained the marker.
+
+| Verified input | SHA-256 |
+| --- | --- |
+| Review manifest | `ebf99bcef346f15018a32f318940407d4108890f6b219ef0e2c63e17fcb6879e` |
+| Private image, 7,738 files and 477,996,555 bytes | `818ece32709cc8d3f4a60dc585f69e8d818474ecca41563258ac42fe197d8eb5` |
+| Server executable | `e001dbd44a466f2c8999e108bec088c8ea71e092de172b95b0c6dbc7cc140aaf` |
+
+The one permitted `startup` created its server at 09:27:37.603 CT. Audit 4 found two job members besides the server. One caused `unexpected-compiler-observer_win-196`, image class `sys32-console`. The first fault was recorded 439 ms after launch initiation (1,405,570,399 − 1,234 − 1,405,568,726 ms). The [marker](../../scripts/living-world/observer.py#L538) read `entered` both immediately before and after the failed audit. This localizes rejection to the provider interval. It cannot identify the second member, the rejected member's parent or the exact instant it was created. The recorded maximum mutable footprint was 5,379,269 bytes including the journal.
+
+The job stopped immediately. The supervisor verified no owned processes remained, the port was free, and secrets and the private stage were removed. Zero accepted frames, zero pressure windows, no post-load readiness, no client admission and no gameplay. Neither runtime compilation nor normal service retirement was established. The [six-input archive](evidence/observer-o11d.json.gz) reproduces every byte. The journal digest is `805088674dbe4bc42c5d640257617b9b789e35dccdca23ede737b90b332406da`, with a single sealed terminal and zero elsewhere. The decompressed archive digest is `30e36fa7f143c8307a57057ff213fdb8e953c8cff58f75432c4a997fadac4947`.
 
 ## Console allocation correction · offline
 
@@ -25,7 +39,7 @@ The build-only check used an isolated copy of the 123 core inputs and the same R
 
 The [recorder test](../../scripts/living-world/check_observer_recorder.py#L204) covered 46/46 assertion sites and the exact service flags `0x0008040C`, suspended binding, job ownership, no inherited handles, retirement and repeated console rejection at every marker state. The [lifecycle test](../../scripts/living-world/check_observer.py#L399) passed 35 synthetic rejections and the server-only opening and stop checks, including the unreturned provider. Run the two offline commands below. These results leave actual Windows startup, runtime compilation and every client capability unverified. Only a separately authorized fresh registration with reviewed inputs could establish readiness. The spent registration stays closed.
 
-Design, Independent Review and Test & Integration each reviewed the correction twice and reproduced the generated compiler source digest. All three support separately authorized server-only verification. The proposed check ends at the first fault, the post-load heartbeat with verified listener, or 150 seconds. No guest, standby, follow-up launch or exception is part of that check.
+Design, Independent Review and Test & Integration each reviewed the correction twice and reproduced the generated compiler source digest. All three supported the subsequent server-only verification recorded above. Its limits were the first fault, a post-load heartbeat with verified listener, or 150 seconds.
 
 ## Server-only startup · December 30 at 09:10 CT
 
