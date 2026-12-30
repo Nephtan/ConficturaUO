@@ -463,7 +463,7 @@ def startup_only(root):
         s.provider[16] = 255
         assert observer.provider_mark(s.provider, KEY) == "unavailable"
         s.provider[16] = 1 if expected == "provider-marker" else 2
-        s.job = SimpleNamespace(children={"server":s.server}, audit=lambda *a:None, admitted_total=None,
+        s.job = SimpleNamespace(children={"server":s.server}, audit=lambda *a:None, admitted_total=None, total=lambda:3,
                                 halt=alive.clear, members=lambda:set(), close=lambda:None)
         s.watch = SimpleNamespace(tick=lambda n:None, close=lambda:None)
         s.storage = SimpleNamespace(sample=lambda:0, close=lambda:None, high=0, low=[])
@@ -481,8 +481,10 @@ def startup_only(root):
         assert all(terminal["cleanup"][k] for k in ("owned_processes_gone", "port_free", "stage_removed", "secrets_removed"))
         if expected == "startup-only":
             assert result["reason"] == expected and not result["errors"] and terminal["counts"] == 1, result
+            assert terminal["openingJobTotal"] == 3 and terminal["jobTotal"] is None
         else:
             assert result["errors"] == [expected], result["errors"]
+            assert terminal["openingJobTotal"] is None
     print("Synthetic server-only opening, listener, deadlines, cleanup and client prohibitions passed")
 
 

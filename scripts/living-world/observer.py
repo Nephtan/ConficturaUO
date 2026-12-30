@@ -403,6 +403,7 @@ class Supervision:
         self.owner = win.self_id()
         self.other, self.baseline = other, baseline
         self.job = self.watch = self.storage = self.inbox = self.book = self.start = None
+        self.opening_job_total = None
         self.client = self.server = self.stream = self.probe = self.model = None
         self.client_start = self.ready = self.parent_end = self.continued = self.visible = None
         self.server_exit = self.client_exit = self.failure_at = self.status = self.last_audit = None
@@ -617,6 +618,8 @@ class Supervision:
                     self.job.audit()
                     need(win.endpoint(self.server, None, lab.port, True, False, False) == (1, 0, 1),
                          "startup-listener")
+                    # Cumulative membership includes short-lived helpers, without identifying them.
+                    self.opening_job_total = self.job.total()
                     verified = clock()
                     need(0 <= verified-self.start < 150000 and 0 <= verified-before < limit, "startup-deadline")
                     self.first, self.reason = verified, "startup-only"
@@ -722,6 +725,7 @@ class Supervision:
         summary.update(review=self.request["review"], build=self.meta["source"], launched=self.start,
                        childStart=self.client_start, launcher=self.request["launcher"], supervisor=list(self.owner),
                        jobTotal=self.job.admitted_total if self.job else None,
+                       openingJobTotal=self.opening_job_total,
                        launchReturned=self.parent_end, afterFive=self.continued, ready=self.ready,
                        server=list(self.server.key) if self.server else None, client=list(self.client.key) if self.client else None,
                        lastWindow=self.visible, serverExit=self.server_exit, clientExit=self.client_exit,
