@@ -11,6 +11,7 @@ import time
 import admin_box as box
 from admin_box import private
 import admin_build as build
+import admin_window
 import lab
 import observer as service
 import observer_files as files
@@ -21,10 +22,10 @@ import viewer
 
 PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
-STAGE = lab.scratch / "run-admin-a02"
-HOME = lab.scratch / "admin-a02"
-REVIEW = lab.scratch / "admin-a02.review.json"
-A01 = {
+STAGE = lab.scratch / "run-admin-a03"
+HOME = lab.scratch / "admin-a03"
+REVIEW = lab.scratch / "admin-a03.review.json"
+RETAINED = {
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
     "admin-a01-final.review.json": "86ee50b0c6a262e14bc60bd7ef0f35d8221c8c236baee360c032ccbf8c49d345",
     "admin-a01/assigned.json": "d88c2bf50072b6dda2b6a606cdfcc73a1d46b4233319dddc0c61a296cd84f943",
@@ -32,6 +33,13 @@ A01 = {
     "admin-a01/sealed.json": "fdbbcce50afbc6557481858e8fbb07397a6f06295b11cc556e9965fb4d3d6652",
     "admin-a01/status.json": "32951031299f44888e22ec277a4871b639d2acc1cce0462d9fba55cd5b851a80",
     "admin-a01/telemetry": "249bcbb5c3bc7baaf3fd6d91bb8575494cdb0dfc884bb8a1ba3a1282537596b5",
+    "admin-a02.review.json": "d42a95238991f4750b08e567ebc9bb63651a7f973074e0b0bd0ea640e33a339a",
+    "admin-a02/assigned.json": "9415c38b5389de3f8e3d0be5a8bb95697045775cc387db631e114ebc6be378e4",
+    "admin-a02/result.json": "f5a4da00dc5c1c401828ecff53ee06202e710c4bc4e1c2281fd63b3f936037f0",
+    "admin-a02/screen.json": "aa39ca5d9ff9ac38f72367613e0d1d8a72e045ec6fbcaa8d2acf8f02f91a8e10",
+    "admin-a02/sealed.json": "b254ea635861afaab09334fe9c030f30e508fb65a5e5f0d9545f03786b6902d0",
+    "admin-a02/status.json": "7fa6088d67168aac4b40557247ad512fb63b42184a1287fcc7001aa3dbf1dbcb",
+    "admin-a02/telemetry": "df5c0fad6d93abbd370ae5c6a643eff8d0a7ab4c7152804f2d1d0cac4f2da78a",
 }
 
 
@@ -42,25 +50,25 @@ def select():
     files.STAGE, files.SLOT, files.REVIEW = STAGE, HOME, REVIEW
     files.CLIENT, files.CONFIG = STAGE/"standalone", STAGE/"visitor/settings.json"
     files.SOURCES += ("admin_shard.py", "admin_box.py", "admin_build.py", "AdminAdmission.cs.txt", "check_admin.py",
-                      "AdminStartup.cs.txt")
+                      "AdminStartup.cs.txt", "admin_window.py")
     service.HOME, service.STAGE, service.SCRIPT = HOME, STAGE, HERE
     service.TRACE, service.STATUS, service.SUMMARY = HOME/"telemetry", HOME/"status.json", HOME/"result.json"
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a02" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a02" and REVIEW == lab.scratch/"admin-a02.review.json"
-         and not (files.EVIDENCE/"admin-a02.json.gz").exists(), "spent-private")
+    need(HOME == lab.scratch/"admin-a03" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a03" and REVIEW == lab.scratch/"admin-a03.review.json"
+         and not (files.EVIDENCE/"admin-a03.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
-    need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in A01.items()), "prior-private")
+    need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in RETAINED.items()), "prior-private")
     box.generation()
     if claim:
         need(REVIEW.is_file() and STAGE.is_dir(), "unprepared")
 
 
 def remove_private():
-    need(files.valid(STAGE) == lab.scratch/"run-admin-a02" and STAGE.is_dir(), "retire-root")
+    need(files.valid(STAGE) == lab.scratch/"run-admin-a03" and STAGE.is_dir(), "retire-root")
     files.inventory(STAGE)
     shutil.rmtree(STAGE)
     need(not STAGE.exists(), "stage-cleanup")
@@ -231,7 +239,7 @@ class Supervision(service.Supervision):
         super().__init__(*args)
         self.box = box.Box()
         self.screen = None
-        self.gui_start = None
+        self.surface = admin_window.Window()
 
     def prepare_maps(self, shared):
         self.box.open()
@@ -275,14 +283,23 @@ class Supervision(service.Supervision):
     def handoff(self, linked, window):
         if self.client and not self.ready and not self.stream.first_exit:
             now = win.clock()
-            if self.screen is None and win.visible(self.client):
-                if self.gui_start is None:
-                    self.gui_start = now
-                if now - self.gui_start >= 1000:
-                    self.screen = now
-                    info = dict(self.alive(), state="manual-login", inputRetired=self.box.input is None)
-                    files.publish(HOME/"screen.json", dict(body=info, mac=service.sign(info, self.request["key"])))
+            manual = not self.stream.pilot.login and not linked
+            stable = self.surface.sample(self.client, now, manual and self.screen is None)
+            if not stable:
+                self.proven_gui = False
+                window = None
+            if (stable and manual and self.screen is None and now-self.client_start < 120000 and
+                    self.surface.cue(self.client)):
+                self.screen = now
+                info = dict(self.alive(), state="game-window", deadline=self.client_start+120000,
+                            inputRetired=self.box.input is None)
+                files.publish(HOME/"screen.json", dict(body=info, mac=service.sign(info, self.request["key"])))
         super().handoff(linked, window)
+
+    def error(self, exc, fallback):
+        super().error(exc, fallback)
+        if self.client and not self.ready and not any(s.startswith("window-") for s in self.errors):
+            self.errors.append("window-"+self.surface.state)
 
     def retire(self):
         try:
@@ -317,9 +334,13 @@ def launch(review):
     while worker.poll() is None:
         if not screen and (HOME/"screen.json").is_file():
             notice = service.verify_ready(request, json.loads((HOME/"screen.json").read_bytes()))
-            need(notice["inputRetired"] and 0 <= win.clock()-notice["at"] < 20000, "screen-stale")
+            now = win.clock()
+            need(notice["inputRetired"] and notice["state"] == "game-window" and
+                 0 <= now-notice["at"] < 20000 and now < notice["deadline"] and
+                 win.birth(int(worker._handle)) == notice["supervisor"][1], "screen-stale")
             screen = True
-            print("Responsive manual sign-in window. Admin only. Do not save your password.", flush=True)
+            print("ClassicUO game window detected. Check taskbar or Alt+Tab. Admin only. Leave Save Account off.",
+                  (notice["deadline"]-now)//1000, "seconds remaining.", flush=True)
         if (HOME/"ready.json").is_file():
             data = service.verify_ready(request, json.loads((HOME/"ready.json").read_bytes()))
             need(0 <= win.clock()-data["at"] < 20000 and worker.poll() is None and

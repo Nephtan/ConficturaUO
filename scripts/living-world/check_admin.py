@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import admin_shard as admin
 import admin_box as box
+import admin_window as ui
 import lab
 from observer_records import Fault
 from observer_build import COMPILER, COMPILER_PIN
@@ -139,7 +140,53 @@ namespace LW {
 """
 
 
+def windows():
+    # Synthetic Win32 return values only. Never enumerate the operator's desktop.
+    rect = ui.w.RECT
+    work = rect(0, 0, 1200, 800)
+    assert ui.in_view(rect(880,600,1200,800), work)
+    assert not ui.in_view(rect(881,600,1201,800), work)
+    assert not ui.in_view(rect(-680,-601,320,199), work)
+    client = SimpleNamespace(pid=22, poll=lambda: None)
+    def pid(hwnd, ptr):
+        ptr._obj.value = 22 if hwnd == 7 else 44
+        return 1
+    with patch.object(ui,"THREAD",pid):
+        assert ui.belongs(client,7) and not ui.belongs(client,8)
+        assert not ui.belongs(SimpleNamespace(pid=22, poll=lambda: 0),7)
+    with patch.object(ui,"inspect") as detect, patch.object(ui,"present",return_value=True) as move, \
+            patch.object(ui,"on_screen",return_value=True) as inside, \
+            patch.object(ui,"belongs",return_value=True), patch.object(ui,"FLASH",return_value=0) as cue:
+        observed = ui.Window()
+        for kind in ("dialog","cloaked","small","unknown","ambiguous","blocked","minimized","other","absent"):
+            detect.return_value = (kind,7)
+            assert not observed.sample(client,0,True) and observed.state == kind
+        move.assert_not_called()
+        detect.return_value = ("game",7)
+        assert not any(observed.sample(client,ms,True) for ms in (0,749,750,1749))
+        move.assert_called_once_with(client,7)
+        detect.return_value = ("game",8)
+        assert not observed.sample(client,1750,True)
+        detect.return_value = ("dialog",9)
+        assert not observed.sample(client,2749,True)
+        detect.return_value = ("game",8)
+        assert not observed.sample(client,2750,True)
+        inside.return_value = False
+        assert not observed.sample(client,3750,True)
+        inside.return_value = True
+        assert not observed.sample(client,3751,True) and not observed.sample(client,4750,True)
+        assert observed.sample(client,4751,True) and observed.cue(client)
+        cue.assert_called_once()
+        detect.return_value = ("game",10)
+        assert not observed.cue(client) and not observed.sample(client,6000,False)
+        assert observed.sample(client,7000,False)
+        move.assert_called_once()
+        cue.assert_called_once()
+    print("Synthetic game window, dialog, PID, handle replacement, interruption and one-time attention checks passed.")
+
+
 def verify(folder):
+    windows()
     assert lab.sha(COMPILER) == COMPILER_PIN
     code = folder/"control.cs"
     code.write_text((lab.here/"AdminAdmission.cs.txt").read_text("utf-8-sig") + STUB +
@@ -166,7 +213,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a02"
+    test = folder/"run-admin-a03"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
