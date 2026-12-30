@@ -1,4 +1,5 @@
 """One read-only, account-free projection of the owner's completed local world."""
+from collections import deque
 import hashlib
 import json
 import os
@@ -19,6 +20,10 @@ FAMILIES = {"Items": ("bin","idx","tdb"), "Mobiles": ("bin","idx","tdb"),
             "Guilds": ("bin","idx"), "Attachments": ("bin","fpi","ima")}
 TOTALS = {"Items": 800483, "Mobiles": 66993, "Guilds": 8}
 PAYLOAD = {f"{key}/{key}.{ext}" for key, exts in FAMILIES.items() for ext in exts}
+ENVELOPE = [
+    ("memory < (192L << 20) && address < (512L << 20)",
+     "memory < (1792L << 20) && address < (1792L << 20)"),
+    ("Pattern(0, handles);", 'Pattern(0, handles);\n            Check(Warning == 0, "handles");')]
 
 
 def checked(path, directory):
@@ -116,16 +121,42 @@ class OwnerEnvelope(policy.Observer):
     """The full-world lab's x86 address reserve and binding raw P13 on both strides."""
     process_limits = (48, 1792*policy.MIB, 1792*policy.MIB)
 
-    def pulse(self, *args):
-        verdict = super().pulse(*args)
-        if self.counts.flags:
-            self.stop = policy.decide(list(verdict.why)+["handles"], [])
+    def __init__(self, server):
+        super().__init__(server)
+        self.all_waiting = deque(maxlen=13)
+
+    def pulse(self, server, number, meter, town, facts):
+        if self.stop or self.closed:
+            return super().pulse(server, number, meter, town, facts)
+        if number:
+            need(type(town) is tuple and len(town) == 4 and all(policy.nat(x) for x in town)
+                 and town[3] >= town[0], "waiting-size")
+            self.all_waiting.append(town[3])
+            town = town[:3]
+        verdict = super().pulse(server, number, meter, town, facts)
+        alarms = ["handles"] if self.counts.flags else []
+        if policy.rising(self.all_waiting):
+            alarms.append("waiting-total")
+        if alarms:
+            self.stop = policy.decide(list(verdict.why)+alarms, [])
             return self.stop
         return verdict
 
 
 class OwnerStream(Stream):
     model_type = OwnerEnvelope
+
+    @staticmethod
+    def town(n, w, r, s, mobiles):
+        if not n:
+            return Stream.town(n, w, r, s, mobiles)
+        parts = w.split(":")
+        need(len(parts) == 4 and all(v.isascii() and v.isdecimal() and len(v) <= 10
+             and str(int(v)) == v for v in parts[1:]), "waiting-schema")
+        residents = Stream.town(n, parts[0], r, s, mobiles)
+        active, inactive, total = map(int, parts[1:])
+        need(residents[0] + active + inactive == total <= mobiles, "waiting-count")
+        return (*residents, total)
 
     def feed(self, kind, stamp, raw, facts, now, extra):
         if kind == "setup":
@@ -223,9 +254,6 @@ def install(meta, rewrite):
                     return false;'''),
         ('Use [Go, [Where, [BotList, [BotWatch or [ObserveClose.',
          'Local Owner. [Go  [Tele  [Where  [BotList  [BotWatch  [BotStats  [ObserveClose')])
-    rewrite(meta, scripts+"LWObserverEnvelope.cs", [
-        ("memory < (192L << 20) && address < (512L << 20)",
-         "memory < (1792L << 20) && address < (1792L << 20)"),
-        ("Pattern(0, handles);", 'Pattern(0, handles);\n            Check(Warning == 0, "handles");')])
+    rewrite(meta, scripts+"LWObserverEnvelope.cs", ENVELOPE)
     for name in ("WatchBritain", "ObserverStation", "ObserverEnvelope", "Slots", "OwnerVisit"):
         meta["probes"][name] = lab.sha(lab.stage/scripts/("LW"+name+".cs"))

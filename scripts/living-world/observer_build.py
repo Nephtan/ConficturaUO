@@ -21,6 +21,45 @@ NETWORK = SYSTEM + "Network/"
 CUSTOM = lab.SCRIPT + "Custom/Shardfolk/"
 MISC = lab.SCRIPT + "System/Misc/"
 
+# ActorRoutine is shared by the resident roster and ordinary AI_Citizen NPCs.
+# A sector may deactivate before RunRound removes its citizen. Count that slot
+# until native removal. No saved citizen identifier leaves the main thread.
+WAITING_CENSUS = """internal static string ObserverCensus(out int residents, out int total)
+        {
+            string ids = "";
+            int active = 0, inactive = 0;
+            total = Waiting.Count;
+            ObserverIO.Check(total == Entries.Count && total <= World.Mobiles.Count, "waiting-size");
+            for (LinkedListNode<Entry> node = Waiting.First; node != null; node = node.Next)
+            {
+                Entry entry = node.Value;
+                Entry registered;
+                ObserverIO.Check(entry != null && entry.Slot == node && entry.Actor != null &&
+                    Entries.TryGetValue(entry.Actor, out registered) && registered == entry &&
+                    Object.ReferenceEquals(World.FindMobile(entry.Actor.Serial), entry.Actor), "waiting-binding");
+                Mobile m = entry.Actor;
+                if (m is ResidentMobile)
+                {
+                    string key = LW.Session.Key(m, "waiting-resident");
+                    ObserverIO.Check(ids.Length < 4 && !ids.Contains(key), "waiting-duplicate");
+                    ids += key;
+                }
+                else
+                {
+                    ObserverIO.Check(OwnsRoutine(m), "waiting-citizen");
+                    if (m.Map.GetSector(m).Active)
+                        ++active;
+                    else
+                        ++inactive;
+                }
+            }
+            residents = ids.Length;
+            ObserverIO.Check(residents + active + inactive == total, "waiting-count");
+            return String.Join(":", ids, active, inactive, total);
+        }
+
+        """
+
 # Additional fields live only in the disposable source archive. Count FIFO entries
 # under their native locks. A partial gram is one object, not 512 bytes delivered.
 GRAMS = """
@@ -285,16 +324,17 @@ def scripts(meta):
             Item stock = attempt.Order.Stock;
             if (attempt.Order.Stocking && attempt.Report == null)""")])
     # Read the actual holders at each sample, preserving the three native queue lengths.
-    for service, marker, owner, collection in (
-            ("ActorRoutine", "private sealed class Entry", "entry.Actor", "Waiting"),
-            ("ResidentTravel", "private sealed class Trip", "entry.Traveler", "Pending"),
-            ("StandingSpots", "private sealed class Lease", "entry", "Claims.Keys")):
+    entry = "private sealed class Entry"
+    rewrite(meta, CUSTOM+"ActorRoutine.cs", [(entry, WAITING_CENSUS+entry)])
+    for service, marker, owner, collection, label in (
+            ("ResidentTravel", "private sealed class Trip", "entry.Traveler", "Pending", "route"),
+            ("StandingSpots", "private sealed class Lease", "entry", "Claims.Keys", "lease")):
         hook = f'''internal static string ObserverCensus()
         {{
             string list = "";
             foreach ({'ResidentMobile' if owner == 'entry' else marker.split()[-1]} entry in {collection})
-                list += LW.Session.Key({owner});
-            ObserverIO.Check(list.Length == {collection}.Count && list.Length <= 4, "town-count");
+                list += LW.Session.Key({owner}, "{label}-holder");
+            ObserverIO.Check(list.Length == {collection}.Count && list.Length <= 4, "{label}-count");
             return list;
         }}
 

@@ -386,6 +386,12 @@ class Stream:
         self.events.append([kind, stamp])
         need(len(self.events) <= 8, "event-overflow")
 
+    @staticmethod
+    def town(n, w, r, s, mobiles):
+        need(all(len(v) <= 4 and not set(v)-set("0123") for v in (w, r, s)) and
+             len(w) == len(set(w)) and len(s) == len(set(s)) and (n or not w+r+s), "queue-source")
+        return (len(w), len(r), len(s)) if n else None
+
     def process(self, stamp, raw, facts, now, extra):
         numbers_, w, r, s, io, cause = raw.split("|")
         data = numbers(numbers_, 31, signed=True)
@@ -395,9 +401,7 @@ class Stream:
         meter = policy.Meter(*values[:9])
         need(stamp >= meter.ms, "pulse-clock")
         late = now()-meter.ms >= 20000 or facts.get("supervisor") is None
-        need(all(len(v) <= 4 and not set(v)-set("0123") for v in (w, r, s)) and
-             len(w) == len(set(w)) and len(s) == len(set(s)) and (n or not w+r+s), "queue-source")
-        town = (len(w), len(r), len(s)) if n else None
+        town = self.town(n, w, r, s, data[30])
         census = self.census.accept(io, interval=(meter.ms, stamp))
         login, closing, lost, cap, accounts, bodies, pause = data[22:29]
         live = census[0][18]

@@ -6,13 +6,13 @@ namespace LW
 {
     public sealed class ObserverEnvelope
     {
-        private readonly int[,] History = new int[5, 13];
+        private readonly int[,] History = new int[6, 13];
         private readonly Queue<KeyValuePair<long, int>> Recent = new Queue<KeyValuePair<long, int>>();
         private readonly List<int> Values = new List<int>(72);
         private readonly List<int> Floors = new List<int>(288);
         private long Number, First, Last, Block;
         private int Opening, Prior, Collections;
-        private static readonly string[] Labels = { "handles", "timers", "waiting", "routes", "reserved" };
+        private static readonly string[] Labels = { "handles", "timers", "waiting", "routes", "reserved", "waiting-total" };
         public int Warning { get; private set; }
         public int Floor { get { return Floors.Count == 0 ? -1 : Floors[Floors.Count - 1]; } }
         public string Failure { get; private set; }
@@ -79,7 +79,7 @@ namespace LW
         }
 
         public string Pulse(long ms, int handles, int threads, long memory, long address, int gc,
-            int depth, int loops, int carry, int waiting, int routes, int leases)
+            int depth, int loops, int carry, int waiting, int routes, int leases, int? total = null)
         {
             if (!String.IsNullOrEmpty(Failure))
                 return Failure;
@@ -131,6 +131,11 @@ namespace LW
             Pattern(2, waiting);
             Pattern(3, routes);
             Pattern(4, leases);
+            if (total.HasValue)
+            {
+                Check(Number == 0 ? total.Value == -1 : total.Value >= waiting, "waiting-size");
+                Pattern(5, total.Value);
+            }
             Last = ms;
             Prior = handles;
             Collections = gc;

@@ -205,10 +205,10 @@ namespace LW
                 ++Activity[type];
         }
 
-        internal static string Key(Mobile actor)
+        internal static string Key(Mobile actor, string source)
         {
             int id = Array.IndexOf(WatchBritain.Bodies, actor as ResidentMobile);
-            Check(id >= 0 && WatchBritain.Same(actor as ResidentMobile), "holder");
+            Check(id >= 0 && WatchBritain.Same(actor as ResidentMobile), source);
             return id.ToString();
         }
 
@@ -238,7 +238,7 @@ namespace LW
 
         internal static void Craft(ResidentMobile actor, int used)
         {
-            int id = Int32.Parse(Key(actor));
+            int id = Int32.Parse(Key(actor, "craft-holder"));
             if (used < 0)
                 ++Activity[20 + id];
             else
@@ -284,7 +284,7 @@ namespace LW
             ResidentMobile body = actor as ResidentMobile;
             if (body == null || shell != null || Sealed)
                 return;
-            int i = Int32.Parse(Key(actor));
+            int i = Int32.Parse(Key(actor, "decision-holder"));
             ++Turns;
             ++Activity[28 + i];
             if (Seen[i] && actor.X == X[i] && actor.Y == Y[i])
@@ -327,7 +327,8 @@ namespace LW
             bool retired;
             string io = ObserverIO.Evidence(Closing != 0, out retired);
             bool first = Ordinal == 0;
-            string w = first ? "" : ActorRoutine.ObserverCensus();
+            int residents = -1, total = -1;
+            string w = first ? "" : ActorRoutine.ObserverCensus(out residents, out total);
             string r = first ? "" : ResidentTravel.ObserverCensus();
             string s = first ? "" : StandingSpots.ObserverCensus();
             int near = 0;
@@ -348,7 +349,7 @@ namespace LW
                 int handles = p.HandleCount, threads = p.Threads.Count, gc = GC.CollectionCount(2);
                 long memory = p.PrivateMemorySize64, address = p.VirtualMemorySize64;
                 string cause = Envelope.Pulse(start, handles, threads, memory, address, gc, depth,
-                    checked((int)Loops), 0, first ? -1 : w.Length, first ? -1 : r.Length, first ? -1 : s.Length);
+                    checked((int)Loops), 0, residents, first ? -1 : r.Length, first ? -1 : s.Length, total);
                 Emit("pulse", String.Join(" ", Ordinal, start, handles, threads, memory, address,
                     gc, depth, Loops, 0, Work, Peak, p.WorkingSet64, p.TotalProcessorTime.Ticks,
                     GC.CollectionCount(0), GC.CollectionCount(1), GC.GetTotalMemory(false), Turns, near,

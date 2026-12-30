@@ -23,9 +23,9 @@ import owner_world
 from observer_records import Journal, digest, encode, fingerprint, need, read_record
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-owner-w01"
-SLOT = lab.scratch / "observer-w01"
-REVIEW = lab.scratch / "owner-w01.review.json"
+STAGE = lab.scratch / "run-owner-w02"
+SLOT = lab.scratch / "observer-w02"
+REVIEW = lab.scratch / "owner-w02.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
@@ -51,15 +51,15 @@ def publish(path, value):
 
 
 EVIDENCE = lab.root / "docs/living-world/evidence"
-RETIRED_ARCHIVE = "649b5ab9878c74044397698a8a81e3b860f27c7f20c3714bbc948a4c2b6d589b"
+RETIRED_ARCHIVE = "f2e1741cfa264fc1cefa1ac2866e6da215a3da9f29ab13d52d43d58bb440a14c"
 
 
 def verified_oldest():
     """Only the oldest remaining, fully archived, pre-login failure is eligible for scratch reuse."""
-    old = valid(lab.scratch/"observer-o11c")
-    review = valid(lab.scratch/"britain-o11c.review.json")
-    archive = EVIDENCE/"observer-o11c.json.gz"
-    need(archive.resolve() == archive and archive.stat().st_size == 14952 and
+    old = valid(lab.scratch/"observer-o11d")
+    review = valid(lab.scratch/"britain-o11d.review.json")
+    archive = EVIDENCE/"observer-o11d.json.gz"
+    need(archive.resolve() == archive and archive.stat().st_size == 15035 and
          lab.git("ls-files", "--", archive.relative_to(lab.root).as_posix()) ==
          archive.relative_to(lab.root).as_posix(), "missing-archive")
     raw = archive.read_bytes()
@@ -91,11 +91,11 @@ def slots(*, claim=False):
     assignment = REVIEW.name.removesuffix(".review.json")+".assigned.json"
     need(not (EVIDENCE/(SLOT.name+".json.gz")).exists() and
          not valid(lab.scratch/assignment).exists(), "spent-slot")
-    if SLOT.name == "observer-w01":
-        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("c", "d", "e", "f")} and
-             SLOT == lab.scratch/"observer-w01" and STAGE == lab.scratch/"run-owner-w01" and
-             REVIEW == lab.scratch/"owner-w01.review.json" and not SLOT.exists(), "retirement-set")
-        retained = valid(lab.scratch/"britain-o11c.assigned.json")
+    if SLOT.name == "observer-w02":
+        need(occupied == {lab.scratch/("observer-"+suffix) for suffix in ("o11d", "o11e", "o11f", "w01")} and
+             SLOT == lab.scratch/"observer-w02" and STAGE == lab.scratch/"run-owner-w02" and
+             REVIEW == lab.scratch/"owner-w02.review.json" and not SLOT.exists(), "retirement-set")
+        retained = valid(lab.scratch/"britain-o11d.assigned.json")
         need(not retained.exists(), "retirement-used")
         old, files = verified_oldest()
         if not claim:
@@ -189,7 +189,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-owner-w01",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-owner-w02",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)
