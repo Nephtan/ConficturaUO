@@ -1,6 +1,8 @@
 """Offline, synthetic Admin checks. No login data, server, player or socket."""
 from pathlib import Path
+import hmac
 import json
+import struct
 import subprocess
 import sys
 import tempfile
@@ -9,6 +11,7 @@ from unittest.mock import patch
 
 import admin_shard as admin
 import admin_box as box
+import admin_link as link
 import admin_window as ui
 import lab
 from observer_records import Fault
@@ -140,6 +143,86 @@ namespace LW {
 """
 
 
+def links():
+    visit = "ab"*16
+    port, remote = 4000, 10001
+    rows = [("server",2,0), ("server",5,remote), ("client",5,remote)]
+    server = SimpleNamespace(key=(1,500), pid=1, poll=lambda:None, _handle=9)
+    client = SimpleNamespace(key=(2,900), pid=2, poll=lambda:None, _handle=10)
+    job = SimpleNamespace(audit=lambda:None, members=lambda:{1,2})
+    tokens = SimpleNamespace(verify=lambda handle:None)
+
+    def service(witness, page, data=rows):
+        with patch.object(link.win, "peers", return_value=data):
+            witness.service(page,port,job,server,client,tokens)
+
+    def issue(witness, page, n, tag=visit, service_id=server.key, player_id=client.key, local=port, other=remote):
+        slot = n*128
+        nonce = bytes([n])*16
+        msg = link.pair(tag,n,service_id,player_id,local,other,nonce)
+        page[slot+8:slot+24] = nonce
+        struct.pack_into("<i",page,slot+4,other)
+        page[slot+24:slot+56] = hmac.digest(witness.key,b"request|"+msg,"sha256")
+        page[slot] = n
+        return msg
+
+    witness, page = link.Witness(visit), bytearray(4096)
+    service(witness,page)
+    assert not witness.count and not any(page)
+    for n in (1,2):
+        msg = issue(witness,page,n)
+        service(witness,page)
+        assert witness.count == n and page[n*128+88] == n
+        assert page[n*128+56:n*128+88] == hmac.digest(witness.key,b"verified|"+msg,"sha256")
+        assert page[n*128+56:n*128+88] != page[n*128+24:n*128+56]
+        service(witness,page)
+        assert witness.count == n
+    issue(witness,page,3)
+    service(witness,page)
+    assert witness.count==2 and not any(page[3*128+56:3*128+89])
+
+    def reject(change=None, data=rows, expected="link-request", **kwargs):
+        witness, page = link.Witness(visit), bytearray(4096)
+        issue(witness,page,1,**kwargs)
+        if change:
+            change(page)
+        prior = bytes(page)
+        try:
+            service(witness,page,data)
+        except Fault as e:
+            assert e.code==expected and witness.count==0 and bytes(page[128+56:128+89])==prior[128+56:128+89]
+            return
+        raise AssertionError("Unverified socket admitted")
+
+    reject(tag="cd"*16)
+    reject(service_id=(1,501))
+    reject(player_id=(2,901))
+    reject(player_id=(3,900))
+    reject(local=port+1)
+    reject(other=port,expected="link-port")
+    reject(lambda p:p.__setitem__(128,2),expected="link-order")
+    reject(lambda p:p.__setitem__(216,1),expected="link-order")
+    reject(lambda p:p.__setitem__(136,2))
+    reject(lambda p:p.__setitem__(152,p[152]^1))
+    for broken in (rows[1:], rows[:2], rows[:1]+rows[2:], rows+[rows[1]],
+                   rows[:2]+[("client",8,remote)], rows[:2]+[("client",5,remote+1)]):
+        reject(data=broken,expected="link-no-pair")
+    with patch.object(client,"poll",return_value=0):
+        reject(expected="link-owners")
+    with patch.object(job,"members",return_value={1,2,3}):
+        reject(expected="link-owners")
+    stale, page = link.Witness(visit),bytearray(4096)
+    issue(stale,page,1)
+    with patch.object(link.win,"peers",side_effect=lambda *_:(page.__setitem__(136,2),rows)[1]):
+        try:
+            stale.service(page,port,job,server,client,tokens)
+        except Fault as e:
+            assert e.code=="link-changed" and not stale.count and not page[216]
+        else:
+            raise AssertionError("Changed request approved")
+    print("Two authenticated loopback proofs, third refused, 19 negative checks passed.")
+
+
 def windows():
     # Synthetic Win32 return values only. Never enumerate the operator's desktop.
     rect = ui.w.RECT
@@ -182,10 +265,16 @@ def windows():
         assert observed.sample(client,7000,False)
         move.assert_called_once()
         cue.assert_called_once()
+        changed = ui.Window()
+        inside.return_value = False
+        assert not changed.sample(client,7500,False)
+        assert not changed.sample(client,7700,True)
+        move.assert_called_once()
     print("Synthetic game window, dialog, PID, handle replacement, interruption and one-time attention checks passed.")
 
 
 def verify(folder):
+    links()
     windows()
     assert lab.sha(COMPILER) == COMPILER_PIN
     code = folder/"control.cs"
@@ -199,6 +288,14 @@ def verify(folder):
         assert run.returncode == 0, mode
 
     model = admin.AdminStream(None, SimpleNamespace(login=21), (5,10))
+    model.proofs = 2
+    for short in ("", "one|1 2 3 4 5 6 1"):
+        try:
+            model.feed("settled",25,short,None,None,None)
+        except Fault as error:
+            assert error.code=="link-settlement" and not model.settled
+        else:
+            raise AssertionError("Unequal socket totals")
     assert model.expected_pause(0,0) and not model.expected_pause(21,0)
     model.feed("operator",22,"1",None,None,None)
     assert model.expected_pause(21,0)
@@ -213,7 +310,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a03"
+    test = folder/"run-admin-a04"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
@@ -258,7 +355,13 @@ def stage(digest):
     assert a.count("acct.CheckPassword(pw)")==2 and "admin-authentication-unavailable" in a
     assert "ObserverIO.Entered" in read("Data/Scripts/Custom/Shardfolk/ResidentRemoval.cs")
     assert "OperatorPause" in read("Data/Scripts/LWObserverStation.cs")
-    assert "AdminStartup.Fail(e.ExceptionObject as Exception)" in read("Data/System/Source/Main.cs")
+    core = read("Data/System/Source/Main.cs")
+    assert "AdminStartup.Fail(e.ExceptionObject as Exception)" in core
+    assert "GetExtendedTcpTable" not in core and "AdminLink.Begin();" in core
+    assert core.index("AdminLink.Begin();") < core.index("ScriptCompiler.Compile(") < core.index("AdminLink.CheckKey();") < core.index('ScriptCompiler.Invoke("Configure");')
+    assert core.index("AdminLink.Prove(accepted, ordinal);") < core.index('Check(Now - proofStart < 1000, "link-expired");') < core.index("Children.Add(new Child")
+    assert core.index("ordinal = Children.Count + 1;") < core.index("AdminLink.Prove(accepted, ordinal);") < core.index("Children.Add(new Child")
+    assert 'Check(Children.Count < 2, "connection-limit");' in core and 'Children.Count < 2 && !Entered && !Freeze, "connection-changed"' in core
     assert 'ObserverIO.Stop("admit-mage")' in read("Data/Scripts/LWWatchBritain.cs")
     assert "public class StatusPage : Timer\n    {\n        public static bool Enabled = false;" in read(
         "Data/Scripts/System/Misc/Logs.cs")

@@ -11,6 +11,7 @@ import time
 import admin_box as box
 from admin_box import private
 import admin_build as build
+import admin_link
 import admin_window
 import lab
 import observer as service
@@ -22,9 +23,9 @@ import viewer
 
 PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
-STAGE = lab.scratch / "run-admin-a03"
-HOME = lab.scratch / "admin-a03"
-REVIEW = lab.scratch / "admin-a03.review.json"
+STAGE = lab.scratch / "run-admin-a04"
+HOME = lab.scratch / "admin-a04"
+REVIEW = lab.scratch / "admin-a04.review.json"
 RETAINED = {
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
     "admin-a01-final.review.json": "86ee50b0c6a262e14bc60bd7ef0f35d8221c8c236baee360c032ccbf8c49d345",
@@ -40,6 +41,13 @@ RETAINED = {
     "admin-a02/sealed.json": "b254ea635861afaab09334fe9c030f30e508fb65a5e5f0d9545f03786b6902d0",
     "admin-a02/status.json": "7fa6088d67168aac4b40557247ad512fb63b42184a1287fcc7001aa3dbf1dbcb",
     "admin-a02/telemetry": "df5c0fad6d93abbd370ae5c6a643eff8d0a7ab4c7152804f2d1d0cac4f2da78a",
+    "admin-a03.review.json": "8a9c892f44ec8fb13bf3b87395b877a034ecebc3ba31a4ade59656bb5aea0b5b",
+    "admin-a03/assigned.json": "569bd783f82eb615a24ad767d41c24f764d46977b9b8ab7038d6478756c4d9d2",
+    "admin-a03/result.json": "34bccbf1b9df4b1575279d48951d7d304a5620fd0ea936e8cbca96a5e9774b6a",
+    "admin-a03/screen.json": "71a762134acedb13707259ad3a526aa5ed104edf5f02268c841e465671eac365",
+    "admin-a03/sealed.json": "991850cb9302a3bbeef69344f7f131c1a96d858529940d4c6177f441c2979d46",
+    "admin-a03/status.json": "27b4d99823d8f963ec38c04e2cf451a5012a241f0e08e2095327a1d014272c84",
+    "admin-a03/telemetry": "f3254e044c719845f1a63ec25f9f639791cf9d3779e2cfcf7ed8eda997a02164",
 }
 
 
@@ -50,15 +58,15 @@ def select():
     files.STAGE, files.SLOT, files.REVIEW = STAGE, HOME, REVIEW
     files.CLIENT, files.CONFIG = STAGE/"standalone", STAGE/"visitor/settings.json"
     files.SOURCES += ("admin_shard.py", "admin_box.py", "admin_build.py", "AdminAdmission.cs.txt", "check_admin.py",
-                      "AdminStartup.cs.txt", "admin_window.py")
+                      "AdminStartup.cs.txt", "admin_window.py", "admin_link.py", "AdminLink.cs.txt")
     service.HOME, service.STAGE, service.SCRIPT = HOME, STAGE, HERE
     service.TRACE, service.STATUS, service.SUMMARY = HOME/"telemetry", HOME/"status.json", HOME/"result.json"
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a03" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a03" and REVIEW == lab.scratch/"admin-a03.review.json"
-         and not (files.EVIDENCE/"admin-a03.json.gz").exists(), "spent-private")
+    need(HOME == lab.scratch/"admin-a04" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a04" and REVIEW == lab.scratch/"admin-a04.review.json"
+         and not (files.EVIDENCE/"admin-a04.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
     need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in RETAINED.items()), "prior-private")
@@ -68,7 +76,7 @@ def slots(*, claim=False):
 
 
 def remove_private():
-    need(files.valid(STAGE) == lab.scratch/"run-admin-a03" and STAGE.is_dir(), "retire-root")
+    need(files.valid(STAGE) == lab.scratch/"run-admin-a04" and STAGE.is_dir(), "retire-root")
     files.inventory(STAGE)
     shutil.rmtree(STAGE)
     need(not STAGE.exists(), "stage-cleanup")
@@ -179,12 +187,18 @@ def compile_check(meta):
 
 class AdminStream(owner_world.OwnerStream):
     paused = False
+    proofs = 0
 
     def feed(self, kind, stamp, raw, facts, now, extra):
         if kind == "operator":
             need(self.pilot.login and not self.first_exit and raw == ("0" if self.paused else "1"), "operator-order")
             self.paused = raw == "1"
             return
+        if kind == "settled":
+            # An issued response may legitimately precede acceptance in a live sample.
+            fields = raw.partition("|")[2].split()
+            need(1 <= self.proofs <= 2 and len(fields) > 6 and fields[6] == str(self.proofs),
+                 "link-settlement", True)
         super().feed(kind, stamp, raw, facts, now, extra)
 
     def expected_pause(self, login, closing):
@@ -193,7 +207,7 @@ class AdminStream(owner_world.OwnerStream):
     def terminal(self):
         summary = super().terminal()
         summary.pop("disabled")
-        summary.update(purpose="private-admin", nativeLogin=bool(self.pilot.login))
+        summary.update(purpose="private-admin", nativeLogin=bool(self.pilot.login), peerProofs=self.proofs)
         return summary
 
 
@@ -238,6 +252,7 @@ class Supervision(service.Supervision):
     def __init__(self, *args):
         super().__init__(*args)
         self.box = box.Box()
+        self.proof = admin_link.Witness(self.tag)
         self.screen = None
         self.surface = admin_window.Window()
 
@@ -249,6 +264,8 @@ class Supervision(service.Supervision):
 
     def isolate(self):
         self.job.isolation = self.box
+        self.proof.bind(self.environment)
+        need("LW_LOCAL_LINK" not in self.local, "private-link")
         (STAGE/"identity").mkdir()
         for name in ("Data/Logs", "standalone/Data", "standalone/Logs"):
             (STAGE/name).mkdir(exist_ok=True)
@@ -268,6 +285,11 @@ class Supervision(service.Supervision):
 
     def drain(self, *args):
         super().drain(*args)
+        if self.client and not self.stream.first_exit and not self.stream.pilot.login:
+            self.proof.service(self.provider, lab.port, self.job, self.server, self.client, self.box)
+            self.stream.proofs = self.proof.count
+        if self.stream.pilot.login:
+            need(1 <= self.proof.count <= 2, "link-missing")
         if self.stream.configured and self.box.source_id is None:
             need(not self.stream.setup and self.client is None and self.server.poll() is None and
                  service.provider_mark(self.provider, self.server.key) == "returned", "input-stage")

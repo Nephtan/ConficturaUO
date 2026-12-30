@@ -119,7 +119,7 @@ class Window:
             self.handle = self.since = None
             self.state = kind
             return False
-        if self.handle != hwnd:
+        if self.handle != hwnd or self.since is None:
             self.handle, self.since = hwnd, now
         if self.placed is None and may_present:
             if now-self.since < 750:
@@ -135,8 +135,6 @@ class Window:
         if not on_screen(hwnd):
             self.state, self.since = "offscreen", None
             return False
-        if self.since is None:
-            self.since = now
         self.state = "stable" if now-self.since >= 1000 else "starting"
         return self.state == "stable"
 

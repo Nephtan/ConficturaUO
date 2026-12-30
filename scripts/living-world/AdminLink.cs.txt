@@ -1,0 +1,113 @@
+
+// AppContainer has no system TCP census. Keep the accepted socket out of the
+// message pump until its exact pair has been verified by the existing supervisor.
+namespace Server
+{
+    using System;
+    using System.Diagnostics;
+    using System.Globalization;
+    using System.IO;
+    using System.IO.MemoryMappedFiles;
+    using System.Net;
+    using System.Net.Sockets;
+    using System.Security.Cryptography;
+    using System.Text;
+    using System.Threading;
+
+    internal static class AdminLink
+    {
+        private static byte[] Key;
+        private static string Visit;
+        private static int Next;
+
+        internal static void Begin()
+        {
+            string input = Environment.GetEnvironmentVariable("LW_LOCAL_LINK");
+            Environment.SetEnvironmentVariable("LW_LOCAL_LINK", null);
+            if (input != null)
+                Key = Convert.FromBase64String(input);
+            Visit = Environment.GetEnvironmentVariable("LW_VISIT");
+        }
+
+        internal static void CheckKey()
+        {
+            ObserverIO.Check(Key != null && Key.Length == 32 && Visit != null && Visit.Length == 32, "link-key");
+        }
+
+        private static byte[] Sign(string action, string pair)
+        {
+            using (HMACSHA256 hmac = new HMACSHA256(Key))
+                return hmac.ComputeHash(Encoding.ASCII.GetBytes(action + "|" + pair));
+        }
+
+        private static bool Matches(byte[] expected, byte[] actual)
+        {
+            int diff = 0;
+            for (int i = 0; i < expected.Length; ++i)
+                diff |= expected[i] ^ actual[i];
+            return diff == 0;
+        }
+
+        internal static void Prove(Socket socket, int ordinal)
+        {
+            try { Verify(socket, ordinal); }
+            catch { ObserverIO.Stop("link-exception"); }
+        }
+
+        private static void Verify(Socket socket, int ordinal)
+        {
+            long start = ObserverIO.Now;
+            CheckKey();
+            ObserverIO.Check(ordinal >= 1 && ordinal <= 2 && Interlocked.Increment(ref Next) == ordinal, "link-ordinal");
+            IPEndPoint local = socket.LocalEndPoint as IPEndPoint;
+            IPEndPoint remote = socket.RemoteEndPoint as IPEndPoint;
+            ObserverIO.Check(local != null && remote != null && IPAddress.Loopback.Equals(local.Address) &&
+                IPAddress.Loopback.Equals(remote.Address) && remote.Port != local.Port &&
+                local.Port == Int32.Parse(Environment.GetEnvironmentVariable("LW_PORT")), "link-loopback");
+            ObserverIO.Check(File.Exists("_lw/peer"), "link-no-client");
+            string[] ids = File.ReadAllText("_lw/peer").Split(' ');
+            int pid = Int32.Parse(ids[0]);
+            long born = Int64.Parse(ids[1]);
+            using (Process me = Process.GetCurrentProcess())
+            using (FileStream channel = new FileStream("_lw/provider", FileMode.Open, FileAccess.ReadWrite,
+                FileShare.ReadWrite))
+            using (MemoryMappedFile map = MemoryMappedFile.CreateFromFile(channel, null, 4096,
+                MemoryMappedFileAccess.ReadWrite, HandleInheritability.None, true))
+            using (MemoryMappedViewAccessor page = map.CreateViewAccessor())
+            {
+                int slot = ordinal * 128;
+                ObserverIO.Check(page.ReadByte(slot) == 0 && page.ReadByte(slot + 88) == 0, "link-reused");
+                byte[] nonce = new byte[16];
+                using (RandomNumberGenerator rng = RandomNumberGenerator.Create())
+                    rng.GetBytes(nonce);
+                string pair = String.Format(CultureInfo.InvariantCulture,
+                    "{0}|{1}|{2}|{3}|{4}|{5}|127.0.0.1|{6}|127.0.0.1|{7}|{8}",
+                    Visit, ordinal, me.Id, me.StartTime.ToUniversalTime().ToFileTimeUtc(), pid, born,
+                    local.Port, remote.Port, Convert.ToBase64String(nonce));
+                byte[] request = Sign("request", pair);
+                page.Write(slot + 4, remote.Port);
+                page.WriteArray(slot + 8, nonce, 0, nonce.Length);
+                page.WriteArray(slot + 24, request, 0, request.Length);
+                Thread.MemoryBarrier();
+                page.Write(slot, (byte)ordinal);
+                while (page.ReadByte(slot + 88) == 0)
+                {
+                    ObserverIO.Check(ObserverIO.Now - start < 1000 && !ObserverIO.Freeze && !ObserverIO.Entered,
+                        "link-timeout");
+                    Thread.Sleep(2);
+                }
+                Thread.MemoryBarrier();
+                byte[] proof = new byte[32];
+                ObserverIO.Check(page.ReadByte(slot + 88) == ordinal && page.ReadByte(slot) == ordinal &&
+                    page.ReadArray(slot + 56, proof, 0, proof.Length) == proof.Length &&
+                    Matches(Sign("verified", pair), proof), "link-response");
+                // The shared peer file is a hint. Only the job owner's verified identity may be queried.
+                using (Process client = Process.GetProcessById(pid))
+                    ObserverIO.Check(!client.HasExited && client.StartTime.ToUniversalTime().ToFileTimeUtc() == born,
+                        "link-client-identity");
+                ObserverIO.Check(local.Equals(socket.LocalEndPoint) && remote.Equals(socket.RemoteEndPoint) &&
+                    socket.Connected && ObserverIO.Now - start < 1000, "link-stale");
+            }
+        }
+    }
+}

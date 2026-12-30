@@ -23,19 +23,48 @@ def provider(text):
 
 
 def packets(meta, hooks):
+    # Keep the existing asynchronous operation open while its job owner verifies
+    # both ends of this particular accept. Do not hold the global IO lock here.
+    query = span(SYSTEM+"Main.cs", '        [DllImport("iphlpapi.dll")]', '        public static void Bound(')
+    done = 'private static void Done(Socket socket, IAsyncResult token, int kind, int bytes, Socket accepted)\n        {'
+    start = "public static void Main(string[] args)\n        {"
     phases = (('ScriptCompiler.Invoke("Configure");', "Configure"), ("Region.Load();", "Regions"),
               ("World.Load();", "Deserialize"), ('ScriptCompiler.Invoke("Initialize");', "Initialize"),
               ("MessagePump messagePump = new MessagePump();", "Pump"), ("timerThread.Start();", "Maps"),
               ("NetState.Initialize();", "Network"), ("EventSink.InvokeServerStarted();", "Started"))
     crash = 'Console.WriteLine(e.IsTerminating ? "Error:" : "Warning:");\n            Console.WriteLine(e.ExceptionObject);'
     rewrite(meta, SYSTEM+"Main.cs", [
-        (site, "AdminStartup.Phase = AdminStartup.Step." + phase + ";\n            " + site +
+        (site, "AdminStartup.Phase = AdminStartup.Step." + phase + ";\n            " +
+         ("AdminLink.CheckKey();\n            " if phase == "Configure" else "") + site +
          ("\n            AdminStartup.Phase = AdminStartup.Step.Open;" if phase == "Started" else ""))
         for site, phase in phases] + [
+        (start, start + "\n            AdminLink.Begin();"),
         (crash, 'if (e.IsTerminating) AdminStartup.Fail(e.ExceptionObject as Exception);'),
+        (query, ""),
+        (done, done + '''
+            int ordinal = 0;
+            long proofStart = 0;
+            if (kind == 0 && bytes >= 0)
+            {
+                proofStart = Now;
+                lock (Gate)
+                {
+                    Check(accepted != null && Current != null && Current.Socket == socket &&
+                        Current.Token == token && Current.Kind == 0 && !Current.Done, "accept-owner");
+                    Check(Children.Count < 2, "connection-limit");
+                    Check(!Entered && !Freeze, "connection-closed");
+                    ordinal = Children.Count + 1;
+                }
+                AdminLink.Prove(accepted, ordinal);
+            }'''),
+        ('''Check(accepted != null && Authenticated(remote) &&
+                        Children.Count < 2 && !Entered && !Freeze, "extra-connection");''',
+         '''Check(accepted != null && remote != null && ordinal == Children.Count + 1 &&
+                        Children.Count < 2 && !Entered && !Freeze, "connection-changed");
+                    Check(Now - proofStart < 1000, "link-expired");'''),
         ("public static Func<Mobile, Item, bool> TravelItem;", """public static Func<NetState, Mobile, int, bool> AdmitSlot;
         public static Func<NetState, Mobile, bool> EnterSlot;""")],
-        tail="\n"+(lab.here/"AdminStartup.cs.txt").read_text("utf-8-sig"))
+        tail="".join("\n"+(lab.here/(name+".cs.txt")).read_text("utf-8-sig") for name in ("AdminStartup","AdminLink")))
     rewrite(meta, SYSTEM+"World.cs", [
         ("EventSink.InvokeWorldLoad();", """AdminStartup.Phase = AdminStartup.Step.WorldEvent;
             EventSink.InvokeWorldLoad();
