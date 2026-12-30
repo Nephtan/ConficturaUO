@@ -19,15 +19,15 @@ import lab
 import observer as service
 import observer_files as files
 import observer_win as win
-from observer_records import encode, fingerprint, need
+from observer_records import encode, fingerprint, need, numbers
 import owner_world
 import viewer
 
 PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
-STAGE = lab.scratch / "run-admin-a04"
-HOME = lab.scratch / "admin-a04"
-REVIEW = lab.scratch / "admin-a04.review.json"
+STAGE = lab.scratch / "run-admin-a05"
+HOME = lab.scratch / "admin-a05"
+REVIEW = lab.scratch / "admin-a05.review.json"
 RETAINED = {
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
     "admin-a01-final.review.json": "86ee50b0c6a262e14bc60bd7ef0f35d8221c8c236baee360c032ccbf8c49d345",
@@ -50,6 +50,13 @@ RETAINED = {
     "admin-a03/sealed.json": "991850cb9302a3bbeef69344f7f131c1a96d858529940d4c6177f441c2979d46",
     "admin-a03/status.json": "27b4d99823d8f963ec38c04e2cf451a5012a241f0e08e2095327a1d014272c84",
     "admin-a03/telemetry": "f3254e044c719845f1a63ec25f9f639791cf9d3779e2cfcf7ed8eda997a02164",
+    "admin-a04.review.json": "4fa48dfec3690f789a0d1899402ca2ec92bb3be0df6b8da1ee76c229e32b1f68",
+    "admin-a04/assigned.json": "34c0e947ae643fc8a0369dc70833130690a90fc56018175c105f8666d34bb9ae",
+    "admin-a04/result.json": "43b57617a1be5378c001c20fb8577b32bdbef20c8975c4f5776233f0d4d3b173",
+    "admin-a04/screen.json": "be764d7118cd7458ccb3351884a8501bc9a1de0f68e1fda4cc784be587a98b45",
+    "admin-a04/sealed.json": "b2dc12bcb54c56c9df6d4b3477ef1fcf95b824f2dafb1b033503862cc0e6e6d4",
+    "admin-a04/status.json": "d362c4bff4ff8de2371b10383994b5bbe316308bbaf48297366427b0c9011af3",
+    "admin-a04/telemetry": "75d8e1387c59b1364cfa556cd83cb5c2f9fc1c015b1a5eab9f46ae8d41900170",
 }
 
 
@@ -60,15 +67,15 @@ def select():
     files.STAGE, files.SLOT, files.REVIEW = STAGE, HOME, REVIEW
     files.CLIENT, files.CONFIG = STAGE/"standalone", STAGE/"visitor/settings.json"
     files.SOURCES += ("admin_shard.py", "admin_box.py", "admin_build.py", "AdminAdmission.cs.txt", "check_admin.py",
-                      "AdminStartup.cs.txt", "admin_window.py", "admin_link.py", "AdminLink.cs.txt")
+                      "AdminStartup.cs.txt", "admin_window.py", "AdminSockets.cs.txt", "admin_link.py", "AdminLink.cs.txt")
     service.HOME, service.STAGE, service.SCRIPT = HOME, STAGE, HERE
     service.TRACE, service.STATUS, service.SUMMARY = HOME/"telemetry", HOME/"status.json", HOME/"result.json"
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a04" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a04" and REVIEW == lab.scratch/"admin-a04.review.json"
-         and not (files.EVIDENCE/"admin-a04.json.gz").exists(), "spent-private")
+    need(HOME == lab.scratch/"admin-a05" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a05" and REVIEW == lab.scratch/"admin-a05.review.json"
+         and not (files.EVIDENCE/"admin-a05.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
     need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in RETAINED.items()), "prior-private")
@@ -78,7 +85,7 @@ def slots(*, claim=False):
 
 
 def remove_private():
-    need(files.valid(STAGE) == lab.scratch/"run-admin-a04" and STAGE.is_dir(), "retire-root")
+    need(files.valid(STAGE) == lab.scratch/"run-admin-a05" and STAGE.is_dir(), "retire-root")
     files.inventory(STAGE)
     shutil.rmtree(STAGE)
     need(not STAGE.exists(), "stage-cleanup")
@@ -284,11 +291,55 @@ def compile_check(meta):
     return result
 
 
+class SocketCensus:
+    """Independent check of each accepted transport, including an old relay being disposed."""
+    prior = None
+    finished = False
+    max_pending = None
+    workers = ()
+
+    def accept(self, raw, *, interval, final=False):
+        label, _, body = raw.partition(" ")
+        need(label == "s1" and not self.finished, "socket-schema")
+        values = numbers(body, 12)
+        count, a, ai, b, bi, listening, closed, waiting, pump, disposal, live, at = values
+        need(interval[0] <= at <= interval[1] and closed in (0, 1) and (closed or listening) and
+             count == int(a > 0) + int(b > 0) and (not b or a) and waiting <= count and
+             disposal <= live == int(2 <= a < 4) + int(2 <= b < 4), "socket-census")
+        for i in (1, 3):
+            phase, bits = values[i:i+2]
+            need(phase <= 4 and bits <= 7 and (phase >= 2 or not bits), "socket-state")
+            if self.prior:
+                need(self.prior[i] <= phase and self.prior[i+1] & bits == self.prior[i+1],
+                     "socket-regression")
+        if self.prior:
+            need(at >= self.prior[-1] and closed >= self.prior[6], "listener-regression")
+        if final:
+            need(closed and not any((listening, waiting, pump, disposal, live)) and
+                 a == 4 and b in (0, 4), "socket-tail", True)
+            self.finished = True
+        self.live = live
+        self.prior = values
+        return ["s1", values]
+
+
 class AdminStream(owner_world.OwnerStream):
+    census_type = SocketCensus
+    login_transports = 2
     paused = False
     proofs = 0
 
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.access = []
+
     def feed(self, kind, stamp, raw, facts, now, extra):
+        if kind == "access":
+            need(self.started and len(self.access) < 16 and raw in (
+                "account", "refused", "list", "list-refused", "relay", "game",
+                "characters", "game-refused", "selected", "slot-refused"), "access-phase")
+            self.access.append([raw, stamp])
+            return
         if kind == "operator":
             need(self.pilot.login and not self.first_exit and raw == ("0" if self.paused else "1"), "operator-order")
             self.paused = raw == "1"
@@ -296,7 +347,7 @@ class AdminStream(owner_world.OwnerStream):
         if kind == "settled":
             # An issued response may legitimately precede acceptance in a live sample.
             fields = raw.partition("|")[2].split()
-            need(1 <= self.proofs <= 2 and len(fields) > 6 and fields[6] == str(self.proofs),
+            need(1 <= self.proofs <= 2 and fields[:2] == ["s1", str(self.proofs)],
                  "link-settlement", True)
         super().feed(kind, stamp, raw, facts, now, extra)
 
@@ -306,7 +357,10 @@ class AdminStream(owner_world.OwnerStream):
     def terminal(self):
         summary = super().terminal()
         summary.pop("disabled")
-        summary.update(purpose="private-admin", nativeLogin=bool(self.pilot.login), peerProofs=self.proofs)
+        summary.pop("callbackGenerations")
+        summary.pop("maxPending")
+        summary.update(purpose="private-admin", nativeLogin=bool(self.pilot.login), peerProofs=self.proofs,
+                       access=self.access, ownershipScope="s1-transport-disposal")
         return summary
 
 
@@ -404,25 +458,38 @@ class Supervision(service.Supervision):
         super().launch_client()
 
     def handoff(self, linked, window):
-        if self.client and not self.ready and not self.stream.first_exit:
-            now = win.clock()
-            manual = not self.stream.pilot.login and not linked
-            stable = self.surface.sample(self.client, now, manual and self.screen is None)
-            if not stable:
-                self.proven_gui = False
-                window = None
-            if (stable and manual and self.screen is None and now-self.client_start < 120000 and
-                    self.surface.cue(self.client)):
-                self.screen = now
-                info = dict(self.alive(), state="game-window", deadline=self.client_start+120000,
-                            inputRetired=self.box.input is None)
-                files.publish(HOME/"screen.json", dict(body=info, mac=service.sign(info, self.request["key"])))
-        super().handoff(linked, window)
-
-    def error(self, exc, fallback):
-        super().error(exc, fallback)
-        if self.client and not self.ready and not any(s.startswith("window-") for s in self.errors):
-            self.errors.append("window-"+self.surface.state)
+        state = self.stream
+        if not self.client or state.first_exit:
+            return
+        now = win.clock()
+        if not self.ready:
+            need(self.launcher.poll() is None, "launcher-left-early")
+            need(now-self.client_start < 120000, "login-deadline")
+            if state.pilot.login and linked == 1:
+                need(1 <= self.proof.count <= 2 and self.client.poll() is None, "login-link")
+                self.ready = now
+                service.send_ready(self.request, self.alive())
+            elif not linked and not state.pilot.login and self.screen is None and not self.proof.count:
+                # A window is only a cue to the person signing in. No UI
+                # inspection during authentication, selection or play.
+                try:
+                    cue = self.surface.sample(self.client, now, True) and self.surface.cue(self.client)
+                except OSError:
+                    cue = False
+                if cue:
+                    self.screen = self.visible = now
+                    info = dict(self.alive(), state="game-window", deadline=self.client_start+120000,
+                                inputRetired=self.box.input is None)
+                    files.publish(HOME/"screen.json", dict(body=info, mac=service.sign(info, self.request["key"])))
+        if self.ready and self.parent_end is None:
+            result = self.launcher.poll()
+            if result is not None:
+                need(result == 0, "launcher-failed")
+                self.parent_end = now
+            else:
+                need(now-self.ready < 20000, "launcher-stalled")
+        if self.parent_end and not self.continued and state.last-self.parent_end > 300000 and linked == 1:
+            self.continued = [self.parent_end, state.last, self.audit_count, state.model.ordinal]
 
     def retire(self):
         try:

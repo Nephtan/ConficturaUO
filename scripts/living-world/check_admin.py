@@ -311,7 +311,49 @@ def build_guards():
     print("Private loader pins, child policy and exact sole-server census passed.")
 
 
+def transports():
+    def accept(row, final=False):
+        return census.accept("s1 "+row, interval=(1, 200), final=final)
+    for bits in (1, 2, 4, 6):
+        census = admin.SocketCensus()
+        accept("0 0 0 0 0 1 0 0 0 0 0 1")
+        accept("1 2 0 0 0 1 0 0 0 0 1 2")
+        accept("2 2 0 2 0 1 0 0 0 0 2 3")
+        assert census.live == 2
+        accept(f"2 3 {bits} 2 0 1 0 0 0 1 2 4")
+        accept(f"2 4 {bits} 2 0 1 0 0 0 0 1 5")
+        for row in ("2 2 7 2 0 1 0 0 0 0 2 6", "2 4 7 3 0 0 1 0 0 1 1 7",
+                    "2 4 7 4 2 0 1 0 1 0 0 8", "2 4 7 4 2 1 1 0 0 0 0 9",
+                    "2 4 7 4 2 0 1 0 0 0 1 9", "1 4 7 4 2 0 1 0 0 0 0 9"):
+            try:
+                accept(row, True)
+            except Fault:
+                assert not census.finished
+            else:
+                raise AssertionError("Invalid socket settlement")
+        accept(f"2 4 {bits} 4 2 0 1 0 0 0 0 10", True)
+        assert census.finished and not census.live
+    census = admin.SocketCensus()
+    accept("1 2 0 0 0 1 0 0 0 0 1 2")
+    accept("1 4 0 0 0 0 1 0 0 0 0 10", True)
+    assert census.finished
+    sim = SimpleNamespace(client=SimpleNamespace(poll=lambda:None), launcher=SimpleNamespace(poll=lambda:None),
+                          ready=None, parent_end=None, continued=None, client_start=1,
+                          stream=SimpleNamespace(first_exit=None, pilot=SimpleNamespace(login=11), last=17),
+                          proof=SimpleNamespace(count=2), request={}, alive=lambda:{}, visible=None)
+    with patch.object(admin.win,"clock",return_value=18), patch.object(admin.service,"send_ready") as ready:
+        admin.Supervision.handoff(sim, 1, None)
+        ready.assert_called_once()
+        assert sim.ready == 18 and sim.visible is None
+        sim.parent_end, sim.audit_count, sim.stream.last = 19, 50, 300021
+        sim.stream.model = SimpleNamespace(ordinal=60)
+        admin.Supervision.handoff(sim, 1, False)
+        assert sim.continued == [19, 300021, 50, 60] and sim.visible is None
+    print("Admin one/two transport, interrupted read, disposition, relay overlap and advisory UI passed.")
+
+
 def verify(folder):
+    transports()
     build_guards()
     links()
     windows()
@@ -349,7 +391,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a04"
+    test = folder/"run-admin-a05"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
@@ -415,6 +457,10 @@ def stage(digest):
     assert core.index("AdminLink.Prove(accepted, ordinal);") < core.index('Check(Now - proofStart < 1000, "link-expired");') < core.index("Children.Add(new Child")
     assert core.index("ordinal = Children.Count + 1;") < core.index("AdminLink.Prove(accepted, ordinal);") < core.index("Children.Add(new Child")
     assert 'Check(Children.Count < 2, "connection-limit");' in core and 'Children.Count < 2 && !Entered && !Freeze, "connection-changed"' in core
+    network = read("Data/System/Source/Network/NetState.cs")
+    assert "s.EndReceive(asyncResult)" in network and "s.EndSend(asyncResult)" in network
+    assert "io-abort" not in core and "ObserverIO.Received" not in network
+    assert "ObserverIO.Close(m_Socket)" in network and "ObserverIO.Retired(ns)" in network
     assert 'ObserverIO.Stop("admit-mage")' in read("Data/Scripts/LWWatchBritain.cs")
     assert "public class StatusPage : Timer\n    {\n        public static bool Enabled = false;" in read(
         "Data/Scripts/System/Misc/Logs.cs")

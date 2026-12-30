@@ -583,7 +583,7 @@ class Supervision:
                                              self.client if client_end is None else None,
                                              lab.port, False, False, True)
         window = None
-        if self.client and client_end is None and was_online and not state.first_exit and before-self.last_gui >= 500:
+        if not self.profile and self.client and client_end is None and was_online and not state.first_exit and before-self.last_gui >= 500:
             window = win.visible(self.client)
         self.last_hot = self.storage.sample()
         flags = dict(inputs=True, containment=True, loopback=True,
@@ -633,6 +633,10 @@ class Supervision:
                 need(state.settled and server_end == 0xffffffff, "unexpected-server-exit", True)
                 self.server_exit = [now, server_end]
             if client_end is not None and self.client_exit is None:
+                if self.profile and not state.pilot.login and not state.first_exit:
+                    self.client_exit = [now, client_end]
+                    self.reason = "client-before-entry"
+                    raise Fault("client-before-entry")
                 need(state.first_exit and client_end == 0, "unexpected-client-exit", True)
                 self.client_exit = [now, client_end]
             if win.SERVER_ONLY:

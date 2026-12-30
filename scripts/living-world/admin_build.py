@@ -29,10 +29,6 @@ def provider(text):
 
 
 def packets(meta, hooks):
-    # Keep the existing asynchronous operation open while its job owner verifies
-    # both ends of this particular accept. Do not hold the global IO lock here.
-    query = span(SYSTEM+"Main.cs", '        [DllImport("iphlpapi.dll")]', '        public static void Bound(')
-    done = 'private static void Done(Socket socket, IAsyncResult token, int kind, int bytes, Socket accepted)\n        {'
     start = "public static void Main(string[] args)\n        {"
     phases = (('ScriptCompiler.Invoke("Configure");', "Configure"), ("Region.Load();", "Regions"),
               ("World.Load();", "Deserialize"), ('ScriptCompiler.Invoke("Initialize");', "Initialize"),
@@ -45,31 +41,7 @@ def packets(meta, hooks):
          ("\n            AdminStartup.Phase = AdminStartup.Step.Open;" if phase == "Started" else ""))
         for site, phase in phases] + [
         (start, start + "\n            AdminLink.Begin();"),
-        (crash, 'if (e.IsTerminating) AdminStartup.Fail(e.ExceptionObject as Exception);'),
-        (query, ""),
-        (done, done + '''
-            int ordinal = 0;
-            long proofStart = 0;
-            if (kind == 0 && bytes >= 0)
-            {
-                proofStart = Now;
-                lock (Gate)
-                {
-                    Check(accepted != null && Current != null && Current.Socket == socket &&
-                        Current.Token == token && Current.Kind == 0 && !Current.Done, "accept-owner");
-                    Check(Children.Count < 2, "connection-limit");
-                    Check(!Entered && !Freeze, "connection-closed");
-                    ordinal = Children.Count + 1;
-                }
-                AdminLink.Prove(accepted, ordinal);
-            }'''),
-        ('''Check(accepted != null && Authenticated(remote) &&
-                        Children.Count < 2 && !Entered && !Freeze, "extra-connection");''',
-         '''Check(accepted != null && remote != null && ordinal == Children.Count + 1 &&
-                        Children.Count < 2 && !Entered && !Freeze, "connection-changed");
-                    Check(Now - proofStart < 1000, "link-expired");'''),
-        ("public static Func<Mobile, Item, bool> TravelItem;", """public static Func<NetState, Mobile, int, bool> AdmitSlot;
-        public static Func<NetState, Mobile, bool> EnterSlot;""")],
+        (crash, 'if (e.IsTerminating) AdminStartup.Fail(e.ExceptionObject as Exception);'),],
         tail="".join("\n"+(lab.here/(name+".cs.txt")).read_text("utf-8-sig") for name in ("AdminStartup","AdminLink")))
     rewrite(meta, SYSTEM+"World.cs", [
         ("EventSink.InvokeWorldLoad();", """AdminStartup.Phase = AdminStartup.Step.WorldEvent;
@@ -80,12 +52,31 @@ def packets(meta, hooks):
         hooks.append((signature, signature + "\n            if (state != null) { state.Dispose(); return; }"))
     select = "if (m.NetState != null)\n                        m.NetState.Dispose();\n\n                    NetState.ProcessDisposedQueue();"
     login = "public static void DoLogin(NetState state, Mobile m)\n        {"
+    for site, phase in (("EventSink.InvokeAccountLogin(e);", "account"),
+                        ("state.Send(new AccountLoginAck(info));", "list"),
+                        ("state.Send(new PlayServerAck(si));", "relay"),
+                        ("EventSink.InvokeGameLogin(e);", "game"),
+                        ("state.CityInfo = e.CityInfo;", "characters")):
+        hooks.append((site, 'ObserverIO.Phase("' + phase + '");\n                ' + site))
     hooks.extend([
+        ("AccountLogin_ReplyRej(state, e.RejectReason);", """{
+                ObserverIO.Phase("refused");
+                AccountLogin_ReplyRej(state, e.RejectReason);
+            }"""),
+        ("state.Account = null;\n                state.Send(new AccountLoginRej(ALRReason.BadComm));",
+         """ObserverIO.Phase("list-refused");
+                state.Account = null;
+                state.Send(new AccountLoginRej(ALRReason.BadComm));"""),
+        ("EventSink.InvokeGameLogin(e);", """EventSink.InvokeGameLogin(e);
+            if (!e.Accepted)
+                ObserverIO.Phase("game-refused");"""),
         (select, """if (ObserverIO.AdmitSlot == null || !ObserverIO.AdmitSlot(state, m, charSlot))
                     {
+                        ObserverIO.Phase("slot-refused");
                         state.Dispose();
                         return;
                     }
+                    ObserverIO.Phase("selected");
                     """ + select),
         (login, login + """
             if (ObserverIO.EnterSlot == null || !ObserverIO.EnterSlot(state, m))
@@ -95,6 +86,50 @@ def packets(meta, hooks):
             }"""),
         ("else if (m_ClientVerification)", "else if (m_ClientVerification || state != null)")])
     rewrite(meta, NETWORK+"PacketHandlers.cs", hooks)
+
+
+def netstate(meta):
+    # Leave the native APM calls, queues and disposal paths in charge. The
+    # flags identify the branch reached, never the contents of a packet.
+    rewrite(meta, NETWORK+"NetState.cs", [
+        ('queued = ThreadPool.QueueUserWorkItem(WriteWorldSendDiagnostic, message);',
+         '// No diagnostic file writer for a private login.'),
+        ('m_Socket.Close();', 'ObserverIO.Close(m_Socket);'),
+        ('m_Instances.Remove(ns);', 'm_Instances.Remove(ns);\n                ObserverIO.Retired(ns);'),
+        ('private static Queue m_Disposed = Queue.Synchronized(new Queue());',
+         '''private static Queue m_Disposed = Queue.Synchronized(new Queue());
+        internal static int ObservedDisposals { get { return m_Disposed.Count; } }'''),
+        ('int byteCount = s.EndReceive(asyncResult);', '''int byteCount = s.EndReceive(asyncResult);
+                if (byteCount == 0)
+                    ObserverIO.Indicate(s, 1);'''),
+        ('''            catch
+            {
+                Dispose(false);
+            }
+        }
+
+        private void OnSend(IAsyncResult asyncResult)''', '''            catch
+            {
+                ObserverIO.Indicate(s, 2);
+                Dispose(false);
+            }
+        }
+
+        private void OnSend(IAsyncResult asyncResult)'''),
+        ('''            catch (Exception)
+            {
+                Dispose(false);
+            }
+        }
+
+        public static void Pause()''', '''            catch (Exception)
+            {
+                ObserverIO.Indicate(s, 4);
+                Dispose(false);
+            }
+        }
+
+        public static void Pause()''')])
 
 
 def accounts(meta):
@@ -188,7 +223,9 @@ def station(meta):
                 Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && NetState.Instances.Count == 0,
                 "admin-startup");
             Account = AdminAdmission.Bind();
+            ObserverIO.Phase = delegate(string stage) { Emit("access", stage); };
             '''),
+        ("NetState.Instances.Count <= 1", "NetState.Instances.Count <= (LoginAt == 0 ? 2 : 1)"),
         ('Emit("setup", String.Join(",", ids));', 'Emit("setup", AdminAdmission.Census() + String.Join(",", ids));'),
         ("m.AccessLevel != AccessLevel.GameMaster", "!AdminAdmission.Body(m)"),
         ('case "observeclose":', 'case "testclose":\n                case "observeclose":'),

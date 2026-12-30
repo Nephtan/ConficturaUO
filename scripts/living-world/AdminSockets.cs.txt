@@ -1,0 +1,183 @@
+        // Tail of ObserverIO in the private Admin build only. The listener must
+        // authenticate both halves of the login relay before the pump sees them.
+        // NetState retains its own normal receive, send and disposal behavior.
+        public static Func<NetState, Mobile, int, bool> AdmitSlot;
+        public static Func<NetState, Mobile, bool> EnterSlot;
+        public static Action<string> Phase;
+        private static readonly List<Child> Children = new List<Child>(2);
+        private static Socket Port;
+        private static bool PortClosed;
+        private static int Listening;
+        private static long CheckedAt;
+
+        private sealed class Child
+        {
+            internal Socket Socket;
+            internal NetState Peer;
+            internal long Arrived, Closed;
+            internal bool Removed;
+            internal int Indications;
+        }
+
+        public static void Bound(Socket listener, IPEndPoint point)
+        {
+            Check(Port == null && listener != null && IPAddress.Loopback.Equals(point.Address) &&
+                point.Equals(listener.LocalEndPoint), "bind");
+            Port = listener;
+        }
+
+        public static IAsyncResult Accept(Socket socket, AsyncCallback callback, object state)
+        {
+            lock (Gate)
+            {
+                Check(Port == socket && state == socket, "listen-owner");
+                if (Freeze)
+                    return null;
+                ++Listening;
+            }
+            try
+            {
+                return socket.BeginAccept(delegate(IAsyncResult token)
+                {
+                    try { callback(token); }
+                    finally { lock (Gate) --Listening; }
+                }, state);
+            }
+            catch
+            {
+                lock (Gate) --Listening;
+                if (!Freeze)
+                    Stop("listen-post");
+                throw;
+            }
+        }
+
+        public static Socket Accepted(Socket socket, IAsyncResult token)
+        {
+            Check(socket == Port && token.AsyncState == socket, "accept-owner");
+            Socket accepted = socket.EndAccept(token);
+            long proofStart = Now;
+            int ordinal;
+            lock (Gate)
+            {
+                Check(Children.Count < 2, "connection-limit");
+                Check(!Entered && !Freeze, "connection-closed");
+                ordinal = Children.Count + 1;
+            }
+            AdminLink.Prove(accepted, ordinal);
+            lock (Gate)
+            {
+                Check(ordinal == Children.Count + 1 && Children.Count < 2 && !Entered && !Freeze, "connection-changed");
+                Check(Now - proofStart < 1000, "link-expired");
+                Children.Add(new Child { Socket = accepted, Arrived = Now });
+            }
+            return accepted;
+        }
+
+        private static Child Lookup(Socket socket)
+        {
+            foreach (Child item in Children)
+                if (item.Socket == socket)
+                    return item;
+            Stop("unknown-socket");
+            return null;
+        }
+
+        public static void Admit(Socket socket, NetState peer)
+        {
+            lock (Gate)
+            {
+                Child child = Lookup(socket);
+                Check(!Freeze && !Entered && child.Peer == null && child.Closed == 0 && peer != null, "admission");
+                child.Peer = peer;
+            }
+        }
+
+        // Diagnostic bits only. Multiple causes can overlap while Dispose closes
+        // a pending read. No messages, error strings, payloads or remote ports.
+        public static void Indicate(Socket socket, int indication)
+        {
+            lock (Gate)
+                Lookup(socket).Indications |= indication;
+        }
+
+        public static void Close(Socket socket)
+        {
+            socket.Close();
+            lock (Gate)
+            {
+                if (socket == Port)
+                {
+                    Check(!PortClosed && Freeze, "listener-close");
+                    PortClosed = true;
+                    return;
+                }
+                Child child = Lookup(socket);
+                Check(child.Closed == 0, "socket-close");
+                child.Closed = Now;
+            }
+        }
+
+        public static void Retired(NetState peer)
+        {
+            lock (Gate)
+            {
+                foreach (Child child in Children)
+                    if (child.Peer == peer)
+                    {
+                        Check(child.Closed != 0 && !child.Removed && !NetState.Instances.Contains(peer), "disposal");
+                        child.Removed = true;
+                        return;
+                    }
+                Stop("unknown-removal");
+            }
+        }
+
+        private static string Status(int index)
+        {
+            if (index >= Children.Count)
+                return "0 0";
+            Child item = Children[index];
+            Check(item.Peer == null || NetState.Instances.Contains(item.Peer) == !item.Removed, "peer-identity");
+            int phase = item.Removed ? 4 : item.Closed != 0 ? 3 : item.Peer != null ? 2 : 1;
+            return phase + " " + item.Indications;
+        }
+
+        public static string Evidence(bool closing, out bool retired)
+        {
+            MessagePump pump = Core.MessagePump;
+            Check(pump != null && pump.Listeners.Length == 1, "listener-count");
+            int accepting = pump.Listeners[0].ObservedPending;
+            int pumpSize = pump.ObservedPending;
+            int disposed = NetState.ObservedDisposals;
+            int live = NetState.Instances.Count;
+            lock (Gate)
+            {
+                Check(Port != null && closing == PortClosed && (closing || Listening > 0), "accept-census");
+                int attached = 0;
+                foreach (Child child in Children)
+                    if (child.Peer != null && !child.Removed)
+                        ++attached;
+                Check(live == attached, "peer-census");
+                retired = closing && PortClosed && Listening == 0 && accepting + pumpSize + disposed + live == 0 &&
+                    Children.TrueForAll(delegate(Child child) { return child.Removed; });
+                return String.Join(" ", "s1", Children.Count, Status(0), Status(1), Listening,
+                    PortClosed ? 1 : 0, accepting, pumpSize, disposed, live, Now);
+            }
+        }
+
+        public static void Deadlines()
+        {
+            long now = Now;
+            if (now - CheckedAt < 100)
+                return;
+            CheckedAt = now;
+            lock (Gate)
+                foreach (Child child in Children)
+                {
+                    Check(child.Peer != null || now - child.Arrived < 20000, "unserved-peer");
+                    Check(child.Closed == 0 || child.Removed || now - child.Closed < 20000, "undisposed-peer");
+                }
+        }
+    }
+}

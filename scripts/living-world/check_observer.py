@@ -356,7 +356,7 @@ def transitions(root):
     def drain(flags, extra):
         calls.append("read")
         state.pilot.login = 22
-    subject = SimpleNamespace(stream=state, job=SimpleNamespace(audit=lambda compiling:None),
+    subject = SimpleNamespace(profile=None, stream=state, job=SimpleNamespace(audit=lambda compiling:None),
                               server=SimpleNamespace(poll=lambda:None), client=SimpleNamespace(poll=lambda:None),
                               storage=SimpleNamespace(sample=lambda:0), max_cost=0, last_gui=0, audit_max=0,
                               audit_count=101, cpu=0, drain=drain)

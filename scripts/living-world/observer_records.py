@@ -148,6 +148,10 @@ def sparse(text, limit):
 
 
 class Census:
+    @property
+    def live(self):
+        return self.prior[18]
+
     def __init__(self):
         self.prior = None
         self.outstanding, self.when = {}, 0
@@ -307,11 +311,13 @@ class Pilot:
 
 class Stream:
     model_type = policy.Observer
+    census_type = Census
+    login_transports = 1
     expected_accounts = 1
 
     def __init__(self, journal, pilot, server):
         self.book, self.pilot = journal, pilot
-        self.model, self.census = self.model_type(server), Census()
+        self.model, self.census = self.model_type(server), self.census_type()
         self.started = self.configured = self.setup = self.settled = False
         self.opening = self.last = self.first_exit = self.zero = self.settle_time = None
         self.reason = None
@@ -407,7 +413,7 @@ class Stream:
         town = self.town(n, w, r, s, data[30])
         census = self.census.accept(io, interval=(meter.ms, stamp))
         login, closing, lost, cap, accounts, bodies, pause = data[22:29]
-        live = census[0][18]
+        live = self.census.live
         expected = (self.pilot.login or 0, self.first_exit or 0, self.pilot.disconnect or 0)
         checks = dict(facts)
         if late:
@@ -415,7 +421,7 @@ class Stream:
         checks.update(ownership=True, queue_census=True, service=True, log_integrity=True,
                       roster=((login, closing, lost) == expected and cap > 0 and
                               accounts == self.expected_accounts and bodies == 4 and
-                              pause == self.expected_pause(login, closing) and live <= 1 and
+                              pause == self.expected_pause(login, closing) and live <= self.login_transports and
                               (not login or live == int(not lost)) and (n != 0 or live == 0)))
         verdict = self.model.pulse(self.model.server, n, meter, town, checks)
         if not self.started:

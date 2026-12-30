@@ -158,12 +158,17 @@ PROVIDER_MARKS = r'''CompilerResults results;
 
 
 def core(meta, private=None):
+    io = (lab.here / "ObserverCore.cs.txt").read_text("utf-8-sig")
+    if private:
+        io = io[:io.index("        private static readonly Dictionary<long, Operation>")] + (
+            lab.here / "AdminSockets.cs.txt").read_text("utf-8-sig")
+    else:
+        io = io.replace("public static Action<Mobile, int> Interaction;",
+                        "public static Action<Mobile, int> Interaction;\n        public static Func<Mobile, Item, bool> TravelItem;")
     rewrite(meta, SYSTEM+"Main.cs", [
         ('new FileLogger("Data/Logs/Console.log")', 'TextWriter.Null'),
         ('Process.Start(ExePath, Arguments);', 'ObserverIO.Stop("restart");')
-    ], tail=(lab.here / "ObserverCore.cs.txt").read_text("utf-8-sig").replace(
-        "public static Action<Mobile, int> Interaction;",
-        "public static Action<Mobile, int> Interaction;\n        public static Func<Mobile, Item, bool> TravelItem;"))
+    ], tail=io)
     rewrite(meta, SYSTEM+"Commands.cs", [
         ('CommandEntry entry = null;\n                m_Entries.TryGetValue(command, out entry);',
          '''if (ObserverIO.MayUse == null || !ObserverIO.MayUse(from, command, args))
@@ -181,7 +186,7 @@ def core(meta, private=None):
         private.packets(meta, hooks)
     else:
         read_only(meta, hooks)
-    services(meta)
+    services(meta, private)
 
 
 def read_only(meta, hooks):
@@ -218,7 +223,7 @@ def read_only(meta, hooks):
             }''')])
 
 
-def services(meta):
+def services(meta, private=None):
     trace = (lab.stage / NETWORK / "PacketReader.cs").read_text("utf-8-sig")
     body = trace[trace.index("public void Trace(NetState state)"):trace.index("public int Seek(")]
     require("Utility.FormatBuffer(" in body, "packet trace site")
@@ -250,6 +255,9 @@ def services(meta):
          '''ObserverIO.Check(!ObserverIO.Freeze && !ObserverIO.Entered, "entry-closed");
                     NetState ns = new NetState(accepted[i], this);
                     ObserverIO.Admit(accepted[i], ns);''')])
+    if private:
+        private.netstate(meta)
+        return
     rewrite(meta, NETWORK+"NetState.cs", [
         ('queued = ThreadPool.QueueUserWorkItem(WriteWorldSendDiagnostic, message);',
          '// No background file writer in the disposable observer. The finally branch clears the latch.'),
