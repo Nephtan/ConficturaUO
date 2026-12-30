@@ -1,8 +1,28 @@
 # Disposable Britain observer · O1.1
 
-**Status** — **Closed without qualification.** The only authorized validation stopped at startup on December 29, 2026, before client creation. No login occurred. No action is needed to close a client. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py) and every diagnostic, acceptance rule, P13/P14 decision and earlier stop stand. No population credit.
+**Closed without qualification.** Both separately approved visits stopped during startup, before ClassicUO launched. On December 30 the supervisor identified an additional process inside the isolated job that failed both compiler checks. Nobody logged in. No close command is needed. M4 stays paused. The [one-shot visit](../../scripts/living-world/watch_britain.py), P13/P14, the acceptance rules and all earlier stops stand. Neither assignment can be reused.
 
 Jeremy can request a fresh copy during a development pause. In the intended mode he controls ClassicUO, can teleport, inspect and interact, and can leave it open while healthy. There is no gameplay deadline after validation. Closing it discards the world. There is no auto-reconnect, restart, save, replay, background client action or second guest. Normal connection loss ends the visit too. This document proposes an isolation policy for this one purpose. It cannot authorize a launch.
+
+## Corrected pilot record · December 30
+
+Jeremy approved one new supervised validation at 08:40:02 CT. Registration `8ad3fcfc21df179058474b4fa469e6458a8c7af0` changes only the private stage, slot, review path and matching cleanup path from recorder revision `f02b475a`. Design, Independent Review and Test & Integration each checked the inputs in two passes before admission. The x86 Release build and separate compilation of 6,771 staged scripts passed. Development invoked `observer.py pilot` once with the reviewed manifest. The earlier assignment stayed closed.
+
+| Verified input | SHA-256 |
+| --- | --- |
+| Review manifest | `0d1ef980c36a7a0a8c57783ab4bd835510c3d1154649abf59733a75d58a625e3` |
+| Private image, 7,738 files and 477,994,355 bytes | `8ad3bd21aed3d3457279b6e1ea24bbffa2b426e5283b6645a020e68c0f0b228d` |
+| Server executable | `1e593ee65ea514188c56864ce40b880726e14dad839b96b74d04dbcc04a61cef` |
+
+The server process was born at 08:45:18.753 CT. The first monitor poll took 4 ms. The second began 124 ms after the first began. Its [job audit](../../scripts/living-world/observer_win.py#L168) found one extra running member after accounting for the registered server. The [recorder](../../scripts/living-world/observer.py#L95) retained the sole failure `unexpected-compiler-observer_win-193` in both the terminal row and the final result. The first error was recorded about 218 ms after launch initiation (1403031351 − 1277 − 1403029856 ms).
+
+- `knownCompiler=false` excludes the three permitted names `csc.exe`, `cvtres.exe` and `vbc.exe`. `expectedRoot=false` also places the image outside the required Framework directory. A directory change alone cannot explain both mismatches.
+- [`compiling=true`](../../scripts/living-world/observer.py#L449) means the native opening report had yet to be accepted. The record establishes job membership. It cannot identify the executable, its parent, whether compilation had begun, or what triggered the earlier December 29 failure.
+- [Forced cleanup](../../scripts/living-world/observer.py#L543) confirmed an empty job, exited owned processes, the port free, credentials removed and the correct private stage removed. Retirement through verified native settlement remains unobserved. No client, login, accepted native frame, health window, resident event or location was recorded. Runtime script compilation, the handle trend, service continuity, resource recovery and normal close remain unverified.
+
+All three reviewers independently confirmed the stop and its limits. The [closed receipt](evidence/observer-o11b.json.gz) uses the six-input format below. The sole terminal record and all reconstructed bytes matched. The 3,440,640-byte journal hashes to `49c8597409830b456376ff76ebc13a30f8311513c7b4d8cbead7c6abf4b677a9`. The decompressed archive hashes to `8554a3ae2fe18e33fa10674b75079411396003fdb7d7a039fe66da2f210a7082`.
+
+**Next diagnostic question.** Identify that one job member before considering any change to permitted startup processes. If a separately authorized, already recorded process-creation trace exists, scope correlation to the server's recorded identity and the opening interval. Otherwise a future approved recorder could classify the image already obtained by the audit against fixed identities and leave every unknown refused. Keep private paths, arguments and environment values out of the receipt. Neither a new launch nor a change to the allowlist is authorized by this result.
 
 ## Supervised pilot record · December 29
 
@@ -33,7 +53,7 @@ python -B scripts/living-world/check_observer.py --fast
 
 The independent source inventory and synthetic failures covered all 46 sites in scope. These include 39 Windows checks, five viewer asset checks, the scratch path check and the pinned memory helper. The synthetic second-audit example deliberately fails job membership and then a different cleanup check. It establishes recorder behavior only. Guardian timeout, loss, partial evidence and untrusted reason strings were checked offline. The existing 33 rejection controls passed. No server, client, probe or new world was started by this work.
 
-**Recommendation pending approval.** Use one fresh, separately pinned, supervised visit with the corrected recorder and the same four residents, guards and time limits. Keep the old assignment closed. Do not ask Jeremy to wait during compilation or startup. Require the [server's own post-load opening report](../../scripts/living-world/ObserverStation.cs.txt#L115), accepted heartbeat and [verified listener](../../scripts/living-world/observer.py#L369) first. Announce access only after [authenticated handoff](../../scripts/living-world/observer.py#L384) confirms login, the paired connection and a responsive ClassicUO window. Start the 20–30 minute manual-close window from that login. Any failure ends that visit. No separate startup probe, automatic retry or guard change. The instructions below document the original protocol only.
+**Handoff protocol for the corrected visit.** Do not ask Jeremy to wait during compilation or startup. Require the [server's own post-load opening report](../../scripts/living-world/ObserverStation.cs.txt#L115), accepted heartbeat and [verified listener](../../scripts/living-world/observer.py#L369) first. Announce access only after [authenticated handoff](../../scripts/living-world/observer.py#L384) confirms login, the paired connection and a responsive ClassicUO window. Start the 20–30 minute manual-close window from that login. Any failure ends that visit. No separate startup probe, automatic retry or guard change. The instructions below document the original protocol only.
 
 ## What happened
 
