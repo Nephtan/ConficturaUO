@@ -398,6 +398,10 @@ def publish_verdict(result, first):
 
 
 class Supervision:
+    profile = None
+    operator = "startup-only" if win.SERVER_ONLY else "owner-visit"
+    stream_type = OwnerStream
+
     def __init__(self, request, meta, other, baseline, launcher):
         self.request, self.meta, self.launcher = request, meta, launcher
         self.tag = request["tag"]
@@ -441,12 +445,15 @@ class Supervision:
         self.book = Journal(TRACE, self.tag)
         assets = self.maps.hold()
         need(len(self.maps.resources) == self.meta["engine"]["count"], "asset-census")
+        assets = self.prepare_maps(assets)
         self.storage = files.Volumes(self.other, self.baseline)
-        self.environment, self.local = files.credentials(self.tag, self.meta["hostProfile"]["mask"], assets)
+        profile = self.profile or files
+        self.environment, self.local = profile.credentials(self.tag, self.meta["hostProfile"]["mask"], assets)
         need(files.endpoint_free() and self.launcher.poll() is None and
              files.source() == self.meta["drivers"] and not c.windll.shell32.IsUserAnAdmin(), "preflight")
         self.last_hot = self.storage.sample()
         self.job = win.Job()
+        self.isolate()
         self.watch = Watchdog(self.tag)
         self.start = clock()
         self.server = self.job.start("server", [STAGE/"ConficturaServer.exe", "-service", "-nocache"],
@@ -454,9 +461,15 @@ class Supervision:
         self.environment.clear()
         self.probe = Readings(self.server)
         self.inbox = Inbox(STAGE/"_lw/bus", self.tag, self.server.key)
-        self.stream = OwnerStream(self.book, Pilot(self.book, self.probe), self.server.key)
+        self.stream = self.stream_type(self.book, Pilot(self.book, self.probe), self.server.key)
         self.model = self.stream.model
         self.last_audit = self.start
+
+    def prepare_maps(self, assets):
+        return assets
+
+    def isolate(self):
+        pass
 
     def launch_client(self):
         need(not win.SERVER_ONLY, "server-only")
@@ -474,7 +487,8 @@ class Supervision:
         bound, _, sockets = win.endpoint(self.server, None, lab.port, True, False, False)
         need(bound == sockets == 1, "pre-client-endpoint")
         self.client_start = clock()
-        self.client = self.job.start("client", files.private_client(), files.CLIENT, self.local, before=identify)
+        self.client = self.job.start("client", (self.profile or files).private_client(), files.CLIENT,
+                                     self.local, before=identify)
         self.local.clear()
 
     def handoff(self, linked, window):
@@ -714,7 +728,7 @@ class Supervision:
         self.closed["secrets_removed"] = not files.CONFIG.exists()
         endpoint = self.closed.get("owned_processes_gone") and self.closed.get("port_free")
         if endpoint:
-            files.remove_private()
+            (self.profile or files).remove_private()
             self.closed["stage_removed"] = not STAGE.exists()
 
     def finalize(self):
@@ -779,25 +793,25 @@ class Supervision:
         return self.finalize()
 
 
-def supervise(request):
+def supervise(request, runner=Supervision):
     launcher = win.Owner(*request["launcher"])
     try:
         need(filename_ok(launcher) and launcher.poll() is None and len(request["key"]) == 64 and
              len(request["tag"]) == 32, "launcher")
-        with files.exclusive() as other:
+        with files.exclusive(profile=runner.profile) as other:
             meta, baseline = files.check_manifest(request["review"])
             need(launcher.poll() is None, "launch-canceled")
-            files.slots(claim=True)
+            (runner.profile or files).slots(claim=True)
             need(launcher.poll() is None, "launch-canceled")
             HOME.mkdir()
             # Durable one-shot registration before any process can be admitted.
             with (HOME/"assigned.json").open("xb") as out:
                 out.write(encode(dict(review=request["review"], session=request["tag"], at=clock(),
-                                      source=meta["source"], operator="startup-only" if win.SERVER_ONLY else "owner-visit",
+                                      source=meta["source"], operator=runner.operator,
                                       supervisor=win.self_id())))
             subject = None
             try:
-                subject = Supervision(request, meta, other, baseline, launcher)
+                subject = runner(request, meta, other, baseline, launcher)
                 return subject.supervise()
             except BaseException as exc:
                 detail = {}

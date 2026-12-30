@@ -168,8 +168,8 @@ class OwnerStream(Stream):
                     disabled=self.expected_accounts - 1 if self.setup else None)
 
 
-def install(meta, rewrite):
-    """Build the full-world overlay in the private stage only. No environment switch."""
+def isolate(meta, rewrite):
+    """Keep external services and optional login UI out of both private full-world profiles."""
     scripts = lab.SCRIPT
     a = scripts + "Custom/XMLSpawner/XmlAttach/XmlAttach.cs"
     rewrite(meta, a, [
@@ -183,6 +183,12 @@ def install(meta, rewrite):
     for path, login in (("System/Misc/ShardPoller.cs", "EventSink_Login"),
                         ("Custom/ThirdParty/Staff Toolbar [2.0]/Toolbar.cs", "OnLogin")):
         rewrite(meta, scripts+path, [(f"EventSink.Login += new LoginEventHandler({login});", "")])
+
+
+def install(meta, rewrite):
+    """Build the full-world overlay in the private stage only. No environment switch."""
+    scripts = lab.SCRIPT
+    isolate(meta, rewrite)
     book = "public static void {}(NetState state, PacketReader pvSrc)\n        {{"
     rewrite(meta, scripts+"Items/Books/BaseBook.cs", [
         (book.format(method), book.format(method)+"\n            if (state != null) return;")

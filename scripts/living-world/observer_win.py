@@ -133,6 +133,7 @@ class Info(c.Structure):
 
 class Job:
     """One non-inheritable job handle. Atomic assignment also covers launcher loss before resume."""
+    isolation = None
     def __init__(self):
         require(c.sizeof(P) == 8 and c.sizeof(Limits) == 144 and c.sizeof(Startup) == 112, "Windows ABI")
         self.handle = check(make_job(None, None))
@@ -212,21 +213,27 @@ class Job:
             # must still be visible here or at the suspended-client audit.
             self.audit()
             self.admitted_total += 1
-        require(exe.is_absolute() and exe.resolve() == exe and exe.parent == cwd and
+        compile_only = self.isolation and self.isolation.compile_only
+        required = ("-service", "-nocache", "-compileonly") if compile_only else ("-service", "-nocache")
+        require(not (compile_only and role != "server") and exe.is_absolute() and exe.resolve() == exe and exe.parent == cwd and
                 exe.name == ("ClassicUO.exe" if role == "client" else "ConficturaServer.exe") and
-                (role == "client" or tuple(command[1:]) == ("-service", "-nocache")), "child-image")
+                (role == "client" or tuple(command[1:]) == required), "child-image")
         args = c.create_unicode_buffer(subprocess.list2cmdline(list(map(str, command))))
         block = c.create_unicode_buffer("".join(k+"="+v+"\0" for k, v in sorted(env.items(), key=lambda p:p[0].upper())))
         count = N()
-        make_attrs(None, 1, 0, c.byref(count))
+        isolation = self.isolation
+        total = 1 + (isolation.count(role) if isolation else 0)
+        make_attrs(None, total, 0, c.byref(count))
         require(0 < count.value < 65536, "attribute-list")
         storage = c.create_string_buffer(count.value)
-        check(make_attrs(storage, 1, 0, c.byref(count)))
+        check(make_attrs(storage, total, 0, c.byref(count)))
         job = H(self.handle)
         si = Startup(size=c.sizeof(Startup), attrs=c.addressof(storage))
         pi = Info()
         try:
             check(put_attr(storage, 0, 0x2000D, c.byref(job), c.sizeof(job), None, None))
+            if isolation:
+                isolation.attributes(storage, role)
             # CREATE_NO_WINDOW can still allocate a console host. Detach the service from the
             # console only. Its atomic job assignment and suspended identity checks still apply.
             console = subprocess.DETACHED_PROCESS if role == "server" else subprocess.CREATE_NO_WINDOW
@@ -238,6 +245,8 @@ class Job:
             child = Owner(pi.pid, None, handle=pi.process)
             self.children[role] = child
             require(filename(child._handle) == exe, "image-identity")
+            if isolation:
+                isolation.verify(child._handle)
             if mask:
                 check(set_affinity(child._handle, mask))
                 process, system = N(), N()

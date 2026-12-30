@@ -306,7 +306,7 @@ def custody():
     job = SimpleNamespace(halt=lambda:calls.append("job kill"), members=lambda:set(),
                           children={"server": SimpleNamespace(poll=lambda:75)},
                           close=lambda:calls.append("job closed"))
-    subject = SimpleNamespace(job=job, first=10, errors=["safety-stop"], closed={},
+    subject = SimpleNamespace(profile=None, job=job, first=10, errors=["safety-stop"], closed={},
                               server_exit=None, client_exit=None, inbox=None, storage=None,
                               launcher=None, maps=SimpleNamespace(resources=[]), watch=None)
     with patch.object(files, "endpoint_free", return_value=True), \
@@ -517,11 +517,11 @@ def client_boundary(root):
         actions = []
         server = SimpleNamespace(pid=41, _handle=41, poll=lambda:None)
         client = SimpleNamespace(pid=44, _handle=42, poll=lambda:None, key=(44, 45))
-        job = SimpleNamespace(handle=71, verify=lambda:None, children={"server":server},
+        job = SimpleNamespace(handle=71, isolation=None, verify=lambda:None, children={"server":server},
                               members=lambda:{x.pid for x in job.children.values()}, total=total, admitted_total=None)
         job.audit = lambda:win.Job.audit(job)
         job.start = lambda *a, **kw:win.Job.start(job, *a, **kw)
-        subject = SimpleNamespace(stream=SimpleNamespace(started=True, model=SimpleNamespace(ordinal=1)),
+        subject = SimpleNamespace(profile=None, stream=SimpleNamespace(started=True, model=SimpleNamespace(ordinal=1)),
                                   job=job, server=server, client=None, local={}, opening_job_total=None,
                                   storage=SimpleNamespace(sample=lambda:actions.append("sampled")), launcher=server)
         with patch.object(lab, "scratch", root), patch.multiple(observer, STAGE=folder, clock=lambda:100), \
@@ -560,8 +560,19 @@ def retirement(root):
     (old/"telemetry").write_bytes(raw)
     original = {f: f.read_bytes() for f in old.iterdir()}
     keep = temp/"britain-o11e.assigned.json"
-    with patch.object(lab, "scratch", temp), patch.multiple(files, SLOT=next_slot,
+    # W03 now has its own permanent receipt. Reconstruct only the pre-W03
+    # fixture in temp, retaining the real tracked archive for the prior cut.
+    historical = files.EVIDENCE
+    class BeforeW03:
+        def __truediv__(self, name):
+            return (temp if name == "observer-w03.json.gz" else historical) / name
+    with patch.object(lab, "scratch", temp), patch.multiple(files, EVIDENCE=BeforeW03(), SLOT=next_slot,
               STAGE=temp/"run-owner-w03", REVIEW=temp/"owner-w03.review.json"):
+        simulated = temp/"observer-w03.json.gz"
+        simulated.touch()
+        with refuses("spent-slot"):
+            files.slots()
+        simulated.unlink()
         files.slots()
         with patch.object(files, "SLOT", temp/"observer-other"), refuses("slot-limit"):
             files.slots(claim=True)

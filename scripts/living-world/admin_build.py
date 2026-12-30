@@ -1,0 +1,230 @@
+"""Staged-only Admin entry on the pinned full world. Never stages the identity file."""
+import lab
+from observer_build import CUSTOM, MISC, NETWORK, SYSTEM, rewrite
+from owner_world import ENVELOPE
+
+
+def span(path, begin, end):
+    text = lab.safe(lab.stage / path).read_text("utf-8-sig")
+    start = text.index(begin)
+    return text[start:text.index(end, start)]
+
+
+def provider(text):
+    # Named kernel objects occupy a different namespace in an AppContainer.
+    start = text.index("using (System.IO.MemoryMappedFiles.MemoryMappedFile page")
+    end = text.index("using (System.IO.MemoryMappedFiles.MemoryMappedViewAccessor")
+    return text[:start] + '''using (System.IO.FileStream input = new System.IO.FileStream(
+                    "_lw/provider", System.IO.FileMode.Open, System.IO.FileAccess.ReadWrite, System.IO.FileShare.ReadWrite))
+                using (System.IO.MemoryMappedFiles.MemoryMappedFile page =
+                    System.IO.MemoryMappedFiles.MemoryMappedFile.CreateFromFile(input, null, 4096,
+                    System.IO.MemoryMappedFiles.MemoryMappedFileAccess.ReadWrite, HandleInheritability.None, true))
+                ''' + text[end:]
+
+
+def packets(meta, hooks):
+    rewrite(meta, SYSTEM+"Main.cs", [
+        ("public static Func<Mobile, Item, bool> TravelItem;", """public static Func<NetState, Mobile, int, bool> AdmitSlot;
+        public static Func<NetState, Mobile, bool> EnterSlot;""")])
+    for name in ("CreateCharacter", "CreateCharacter70160", "DeleteCharacter"):
+        signature = "public static void " + name + "(NetState state, PacketReader pvSrc)\n        {"
+        hooks.append((signature, signature + "\n            if (state != null) { state.Dispose(); return; }"))
+    select = "if (m.NetState != null)\n                        m.NetState.Dispose();\n\n                    NetState.ProcessDisposedQueue();"
+    login = "public static void DoLogin(NetState state, Mobile m)\n        {"
+    hooks.extend([
+        (select, """if (ObserverIO.AdmitSlot == null || !ObserverIO.AdmitSlot(state, m, charSlot))
+                    {
+                        state.Dispose();
+                        return;
+                    }
+                    """ + select),
+        (login, login + """
+            if (ObserverIO.EnterSlot == null || !ObserverIO.EnterSlot(state, m))
+            {
+                state.Dispose();
+                return;
+            }"""),
+        ("else if (m_ClientVerification)", "else if (m_ClientVerification || state != null)")])
+    rewrite(meta, NETWORK+"PacketHandlers.cs", hooks)
+
+
+def accounts(meta):
+    path = MISC+"Accounts.cs"
+    changes = [
+        ("private static bool PasswordCommandEnabled = true;", "private static bool PasswordCommandEnabled = false;"),
+        ('string newCryptPassword = Utility.GetText(node["newCryptPassword"], null);',
+         '''string newCryptPassword = Utility.GetText(node["newCryptPassword"], null);
+            if (String.Equals(m_Username, "Admin", StringComparison.OrdinalIgnoreCase))
+                ObserverIO.Check(!String.IsNullOrEmpty(newCryptPassword ?? plainPassword ?? cryptPassword),
+                    "admin-authentication-unavailable");'''),
+        ('string filePath = Path.Combine("Saves/Accounts", "accounts.xml");\n\n            if (!File.Exists(filePath))',
+         '''string filePath = "identity/input";
+            long start = ObserverIO.Now;
+            while (!File.Exists("_lw/provisioned"))
+            {
+                ObserverIO.Check(ObserverIO.Now - start < 10000, "private-timeout");
+                System.Threading.Thread.Sleep(25);
+            }
+            if (!File.Exists(filePath))'''),
+        ("doc.Load(filePath);", """doc.XmlResolver = null;
+            using (FileStream input = new FileStream(filePath, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete))
+            using (XmlReader reader = XmlReader.Create(input, new XmlReaderSettings
+                { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+                doc.Load(reader);"""),
+        ("Account acct = new Account(account);", """Account acct = new Account(account);
+                    LW.AdminAdmission.Loaded(acct);"""),
+        ('Console.WriteLine("Warning: Account instance load failed");', 'ObserverIO.Stop("private-binding");'),
+        ("public void SetPassword(string plainPassword)", """internal void ForgetPrivateLogin()
+        {
+            m_PlainPassword = m_CryptPassword = m_NewCryptPassword = null;
+        }
+
+        public void SetPassword(string plainPassword)"""),
+        ("if (AutoAccountCreation() && un.Trim().Length > 0)", "if (acct != null && AutoAccountCreation())"),
+        ("acct.LogAccess(e.State);\n            }",
+         "acct.LogAccess(e.State);\n                LW.AdminAdmission.Accepted(e.State, false);\n            }"),
+        ("e.CityInfo = StartingCities;", "e.CityInfo = StartingCities;\n                LW.AdminAdmission.Accepted(e.State, true);")]
+    for name in ("PlainPassword", "CryptPassword", "NewCryptPassword"):
+        changes.append(("get { return m_" + name + "; }", "get { return null; }"))
+    for step, game in (("Account", "false"), ("Game", "true")):
+        sig = "public static void EventSink_" + step + "Login(" + step + "LoginEventArgs e)\n        {"
+        changes.append((sig, sig + """
+            if (e != null && !LW.AdminAdmission.Request(e.State, e.Username, """ + game + """))
+            {
+                e.Accepted = false;
+                return;
+            }"""))
+    rewrite(meta, path, changes)
+    rewrite(meta, lab.SCRIPT+"Custom/Access Level Stone [2.0]/AccessLevelStone.cs", [
+        ('m.SendMessage("AccessLevel changed!");',
+         'LW.AdminAdmission.Swapped(m, this);\n                m.SendMessage("AccessLevel changed!");')])
+    # The in-world Admin, stats, building and client tools remain. Account and host
+    # administration are separate from exercising the game.
+    rewrite(meta, lab.SCRIPT+"System/Commands/Gumps/AdminGump.cs", [
+        ("from.CloseGump(typeof(AdminGump));", """from.CloseGump(typeof(AdminGump));
+            if (pageType.ToString().StartsWith("Account", StringComparison.Ordinal) ||
+                pageType.ToString().StartsWith("Firewall", StringComparison.Ordinal) ||
+                pageType == AdminGumpPage.Administer_Server || pageType == AdminGumpPage.Administer_Access ||
+                pageType == AdminGumpPage.Administer_Access_Lockdown)
+            {
+                pageType = AdminGumpPage.Information_General;
+                listPage = 0;
+                list = null;
+                state = null;
+                notice = "Account and host administration are unavailable on the private copy.";
+            }""")])
+
+
+def station(meta):
+    path = lab.SCRIPT+"LWObserverStation.cs"
+    configure = span(path, 'string id = Environment.GetEnvironmentVariable("SF_NAME_player");',
+                     "ObserverIO.MayUse = Command;")
+    commands = span(path, 'case "botlist":', "        private static void Interaction(")
+    rewrite(meta, path, [
+        ('!File.Exists("Saves/Accounts/accounts.xml")', 'Directory.Exists("identity") && !File.Exists("Saves/Accounts/accounts.xml")'),
+        (configure, '''Check(Environment.GetEnvironmentVariable("LW_STERILE") == "0" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && NetState.Instances.Count == 0,
+                "admin-startup");
+            Account = AdminAdmission.Bind();
+            '''),
+        ('Emit("setup", String.Join(",", ids));', 'Emit("setup", AdminAdmission.Census() + String.Join(",", ids));'),
+        ("m.AccessLevel != AccessLevel.GameMaster", "!AdminAdmission.Body(m)"),
+        ('case "observeclose":', 'case "testclose":\n                case "observeclose":'),
+        (commands, '''case "botdelete": case "botdeletefacet": case "botretirefacet": case "botresetfacet":
+                case "save": case "restart": case "shutdown": case "password":
+                    m.SendMessage("The private test has a fixed roster, no account edits and no save or restart.");
+                    return false;
+                case "go": case "tele": case "teleport":
+                    ++Activity[11];
+                    return true;
+                default:
+                    ++Activity[10];
+                    return true;
+            }
+        }
+
+        internal static void Stone(bool player)
+        {
+            ++Activity[player ? 40 : 41];
+        }
+
+        private static bool OperatorPause;
+
+        internal static void PauseChanged(bool pause)
+        {
+            if (LoginAt != 0 && Closing == 0 && OperatorPause != pause)
+            {
+                OperatorPause = pause;
+                Emit("operator", pause ? "1" : "0");
+            }
+        }
+
+'''),
+        ("ResidentRegistry.Paused == (LoginAt == 0 || Closing != 0)",
+         "ResidentRegistry.Paused == (LoginAt == 0 || OperatorPause || Closing != 0)"),
+        ("Accounts.Count == 1 && Account.Count == 1 &&\n                Account.AccessLevel == AccessLevel.GameMaster && Account[0] == WatchBritain.Guest &&",
+         "AdminAdmission.Intact(Account) &&")])
+
+
+def residents(meta):
+    # All four identified slots in the two pressure readers are occupied. Staff
+    # control of pause and travel must not reset either rolling pressure history.
+    rewrite(meta, CUSTOM+"ResidentRegistry.cs", [
+        ("HomeQuotas.Load();", "m_Cap = Math.Min(m_Cap, 4);\n                HomeQuotas.Load();"),
+        ("State.Paused = pause;", "State.Paused = pause;\n                LW.Session.PauseChanged(pause);")])
+    rewrite(meta, CUSTOM+"ResidentRemoval.cs", [
+        ("if (Entries.Count != 0 || !CanChange()", "if (ObserverIO.Entered || Entries.Count != 0 || !CanChange()")])
+    rewrite(meta, CUSTOM+"ResidentCommands.cs", [
+        ('internal static string SetDialogue(Mobile from, bool on)\n        {',
+         '''internal static string SetDialogue(Mobile from, bool on)
+        {
+            if (ObserverIO.Entered)
+                return "External services are off for this visit.";'''),
+        ('internal static string Control(Mobile from, string action)\n        {',
+         '''internal static string Control(Mobile from, string action)
+        {
+            if (action != "pause" && action != "resume")
+                return "This copy supports pause and resume only.";''')])
+    path = lab.SCRIPT+"LWWatchBritain.cs"
+    opening = span(path, "        // Ordinary shop constructors", "            PlayerMobile staff =")
+    enter = span(path, "            Need(e.Mobile == Guest && ++Logins", "            ResidentRegistry.Pause(false);")
+    rewrite(meta, path, [
+        ('"carpenter", "blacksmith", "tailor", "tinker"', '"Adventurer", "Mage", "Miner", "blacksmith"'),
+        ("int Shops, Logins;", "int Logins;"),
+        (opening, '''        internal static void Start(Account account)
+        {
+            Need(Environment.GetEnvironmentVariable("LW_SAVE") == "0" && AdminAdmission.Intact(account) &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0" && Server.Engines.XmlSpawner2.XmlAttach.OwnerLoaded &&
+                ResidentRegistry.Count == 0 && !DialogueProvider.Available && Land == Map.Sosaria, "opening");
+            World.CheckSaveAllowed += delegate { ObserverIO.Stop("pre-write"); return false; };
+'''),
+        (enter, '''            Need(e.Mobile == Guest && ++Logins == 1 && AdminAdmission.Login(Guest) &&
+                Guest.NetState != null && NetState.Instances.Count == 1, "login");
+'''),
+        ("Guest != null && Guest.AccessLevel == AccessLevel.GameMaster &&\n                (Guest.NetState == null || Guest.NetState.Mobile == Guest)",
+         "AdminAdmission.Body(Guest)"),
+        ("Local Britain only. [BotList   [Where   [Go 3010 1010 5 to return.",
+         "Private Dec 23 world. Britain on Sosaria. [BotList   [Go 3010 1010 5   [TestClose")])
+    rewrite(meta, lab.SCRIPT+"LWObserverEnvelope.cs", ENVELOPE)
+
+
+def install(meta):
+    lab.install(meta, "AdminAdmission")
+    accounts(meta)
+    station(meta)
+    residents(meta)
+    for name in ("WatchBritain", "ObserverStation", "ObserverEnvelope", "AdminAdmission"):
+        meta["probes"][name] = lab.sha(lab.stage/lab.SCRIPT/("LW"+name+".cs"))
+
+
+def compiler(meta):
+    # Keep Data and its subtrees read-only. Only the verified compiler output
+    # path moves to the service working directory. The register is unchanged.
+    path = SYSTEM+"ScriptCompiler.cs"
+    previous = (lab.stage/path).read_text("utf-8-sig")
+    need = lab.require
+    need(previous.count(r'Data\Data.bin') == 2 and previous.count('"Data/{0}.bin"') == 1,
+         "Compiler output paths")
+    rewrite(meta, path, [(previous, previous.replace(r'Data\Data.bin', r'_lw\Data.bin')
+                                           .replace('"Data/{0}.bin"', '"_lw/{0}.bin"'))])

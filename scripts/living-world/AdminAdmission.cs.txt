@@ -1,0 +1,161 @@
+// Only the local disposable Admin build. No password, login packet or profile enters telemetry.
+using System;
+using System.IO;
+using System.Net;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class AdminAdmission
+    {
+        private static int Registered;
+        private static Account Owner;
+        private static NetState First, SessionState;
+        private static Mobile[] Originals;
+        private static int Chosen = -1;
+        private static bool Entering;
+        private static AccessLevel Rank = AccessLevel.Owner;
+        private static int Items, Mobiles;
+
+        [CallPriority(Int32.MinValue)]
+        public static void Configure()
+        {
+            EventSink.WorldLoad += delegate
+            {
+                Items = World.Items.Count;
+                Mobiles = World.Mobiles.Count;
+                ObserverIO.Check(Items == 800483 && Mobiles == 66993 && !Directory.Exists("ShardfolkState") &&
+                    !Directory.Exists("Saves/Accounts") && !Directory.Exists("Saves/ChatBeta8"), "admin-world");
+            };
+        }
+
+        internal static string Census()
+        {
+            return Session.Locked + "," + Items + "," + Mobiles + ",";
+        }
+
+        private static bool Admin(string name)
+        {
+            return String.Equals(name, "Admin", StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static void Loaded(Account account)
+        {
+            if (!Admin(account.Username))
+            {
+                account.ForgetPrivateLogin();
+                return;
+            }
+            ++Registered;
+            Owner = account;
+        }
+
+        internal static Account Bind()
+        {
+            Session.Locked = Accounts.Count - 1;
+            ObserverIO.Check(Registered == 1 && Session.Locked > 0 && Session.Locked <= 1504 &&
+                Intact(Owner), "admin-account");
+            Originals = new Mobile[Owner.Length];
+            int eligible = 0;
+            for (int i = 0; i < Owner.Length; ++i)
+            {
+                Mobile m = Originals[i] = Owner[i];
+                if (m != null && m.AccessLevel == AccessLevel.Owner)
+                {
+                    ObserverIO.Check(Eligible(m, i) && m.NetState == null, "admin-binding");
+                    ++eligible;
+                }
+            }
+            ObserverIO.Check(eligible != 0, "admin-character");
+            ObserverIO.AdmitSlot = Select;
+            ObserverIO.EnterSlot = Enter;
+            return Owner;
+        }
+
+        internal static bool Intact(Account candidate)
+        {
+            return Owner != null && candidate == Owner && Admin(Owner.Username) &&
+                Accounts.GetAccount("Admin") == Owner && Accounts.Count == Session.Locked + 1 &&
+                !Owner.Banned && Owner.AccessLevel == AccessLevel.Owner;
+        }
+
+        private static bool Eligible(Mobile m, int slot)
+        {
+            return m is PlayerMobile && m.Player && !m.Deleted && slot >= 0 && slot < Originals.Length &&
+                Originals[slot] == m && Owner[slot] == m && m.Account == Owner &&
+                World.FindMobile(m.Serial) == m && m.AccessLevel == AccessLevel.Owner;
+        }
+
+        internal static bool Request(NetState state, string name, bool game)
+        {
+            return Intact(Owner) && state != null && IPAddress.Loopback.Equals(state.Address) &&
+                Admin(name) && SessionState == null && !ObserverIO.Entered && !ObserverIO.Freeze &&
+                (game ? First != null : First == null);
+        }
+
+        // Invoked after the native credential, ban, limiter and access checks at each stage.
+        internal static void Accepted(NetState state, bool game)
+        {
+            ObserverIO.Check(state.Account == Owner && Request(state, Owner.Username, game), "admin-login");
+            if (!game)
+                First = state;
+            else
+            {
+                SessionState = state;
+                Owner.ForgetPrivateLogin();
+            }
+        }
+
+        private static bool Select(NetState state, Mobile m, int slot)
+        {
+            if (state != SessionState || state.Account != Owner || !Intact(Owner) || Chosen != -1 ||
+                !Eligible(m, slot) || m.NetState != null || state.Mobile != null)
+                return false;
+            Chosen = slot;
+            WatchBritain.Guest = (PlayerMobile)m;
+            return true;
+        }
+
+        private static bool Enter(NetState state, Mobile m)
+        {
+            if (state != SessionState || state.Account != Owner || !Intact(Owner) || Entering ||
+                !Eligible(m, Chosen) || m != WatchBritain.Guest || m.NetState != state || state.Mobile != m)
+                return false;
+            Entering = true;
+            return true;
+        }
+
+        internal static bool Login(Mobile m)
+        {
+            return Entering && Eligible(m, Chosen) && m.NetState == SessionState && Body(m);
+        }
+
+        internal static bool Body(Mobile m)
+        {
+            if (!Intact(Owner))
+                return false;
+            if (Chosen == -1)
+                return m == null && !ObserverIO.Entered;
+            return m != null && m == WatchBritain.Guest && m == Originals[Chosen] && !m.Deleted &&
+                m.Account == Owner && Owner[Chosen] == m && World.FindMobile(m.Serial) == m &&
+                m.AccessLevel == Rank && (m.NetState == null || (m.NetState == SessionState &&
+                    SessionState.Mobile == m && SessionState.Account == Owner));
+        }
+
+        internal static void Swapped(Mobile m, AccessLevelStone stone)
+        {
+            if (m != WatchBritain.Guest)
+                return;
+            AccessLevel next = Rank == AccessLevel.Owner ? AccessLevel.Player : AccessLevel.Owner;
+            ObserverIO.Check(ObserverIO.Entered && stone.Owner == m && stone.IsChildOf(m.Backpack) &&
+                stone.NextAccessLevel == Rank && m.AccessLevel == next && m.NetState == SessionState, "stone");
+            Rank = next;
+            ObserverIO.Check(Body(m), "stone-binding");
+            Session.Stone(next == AccessLevel.Player);
+        }
+    }
+}

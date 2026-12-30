@@ -157,7 +157,7 @@ PROVIDER_MARKS = r'''CompilerResults results;
                 }'''
 
 
-def core(meta):
+def core(meta, private=None):
     rewrite(meta, SYSTEM+"Main.cs", [
         ('new FileLogger("Data/Logs/Console.log")', 'TextWriter.Null'),
         ('Process.Start(ExePath, Arguments);', 'ObserverIO.Stop("restart");')
@@ -177,6 +177,14 @@ def core(meta):
                                  "DisplayGumpResponse", "UseReq", "ContextMenuResponse")):
         head = f"public static void {handler}(NetState state, PacketReader pvSrc)\n        {{"
         hooks.append((head, head + f"\n            ObserverIO.Interaction(state.Mobile, {i});"))
+    if private:
+        private.packets(meta, hooks)
+    else:
+        read_only(meta, hooks)
+    services(meta)
+
+
+def read_only(meta, hooks):
     # Owner can explore. Do not open an imported mobile, mailbox, readable book,
     # raffle management context or staff editor, even via a non-command packet.
     for handler in ("ContextMenuRequest", "ContextMenuResponse", "AttackReq", "Edit",
@@ -208,6 +216,9 @@ def core(meta):
                 SendLiftRejection(m_NetState, null, reject);
                 return;
             }''')])
+
+
+def services(meta):
     trace = (lab.stage / NETWORK / "PacketReader.cs").read_text("utf-8-sig")
     body = trace[trace.index("public void Trace(NetState state)"):trace.index("public int Seek(")]
     require("Utility.FormatBuffer(" in body, "packet trace site")
@@ -384,14 +395,14 @@ def compiler_source(paths, names):
     return source
 
 
-def runtime_compiler(meta):
+def runtime_compiler(meta, private=None):
     folder = lab.stage/lab.SCRIPT
     paths = [lab.safe(p).relative_to(folder).as_posix() for p in folder.rglob("*.cs")]
     provider = "using (CSharpCodeProvider provider = new CSharpCodeProvider())"
     load = "assembly = results.CompiledAssembly;"
     rewrite(meta, SYSTEM+"ScriptCompiler.cs", [
         (provider, provider+"\n            using (ObserverCompiler compiler = new ObserverCompiler())"),
-        (PROVIDER_CALL, PROVIDER_MARKS),
+        (PROVIDER_CALL, private.provider(PROVIDER_MARKS) if private else PROVIDER_MARKS),
         (load, load+"\n                compiler.Verify(assembly);")
     ], tail="\n"+compiler_source(paths, references()))
 
@@ -416,7 +427,7 @@ def fixed():
             "Observer requires the reviewed game snapshot")
 
 
-def prepare():
+def prepare(private=None):
     fixed()
     root = lab.stage
     require(root.parent == lab.scratch and root.resolve() == root and not list(root.iterdir()), "Nonempty stage")
@@ -441,10 +452,16 @@ def prepare():
     lab.safe(root / "_lw").mkdir()
     env = lab.environment(root)
     machine.profile(lab, args, meta)
-    core(meta)
+    core(meta, private)
     scripts(meta)
-    owner_world.install(meta, rewrite)
-    runtime_compiler(meta)
+    if private:
+        owner_world.isolate(meta, rewrite)
+        private.install(meta)
+    else:
+        owner_world.install(meta, rewrite)
+    runtime_compiler(meta, private)
+    if private:
+        private.compiler(meta)
     machine.build(lab, args, meta, env)
     meta["registryProof"] = register.proof(lab)
     script_check(meta, env)

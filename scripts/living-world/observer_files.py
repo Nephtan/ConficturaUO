@@ -116,7 +116,7 @@ def slots(*, claim=False):
 
 
 @contextmanager
-def exclusive(*, fresh=False):
+def exclusive(*, fresh=False, profile=None):
     lab.preflight()
     build.fixed()
     need(not lab.git("status", "--porcelain") and os.name == "nt" and __debug__ and
@@ -127,7 +127,7 @@ def exclusive(*, fresh=False):
         others = set(lab.scratch.glob("run-*"))
         need(others == (set() if fresh else {STAGE}) and not list(lab.root.glob("lwtmp*")), "active-stage")
         need(not valid(SLOT).exists() and valid(REVIEW).is_file() != fresh, "already-used-or-incomplete")
-        slots()
+        (profile.slots if profile else slots)()
         lab.stage = valid(STAGE)
         runs = [p for p in (lab.research/"Runs").iterdir() if p.name != "Clients"]
         need(sum((p/"ConficturaServer.exe").exists() for p in runs) < 2, "stage-limit")
@@ -199,12 +199,17 @@ def remove_private():
     need(not STAGE.exists(), "cleanup-failed")
 
 
-def prepare():
-    with exclusive(fresh=True) as other:
+def prepare(profile=None):
+    with exclusive(fresh=True, profile=profile) as other:
         drivers = source()
-        STAGE.mkdir()
+        if profile:
+            profile.private(STAGE)
+        else:
+            STAGE.mkdir()
         try:
-            meta = build.prepare()
+            meta = build.prepare(profile.build if profile else None)
+            if profile:
+                meta["compileOnly"] = profile.compile_check(meta)
             meta["world"] = owner_world.stage()
             meta["engine"] = engine()
             files, meta["staged"] = image()
@@ -219,7 +224,7 @@ def prepare():
                   meta["exe"], meta["registryProof"]["inputs"], flush=True)
         except BaseException:
             if not REVIEW.exists():
-                remove_private()
+                (profile.remove_private if profile else remove_private)()
             raise
 
 

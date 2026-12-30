@@ -392,6 +392,9 @@ class Stream:
              len(w) == len(set(w)) and len(s) == len(set(s)) and (n or not w+r+s), "queue-source")
         return (len(w), len(r), len(s)) if n else None
 
+    def expected_pause(self, login, closing):
+        return int(not login or bool(closing))
+
     def process(self, stamp, raw, facts, now, extra):
         numbers_, w, r, s, io, cause = raw.split("|")
         data = numbers(numbers_, 31, signed=True)
@@ -412,7 +415,7 @@ class Stream:
         checks.update(ownership=True, queue_census=True, service=True, log_integrity=True,
                       roster=((login, closing, lost) == expected and cap > 0 and
                               accounts == self.expected_accounts and bodies == 4 and
-                              pause == int(not login or bool(closing)) and live <= 1 and
+                              pause == self.expected_pause(login, closing) and live <= 1 and
                               (not login or live == int(not lost)) and (n != 0 or live == 0)))
         verdict = self.model.pulse(self.model.server, n, meter, town, checks)
         if not self.started:
