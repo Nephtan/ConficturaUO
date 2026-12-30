@@ -299,6 +299,7 @@ def receipt(root, image=None):
     s.inbox = Box(next=0, poll=lambda now:[], close=lambda:None)
     s.maps.resources = []
     s.admission = lambda:None
+    s.launcher = Box(poll=lambda:None)
     s.launch_client = lambda:sys.exit("unexpected synthetic launch")
     active = [True]
     reads = []

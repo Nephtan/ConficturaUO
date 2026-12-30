@@ -340,6 +340,12 @@ def custody():
         raise AssertionError("unseen child accepted")
 
 
+def opening(ms, handles):
+    row = [0, ms, handles, 20, 78000000, 300000000, 0, 0, 0, 0, 100, 500, 1, 1, 6, 5, 1,
+           3, 1, 0, 0, -1, 0, 0, 0, 20000, 1, 4, 1, 0, 0]
+    return ("pulse", ms, " ".join(map(str, row))+"||||"+io(0, ms)+"|")
+
+
 def transitions(root):
     # An observed process exit must precede the last read of its immutable rows.
     calls = []
@@ -370,9 +376,7 @@ def transitions(root):
         stream = records.Stream(book, records.Pilot(book, None), KEY)
         stream.setup = stream.configured = True
         ms = 100000+gap
-        row = [0, ms, handles, 20, 78000000, 300000000, 0, 0, 0, 0, 100, 500, 1, 1, 6, 5, 1,
-               3, 1, 0, 0, -1, 0, 0, 0, 20000, 1, 4, 1, 0, 0]
-        pulse = ("pulse", ms, " ".join(map(str, row))+"||||"+io(0, ms)+"|")
+        pulse = opening(ms, handles)
         fake = SimpleNamespace(stream=stream, start=100000, inbox=SimpleNamespace(poll=lambda clock:[pulse]))
         with patch.object(observer, "clock", return_value=ms), patch.object(observer, "STAGE", root):
             if gap < 150000:
@@ -392,6 +396,71 @@ def transitions(root):
             assert ("late-publication" in verdict["issues"]) == (through == 20001)
 
 
+def startup_only(root):
+    def blocked(*args, **kw):
+        raise AssertionError("client, native child or additional monitor cycle")
+    assert win.SERVER_ONLY
+    with patch.object(observer, "launch", blocked):
+        try:
+            observer.main(["pilot", TAG])
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("pilot accepted")
+    with refuses("server-only"):
+        observer.Supervision.launch_client(None)
+    with patch.object(win, "start_process", blocked):
+        try:
+            win.Job.start(SimpleNamespace(children={"server":True}, verify=blocked), "client", [], root, {})
+        except RuntimeError as exc:
+            assert str(exc) == "child-order"
+        else:
+            raise AssertionError("client role accepted")
+    with patch.object(lab, "environment", create=True, return_value={}), patch.object(subprocess, "run", blocked):
+        server, local = files.credentials(TAG, 1, root)
+        assert server["LW_VISIT"] == TAG and not local
+
+    for ms, sockets, expected in ((149999, 1, "startup-only"), (150000, 1, "pulse-stop"),
+                                  (150001, 1, "heartbeat"), (1000, 2, "startup-listener")):
+        place = root/expected
+        place.mkdir()
+        at = 100000+ms
+        pulse = opening(at, 406)
+        frames = [("configured", at, "1"), ("setup", at, "1,2,3,4"), pulse] if ms <= 150000 else []
+        alive = [True]
+        with patch.object(win, "self_id", return_value=KEY), patch.object(observer.viewer, "Client", return_value=SimpleNamespace(resources=[])):
+            s = observer.Supervision(dict(tag=TAG, review="1"*64, launcher=list(KEY)), dict(source="test"),
+                                     0, {}, SimpleNamespace(poll=lambda:None))
+        s.start, s.last_audit = 100000, at
+        s.admission, s.launch_client = lambda:None, blocked
+        s.book = records.Journal(place/"trace", TAG)
+        s.stream = records.Stream(s.book, records.Pilot(s.book, None), KEY)
+        s.model = s.stream.model
+        s.inbox = SimpleNamespace(poll=lambda now:frames, close=lambda:None)
+        s.server = SimpleNamespace(key=KEY, poll=lambda:None if alive else 75)
+        s.job = SimpleNamespace(children={"server":s.server}, audit=lambda *a:None, admitted_total=None,
+                                halt=alive.clear, members=lambda:set(), close=lambda:None)
+        s.watch = SimpleNamespace(tick=lambda n:None, close=lambda:None)
+        s.storage = SimpleNamespace(sample=lambda:0, close=lambda:None, high=0, low=[])
+        with patch.multiple(observer, HOME=place, TRACE=s.book.path, STAGE=place/"absent", SUMMARY=place/"result",
+                            clock=lambda:at), patch.object(lab, "scratch", place), \
+                patch.multiple(files, endpoint_free=lambda:True, remove_private=lambda:None, CONFIG=place/"absent"), \
+                patch.multiple(win, endpoint=lambda *args:(1,0,sockets), start_process=blocked), \
+                patch.object(observer.time, "sleep", blocked):
+            with s.book.stream:
+                assert not s.supervise()
+            result = json.loads(observer.SUMMARY.read_bytes())
+            terminal = records.read_record(s.book.path, TAG, "terminal", 0)
+        assert not result["qualified"] and not alive and terminal["forced"] and s.audit_count == 1
+        assert terminal["client"] is terminal["childStart"] is terminal["login"] is terminal["ready"] is None
+        assert all(terminal["cleanup"][k] for k in ("owned_processes_gone", "port_free", "stage_removed", "secrets_removed"))
+        if expected == "startup-only":
+            assert result["reason"] == expected and not result["errors"] and terminal["counts"] == 1, result
+        else:
+            assert result["errors"] == [expected], result["errors"]
+    print("Synthetic server-only opening, listener, deadlines, cleanup and client prohibitions passed")
+
+
 def main():
     assert __debug__ and sys.argv[1:] in (["--offline"], ["--fast"]) and sys.dont_write_bytecode
     with tempfile.TemporaryDirectory() as name:
@@ -400,6 +469,8 @@ def main():
         lifecycle(root)
         custody()
         transitions(root)
+        if win.SERVER_ONLY:
+            startup_only(root)
         if sys.argv[1] == "--offline":
             mirror(root / "mirror.txt")
     print("Offline lifecycle checks passed. Rejections", sum(COUNTS.values()), sorted(COUNTS.items()))

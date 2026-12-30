@@ -19,9 +19,9 @@ import viewer
 from observer_records import Journal, digest, encode, fingerprint, need
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-britain-o11b"
-SLOT = lab.scratch / "observer-o11b"
-REVIEW = lab.scratch / "britain-o11b.review.json"
+STAGE = lab.scratch / "run-britain-o11c"
+SLOT = lab.scratch / "observer-o11c"
+REVIEW = lab.scratch / "britain-o11c.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
@@ -121,7 +121,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11b",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11c",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)
@@ -166,15 +166,17 @@ def check_manifest(expected):
 
 def credentials(tag, mask, assets):
     server = lab.environment(STAGE)
+    login, phrase = "lw-"+secrets.token_hex(8), secrets.token_hex(12)
+    server.update(LW_VISIT=tag, LW_ROOT=str(STAGE), LW_PORT=str(lab.port), LW_INDEX="0", LW_MASK=str(mask),
+                  LW_SAVE="0", LW_LOCKED="1", LW_STERILE="1", LW_ARCH="x86", SF_NAME_player=login,
+                  LW_VISIT_SECRET=phrase)
+    if win.SERVER_ONLY:
+        return server, {}
     folder = CONFIG.parent
     folder.mkdir()
     profile = folder/"Data/Profiles"
     profile.mkdir(parents=True)
     local = lab.environment(folder)
-    login, phrase = "lw-"+secrets.token_hex(8), secrets.token_hex(12)
-    server.update(LW_VISIT=tag, LW_ROOT=str(STAGE), LW_PORT=str(lab.port), LW_INDEX="0", LW_MASK=str(mask),
-                  LW_SAVE="0", LW_LOCKED="1", LW_STERILE="1", LW_ARCH="x86", SF_NAME_player=login,
-                  LW_VISIT_SECRET=phrase)
     shell = Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
     proc = subprocess.run([str(shell), "-NoProfile", "-NonInteractive", "-File", str(lab.here/"VisitorSettings.ps1")],
                           cwd=CLIENT, env=dict(local, LW_VISIT_SECRET=phrase), stdin=subprocess.DEVNULL,

@@ -421,6 +421,7 @@ class Supervision:
         self.last_audit = self.start
 
     def launch_client(self):
+        need(not win.SERVER_ONLY, "server-only")
         self.phase = "client-start"
         def identify(client):
             with files.valid(STAGE/"_lw/peer").open("x", encoding="ascii") as out:
@@ -558,7 +559,22 @@ class Supervision:
             if client_end is not None and self.client_exit is None:
                 need(state.first_exit and client_end == 0, "unexpected-client-exit", True)
                 self.client_exit = [now, client_end]
-            if state.started and not self.client:
+            if win.SERVER_ONLY:
+                need(self.client is None and not state.first_exit and not state.pilot.login and not linked
+                     and self.launcher.poll() is None, "startup-ownership")
+                need(0 <= now-self.start < 150000, "startup-deadline")
+                if state.started:
+                    need(state.model.ordinal == 1 and not state.model.stop and self.server.poll() is None,
+                         "startup-opening")
+                    self.last_hot = self.storage.sample()
+                    self.job.audit()
+                    need(win.endpoint(self.server, None, lab.port, True, False, False) == (1, 0, 1),
+                         "startup-listener")
+                    verified = clock()
+                    need(0 <= verified-self.start < 150000 and 0 <= verified-before < limit, "startup-deadline")
+                    self.first, self.reason = verified, "startup-only"
+                    return
+            elif state.started and not self.client:
                 self.launch_client()
             self.handoff(linked, window)
             self.report()
@@ -714,7 +730,8 @@ def supervise(request):
             # Durable one-shot registration before any process can be admitted.
             with (HOME/"assigned.json").open("xb") as out:
                 out.write(encode(dict(review=request["review"], session=request["tag"], at=clock(),
-                                      source=meta["source"], operator="manual", supervisor=win.self_id())))
+                                      source=meta["source"], operator="startup-only" if win.SERVER_ONLY else "manual",
+                                      supervisor=win.self_id())))
             subject = None
             try:
                 subject = Supervision(request, meta, other, baseline, launcher)
@@ -742,6 +759,7 @@ def launch(review):
     ready = HOME/"ready.json"
     while worker.poll() is None:
         if ready.is_file():
+            need(not win.SERVER_ONLY, "server-only")
             data = verify_ready(request, json.loads(ready.read_bytes()))
             need(0 <= clock()-data["at"] < 20000 and worker.poll() is None and
                  win.birth(int(worker._handle)) == data["supervisor"][1], "stale-handoff")
@@ -749,6 +767,14 @@ def launch(review):
             print("When finished type [ObserveClose and immediately exit ClassicUO. No save or reconnect.", flush=True)
             return
         time.sleep(.12)
+    if win.SERVER_ONLY:
+        need(not ready.exists() and not (HOME/"guardian.json").exists() and not (HOME/"incomplete.json").exists()
+             and SUMMARY.is_file(), "startup-result-missing")
+        result = json.loads(SUMMARY.read_bytes())
+        need(result["session"] == request["tag"] and result["qualified"] is False
+             and result["digest"] == fingerprint(TRACE), "startup-result")
+        print("Server-only diagnostic ended. See status for the sealed result. No observer qualification.")
+        return 1
     raise Fault("observer-closed-before-handoff")
 
 
@@ -757,8 +783,8 @@ def main(args):
          SCRIPT.parent == lab.here and lab.root == SCRIPT.parents[2], "launch-location")
     if args == ["prepare"]:
         files.prepare()
-    elif len(args) == 2 and args[0] == "pilot":
-        launch(args[1])
+    elif len(args) == 2 and args[0] == ("startup" if win.SERVER_ONLY else "pilot"):
+        return launch(args[1])
     elif args in (["_watch"], ["_own"]):
         request = json.loads(sys.stdin.buffer.read(2048))
         if args == ["_watch"]:
@@ -775,7 +801,8 @@ def main(args):
                 print(name, data)
                 break
     else:
-        raise SystemExit("Use prepare, pilot <reviewed digest> or status from the LivingWorld worktree.")
+        mode = "startup" if win.SERVER_ONLY else "pilot"
+        raise SystemExit(f"Use prepare, {mode} <reviewed digest> or status from the LivingWorld worktree.")
     return 0
 
 

@@ -9,6 +9,9 @@ import subprocess
 
 from lab import require
 
+# This registration has no client role. No argument or environment override.
+SERVER_ONLY = True
+
 K = c.WinDLL("kernel32", use_last_error=True)
 IP = c.WinDLL("iphlpapi", use_last_error=True)
 U = c.WinDLL("user32", use_last_error=True)
@@ -199,7 +202,7 @@ class Job:
                 helper.close()
 
     def start(self, role, command, cwd, env, mask=0, before=None):
-        require(role in ("server", "client") and role not in self.children and
+        require((not SERVER_ONLY or role == "server") and role in ("server", "client") and role not in self.children and
                 (role == "client") == ("server" in self.children), "child-order")
         self.verify()
         exe = Path(command[0])
