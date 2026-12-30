@@ -2,7 +2,9 @@
 from collections import Counter
 from contextlib import contextmanager
 from dataclasses import replace
+import base64
 import ctypes as c
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -12,6 +14,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
+import zlib
 
 import check_observer_policy as historical
 import lab
@@ -483,10 +486,66 @@ def startup_only(root):
     print("Synthetic server-only opening, listener, deadlines, cleanup and client prohibitions passed")
 
 
+def retirement(root):
+    # Populate an isolated directory from the immutable first stop, never from a working slot.
+    temp = (root/"slots").resolve()
+    temp.mkdir()
+    assert not temp.is_relative_to(lab.scratch)
+    package = json.loads(gzip.decompress((files.EVIDENCE/"observer-o11.json.gz").read_bytes()))
+    old, next_slot = temp/"observer-o11", temp/"observer-o11e"
+    for suffix in ("", "b", "c", "d"):
+        (temp/("observer-o11"+suffix)).mkdir()
+    for key, item in package["files"].items():
+        assert Path(key).name == key
+        ((temp if key.endswith(".review.json") else old)/key).write_bytes(records.encode(item))
+    raw = zlib.decompress(base64.b64decode(package["telemetry"], validate=True))
+    (old/"telemetry").write_bytes(raw)
+    original = {f: f.read_bytes() for f in old.iterdir()}
+    keep = temp/"britain-o11.assigned.json"
+    with patch.object(lab, "scratch", temp), patch.multiple(files, SLOT=next_slot,
+              STAGE=temp/"run-britain-o11e", REVIEW=temp/"britain-o11e.review.json"):
+        files.slots()
+        with patch.object(files, "SLOT", temp/"observer-other"), refuses("slot-limit"):
+            files.slots(claim=True)
+        with patch.object(files, "FIRST_ARCHIVE", "0"*64), refuses("archive-digest"):
+            files.slots(claim=True)
+        for name in ("guardian.json", "incomplete.json", "unknown"):
+            (old/name).touch()
+            with refuses("retirement-inventory"):
+                files.slots(claim=True)
+            (old/name).unlink()
+        for path, data in original.items():
+            path.write_bytes(data[:-1]+bytes([data[-1]^1]))
+            with refuses("retirement-bytes"):
+                files.slots(claim=True)
+            path.write_bytes(data)
+        held = (old/"sealed.json").rename(temp/"omitted")
+        with refuses("retirement-inventory"):
+            files.slots(claim=True)
+        held.rename(old/"sealed.json")
+        with patch.object(files, "read_record", return_value={}), refuses("retirement-seal"):
+            files.slots(claim=True)
+        keep.touch()
+        with refuses("retirement-used"):
+            files.slots(claim=True)
+        keep.unlink()
+        assert {f: f.read_bytes() for f in old.iterdir()} == original and not next_slot.exists()
+        files.slots(claim=True)
+        assert not old.exists() and keep.read_bytes() == original[old/"assigned.json"]
+        assert (temp/"britain-o11.review.json").read_bytes() == records.encode(package["files"]["britain-o11.review.json"])
+        assert len(list(temp.glob("observer-*"))) == 3 and not next_slot.exists()
+        with refuses("retirement-set"):
+            files.slots(claim=True)
+        with patch.object(files, "SLOT", old), refuses("spent-slot"):
+            files.slots(claim=True)
+    print("Archived first stop verified on private copies, prior registration preserved")
+
+
 def main():
     assert __debug__ and sys.argv[1:] in (["--offline"], ["--fast"]) and sys.dont_write_bytecode
     with tempfile.TemporaryDirectory() as name:
         root = Path(name)
+        retirement(root)
         storage(root)
         lifecycle(root)
         custody()

@@ -1,6 +1,8 @@
 """Exclusive private staging, immutable run inputs and rollback-free output accounting."""
 from contextlib import contextmanager
+import base64
 import ctypes as c
+import gzip
 import hashlib
 import json
 import msvcrt
@@ -10,13 +12,14 @@ import secrets
 import shutil
 import stat
 import subprocess
+import zlib
 
 import lab
 import observer_build as build
 import observer_policy as policy
 import observer_win as win
 import viewer
-from observer_records import Journal, digest, encode, fingerprint, need
+from observer_records import Journal, digest, encode, fingerprint, need, read_record
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
 STAGE = lab.scratch / "run-britain-o11d"
@@ -45,6 +48,69 @@ def publish(path, value):
     os.replace(tmp, path)
 
 
+EVIDENCE = lab.root / "docs/living-world/evidence"
+FIRST_ARCHIVE = "b9658b4347a6fc305737b6d89f86f604861b57f66c70c46aad257d9636a08ff8"
+
+
+def verified_first():
+    """Only the first, fully archived, pre-login failure is eligible for scratch reuse."""
+    old = valid(lab.scratch/"observer-o11")
+    review = valid(lab.scratch/"britain-o11.review.json")
+    archive = EVIDENCE/"observer-o11.json.gz"
+    need(archive.resolve() == archive and archive.stat().st_size == 14581 and
+         lab.git("ls-files", "--", archive.relative_to(lab.root).as_posix()) ==
+         archive.relative_to(lab.root).as_posix(), "missing-archive")
+    raw = archive.read_bytes()
+    need(digest(raw).hex() == FIRST_ARCHIVE, "archive-digest")
+    saved = json.loads(gzip.decompress(raw))
+    files = {name: encode(value) for name, value in saved["files"].items()}
+    files["telemetry"] = zlib.decompress(base64.b64decode(saved["telemetry"], validate=True))
+    need(review.stat().st_size == len(files[review.name]) and files.pop(review.name) == review.read_bytes() and
+         set(files) == {"assigned.json", "telemetry", "sealed.json", "status.json", "result.json"} and
+         {f.name for f in old.iterdir()} == set(files), "retirement-inventory")
+    need(inventory(old) == {Path(k): len(v) for k, v in files.items()} and
+         all(valid(old/name).read_bytes() == data for name, data in files.items()), "retirement-bytes")
+    terminal = saved["terminal"]
+    assigned, sealed, final = (saved["files"][k+".json"] for k in ("assigned", "sealed", "result"))
+    need(assigned["review"] == terminal["review"] == fingerprint(review) and
+         assigned["session"] == sealed["session"] == final["session"] and
+         sealed["size"] == final["size"] == Journal.SIZE and sealed["sizes"] == final["sizes"] == {"terminal": 1}
+         and sealed["digest"] == final["digest"] == fingerprint(old/"telemetry") and
+         read_record(old/"telemetry", sealed["session"], "terminal", 0) == terminal and
+         not final["qualified"] and terminal["forced"] and terminal["client"] is None and
+         all(terminal["cleanup"][key] for key in ("owned_processes_gone", "port_free", "secrets_removed",
+                                                "stage_removed")), "retirement-seal")
+    return old, files
+
+
+def slots(*, claim=False):
+    """Called under the lab lock. Preparation only inspects. Admission checks again after review."""
+    occupied = set(lab.scratch.glob("observer-*"))
+    assignment = REVIEW.name.removesuffix(".review.json")+".assigned.json"
+    need(not (EVIDENCE/(SLOT.name+".json.gz")).exists() and
+         not valid(lab.scratch/assignment).exists(), "spent-slot")
+    if SLOT.name == "observer-o11e":
+        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("", "b", "c", "d")} and
+             SLOT == lab.scratch/"observer-o11e" and STAGE == lab.scratch/"run-britain-o11e" and
+             REVIEW == lab.scratch/"britain-o11e.review.json" and not SLOT.exists(), "retirement-set")
+        retained = valid(lab.scratch/"britain-o11.assigned.json")
+        need(not retained.exists(), "retirement-used")
+        old, files = verified_first()
+        if not claim:
+            return
+        # Retain the original registration beside the immutable review. Only remove exact
+        # redundant working copies. Any interruption leaves admission closed.
+        valid(old/"assigned.json").rename(retained)
+        need(retained.read_bytes() == files["assigned.json"], "retirement-assignment")
+        for name in ("status.json", "result.json", "sealed.json", "telemetry"):
+            item = valid(old/name)
+            need(item.stat().st_nlink == 1 and item.read_bytes() == files[name], "retirement-race")
+            item.unlink()
+        old.rmdir()
+        occupied = set(lab.scratch.glob("observer-*"))
+    need(len(occupied) < 4, "slot-limit")
+
+
 @contextmanager
 def exclusive(*, fresh=False):
     lab.preflight()
@@ -57,7 +123,7 @@ def exclusive(*, fresh=False):
         others = set(lab.scratch.glob("run-*"))
         need(others == (set() if fresh else {STAGE}) and not list(lab.root.glob("lwtmp*")), "active-stage")
         need(not valid(SLOT).exists() and valid(REVIEW).is_file() != fresh, "already-used-or-incomplete")
-        need(len(list(lab.scratch.glob("observer-*"))) < 4, "slot-limit")
+        slots()
         lab.stage = valid(STAGE)
         runs = [p for p in (lab.research/"Runs").iterdir() if p.name != "Clients"]
         need(sum((p/"ConficturaServer.exe").exists() for p in runs) < 2, "stage-limit")

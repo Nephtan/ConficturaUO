@@ -780,6 +780,8 @@ def supervise(request):
         with files.exclusive() as other:
             meta, baseline = files.check_manifest(request["review"])
             need(launcher.poll() is None, "launch-canceled")
+            files.slots(claim=True)
+            need(launcher.poll() is None, "launch-canceled")
             HOME.mkdir()
             # Durable one-shot registration before any process can be admitted.
             with (HOME/"assigned.json").open("xb") as out:
