@@ -19,9 +19,9 @@ import viewer
 from observer_records import Journal, digest, encode, fingerprint, need
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-britain-o11c"
-SLOT = lab.scratch / "observer-o11c"
-REVIEW = lab.scratch / "britain-o11c.review.json"
+STAGE = lab.scratch / "run-britain-o11d"
+SLOT = lab.scratch / "observer-o11d"
+REVIEW = lab.scratch / "britain-o11d.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
@@ -121,7 +121,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11c",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11d",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)
