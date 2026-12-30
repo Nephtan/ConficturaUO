@@ -209,7 +209,8 @@ class Job:
         if role == "client":
             self.admitted_total = self.total()+1
         require(exe.is_absolute() and exe.resolve() == exe and exe.parent == cwd and
-                exe.name == ("ClassicUO.exe" if role == "client" else "ConficturaServer.exe"), "child-image")
+                exe.name == ("ClassicUO.exe" if role == "client" else "ConficturaServer.exe") and
+                (role == "client" or tuple(command[1:]) == ("-service", "-nocache")), "child-image")
         args = c.create_unicode_buffer(subprocess.list2cmdline(list(map(str, command))))
         block = c.create_unicode_buffer("".join(k+"="+v+"\0" for k, v in sorted(env.items(), key=lambda p:p[0].upper())))
         count = N()
@@ -222,8 +223,10 @@ class Job:
         pi = Info()
         try:
             check(put_attr(storage, 0, 0x2000D, c.byref(job), c.sizeof(job), None, None))
-            # No inherited standard streams, no shell. ClassicUO still owns its normal graphical window.
-            flags = 0x08000000 | 0x80000 | 0x400 | 4  # no console, extended, Unicode, suspended
+            # CREATE_NO_WINDOW can still allocate a console host. Detach the service from the
+            # console only. Its atomic job assignment and suspended identity checks still apply.
+            console = subprocess.DETACHED_PROCESS if role == "server" else subprocess.CREATE_NO_WINDOW
+            flags = console | 0x80000 | 0x400 | 4  # extended startup info, Unicode, suspended
             check(start_process(str(exe), args, None, None, False, flags, block, str(cwd), c.byref(si), c.byref(pi)))
         finally:
             drop_attrs(storage)

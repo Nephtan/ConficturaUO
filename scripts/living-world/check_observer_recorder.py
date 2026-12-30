@@ -174,9 +174,9 @@ def images(root, audit, member, approved):
 def start_guards(root):
     # Run the real ordering and identity checks. Replace every child operation, including resume.
     exe = root/"ConficturaServer.exe"
-    def attempt(label, role="server", command=exe):
+    def attempt(label, role="server", command=exe, args=("-service", "-nocache")):
         job = Box(handle=1, verify=lambda:None, children={}, audit=lambda:None)
-        reject(label, lambda:win.Job.start(job, role, [command], root, {"dummy":PRIVATE}, mask=1),
+        reject(label, lambda:win.Job.start(job, role, [command, *args], root, {"dummy":PRIVATE}, mask=1),
                "child-start", "admission")
     def attrs(*args):
         args[-1]._obj.value = 32
@@ -187,6 +187,8 @@ def start_guards(root):
                         set_affinity=yes, get_affinity=yes, resume=lambda *args:0):
         attempt("child-order", role="other")
         attempt("child-image", command=root/PRIVATE)
+        for args in ((), ("-service",), ("-nocache",), ("-service", "-nocache", "-debug")):
+            attempt("child-image", args=args)
         attempt("attribute-list")
         with patch.object(win, "make_attrs", attrs):
             with patch.object(win, "filename", return_value=root/PRIVATE):
@@ -197,6 +199,54 @@ def start_guards(root):
                 return 1
             with patch.object(win, "get_affinity", affinity):
                 attempt("resume-child")
+
+
+def detached_service(root):
+    # Exercise the real launch sequence without touching a process, console or job.
+    events = []
+    exe = root/"ConficturaServer.exe"
+    def attrs(storage, count, flags, length):
+        length._obj.value = 32
+        return 1
+    def attach(storage, flags, kind, value, size, *rest):
+        assert kind == 0x2000D and value._obj.value == 71 and size == c.sizeof(win.H)
+        events.append(("job", c.addressof(storage)))
+        return 1
+    def create(image, command, pa, ta, inherit, flags, env, cwd, si, pi):
+        assert events == [("job", si._obj.attrs)]
+        assert image == str(exe) and cwd == str(root) and command.value.endswith(" -service -nocache")
+        assert flags == 0x0008040C and inherit is False and pa is ta is None
+        assert not any(si._obj.std) and env.value == "dummy="+PRIVATE
+        pi._obj.process, pi._obj.thread, pi._obj.pid = 72, 73, 74
+        events.append("create")
+        return 1
+    def affinity(handle, mask, system):
+        assert handle == 72
+        mask._obj.value = 1365
+        events.append("affinity")
+        return 1
+    def event(name, value=True):
+        events.append(name)
+        return value
+    job = Box(handle=71, children={}, verify=lambda:None, audit=lambda:event("audit"))
+    subject = Box(tag="f"*32)
+    def bind(server):
+        assert server is job.children["server"]
+        observer.Supervision.bind_provider(subject, server)
+        event("bound")
+    with patch.multiple(win, make_attrs=attrs, put_attr=attach, drop_attrs=lambda a:None,
+                        start_process=create, birth=lambda h:event("birth", 75),
+                        filename=lambda h:event("identity", exe), set_affinity=lambda h,m:h==72 and m==1365,
+                        get_affinity=affinity, resume=lambda h:event(("resume",h),1),
+                        close_handle=lambda h:event(("close",h))), \
+            patch.object(observer, "channel", return_value=bytearray(4096)):
+        child = win.Job.start(job, "server", [exe, "-service", "-nocache"], root, {"dummy":PRIVATE}, 1365, bind)
+        assert job.children == {"server":child} and child.key == (74,75)
+        assert observer.provider_mark(subject.provider, child.key) == "unmarked"
+        assert events[1:] == ["create","birth","identity","affinity","audit","bound",("resume",73),("close",73)]
+        child.close()
+        assert events[-1] == ("close",72)
+    print("Service detached, atomic assignment, exact flags and arguments, audit before resume")
 
 
 def endpoints():
@@ -288,7 +338,7 @@ def helpers(root):
             reject(label, lambda:viewer.Client.hold(Box(lab=context, resources=[])), "asset-lock", "admission")
 
 
-def receipt(root, image=None):
+def receipt(root, image=None, marks=(0, 0, "unmarked")):
     """Use a fake failed second audit. A second, different failure occurs during cleanup."""
     s = supervisor()
     s.audit_count = 0
@@ -311,6 +361,7 @@ def receipt(root, image=None):
     def halt():
         notice = observer.rescue_detail(s.watch.link)
         assert notice["predicate"] == cause
+        assert notice["provider"] == marks[2]
         if image:
             assert notice["imageClass"] == image[1]
         active.clear()
@@ -321,6 +372,12 @@ def receipt(root, image=None):
         return {7, 9} if image and s.audit_count == 2 else {7}
 
     s.server = Box(key=(7,10000), pid=7, _handle=1, poll=lambda:None if active else 75)
+    class Page(bytearray):
+        def close(self):
+            self.clear()
+    with patch.object(observer, "channel", return_value=Page(4096)):
+        s.bind_provider(s.server)
+    s.provider[16] = marks[0]
     s.job = Box(handle=1, verify=lambda:None, admitted_total=None, children={"server":s.server},
                 members=members, halt=halt, close=lambda:None)
     s.job.audit = lambda compiling:win.Job.audit(s.job, compiling)
@@ -344,6 +401,7 @@ def receipt(root, image=None):
         return value
     def query(h, flags, buffer, length):
         witness("read", h, None)
+        s.provider[16] = marks[1]
         if lost:
             return 0
         buffer.value = str(image[0])
@@ -376,6 +434,7 @@ def receipt(root, image=None):
         assert s.errors[0].startswith(cause+"-")
     assert s.first_guard["phase"] == "startup" and s.first_guard["audit"] == 2
     assert s.first_guard["predicate"] == cause and s.first_guard["frames"] == 0
+    assert s.first_guard["provider"] == marks[2] and not s.provider
     assert PRIVATE.encode() not in records.encode([terminal, result])
     if image:
         assert reads == [(op, 2) for op in ("birth", "member", "poll", "birth", "read", "close")]
@@ -384,11 +443,11 @@ def receipt(root, image=None):
             assert "knownCompiler" not in s.first_guard and "expectedRoot" not in s.first_guard
         else:
             assert s.first_guard["knownCompiler"] is False and s.first_guard["expectedRoot"] is False
-    emergency(s.watch.link, cause, image)
+    emergency(s.watch.link, cause, image, marks[2])
     return result["firstGuard"]
 
 
-def emergency(link, cause, image):
+def emergency(link, cause, image, mark):
     rows = []
     observer.put(link, 5, 21)
     observer.put(link, 2, 1000)
@@ -407,6 +466,7 @@ def emergency(link, cause, image):
         assert rows[-1]["state"] == "unknown" and rows[-1]["quarantine"]
         assert rows[-1]["firstGuard"]["predicate"] == cause
         assert rows[-1]["firstGuard"].get("imageClass") == (image[1] if image else None)
+        assert rows[-1]["firstGuard"]["provider"] == mark
     assert len(rows) == 3 and rows[0] == "terminated"
     for slot, invalid in ((6, 0), (6, 65535), (7, -1), (8, 0), (9, 65536)):
         damaged = link.copy()
@@ -417,6 +477,10 @@ def emergency(link, cause, image):
         observer.put(damaged, 10, invalid)
         assert observer.rescue_detail(damaged).get("imageClass") == (
             "unavailable" if cause == "helper-image-read" else None)
+    for invalid in (0, -1, len(observer.PROVIDER)+1):
+        damaged = link.copy()
+        observer.put(damaged, 11, invalid)
+        assert "provider" not in observer.rescue_detail(damaged)
 
 
 def privacy():
@@ -463,6 +527,7 @@ if __name__ == "__main__":
         folder = Path(directory_name)
         processes(folder)
         start_guards(folder)
+        detached_service(folder)
         endpoints()
         directory(folder)
         helpers(folder)
@@ -474,6 +539,13 @@ if __name__ == "__main__":
             (folder/subdir).mkdir()
             captured = receipt(folder/subdir, image)
             print("Synthetic image", subdir, captured["predicate"], captured["imageClass"])
+        console = (Path(win.os.environ["SystemRoot"])/"System32/conhost.exe", "sys32-console")
+        for marks in ((1,1,"entered"), (2,2,"returned"), (1,2,"transition"), (2,1,"unavailable"),
+                      (255,255,"unavailable")):
+            case = folder/("provider-%d-%d" % marks[:2])
+            case.mkdir()
+            receipt(case, console, marks)
+        print("Console rejection preserved before, during, after and across the call and for invalid markers")
     assert seen == set(expected), (set(expected)-seen, seen-set(expected))
     print("Synthetic recorder coverage", len(seen), "/", len(expected), "sites. Example", example)
     print("No server, client, network census or process probe. No attribution to the archived pilot.")

@@ -420,8 +420,21 @@ def startup_only(root):
         server, local = files.credentials(TAG, 1, root)
         assert server["LW_VISIT"] == TAG and not local
 
+    class Page(bytearray):
+        closed = False
+        def close(self):
+            self.closed = True
+    dirty = Page(4096)
+    dirty[16] = 2
+    with patch.object(observer, "channel", return_value=dirty), refuses("provider-stale"):
+        observer.Supervision.bind_provider(SimpleNamespace(tag=TAG), SimpleNamespace(key=KEY))
+    assert observer.provider_mark(dirty, KEY) == "unavailable"
+    assert observer.provider_interval("returned", "entered") == "unavailable"
+    assert observer.provider_interval("unmarked", "entered") == "transition"
+    assert observer.provider_interval("unavailable", "returned") == "unavailable"
     for ms, sockets, expected in ((149999, 1, "startup-only"), (150000, 1, "pulse-stop"),
-                                  (150001, 1, "heartbeat"), (1000, 2, "startup-listener")):
+                                  (150001, 1, "heartbeat"), (1000, 2, "startup-listener"),
+                                  (1000, 1, "provider-marker")):
         place = root/expected
         place.mkdir()
         at = 100000+ms
@@ -438,6 +451,15 @@ def startup_only(root):
         s.model = s.stream.model
         s.inbox = SimpleNamespace(poll=lambda now:frames, close=lambda:None)
         s.server = SimpleNamespace(key=KEY, poll=lambda:None if alive else 75)
+        with patch.object(observer, "channel", return_value=Page(4096)) as channel:
+            s.bind_provider(s.server)
+            channel.assert_called_once_with("provider-"+TAG)
+        assert observer.provider_mark(s.provider, KEY) == "unmarked"
+        assert observer.provider_mark(s.provider, (KEY[0], KEY[1]+1)) == "unavailable"
+        assert observer.provider_mark(s.provider, (KEY[0]+1, KEY[1])) == "unavailable"
+        s.provider[16] = 255
+        assert observer.provider_mark(s.provider, KEY) == "unavailable"
+        s.provider[16] = 1 if expected == "provider-marker" else 2
         s.job = SimpleNamespace(children={"server":s.server}, audit=lambda *a:None, admitted_total=None,
                                 halt=alive.clear, members=lambda:set(), close=lambda:None)
         s.watch = SimpleNamespace(tick=lambda n:None, close=lambda:None)
@@ -451,7 +473,7 @@ def startup_only(root):
                 assert not s.supervise()
             result = json.loads(observer.SUMMARY.read_bytes())
             terminal = records.read_record(s.book.path, TAG, "terminal", 0)
-        assert not result["qualified"] and not alive and terminal["forced"] and s.audit_count == 1
+        assert not result["qualified"] and not alive and terminal["forced"] and s.audit_count == 1 and s.provider.closed
         assert terminal["client"] is terminal["childStart"] is terminal["login"] is terminal["ready"] is None
         assert all(terminal["cleanup"][k] for k in ("owned_processes_gone", "port_free", "stage_removed", "secrets_removed"))
         if expected == "startup-only":

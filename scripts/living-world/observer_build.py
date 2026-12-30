@@ -93,7 +93,30 @@ def rewrite(meta, path, changes, *, tail=""):
     meta["hooks"][path] = [original, lab.sha(target)]
 
 
+# Keep the native compiler provider, its launch and its warning semantics.
+# This separate page identifies the interval of the call, never a helper's parent.
+PROVIDER_CALL = "CompilerResults results = provider.CompileAssemblyFromFile(parms, files);"
+PROVIDER_MARKS = r'''CompilerResults results;
+                using (System.IO.MemoryMappedFiles.MemoryMappedFile page = System.IO.MemoryMappedFiles.MemoryMappedFile.OpenExisting(
+                    @"Local\LivingWorld-provider-" + Environment.GetEnvironmentVariable("LW_VISIT"),
+                    System.IO.MemoryMappedFiles.MemoryMappedFileRights.ReadWrite))
+                using (System.IO.MemoryMappedFiles.MemoryMappedViewAccessor mark = page.CreateViewAccessor(
+                    0, 17, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.ReadWrite))
+                {
+                    using (Process self = Process.GetCurrentProcess())
+                    {
+                        ObserverIO.Check(mark.ReadInt64(0) == self.Id &&
+                            mark.ReadInt64(8) == self.StartTime.ToUniversalTime().ToFileTimeUtc() &&
+                            mark.ReadByte(16) == 0, "provider-binding");
+                    }
+                    mark.Write(16, (byte)1);
+                    results = provider.CompileAssemblyFromFile(parms, files);
+                    mark.Write(16, (byte)2);
+                }'''
+
+
 def core(meta):
+    rewrite(meta, SYSTEM+"ScriptCompiler.cs", [(PROVIDER_CALL, PROVIDER_MARKS)])
     rewrite(meta, SYSTEM+"Main.cs", [
         ('new FileLogger("Data/Logs/Console.log")', 'TextWriter.Null'),
         ('Process.Start(ExePath, Arguments);', 'ObserverIO.Stop("restart");')

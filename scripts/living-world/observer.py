@@ -208,6 +208,28 @@ def put(link, n, value):
     c.c_int64.from_buffer(link, 8*n).value = value
 
 
+# Independent of the watchdog. Never used to admit a helper. Only the supervised
+# server writes byte 16, immediately before and after the native provider call.
+PROVIDER = ("unmarked", "entered", "returned", "transition", "unavailable")
+
+
+def provider_mark(page, key):
+    try:
+        if page is not None and (get(page, 0), get(page, 1)) == key:
+            value = page[16]
+            if value in (0, 1, 2):
+                return PROVIDER[value]
+    except (ValueError, TypeError, IndexError, BufferError, OSError):
+        pass
+    return "unavailable"
+
+
+def provider_interval(first, last):
+    if "unavailable" in (first, last) or PROVIDER.index(first) > PROVIDER.index(last):
+        return "unavailable"
+    return first if first == last else "transition"
+
+
 # Use only the unused part of the existing watchdog page. Commit the index
 # last, before retirement. No file access or wait on the stop path.
 def latch(link, detail):
@@ -217,6 +239,8 @@ def latch(link, detail):
     put(link, 9, detail["audit"])
     if "imageClass" in detail:
         put(link, 10, IMAGE_LABELS.index(detail["imageClass"])+1)
+    if "provider" in detail:
+        put(link, 11, PROVIDER.index(detail["provider"])+1)
     put(link, 6, index)
 
 
@@ -230,6 +254,9 @@ def rescue_detail(link):
                 detail["imageClass"] = IMAGE_LABELS[image-1]
         elif detail["predicate"] == IMAGE_READ["predicate"]:
             detail["imageClass"] = "unavailable"
+        provider = get(link, 11)
+        if detail["area"] == "job-audit" and detail["phase"] == "startup" and 1 <= provider <= len(PROVIDER):
+            detail["provider"] = PROVIDER[provider-1]
         return detail
     return None
 
@@ -384,6 +411,7 @@ class Supervision:
         self.maps = viewer.Client(lab, {})
         self.errors = []
         self.first_guard = None
+        self.provider = self.provider_fault = None
         self.phase = "admission"
         self.reason = None
         self.forced = False
@@ -399,6 +427,14 @@ class Supervision:
                     server=list(self.server.key), client=list(self.client.key),
                     roles=self.stream.roles, login=self.stream.pilot.login, at=clock())
 
+    def bind_provider(self, child):
+        # A fresh per-visit page, bound while the child is suspended. The
+        # service never opens the supervisor's separate watchdog page.
+        self.provider = channel("provider-"+self.tag)
+        need(not any(self.provider[:]), "provider-stale")
+        put(self.provider, 0, child.key[0])
+        put(self.provider, 1, child.key[1])
+
     def admission(self):
         self.book = Journal(TRACE, self.tag)
         assets = self.maps.hold()
@@ -412,7 +448,7 @@ class Supervision:
         self.watch = Watchdog(self.tag)
         self.start = clock()
         self.server = self.job.start("server", [STAGE/"ConficturaServer.exe", "-service", "-nocache"],
-                                     STAGE, self.environment, self.meta["hostProfile"]["mask"])
+                                     STAGE, self.environment, self.meta["hostProfile"]["mask"], before=self.bind_provider)
         self.environment.clear()
         self.probe = Readings(self.server)
         self.inbox = Inbox(STAGE/"_lw/bus", self.tag, self.server.key)
@@ -501,7 +537,16 @@ class Supervision:
 
     def cycle(self, before):
         state = self.stream
-        self.job.audit(not state.started)
+        if not state.started:
+            first = provider_mark(self.provider, self.server.key)
+            try:
+                self.job.audit(True)
+            except BaseException:
+                # A transition while checking the membership is ambiguous.
+                self.provider_fault = provider_interval(first, provider_mark(self.provider, self.server.key))
+                raise
+        else:
+            self.job.audit(False)
         server_end = self.server.poll()
         client_end = self.client.poll() if self.client else None
         was_online = bool(state.pilot.login)
@@ -550,6 +595,8 @@ class Supervision:
                 raise Fault("validation-limit")
             if state.started and not state.first_exit:
                 need(bound == 1, "listener-lost")
+                if not self.client:
+                    need(provider_mark(self.provider, self.server.key) == "returned", "provider-marker")
                 if state.pilot.login:
                     need(linked == 1, "connection-lost")
                     need(now-state.pilot.login < LIMIT, "validation-limit")
@@ -599,6 +646,8 @@ class Supervision:
             detail.update(phase=self.phase, audit=bounded(self.audit_count),
                           frames=bounded(self.inbox.next) if self.inbox else None,
                           children=bounded(len(self.job.children)) if self.job else None)
+            if self.provider_fault and self.phase == "startup" and detail["area"] == "job-audit":
+                detail["provider"] = self.provider_fault
             self.first_guard = detail
             if self.watch and self.phase != "cleanup":
                 try:
@@ -710,6 +759,11 @@ class Supervision:
                 self.retire()
             except BaseException as exc:
                 self.error(exc, "supervisor-fault")
+            if self.provider is not None:
+                try:
+                    self.provider.close()
+                except BaseException as exc:
+                    self.error(exc, "supervisor-fault")
             if self.watch:
                 try:
                     self.watch.close()
