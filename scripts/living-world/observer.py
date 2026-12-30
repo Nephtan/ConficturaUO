@@ -69,6 +69,36 @@ def guard_codes():
 
 CATALOG = tuple(guard_codes())
 
+# Diagnostic labels only, after Job.audit has already rejected a live member.
+# Match the path already returned for its handle. Never resolve it, open an
+# image, look up another PID or retain a name supplied by the host.
+SYSTEM_IMAGES = (
+    ("conhost.exe", "console"), ("WerFault.exe", "report"), ("WerFaultSecure.exe", "secure-report"),
+    ("wermgr.exe", "report-manager"), ("cmd.exe", "command"), ("dllhost.exe", "com-host"),
+    ("rundll32.exe", "dll-runner"), ("WindowsPowerShell/v1.0/powershell.exe", "powershell"),
+)
+REJECTED_IMAGES = tuple(
+    (folder+"/"+name, prefix+"-"+label)
+    for folder, prefix in (("System32", "sys32"), ("SysWOW64", "wow64"))
+    for name, label in SYSTEM_IMAGES
+) + tuple(
+    ("Microsoft.NET/Framework64/v4.0.30319/"+name+".exe", "fx64-"+name)
+    for name in ("csc", "cvtres", "vbc")
+)
+IMAGE_LABELS = ("other", "unavailable", "stage-server", "stage-client") + tuple(label for _, label in REJECTED_IMAGES)
+
+
+def rejected_image(path, windows):
+    if path.is_absolute() and ".." not in path.parts:
+        if path == STAGE/"ConficturaServer.exe":
+            return "stage-server"
+        if path == files.CLIENT/"ClassicUO.exe":
+            return "stage-client"
+        for relative, label in REJECTED_IMAGES:
+            if path == windows/relative:
+                return label
+    return "other"
+
 
 def bounded(n):
     return min(65535, n) if type(n) is int and n >= 0 else None
@@ -105,7 +135,13 @@ def guard_detail(exc):
             helper = local.get("exe")
             if name == "unexpected-compiler" and isinstance(helper, Path):
                 detail["knownCompiler"] = helper.name.lower() in ("csc.exe", "cvtres.exe", "vbc.exe")
-                detail["expectedRoot"] = helper.parent == Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework/v4.0.30319"
+                windows = Path(os.environ["SystemRoot"])
+                detail["expectedRoot"] = helper.parent == windows/"Microsoft.NET/Framework/v4.0.30319"
+                try:
+                    detail["imageClass"] = rejected_image(helper, windows)
+                except Exception:
+                    # An optional label must never replace the original failing predicate.
+                    detail["imageClass"] = "unavailable"
         elif area == "socket-table":
             detail["attempt"] = bounded(frame.f_locals.get("attempt"))
         elif area == "directory-read":
@@ -170,13 +206,20 @@ def latch(link, detail):
     put(link, 7, PHASES.index(detail["phase"]))
     put(link, 8, detail["line"])
     put(link, 9, detail["audit"])
+    if "imageClass" in detail:
+        put(link, 10, IMAGE_LABELS.index(detail["imageClass"])+1)
     put(link, 6, index)
 
 
 def rescue_detail(link):
     index, phase, line, audit = (get(link, n) for n in range(6, 10))
     if 1 <= index <= len(CATALOG) and 0 <= phase < len(PHASES) and 1 <= line <= 65535 and 0 <= audit <= 65535:
-        return dict(CATALOG[index-1][2], line=line, phase=PHASES[phase], audit=audit)
+        detail = dict(CATALOG[index-1][2], line=line, phase=PHASES[phase], audit=audit)
+        if detail["predicate"] == "unexpected-compiler":
+            image = get(link, 10)
+            if 1 <= image <= len(IMAGE_LABELS):
+                detail["imageClass"] = IMAGE_LABELS[image-1]
+        return detail
     return None
 
 

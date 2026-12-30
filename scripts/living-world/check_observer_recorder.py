@@ -80,7 +80,9 @@ def reject(label, call, area, phase="startup"):
         if phase == "cleanup":
             assert saved is None
         else:
-            assert saved == {k:d[k] for k in ("phase", "area", "module", "predicate", "audit", "line")}
+            assert saved == {k:d[k] for k in ("phase", "area", "module", "predicate", "audit", "line", "imageClass")
+                             if k in d}
+        assert ("imageClass" in d) == (label == "unexpected-compiler")
         assert not any(s.watch.link[:48])
         wire = records.encode([d, s.errors])
         assert len(wire) <= 360 and PRIVATE.encode() not in wire and b".exe" not in wire and b"\\" not in wire
@@ -135,6 +137,38 @@ def processes(root):
                 d = reject("unexpected-compiler", audit, "job-audit")
                 assert d["knownCompiler"] == known and d["expectedRoot"] == branch
                 assert d["remainingMembers"] == 1 and d["compiling"] is True
+                assert d["imageClass"] == "other"
+        images(root, audit, member, approved)
+
+
+def images(root, audit, member, approved):
+    windows = Path(win.os.environ["SystemRoot"])
+    paths = {observer.STAGE/"ConficturaServer.exe":"stage-server", files.CLIENT/"ClassicUO.exe":"stage-client"}
+    for folder, prefix in (("system32", "sys32"), ("syswow64", "wow64")):
+        for short, label in (("CONHOST", "console"), ("werfault", "report"), ("werfaultsecure", "secure-report"),
+                             ("wermgr", "report-manager"), ("CMD", "command"), ("DLLHOST", "com-host"),
+                             ("Rundll32", "dll-runner"), ("WindowsPowerShell/v1.0/PowerShell", "powershell")):
+            paths[windows/folder/(short+".EXE")] = prefix+"-"+label
+    for name in ("csc", "vbc", "cvtres"):
+        paths[windows/"Microsoft.NET/Framework64/v4.0.30319"/(name+".exe")] = "fx64-"+name
+    assert len(set(observer.IMAGE_LABELS)) == len(observer.IMAGE_LABELS) == len(paths)+2
+    assert set(paths.values()) | {"other", "unavailable"} == set(observer.IMAGE_LABELS)
+    for path in (root/PRIVATE/"conhost.exe", root/"System32/WerFault.exe", windows/"System32"/PRIVATE,
+                 windows/"System32/../System32/cmd.exe", windows/"System32/conhost.exe.bak",
+                 observer.STAGE/"ClassicUO.exe", Path("System32/conhost.exe")):
+        paths[path] = "other"
+    for path, label in paths.items():
+        with patch.object(win, "in_job", member), patch.object(win, "filename", return_value=path) as query:
+            d = reject("unexpected-compiler", audit, "job-audit")
+            query.assert_called_once_with(1)
+            assert d["imageClass"] == label
+    with patch.multiple(win, in_job=member, filename=lambda handle:root/PRIVATE), \
+            patch.object(observer, "rejected_image", side_effect=ValueError(PRIVATE)):
+        assert reject("unexpected-compiler", audit, "job-audit")["imageClass"] == "unavailable"
+    for name in ("csc.exe", "cvtres.exe", "vbc.exe"):
+        with patch.object(win, "in_job", member), patch.object(win, "filename", return_value=approved/name):
+            assert audit() is None
+    print("Rejected image checks", len(paths), "including", list(paths.values()).count("other"), "unknowns")
 
 
 def start_guards(root):
@@ -254,7 +288,7 @@ def helpers(root):
             reject(label, lambda:viewer.Client.hold(Box(lab=context, resources=[])), "asset-lock", "admission")
 
 
-def receipt(root):
+def receipt(root, image=None):
     """Use a fake failed second audit. A second, different failure occurs during cleanup."""
     s = supervisor()
     s.audit_count = 0
@@ -267,14 +301,23 @@ def receipt(root):
     s.admission = lambda:None
     s.launch_client = lambda:sys.exit("unexpected synthetic launch")
     active = [True]
+    cause = "unexpected-compiler" if image else "job-membership"
 
     def halt():
-        assert observer.rescue_detail(s.watch.link)["predicate"] == "job-membership"
+        notice = observer.rescue_detail(s.watch.link)
+        assert notice["predicate"] == cause
+        if image:
+            assert notice["imageClass"] == image[1]
         active.clear()
+
+    def members():
+        if not active:
+            return set()
+        return {7, 9} if image and s.audit_count == 2 else {7}
 
     s.server = Box(key=(7,10000), pid=7, _handle=1, poll=lambda:None if active else 75)
     s.job = Box(handle=1, verify=lambda:None, admitted_total=None, children={"server":s.server},
-                members=lambda:{7} if active else set(), halt=halt, close=lambda:None)
+                members=members, halt=halt, close=lambda:None)
     s.job.audit = lambda compiling:win.Job.audit(s.job, compiling)
     s.watch = Box(tick=lambda n:None, close=lambda:None, link=bytearray(4096))
     def sample():
@@ -283,13 +326,17 @@ def receipt(root):
         return 42
     def member(h, job, matched):
         assert s.audit_count <= 2
-        matched._obj.value = s.audit_count == 1
+        matched._obj.value = image is not None or s.audit_count == 1
         return 1
+    def helper(pid, birth):
+        assert (pid, birth) == (9, None) and image and active
+        return Box(_handle=2, poll=lambda:None, close=lambda:None)
     s.storage = Box(sample=sample, close=lambda:None, high=42, low=[1,2,3,4])
     with patch.multiple(observer, TRACE=s.book.path, HOME=root, STAGE=root/"absent", STATUS=root/"status",
                         SUMMARY=root/"result", clock=lambda:501), patch.object(lab,"scratch",root), \
             patch.multiple(files, endpoint_free=lambda:True, remove_private=lambda:None, CONFIG=root/"absent"), \
-            patch.multiple(win, in_job=member, peers=lambda *a:[] if active else [("server",2,0)]*2), \
+            patch.multiple(win, in_job=member, Owner=helper, filename=lambda h:image[0],
+                           peers=lambda *a:[] if active else [("server",2,0)]*2), \
             patch.object(observer.time,"sleep", return_value=None):
         assert s.supervise() is False
         result = json.loads(observer.SUMMARY.read_bytes())
@@ -299,14 +346,18 @@ def receipt(root):
     assert result["qualified"] is False and result["outcome"] == "unhealthy"
     assert terminal["firstGuard"] == result["firstGuard"] == s.first_guard
     assert terminal["errors"] == result["errors"] == s.errors and len(s.errors) == 2
-    assert s.errors[0].startswith("job-membership-") and s.errors[1].startswith("listener-")
+    assert s.errors[0].startswith(cause+"-") and s.errors[1].startswith("listener-")
     assert s.first_guard["phase"] == "startup" and s.first_guard["audit"] == 2
-    assert s.first_guard["predicate"] == "job-membership" and s.first_guard["frames"] == 0
-    emergency(s.watch.link)
+    assert s.first_guard["predicate"] == cause and s.first_guard["frames"] == 0
+    assert PRIVATE.encode() not in records.encode([terminal, result])
+    if image:
+        assert s.first_guard["imageClass"] == image[1]
+        assert s.first_guard["knownCompiler"] is False and s.first_guard["expectedRoot"] is False
+    emergency(s.watch.link, cause, image)
     return result["firstGuard"]
 
 
-def emergency(link):
+def emergency(link, cause, image):
     rows = []
     observer.put(link, 5, 21)
     observer.put(link, 2, 1000)
@@ -323,12 +374,17 @@ def emergency(link):
             observer.guardian(dict(owner=[3,5], tag="fake", challenge=21))
         assert rows[-1]["reason"] == ("supervisor-lost" if terminated else "supervisor-timeout")
         assert rows[-1]["state"] == "unknown" and rows[-1]["quarantine"]
-        assert rows[-1]["firstGuard"]["predicate"] == "job-membership"
+        assert rows[-1]["firstGuard"]["predicate"] == cause
+        assert rows[-1]["firstGuard"].get("imageClass") == (image[1] if image else None)
     assert len(rows) == 3 and rows[0] == "terminated"
     for slot, invalid in ((6, 0), (6, 65535), (7, -1), (8, 0), (9, 65536)):
         damaged = link.copy()
         observer.put(damaged, slot, invalid)
         assert observer.rescue_detail(damaged) is None
+    for invalid in (0, -1, len(observer.IMAGE_LABELS)+1):
+        damaged = link.copy()
+        observer.put(damaged, 10, invalid)
+        assert "imageClass" not in observer.rescue_detail(damaged)
 
 
 def privacy():
@@ -371,6 +427,10 @@ if __name__ == "__main__":
         helpers(folder)
         privacy()
         example = receipt(folder)
+        for subdir, image in (("known", (Path(win.os.environ["SystemRoot"])/"System32/conhost.exe", "sys32-console")),
+                              ("unknown", (folder/PRIVATE/"conhost.exe", "other"))):
+            (folder/subdir).mkdir()
+            receipt(folder/subdir, image)
     assert seen == set(expected), (set(expected)-seen, seen-set(expected))
     print("Synthetic recorder coverage", len(seen), "/", len(expected), "sites. Example", example)
     print("No server, client, network census or process probe. No attribution to the archived pilot.")
