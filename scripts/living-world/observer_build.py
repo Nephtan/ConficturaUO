@@ -382,9 +382,12 @@ def references():
     return names
 
 
-def compiler_source(paths, names):
+def compiler_source(paths, names, *, admin=False):
     # This digest covers membership only. ScriptCompiler still supplies the actual ordered file list.
-    require(lab.sha(COMPILER) == COMPILER_PIN and len(paths) == len(set(paths)) == 6773, "Compiler inputs")
+    # The manual profile has one native admission overlay in place of two
+    # synthetic visitor / placeholder slot scripts.
+    expected = 6772 if admin else 6773
+    require(lab.sha(COMPILER) == COMPILER_PIN and len(paths) == len(set(paths)) == expected, "Compiler inputs")
     digest = hashlib.sha256("\n".join(sorted(paths)).encode("utf-8")).hexdigest()
     source = (lab.here/"ObserverCompiler.cs.txt").read_text("utf-8-sig")
     for key, value in (("CSC", COMPILER_PIN), ("NAMES", digest),
@@ -404,7 +407,7 @@ def runtime_compiler(meta, private=None):
         (provider, provider+"\n            using (ObserverCompiler compiler = new ObserverCompiler())"),
         (PROVIDER_CALL, private.provider(PROVIDER_MARKS) if private else PROVIDER_MARKS),
         (load, load+"\n                compiler.Verify(assembly);")
-    ], tail="\n"+compiler_source(paths, references()))
+    ], tail="\n"+compiler_source(paths, references(), admin=private is not None))
 
 
 def script_check(meta, env):
