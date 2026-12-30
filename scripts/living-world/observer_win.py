@@ -237,6 +237,10 @@ class Job:
             # CREATE_NO_WINDOW can still allocate a console host. Detach the service from the
             # console only. Its atomic job assignment and suspended identity checks still apply.
             console = subprocess.DETACHED_PROCESS if role == "server" else subprocess.CREATE_NO_WINDOW
+            if compile_only and isolation.source_build:
+                # Only the credential-free builder has a dedicated hidden console.
+                # Share that console with handle inheritance still disabled.
+                console = 0
             flags = console | 0x80000 | 0x400 | 4  # extended startup info, Unicode, suspended
             check(start_process(str(exe), args, None, None, False, flags, block, str(cwd), c.byref(si), c.byref(pi)))
         finally:

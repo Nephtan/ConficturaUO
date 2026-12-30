@@ -91,6 +91,7 @@ class Capabilities(c.Structure):
 
 class Box:
     compile_only = False
+    source_build = False
     def __init__(self):
         self.name = "LivingWorld.Admin." + secrets.token_hex(12)
         self.sid = P()
@@ -108,11 +109,11 @@ class Box:
         self.caps = Capabilities(self.sid, None, 0, 0)
 
     def count(self, role):
-        return 2 if role == "client" else 1
+        return 1 if role == "server" and self.source_build and self.compile_only else 2
 
     def attributes(self, storage, role):
         check(win.put_attr(storage, 0, 0x20009, c.byref(self.caps), c.sizeof(self.caps), None, None))
-        if role == "client":
+        if self.count(role) == 2:
             check(win.put_attr(storage, 0, 0x2000E, c.byref(self.block_children), c.sizeof(D), None, None))
 
     def verify(self, process):
@@ -151,7 +152,7 @@ class Box:
             acl(path, "/grant:r", self.label+":(OI)(CI)M")
 
     def provision(self):
-        # Called only after the isolated service has compiled and configured. No host
+        # Called only after the isolated service has verified and configured. No host
         # code opens an input stream, hashes or decodes the identity file. No client yet.
         need(self.bound and self.input is None and self.source_id is None, "input-reuse")
         target = files.valid(files.STAGE / "identity/input")

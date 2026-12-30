@@ -273,7 +273,46 @@ def windows():
     print("Synthetic game window, dialog, PID, handle replacement, interruption and one-time attention checks passed.")
 
 
+def build_guards():
+    scope = box.Box()
+    assert scope.count("server") == scope.count("client") == 2
+    scope.compile_only = True
+    assert scope.count("server") == 2
+    scope.source_build = True
+    assert scope.count("server") == 1 and scope.count("client") == 2
+    scope.compile_only = False
+    assert scope.count("server") == 2
+    def fail(label, action):
+        try:
+            action()
+        except Fault as ex:
+            assert ex.code == label
+            return
+        raise AssertionError(label)
+    child = SimpleNamespace(pid=13)
+    for total, ids, baseline in ((2, {13}, None), (1, {14}, None), (1, {13}, 1), (1, {13, 14}, None)):
+        job = SimpleNamespace(admitted_total=baseline, total=lambda:total, members=lambda:ids)
+        fail("sealed-job", lambda:admin.sealed_server(job, child))
+    audits = []
+    job = SimpleNamespace(admitted_total=None, total=lambda:1, members=lambda:{13}, audit=audits.append)
+    admin.sealed_server(job, child)
+    assert job.admitted_total == 1 and audits == [False]
+    seal = dict(response="a"*64, script="b"*64)
+    env = {}
+    admin.bind_assembly(env, seal)
+    assert env == dict(LW_BUILD_MODE="verified", LW_RESPONSE_HASH="a"*64, LW_SCRIPT_HASH="b"*64)
+    for invalid in (dict(seal, response=""), dict(seal, script="c"*63), dict(seal, response="x"*64)):
+        fail("script-pin", lambda:admin.bind_assembly({}, invalid))
+    page = bytes(256) + (admin.hashlib.sha256(b"script").hexdigest() +
+                         admin.hashlib.sha256(b"arguments").hexdigest()).encode("ascii")
+    admin.locked_product(page, b"script", b"arguments")
+    for a, b in ((b"other", b"arguments"), (b"script", b"other"), (b"arguments", b"script")):
+        fail("build-lock", lambda:admin.locked_product(page, a, b))
+    print("Private loader pins, child policy and exact sole-server census passed.")
+
+
 def verify(folder):
+    build_guards()
     links()
     windows()
     assert lab.sha(COMPILER) == COMPILER_PIN
@@ -344,8 +383,22 @@ def stage(digest):
     assert not (admin.STAGE/"identity").exists()
     assert not (admin.STAGE/"Saves/Accounts").exists()
     assert (admin.STAGE/"Saves").is_dir() and files.endpoint_free()
+    seal = meta["compileOnly"]
+    assert seal["attached"] and 2 <= seal["processes"] <= 3 and seal["reload"]["processes"] == 1
+    assert {p.name for p in (admin.STAGE/"verified").iterdir()} == {"Data.bin", "runtime.rsp"}
+    for name, key in (("Data.bin", "script"), ("runtime.rsp", "response")):
+        assert files.fingerprint(admin.STAGE/"verified"/name) == seal[key]
+        assert box.absent(admin.STAGE/"_lw"/name)
+    assert lab.sha(admin.STAGE/"ConficturaServer.exe") == meta["exe"]
+    assert lab.sha(COMPILER) == COMPILER_PIN == meta["scriptCheck"]["compiler"]
     def read(path):
         return (admin.STAGE/path).read_text("utf-8-sig")
+    compiler = read("Data/System/Source/ScriptCompiler.cs")
+    assert compiler.index('if (mode == "verified")') < compiler.index('Hash(response) != ordered') < \
+        compiler.index('output = Hold(path, expected)') < compiler.index('return bound;') < \
+        compiler.index('mode != "source" || !Core.CompileOnly') < compiler.index("int exit = Run(")
+    assert 'compiler.Verify(assembly);' in compiler and 'true, 0x80404,' in compiler
+    assert 'Core.VerifySerialization();' in compiler and 'm_AdditionalReferences.Add(results.PathToAssembly);' in compiler
     p = read("Data/System/Source/Network/PacketHandlers.cs")
     assert p.index("PMMessage.CharInWorld",p.index("void PlayCharacter(")) < p.index("ObserverIO.AdmitSlot")
     assert p.index("ObserverIO.AdmitSlot") < p.index("m.NetState.Dispose();",p.index("void PlayCharacter("))

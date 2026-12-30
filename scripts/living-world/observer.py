@@ -486,8 +486,11 @@ class Supervision:
                 out.write("%d %d" % client.key)
         need(self.stream.started and self.server.poll() is None and not self.client and
              self.stream.model.ordinal > 0 and self.launcher.poll() is None, "client-admission")
-        need(self.opening_job_total is None and self.job.admitted_total is None, "opening-job")
+        expected = 1 if self.profile else None
+        need(self.opening_job_total is None and self.job.admitted_total == expected, "opening-job")
         self.opening_job_total = self.job.total()
+        if self.profile:
+            need(self.opening_job_total == expected, "private-child")
         self.job.admitted_total = self.opening_job_total
         self.last_hot = self.storage.sample()
         self.job.audit()
@@ -566,7 +569,7 @@ class Supervision:
         if not state.started:
             first = provider_mark(self.provider, self.server.key)
             try:
-                self.job.audit(True)
+                self.job.audit(not self.profile)
             except BaseException:
                 # A transition while checking the membership is ambiguous.
                 self.provider_fault = provider_interval(first, provider_mark(self.provider, self.server.key))

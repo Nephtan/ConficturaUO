@@ -175,7 +175,7 @@ def start_guards(root):
     # Run the real ordering and identity checks. Replace every child operation, including resume.
     exe = root/"ConficturaServer.exe"
     def attempt(label, role="server", command=exe, args=("-service", "-nocache")):
-        job = Box(handle=1, verify=lambda:None, children={}, audit=lambda:None)
+        job = Box(handle=1, verify=lambda:None, children={}, audit=lambda:None, isolation=None)
         reject(label, lambda:win.Job.start(job, role, [command, *args], root, {"dummy":PRIVATE}, mask=1),
                "child-start", "admission")
     def attrs(*args):
@@ -228,7 +228,7 @@ def detached_service(root):
     def event(name, value=True):
         events.append(name)
         return value
-    job = Box(handle=71, children={}, verify=lambda:None, audit=lambda:event("audit"))
+    job = Box(handle=71, children={}, verify=lambda:None, audit=lambda:event("audit"), isolation=None)
     subject = Box(tag="f"*32)
     def bind(server):
         assert server is job.children["server"]

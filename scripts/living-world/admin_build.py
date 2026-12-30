@@ -12,6 +12,12 @@ def span(path, begin, end):
 
 def provider(text):
     # Named kernel objects occupy a different namespace in an AppContainer.
+    lab.require(text.count("0, 17, System.IO.MemoryMappedFiles.") == 1 and
+                text.count("mark.Write(16, (byte)2);") == 1, "Provider publication")
+    text = text.replace("0, 17, System.IO.MemoryMappedFiles.", "0, 384, System.IO.MemoryMappedFiles.")
+    text = text.replace("mark.Write(16, (byte)2);", '''if (compiler.Product != null)
+                        mark.WriteArray(256, Encoding.ASCII.GetBytes(compiler.Product), 0, 128);
+                    mark.Write(16, (byte)2);''')
     start = text.index("using (System.IO.MemoryMappedFiles.MemoryMappedFile page")
     end = text.index("using (System.IO.MemoryMappedFiles.MemoryMappedViewAccessor")
     return text[:start] + '''using (System.IO.FileStream input = new System.IO.FileStream(
@@ -298,12 +304,56 @@ def install(meta):
 
 
 def compiler(meta):
-    # Keep Data and its subtrees read-only. Only the verified compiler output
-    # path moves to the service working directory. The register is unchanged.
+    # Keep the original logical output absent on the second load. The native
+    # discovery and provider must reproduce the exact ordered response bytes.
     path = SYSTEM+"ScriptCompiler.cs"
     previous = (lab.stage/path).read_text("utf-8-sig")
     need = lab.require
     need(previous.count(r'Data\Data.bin') == 2 and previous.count('"Data/{0}.bin"') == 1,
          "Compiler output paths")
-    rewrite(meta, path, [(previous, previous.replace(r'Data\Data.bin', r'_lw\Data.bin')
-                                           .replace('"Data/{0}.bin"', '"_lw/{0}.bin"'))])
+    rewritten = previous.replace(r'Data\Data.bin', r'_lw\Data.bin').replace('"Data/{0}.bin"', '"_lw/{0}.bin"')
+    response = 'byte[] response = format.Response(options, files);'
+    native = 'Compiler, command, IntPtr.Zero, IntPtr.Zero, true, 0x8040C,'
+    rewrite(meta, path, [
+        (previous, rewritten),
+        ('private string identity;', '''private string identity;
+        internal string Product { get; private set; }'''),
+        ('BindOutput(results, options.OutputAssembly, began, ended);',
+         '''BindOutput(results, options.OutputAssembly, began, ended);
+                        Product = identity + Hash(response);'''),
+        (response, response + r'''
+                string mode = Environment.GetEnvironmentVariable("LW_BUILD_MODE");
+                string expected = Environment.GetEnvironmentVariable("LW_SCRIPT_HASH");
+                string ordered = Environment.GetEnvironmentVariable("LW_RESPONSE_HASH");
+                if (mode == "verified")
+                {
+                    fault = "script-response";
+                    if (Hash(response) != ordered || expected == null || expected.Length != 64)
+                        throw new InvalidDataException();
+                    fault = "script-seal";
+                    string path = Path.Combine(root, @"verified\Data.bin");
+                    // Reject a writable replica before taking our own read lock.
+                    try
+                    {
+                        using (File.Open(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite))
+                            throw new InvalidDataException();
+                    }
+                    catch (UnauthorizedAccessException) { }
+                    output = Hold(path, expected);
+                    FileInfoNative info;
+                    if (!GetFileInformationByHandle(output.SafeFileHandle.DangerousGetHandle(), out info) ||
+                        info.Links != 1 || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                        output.Length <= 0 || output.Length > 64 * 1024 * 1024)
+                        throw new InvalidDataException();
+                    identity = expected;
+                    CompilerResults bound = new CompilerResults(options.TempFiles);
+                    bound.PathToAssembly = path;
+                    return bound;
+                }
+                if (mode != "source" || !Core.CompileOnly || expected != null || ordered != null ||
+                    Directory.Exists(Path.Combine(root, "verified")))
+                    throw new InvalidDataException();'''),
+        ('m_AdditionalReferences.Add(path);', 'm_AdditionalReferences.Add(results.PathToAssembly);'),
+        ('// EXTENDED_STARTUPINFO_PRESENT | UNICODE_ENVIRONMENT | DETACHED_PROCESS | SUSPENDED',
+         '// Inherit only the dedicated hidden build console and the two listed compiler streams.'),
+        (native, native.replace("0x8040C", "0x80404"))])

@@ -1,10 +1,12 @@
 """One private gameplay visit. User alone signs in via a clean, visible ClassicUO."""
 import ctypes as c
+import hashlib
 import json
 import mmap
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import time
 
@@ -128,29 +130,95 @@ def provider_page(child):
     return view
 
 
-def compile_check(meta):
-    """Exercise native -nocache under a separate zero-capability profile before adding any world."""
+def console_members():
+    # Called only in the disposable CREATE_NO_WINDOW worker. Never attach to a caller's console.
+    members = (win.D*8)()
+    count = win.K.GetConsoleProcessList(members, len(members))
+    need(0 < count <= len(members), "build-console-count")
+    return set(members[:count])
+
+
+def dedicated_console():
+    window = win.bind(win.K, "GetConsoleWindow", win.H)()
+    need(win.K.GetConsoleCP() and (not window or not win.U.IsWindowVisible(win.H(window))) and
+         console_members() == {os.getpid()}, "build-console")
+
+
+def console_chain(job, proc):
+    members = console_members()
+    peers = members - {os.getpid(), proc.pid}
+    if not peers or proc.pid not in members:
+        return False
+    need(os.getpid() in members and peers <= job.members(), "build-console-owner")
+    for pid in peers:
+        child = win.Owner(pid, None)
+        try:
+            matched = win.B()
+            win.check(win.in_job(child._handle, job.handle, c.byref(matched)))
+            need(matched.value and child.poll() is None, "build-console-job")
+            if win.filename(child._handle) == files.build.COMPILER:
+                job.isolation.verify(child._handle)
+                return True
+        finally:
+            child.close()
+    return False
+
+
+def bind_assembly(env, seal):
+    for key in ("response", "script"):
+        need(len(seal[key]) == 64 and all(ch in "0123456789abcdef" for ch in seal[key]), "script-pin")
+    env.update(LW_BUILD_MODE="verified", LW_SCRIPT_HASH=seal["script"], LW_RESPONSE_HASH=seal["response"])
+
+
+def sealed_server(job, child):
+    need(job.admitted_total is None and job.total() == 1 and job.members() == {child.pid}, "sealed-job")
+    job.admitted_total = 1
+    job.audit(False)
+
+
+def locked_product(page, assembly, response):
+    pins = hashlib.sha256(assembly).hexdigest() + hashlib.sha256(response).hexdigest()
+    need(page[256:384] == pins.encode("ascii"), "build-lock")
+
+
+def compile_pass(meta, seal=None):
+    """Recheck the sealed build in a different zero-capability job, before any private input."""
+    building = seal is None
     need(not (STAGE/"Saves").exists() and not (STAGE/"identity").exists() and
          not files.CLIENT.exists() and files.endpoint_free(), "compile-isolation")
     (STAGE/"Data/Logs").mkdir(exist_ok=True)
-    initial = files.inventory(STAGE)
+    initial, image = files.image()
     mask = meta["hostProfile"]["mask"]
     env = environment(STAGE)
     env.update(LW_ROOT=str(STAGE), LW_VISIT=os.urandom(16).hex(), LW_MASK=str(mask))
+    if building:
+        dedicated_console()
+        need(box.absent(STAGE/"verified"), "prior-product")
+        env["LW_BUILD_MODE"] = "source"
+    else:
+        bind_assembly(env, seal)
     scope = box.Box()
     job = win.Job()
     pages = []
+    attached = False
+    def bind(child):
+        if not building:
+            sealed_server(job, child)
+        pages.append(provider_page(child))
     try:
         scope.open()
         scope.compile_only = True
+        scope.source_build = building
         scope.permit(STAGE, ("_lw", "_local", "Data/Logs"))
         job.isolation = scope
         start = win.clock()
         proc = job.start("server", [STAGE/"ConficturaServer.exe", "-service", "-nocache", "-compileonly"],
-                         STAGE, env, mask, before=lambda child: pages.append(provider_page(child)))
+                         STAGE, env, mask, before=bind)
         while proc.poll(100) is None:
             try:
-                job.audit(True)
+                job.audit(building)
+                if building and not attached:
+                    attached = console_chain(job, proc)
             except Exception as exc:
                 detail = {}
                 print("Compile-only guard", service.safe_cause(exc, detail), detail,
@@ -163,9 +231,20 @@ def compile_check(meta):
             alarm = STAGE/"_lw/fault"
             print("Compile-only stop", proc.poll(), mark, alarm.read_text("ascii")[:100] if alarm.is_file() else "")
             raise RuntimeError("Private script compilation")
-        output = STAGE/"_lw/Data.bin"
-        need(output.is_file() and files.endpoint_free() and not job.members(), "compile-closure")
-        return dict(script=lab.sha(output), milliseconds=win.clock()-start, processes=job.total())
+        need(files.endpoint_free() and not job.members() and win.clock()-start < 150000, "compile-closure")
+        job.audit(False)
+        elapsed, total = win.clock()-start, job.total()
+        if building:
+            dedicated_console()
+            need(attached and 2 <= total <= 3, "build-chain")
+            product = (STAGE/"_lw/Data.bin", STAGE/"_lw/runtime.rsp")
+            need(all(0 < owner_world.checked(path, False).st_size <= limit for path, limit in
+                     zip(product, (64*lab.MiB, 2*lab.MiB))), "build-size")
+            assembly, response = (path.read_bytes() for path in product)
+            locked_product(pages[0], assembly, response)
+        else:
+            need(total == 1 and box.absent(STAGE/"_lw/Data.bin") and box.absent(STAGE/"_lw/runtime.rsp"),
+                 "recompile")
     finally:
         job.halt()
         for child in job.children.values():
@@ -183,6 +262,26 @@ def compile_check(meta):
         for path in after.keys() - initial.keys():
             need(path.parts[0] in ("_lw", "_local"), "unexpected-compile-output")
             files.valid(STAGE/path).unlink()
+    need(files.image()[1] == image, "build-inputs")
+    if building:
+        # Fresh files inherit the private root's ACL, never the writable output directory's ACL.
+        directory = files.valid(STAGE/"verified")
+        directory.mkdir()
+        result = dict(milliseconds=elapsed, processes=total, attached=attached, inputs=image)
+        for name, key, data in (("Data.bin", "script", assembly), ("runtime.rsp", "response", response)):
+            target = directory/name
+            with target.open("xb") as out:
+                need(out.write(data) == len(data), "short-product")
+            need(owner_world.checked(target, False).st_nlink == 1 and target.read_bytes() == data, "build-copy")
+            result[key] = fingerprint(target)
+        return result
+    return dict(milliseconds=elapsed, processes=total)
+
+
+def compile_check(meta):
+    result = compile_pass(meta)
+    result["reload"] = compile_pass(meta, result)
+    return result
 
 
 class AdminStream(owner_world.OwnerStream):
@@ -264,6 +363,7 @@ class Supervision(service.Supervision):
 
     def isolate(self):
         self.job.isolation = self.box
+        bind_assembly(self.environment, self.meta["compileOnly"])
         self.proof.bind(self.environment)
         need("LW_LOCAL_LINK" not in self.local, "private-link")
         (STAGE/"identity").mkdir()
@@ -272,6 +372,7 @@ class Supervision(service.Supervision):
         self.box.permit(STAGE, ("_lw", "_local", "visitor", "Data/Logs", "standalone/Data", "standalone/Logs"))
 
     def bind_provider(self, child):
+        sealed_server(self.job, child)
         self.provider = provider_page(child)
         # Acknowledge the exact suspended child before its first instruction.
         link = self.watch.link
@@ -380,6 +481,16 @@ def main(args):
          HERE.parent == lab.here and HERE.parents[2] == lab.root, "private-location")
     select()
     if args == ["prepare"]:
+        # Reserve a separate invisible build console, not the user's or the caller's.
+        # Each native operation owns its own deadline and finally block. Never
+        # kill the cleanup owner halfway through revoking a private grant.
+        worker = subprocess.run([sys.executable, "-B", HERE, "_prepare"], cwd=lab.root,
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                creationflags=subprocess.CREATE_NO_WINDOW)
+        print(worker.stdout.decode(errors="replace")[-3600:], flush=True)
+        return worker.returncode
+    elif args == ["_prepare"]:
+        dedicated_console()
         files.prepare(PROFILE)
     elif args == ["_own"]:
         return 0 if service.supervise(json.loads(sys.stdin.buffer.read(2048)), Supervision) else 1
