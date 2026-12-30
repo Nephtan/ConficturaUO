@@ -44,7 +44,7 @@ def offline():
     files = lab.git("ls-tree", "-rz", "--name-only", "HEAD", lab.SCRIPT).split("\0")
     paths = [name[len(lab.SCRIPT):] for name in files if name.lower().endswith(".cs")
              and not {"bin", "obj"}.intersection(p.casefold() for p in Path(name).parts)]
-    paths += ["LWWatchBritain.cs", "LWObserverStation.cs", "LWObserverEnvelope.cs"]
+    paths += ["LWWatchBritain.cs", "LWObserverStation.cs", "LWObserverEnvelope.cs", "LWOwnerVisit.cs", "LWSlots.cs"]
     cfg = Path("Data/System/CFG/Assemblies.cfg")
     refs = (lab.root/cfg).read_bytes()
     source = fixture(paths, refs.decode("utf-8-sig").splitlines())
@@ -76,7 +76,7 @@ def offline():
                          "$ErrorActionPreference='Stop';try { [void][System.Reflection.Assembly]::LoadFrom("
                          "[System.IO.Path]::GetFullPath('cases.dll')); [Server.Cases]::Run() } "
                          "catch { [Console]::Error.WriteLine($_.Exception.ToString());exit 1 }"])
-        require(result.startswith("x86 Framework, 6771 scripts, ") and result.endswith("lifecycle simulated"),
+        require(result.startswith("x86 Framework, 6773 scripts, ") and result.endswith("lifecycle simulated"),
                 "Incomplete test report")
     require(not home.exists(), "Fixture not retired")
     print(result)

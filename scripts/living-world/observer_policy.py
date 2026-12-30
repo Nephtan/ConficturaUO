@@ -267,6 +267,8 @@ class ManualExit:
 
 class Observer:
     """Fail-closed reference over normalized evidence. No access to a running process."""
+    process_limits = (48, 192*MIB, 512*MIB)
+
     def __init__(self, server):
         self.server = server  # expected (PID, OS creation tick), bound by the supervisor at launch
         self.counts = CountHistory()
@@ -305,8 +307,8 @@ class Observer:
                 failed.append('service-stopped')
             if nat(meter.carry) and meter.carry:
                 failed.append('timer-carry')
-            if any(nat(n) and n >= limit for n, limit in (
-                    (meter.threads, 48), (meter.private, 192*MIB), (meter.virtual, 512*MIB))):
+            if any(nat(n) and n >= limit for n, limit in zip(
+                    (meter.threads, meter.private, meter.virtual), self.process_limits)):
                 failed.append('process-budget')
             if 'stream' not in missing:
                 bad, gaps = self.counts.add(meter.ms, meter.handles)

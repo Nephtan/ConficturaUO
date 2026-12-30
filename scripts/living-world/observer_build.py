@@ -8,6 +8,7 @@ import zipfile
 import lab
 import machine
 import register
+import owner_world
 import settings
 from lab import require
 
@@ -121,7 +122,9 @@ def core(meta):
     rewrite(meta, SYSTEM+"Main.cs", [
         ('new FileLogger("Data/Logs/Console.log")', 'TextWriter.Null'),
         ('Process.Start(ExePath, Arguments);', 'ObserverIO.Stop("restart");')
-    ], tail=(lab.here / "ObserverCore.cs.txt").read_text("utf-8-sig"))
+    ], tail=(lab.here / "ObserverCore.cs.txt").read_text("utf-8-sig").replace(
+        "public static Action<Mobile, int> Interaction;",
+        "public static Action<Mobile, int> Interaction;\n        public static Func<Mobile, Item, bool> TravelItem;"))
     rewrite(meta, SYSTEM+"Commands.cs", [
         ('CommandEntry entry = null;\n                m_Entries.TryGetValue(command, out entry);',
          '''if (ObserverIO.MayUse == null || !ObserverIO.MayUse(from, command, args))
@@ -135,7 +138,33 @@ def core(meta):
                                  "DisplayGumpResponse", "UseReq", "ContextMenuResponse")):
         head = f"public static void {handler}(NetState state, PacketReader pvSrc)\n        {{"
         hooks.append((head, head + f"\n            ObserverIO.Interaction(state.Mobile, {i});"))
+    # Owner can explore. Do not open an imported mobile, mailbox, readable book,
+    # raffle management context or staff editor, even via a non-command packet.
+    for handler in ("ContextMenuRequest", "ContextMenuResponse", "AttackReq", "Edit"):
+        head = f"public static void {handler}(NetState state, PacketReader pvSrc)\n        {{"
+        if handler in ("ContextMenuResponse", "AttackReq"):
+            head += f"\n            ObserverIO.Interaction(state.Mobile, {7 if handler == 'ContextMenuResponse' else 0});"
+        hooks.append((head, head+'\n            if (state != null) return;'))
+    hooks.extend([
+        ("from.Use(item);", "if (ObserverIO.TravelItem != null && ObserverIO.TravelItem(from, item)) from.Use(item);"),
+        ("from.Use(m);", "if (m == from) from.OnPaperdollRequest();")])
     rewrite(meta, NETWORK+"PacketHandlers.cs", hooks)
+    rewrite(meta, SYSTEM+"Mobile.cs", [
+        ("public bool SendGump(Gump g, bool throwOnOffline)\n        {",
+         '''public bool SendGump(Gump g, bool throwOnOffline)
+        {
+            if (m_NetState != null && g != null && g.GetType().FullName != "Server.Gumps.GoGump" &&
+                g.GetType().FullName != "Server.Items.MoongateGump" &&
+                g.GetType().FullName != "Server.Items.MoongateConfirmGump")
+                return false;'''),
+        ("rejected = true;\n            reject = LRReason.Inspecific;",
+         '''rejected = true;
+            reject = LRReason.Inspecific;
+            if (m_NetState != null)
+            {
+                SendLiftRejection(m_NetState, null, reject);
+                return;
+            }''')])
     trace = (lab.stage / NETWORK / "PacketReader.cs").read_text("utf-8-sig")
     body = trace[trace.index("public void Trace(NetState state)"):trace.index("public int Seek(")]
     require("Utility.FormatBuffer(" in body, "packet trace site")
@@ -300,7 +329,7 @@ def references():
 
 def compiler_source(paths, names):
     # This digest covers membership only. ScriptCompiler still supplies the actual ordered file list.
-    require(lab.sha(COMPILER) == COMPILER_PIN and len(paths) == len(set(paths)) == 6771, "Compiler inputs")
+    require(lab.sha(COMPILER) == COMPILER_PIN and len(paths) == len(set(paths)) == 6773, "Compiler inputs")
     digest = hashlib.sha256("\n".join(sorted(paths)).encode("utf-8")).hexdigest()
     source = (lab.here/"ObserverCompiler.cs.txt").read_text("utf-8-sig")
     for key, value in (("CSC", COMPILER_PIN), ("NAMES", digest),
@@ -370,6 +399,7 @@ def prepare():
     machine.profile(lab, args, meta)
     core(meta)
     scripts(meta)
+    owner_world.install(meta, rewrite)
     runtime_compiler(meta)
     machine.build(lab, args, meta, env)
     meta["registryProof"] = register.proof(lab)

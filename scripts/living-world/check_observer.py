@@ -549,9 +549,9 @@ def retirement(root):
     temp = (root/"slots").resolve()
     temp.mkdir()
     assert not temp.is_relative_to(lab.scratch)
-    package = json.loads(gzip.decompress((files.EVIDENCE/"observer-o11b.json.gz").read_bytes()))
-    old, next_slot = temp/"observer-o11b", temp/"observer-o11f"
-    for suffix in ("b", "c", "d", "e"):
+    package = json.loads(gzip.decompress((files.EVIDENCE/"observer-o11c.json.gz").read_bytes()))
+    old, next_slot = temp/"observer-o11c", temp/"observer-w01"
+    for suffix in ("c", "d", "e", "f"):
         (temp/("observer-o11"+suffix)).mkdir()
     for key, item in package["files"].items():
         assert Path(key).name == key
@@ -559,9 +559,9 @@ def retirement(root):
     raw = zlib.decompress(base64.b64decode(package["telemetry"], validate=True))
     (old/"telemetry").write_bytes(raw)
     original = {f: f.read_bytes() for f in old.iterdir()}
-    keep = temp/"britain-o11b.assigned.json"
+    keep = temp/"britain-o11c.assigned.json"
     with patch.object(lab, "scratch", temp), patch.multiple(files, SLOT=next_slot,
-              STAGE=temp/"run-britain-o11f", REVIEW=temp/"britain-o11f.review.json"):
+              STAGE=temp/"run-owner-w01", REVIEW=temp/"owner-w01.review.json"):
         files.slots()
         with patch.object(files, "SLOT", temp/"observer-other"), refuses("slot-limit"):
             files.slots(claim=True)
@@ -590,7 +590,7 @@ def retirement(root):
         assert {f: f.read_bytes() for f in old.iterdir()} == original and not next_slot.exists()
         files.slots(claim=True)
         assert not old.exists() and keep.read_bytes() == original[old/"assigned.json"]
-        assert (temp/"britain-o11b.review.json").read_bytes() == records.encode(package["files"]["britain-o11b.review.json"])
+        assert (temp/"britain-o11c.review.json").read_bytes() == records.encode(package["files"]["britain-o11c.review.json"])
         assert len(list(temp.glob("observer-*"))) == 3 and not next_slot.exists()
         with refuses("retirement-set"):
             files.slots(claim=True)

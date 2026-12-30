@@ -1,0 +1,111 @@
+// Disposable owner visit only. Account files and saved chat never enter the stage.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static class OwnerVisit
+    {
+        private static readonly Dictionary<Account, Mobile> Disabled = new Dictionary<Account, Mobile>();
+        private static int Items, Mobiles;
+
+        [CallPriority(Int32.MinValue)]
+        public static void Configure()
+        {
+            EventSink.WorldLoad += Loaded;
+            ObserverIO.TravelItem = AllowItem;
+        }
+
+        private static bool AllowItem(Mobile m, Item item)
+        {
+            if (m != WatchBritain.Guest || m == null || m.NetState == null || ObserverIO.Freeze)
+                return false;
+            if (item != null && item.Parent == null && item.Map == m.Map && m.InRange(item, 3) &&
+                (item is BaseDoor || item is Moongate || item is PublicMoongate))
+                return true;
+            m.SendMessage("Inspection only. Use [GetType to identify an object.");
+            return false;
+        }
+
+        private static void Loaded()
+        {
+            Items = World.Items.Count;
+            Mobiles = World.Mobiles.Count;
+            ObserverIO.Check(Items == 800483 && Mobiles == 66993 && !Directory.Exists("ShardfolkState")
+                && !Directory.Exists("Saves/Accounts") && !Directory.Exists("Saves/ChatBeta8"), "owner-load");
+        }
+
+        internal static void Bind()
+        {
+            ObserverIO.Check(Items == 800483 && Mobiles == 66993 && Accounts.Count == 0 &&
+                Session.Locked == 0 && Disabled.Count == 0, "owner-before-slots");
+            Slots.BindDisabled();
+            foreach (Account a in Accounts.GetAccounts())
+                Disabled.Add(a, a[0]);
+            ObserverIO.Check(Disabled.Count > 0 && Disabled.Count <= 1504 &&
+                Disabled.Count == Session.Locked && Intact(null), "owner-disabled");
+        }
+
+        internal static bool Intact(Account guest)
+        {
+            if (Disabled.Count <= 0 || Disabled.Count != Session.Locked ||
+                Accounts.Count != Disabled.Count + (guest == null ? 0 : 1))
+                return false;
+            bool found = false;
+            foreach (Account a in Accounts.GetAccounts())
+            {
+                if (a == guest)
+                {
+                    if (found || a.Banned || a.AccessLevel != AccessLevel.Owner)
+                        return false;
+                    found = true;
+                    continue;
+                }
+                Mobile m;
+                if (!Disabled.TryGetValue(a, out m) || m == null || m.Deleted || m.NetState != null ||
+                    m.Account != a || m.AccessLevel != AccessLevel.Player || a.AccessLevel != AccessLevel.Player ||
+                    !a.Banned || a.Count != 1 || a[0] != m)
+                    return false;
+            }
+            return found == (guest != null);
+        }
+
+        internal static string Census()
+        {
+            return Disabled.Count + "," + Items + "," + Mobiles + ",";
+        }
+
+        // A single numeric argument to Go looks up an arbitrary world entity.
+        // Resolve only the four temporary residents. Keep the native place browser,
+        // map names and point travel, including validation of the requested coordinates.
+        internal static bool Travel(Mobile from, string[] args)
+        {
+            if (args.Length == 0)
+                return true;
+            if (args.Length == 1)
+            {
+                foreach (Mobile resident in WatchBritain.Bodies)
+                    if (resident.Serial.Value.ToString() == args[0])
+                        return true;
+                foreach (Map map in Map.AllMaps)
+                    if (map != null && map != Map.Internal &&
+                        String.Equals(map.Name, args[0], StringComparison.OrdinalIgnoreCase) &&
+                        Utility.ToInt32(args[0]) == 0)
+                        return true;
+                return false;
+            }
+
+            if (from.Map == null || from.Map == Map.Internal || (args.Length != 2 && args.Length != 3))
+                return false;
+            int x, y, z;
+            return Int32.TryParse(args[0], out x) && x >= 0 && x < from.Map.Width &&
+                Int32.TryParse(args[1], out y) && y >= 0 && y < from.Map.Height &&
+                (args.Length == 2 || (Int32.TryParse(args[2], out z) && z >= -128 && z <= 127));
+        }
+    }
+}

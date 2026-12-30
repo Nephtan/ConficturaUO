@@ -306,9 +306,12 @@ class Pilot:
 
 
 class Stream:
+    model_type = policy.Observer
+    expected_accounts = 1
+
     def __init__(self, journal, pilot, server):
         self.book, self.pilot = journal, pilot
-        self.model, self.census = policy.Observer(server), Census()
+        self.model, self.census = self.model_type(server), Census()
         self.started = self.configured = self.setup = self.settled = False
         self.opening = self.last = self.first_exit = self.zero = self.settle_time = None
         self.reason = None
@@ -403,7 +406,8 @@ class Stream:
         if late:
             checks["supervisor"] = None
         checks.update(ownership=True, queue_census=True, service=True, log_integrity=True,
-                      roster=((login, closing, lost) == expected and cap > 0 and accounts == 1 and bodies == 4 and
+                      roster=((login, closing, lost) == expected and cap > 0 and
+                              accounts == self.expected_accounts and bodies == 4 and
                               pause == int(not login or bool(closing)) and live <= 1 and
                               (not login or live == int(not lost)) and (n != 0 or live == 0)))
         verdict = self.model.pulse(self.model.server, n, meter, town, checks)

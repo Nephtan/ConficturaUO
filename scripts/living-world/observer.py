@@ -15,7 +15,8 @@ import connection_lifetime as h6
 import lab
 import observer_files as files
 import observer_policy as policy
-from observer_records import Fault, Inbox, Journal, Pilot, Stream, encode, fingerprint, need, types, read_record
+from observer_records import Fault, Inbox, Journal, Pilot, encode, fingerprint, need, types, read_record
+from owner_world import OwnerStream
 import observer_win as win
 from observer_win import clock
 import viewer
@@ -453,7 +454,7 @@ class Supervision:
         self.environment.clear()
         self.probe = Readings(self.server)
         self.inbox = Inbox(STAGE/"_lw/bus", self.tag, self.server.key)
-        self.stream = Stream(self.book, Pilot(self.book, self.probe), self.server.key)
+        self.stream = OwnerStream(self.book, Pilot(self.book, self.probe), self.server.key)
         self.model = self.stream.model
         self.last_audit = self.start
 
@@ -747,9 +748,8 @@ class Supervision:
         self.closed["summary_sealed"] = True
         elapsed = clock()-self.first
         decision = closure(self.model, state, self.reason, elapsed, self.closed, self.forced)
-        valid = bool(decision.state == policy.State.NORMAL and not self.errors and self.continued and
-                     self.reason == "owner-close" and sample_pass and self.book.next["health"] > 120 and
-                     self.book.next["minutes"] and self.closed.get("stage_removed"))
+        # A distinct full-world visit can never qualify the Britain pilot.
+        valid = False
         self.result = dict(**sealed, reason=self.reason, outcome=decision.state.value, qualified=valid,
                            typedEligible=sample_pass, elapsedToSeal=elapsed, errors=self.errors,
                            issues=list(decision.why), pendingReview=True, sealedAt=clock(), firstGuard=self.first_guard)
@@ -793,7 +793,7 @@ def supervise(request):
             # Durable one-shot registration before any process can be admitted.
             with (HOME/"assigned.json").open("xb") as out:
                 out.write(encode(dict(review=request["review"], session=request["tag"], at=clock(),
-                                      source=meta["source"], operator="startup-only" if win.SERVER_ONLY else "manual",
+                                      source=meta["source"], operator="startup-only" if win.SERVER_ONLY else "owner-visit",
                                       supervisor=win.self_id())))
             subject = None
             try:
@@ -826,7 +826,8 @@ def launch(review):
             data = verify_ready(request, json.loads(ready.read_bytes()))
             need(0 <= clock()-data["at"] < 20000 and worker.poll() is None and
                  win.birth(int(worker._handle)) == data["supervisor"][1], "stale-handoff")
-            print("Local ClassicUO is ready.", data["roles"], "Home [Go 3010 1010 5. Type [BotList to visit.")
+            print("Local Owner is ready on the Dec 23 copy. Four temporary residents", data["roles"],
+                  "Use [Go, [Tele, [Where or [BotList. Home [Go 3010 1010 5.")
             print("When finished type [ObserveClose and immediately exit ClassicUO. No save or reconnect.", flush=True)
             return
         time.sleep(.12)
@@ -846,7 +847,7 @@ def main(args):
          SCRIPT.parent == lab.here and lab.root == SCRIPT.parents[2], "launch-location")
     if args == ["prepare"]:
         files.prepare()
-    elif len(args) == 2 and args[0] == ("startup" if win.SERVER_ONLY else "pilot"):
+    elif len(args) == 2 and args[0] == ("startup" if win.SERVER_ONLY else "owner"):
         return launch(args[1])
     elif args in (["_watch"], ["_own"]):
         request = json.loads(sys.stdin.buffer.read(2048))
@@ -864,7 +865,7 @@ def main(args):
                 print(name, data)
                 break
     else:
-        mode = "startup" if win.SERVER_ONLY else "pilot"
+        mode = "startup" if win.SERVER_ONLY else "owner"
         raise SystemExit(f"Use prepare, {mode} <reviewed digest> or status from the LivingWorld worktree.")
     return 0
 

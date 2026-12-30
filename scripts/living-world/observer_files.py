@@ -19,18 +19,20 @@ import observer_build as build
 import observer_policy as policy
 import observer_win as win
 import viewer
+import owner_world
 from observer_records import Journal, digest, encode, fingerprint, need, read_record
 
 # Static name prevents simultaneous staging by the historical lab's own exclusion.
-STAGE = lab.scratch / "run-britain-o11f"
-SLOT = lab.scratch / "observer-o11f"
-REVIEW = lab.scratch / "britain-o11f.review.json"
+STAGE = lab.scratch / "run-owner-w01"
+SLOT = lab.scratch / "observer-w01"
+REVIEW = lab.scratch / "owner-w01.review.json"
 CLIENT = STAGE / "standalone"
 CONFIG = STAGE / "visitor" / "settings.json"
 SOURCES = ("lab.py", "machine.py", "register.py", "settings.py", "viewer.py", "connection_lifetime.py",
            "handle_lifetime.py", "WatchBritain.cs.txt", "VisitorSettings.ps1", "ObserverStation.cs.txt",
            "ObserverCore.cs.txt", "ObserverEnvelope.cs.txt", "ObserverCompiler.cs.txt", "observer_build.py", "observer_files.py",
-           "observer_records.py", "observer_win.py", "observer.py", "observer_policy.py", "check_observer.py")
+           "observer_records.py", "observer_win.py", "observer.py", "observer_policy.py", "check_observer.py",
+           "owner_world.py", "OwnerVisit.cs.txt", "Slots.cs.txt", "check_owner_world.py")
 
 
 def valid(path):
@@ -49,15 +51,15 @@ def publish(path, value):
 
 
 EVIDENCE = lab.root / "docs/living-world/evidence"
-RETIRED_ARCHIVE = "42c57677a5c967d8ccbf97c938619c35a99244f6778348eb19cefb75c75efd7a"
+RETIRED_ARCHIVE = "649b5ab9878c74044397698a8a81e3b860f27c7f20c3714bbc948a4c2b6d589b"
 
 
 def verified_oldest():
     """Only the oldest remaining, fully archived, pre-login failure is eligible for scratch reuse."""
-    old = valid(lab.scratch/"observer-o11b")
-    review = valid(lab.scratch/"britain-o11b.review.json")
-    archive = EVIDENCE/"observer-o11b.json.gz"
-    need(archive.resolve() == archive and archive.stat().st_size == 14892 and
+    old = valid(lab.scratch/"observer-o11c")
+    review = valid(lab.scratch/"britain-o11c.review.json")
+    archive = EVIDENCE/"observer-o11c.json.gz"
+    need(archive.resolve() == archive and archive.stat().st_size == 14952 and
          lab.git("ls-files", "--", archive.relative_to(lab.root).as_posix()) ==
          archive.relative_to(lab.root).as_posix(), "missing-archive")
     raw = archive.read_bytes()
@@ -89,11 +91,11 @@ def slots(*, claim=False):
     assignment = REVIEW.name.removesuffix(".review.json")+".assigned.json"
     need(not (EVIDENCE/(SLOT.name+".json.gz")).exists() and
          not valid(lab.scratch/assignment).exists(), "spent-slot")
-    if SLOT.name == "observer-o11f":
-        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("b", "c", "d", "e")} and
-             SLOT == lab.scratch/"observer-o11f" and STAGE == lab.scratch/"run-britain-o11f" and
-             REVIEW == lab.scratch/"britain-o11f.review.json" and not SLOT.exists(), "retirement-set")
-        retained = valid(lab.scratch/"britain-o11b.assigned.json")
+    if SLOT.name == "observer-w01":
+        need(occupied == {lab.scratch/("observer-o11"+suffix) for suffix in ("c", "d", "e", "f")} and
+             SLOT == lab.scratch/"observer-w01" and STAGE == lab.scratch/"run-owner-w01" and
+             REVIEW == lab.scratch/"owner-w01.review.json" and not SLOT.exists(), "retirement-set")
+        retained = valid(lab.scratch/"britain-o11c.assigned.json")
         need(not retained.exists(), "retirement-used")
         old, files = verified_oldest()
         if not claim:
@@ -187,7 +189,7 @@ def engine():
 
 
 def remove_private():
-    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-britain-o11f",
+    need(valid(STAGE).is_dir() and STAGE.parent == lab.scratch and STAGE.name == "run-owner-w01",
          "cleanup-path")
     # Reject substituted directories, links, and shared files before touching any content.
     inventory(STAGE)
@@ -201,6 +203,7 @@ def prepare():
         STAGE.mkdir()
         try:
             meta = build.prepare()
+            meta["world"] = owner_world.stage()
             meta["engine"] = engine()
             files, meta["staged"] = image()
             need(len(files) > 6771 and meta["staged"]["size"] < 1600*lab.MiB, "stage-volume")
@@ -227,6 +230,7 @@ def check_manifest(expected):
     files, summary = image()
     need(summary == meta["staged"] and lab.sha(STAGE/"ConficturaServer.exe") == meta["exe"]
          and lab.sha(CLIENT/"ClassicUO.exe") == meta["engine"]["exe"], "review-stage")
+    owner_world.check_copy(STAGE/"Saves", owner_world.inventory(owner_world.SOURCE, True))
     return meta, files
 
 
@@ -234,7 +238,7 @@ def credentials(tag, mask, assets):
     server = lab.environment(STAGE)
     login, phrase = "lw-"+secrets.token_hex(8), secrets.token_hex(12)
     server.update(LW_VISIT=tag, LW_ROOT=str(STAGE), LW_PORT=str(lab.port), LW_INDEX="0", LW_MASK=str(mask),
-                  LW_SAVE="0", LW_LOCKED="1", LW_STERILE="1", LW_ARCH="x86", SF_NAME_player=login,
+                  LW_SAVE="0", LW_LOCKED="1", LW_STERILE="0", LW_ARCH="x86", SF_NAME_player=login,
                   LW_VISIT_SECRET=phrase)
     if win.SERVER_ONLY:
         return server, {}

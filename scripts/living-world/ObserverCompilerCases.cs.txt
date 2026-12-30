@@ -226,7 +226,12 @@ namespace Server
             string text = Encoding.UTF8.GetString(actual);
             Need(text == "\uFEFF" + expected.ToString(), "native-switches-order-bom");
             string prior = Path.Combine(Path.GetDirectoryName(Core.BaseDirectory), "run-britain-o11d");
-            int reconstructed = Encoding.UTF8.GetByteCount(text.Replace(Core.BaseDirectory, prior));
+            // O1.1d did not include the two full-world account/visit overlays.
+            string comparison = text;
+            foreach (string file in paths)
+                if (Path.GetFileName(file) == "LWOwnerVisit.cs" || Path.GetFileName(file) == "LWSlots.cs")
+                    comparison = comparison.Replace(" \"" + file + "\"", "");
+            int reconstructed = Encoding.UTF8.GetByteCount(comparison.Replace(Core.BaseDirectory, prior));
             Need(reconstructed == 968926, "prior-response-size-" + reconstructed);
 
             byte[] warning = Encoding.UTF8.GetBytes("fixture.cs(1,2): warning CS0168: unused\r\n");
@@ -256,7 +261,7 @@ namespace Server
             Need(found.Length == 2 && found[0].EndsWith("one.cs") && found[1].EndsWith("two.cs"), "discovery");
 
             string[] names = File.ReadAllLines("names");
-            Need(names.Length == 6771, "fixture-set");
+            Need(names.Length == 6773, "fixture-set");
             Array.Reverse(names);
             string[] paths = Array.ConvertAll(names,
                 delegate(string x) { return Path.Combine(scripts, x.Replace('/', '\\')); });
@@ -296,7 +301,7 @@ namespace Server
                     Launch(provider, options, paths, op, "compiler-output", 1, 0, 2);
                 Launch(provider, options, paths, "failure", null, 1, 0, 2);
                 Launch(provider, options, paths, "ok", null, 1, 0, 2);
-                return "x86 Framework, 6771 scripts, " + size + " prior bytes, 13 rejected cases, " +
+                return "x86 Framework, 6773 scripts, " + size + " prior bytes, 13 rejected cases, " +
                     denied + " lock and refusal checks, test assembly loaded, process lifecycle simulated";
             }
         }
