@@ -10,12 +10,14 @@ import step_publication
 import umbra
 from umbra import one, require
 
-LABEL = "lw393"
-TREE = "8f015d2f8756adc61a2a30927a1628064b2a74b3"
+LABEL = "lw403"
+DISTRICTS = tuple(0 if i == 14 else 1 if i == 22 else i//5 for i in range(25))
+SELECTION = "streets-v1"
+TREE = "9f1f53ec0af363ba1631f01dbbf98ebd6e918408"
 STUDY = lab.TEST_POLICY
 GUARD = "a0a14364862048f4332a2fc4f8796272a1c5042a99bda0705d3fbbd6d3cc8c13"
-REGISTRY = "ec21180c76eae94793879bb4df2e3772f5c923f13cc6e6d744775e0d1f7d38eb"
-INPUTS = "28b33e4e0d964b13843307ab7651237a791d61ca614c1c30ff748b09533ff8cd"
+REGISTRY = "cb776e21ef18f3e9d3644a2851beceab3a5c6426cbc6499ce3957dade165c400"
+INPUTS = "08015332e407e9f9307f46e46ce3116b83464bbfa7f964e4a043fa13869acce5"
 SECONDS = (6,480,8)
 # The effects of these old comparison switches are already in the integrated gameplay scripts.
 HISTORICAL = ("tool_access","ore_banks","iron_ask","fixed_smelt","fixed_paid_unit","work_first","follow_miner")
@@ -27,17 +29,21 @@ def options():
     return dict(old, label=LABEL, **dict.fromkeys(HISTORICAL,False))
 
 
+def street_plan():
+    return dict(mixed.plan(), neighborhoods=SELECTION, districts=list(DISTRICTS))
+
+
 def enrollment():
     # Reuse the verified districts and roles, including the full initial service periods.
     args, old = mixed.enrollment()
     vars(args).update(label=LABEL, **dict.fromkeys(HISTORICAL,False))
     data = {k:old[k] for k in ("args","helperPins","runner","start","boots","success")}
-    trace = dict(policy=STUDY,plan=mixed.plan(),drivers={
+    trace = dict(policy=STUDY,plan=street_plan(),drivers={
         name:lab.sha(lab.here/name) for name in (
             "population_trial.py","mixed_town.py","step_publication.py","first_step.py","umbra.py",
             "workshop_trial.py","timer_delay.py","walk_trace.py","chain.py",
             "journey.py","market_window.py","trade_audit.py","tool_town.py","work_cost.py",
-            "FirstStep.cs.txt","MixedTown.cs.txt","MixedGuard.cs.txt","ToolWitness.cs.txt","ReservationProbe.cs.txt")})
+            "FirstStep.cs.txt","MixedTown.cs.txt","MixedStreets.cs.txt","MixedGuard.cs.txt","ToolWitness.cs.txt","ReservationProbe.cs.txt")})
     data.update(firstStep=trace, timerDelay=dict(study=STUDY))
     registered(data)
     return args,data
@@ -45,7 +51,7 @@ def enrollment():
 
 def registered(meta):
     require(meta["args"] == options() and meta["firstStep"]["policy"] == STUDY and
-            meta["firstStep"]["plan"] == mixed.plan() and meta["timerDelay"]["study"] == STUDY and
+            meta["firstStep"]["plan"] == street_plan() and meta["timerDelay"]["study"] == STUDY and
             not {"toolTown","livelihood","umbra","nativeGate","deadlineObserver","workBoundary"} & meta.keys(),
             "Wrong mixed trial")
     return True
@@ -85,7 +91,25 @@ def town(source):
     site = "        private static void LastState(string kind)"
     src = one(src,site,code+"\n\n"+site)
     snippet = (lab.here/"MixedTown.cs.txt").read_text("utf-8-sig").rstrip()
+    # Use the same public survey and final admission as a town batch. Only the
+    # requested professions, stage sizes and district assignment are prescribed.
+    snippet = one(snippet, """person.MapIndex != Facets[slot / 5] ||
+                Math.Max(Math.Abs(person.X - Sites[slot / 5].X), Math.Abs(person.Y - Sites[slot / 5].Y)) > 3 ||""",
+                  "person.MapIndex != Facets[Neighborhood[slot]] ||")
+    snippet = one(snippet, "            for (int i = 0; i < body.Skills.Length; ++i)",
+                  "            PersonalAssets(body, ResidentRegistry.ActiveProfile(body), phase);\n"
+                  "            for (int i = 0; i < body.Skills.Length; ++i)")
+    start = snippet.index("            PlayerMobile staff = new PlayerMobile();")
+    stop = snippet.index("            foreach (ResidentMobile body",start)
+    snippet = (snippet[:start] + "            for (int i = first; i < Population; ++i)\n"
+               "                NewNeighbor(i);\n" + snippet[stop:])
     src = mixed.layer(src,gate(snippet, passive=True))
+    src = one(src,"public static class Town","public static partial class Town")
+    src = one(src,'if (tag == "tool-inputs" ||', 'if (tag == "quiet" || tag == "tool-inputs" ||')
+    streets = (lab.here/"MixedStreets.cs.txt").read_text("utf-8-sig")
+    streets = one(streets,"@DISTRICTS@",", ".join(map(str,DISTRICTS)))
+    streets = one(streets,"@TOWN_IDS@",", ".join(str(s[0]) for s in mixed.SITES))
+    src += "\n"+streets
     src = one(src,'            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds',
               '            long cut = Clock.ElapsedMilliseconds;\n            File.AppendAllText("_lw/queues.tsv", cut')
     return one(src, "UmbraGuard.Census(waiting, pending, reserved, Rows.Count, Slices.Count, drops);",
@@ -120,6 +144,22 @@ def install(module, meta, env):
     change("LWUmbraGuard",lambda text:"#define LW_PASSIVE\n"+(lab.here/"MixedGuard.cs.txt").read_text("utf-8-sig"))
     lab.install(meta,"FirstStep")
     change("LWTown",town)
+    def mark_path(source):
+        source = one(source,"        internal int ShopCount", """        internal Point3D Counter;
+        internal int ServiceReach, StepsToCounter;
+        internal bool RelatedService;
+        internal string ServiceType;
+
+        internal int ShopCount""")
+        return one(source, "                    counter = true;", """                {
+                    counter = true;
+                    Counter = next;
+                    ServiceReach = service.Reach;
+                    StepsToCounter = m_Path.Count - 1 - i;
+                    RelatedService = Related(m_Career, m_Anchor);
+                    ServiceType = m_Anchor.GetType().Name;
+                }""")
+    change(role+"SettlementSearch", mark_path)
     site = "                UmbraGuard.Record(observed);"
     def sequence(src):
         src = one(src,site,site+"\n                Town.AfterReport(kind);")
@@ -164,7 +204,7 @@ def fingerprint(meta):
 def ready(meta):
     require(registered(meta) and meta["head"]==meta["source"]==lab.git("rev-parse","HEAD") and
             meta["dataTree"]==TREE and not meta["edits"] and meta["probes"]["UmbraGuard"]==GUARD and
-            meta["registryProof"]["files"]==6775 and fingerprint(meta)==INPUTS and
+            meta["registryProof"]["files"]==6777 and fingerprint(meta)==INPUTS and
             register.proof(lab)["inputs"]==meta["registryProof"]["inputs"]==REGISTRY,
             "Unregistered mixed image")
     for name in ("Town","Session","FirstStep","UmbraGuard"):
@@ -188,7 +228,7 @@ def pin(meta,event,env,seconds):
 def observe(event,seconds):
     # Britain identifies the workshop reader with the Carpentry column as in lw356.
     # Origin and profession for every resident come from Bind and registration().
-    event.update(firstStep=STUDY,mixedTown="M4-2",toolTown=mixed.SITES[0][1],workshops=True,
+    event.update(firstStep=STUDY,neighborhoods=SELECTION,mixedTown="M4-2",toolTown=mixed.SITES[0][1],workshops=True,
                  openingSkills=True,workSeconds=seconds,
                  timed=True,observer={"active":True,"passive":True})
     return step_publication.Publications(event)

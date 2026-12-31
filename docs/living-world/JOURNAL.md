@@ -2752,3 +2752,7 @@ Removed the resident-only architect survey, placement tool purchase and unpaid c
 ## 2026-12-31 08:41 UTC · M4-108 · Trade-aware service streets and quiet turns
 
 Both source reviews agreed on a single verified counter and a neighborhood preference. lw402 verified a fresh x86 script startup and cleanup, with 6,771 scripts including the session observer. The proposed resident count is 6 Britain, 6 Kuldara, 4 Umbra, 5 Lodoria and 4 Ravendark. No population or client credit from this check.
+
+## 2026-12-31 08:45 UTC · M4-109 · Register the same 25 trades at verified public service openings
+
+The bounded service-side survey is run directly at each admission for this test. Synthetic locations passed 25 rows and eight refusal controls. The preflight compiled 6,777 scripts including observers. No new service or cold claim yet.

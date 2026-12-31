@@ -1,0 +1,78 @@
+// Staged in the disposable community only. Supply the same requested trades
+// as the earlier staff sequence. Never move someone after admission.
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static partial class ResidentRegistry
+    {
+        internal static bool SurveyOpening(int townIndex, string job, string request, out SettlementSearch survey,
+            out string preferred, out Point3D home, out int slices)
+        {
+            SettlementPlan.Town town = m_Plan.Towns[townIndex - 1];
+            survey = new SettlementSearch(town, job);
+            slices = 1;
+            while (!survey.Advance(State.People, m_Plan.Excluded, out home, out preferred))
+                ++slices;
+            if (preferred == null || town.Site != null || Locality.Label(survey.Facet, home) != town.Name)
+                return false;
+            string category = CraftChoice.Requested(job) >= 0 ? "Crafter" : FieldWork.Requested(job) != null ? "Miner" : job;
+            return Locality.At(survey.Facet, home).Offers(category) && CraftChoice.Enabled(job) &&
+                !m_Plan.Excluded.ContainsKey(category) &&
+                AdmitCareer(survey.Facet, home, job, request, null).StartsWith("Created.");
+        }
+    }
+}
+
+namespace LW
+{
+    public static partial class Town
+    {
+        private static readonly int[] Neighborhood = { @DISTRICTS@ };
+        private static readonly int[] RegisteredTown = { @TOWN_IDS@ };
+
+        private static void NewNeighbor(int slot)
+        {
+            SettlementSearch survey;
+            string preferred;
+            Point3D home;
+            int slices;
+            int region = Neighborhood[slot];
+            bool created = ResidentRegistry.SurveyOpening(RegisteredTown[region], Jobs[slot], Actors[slot],
+                out survey, out preferred, out home, out slices);
+            Point3D start = survey.Origin;
+            Add("reason", slot, "street", region, RegisteredTown[region], survey.Town.Facet,
+                survey.ShopCount, slices, preferred ?? "-", start.X, start.Y, start.Z, home.X, home.Y, home.Z,
+                survey.ServiceType ?? "-", survey.RelatedService, survey.StepsToCounter,
+                survey.Counter.X, survey.Counter.Y, survey.Counter.Z, survey.ServiceReach);
+            Add("admission", slot, Jobs[slot], created);
+            if (!created || survey.Town.Center != Sites[region] || survey.Town.Facet != Facets[region])
+                throw new InvalidOperationException("Unavailable neighborhood");
+        }
+
+        private static void PersonalAssets(ResidentMobile body, ResidentRecord person, string phase)
+        {
+            if (body.Account != null || body.Player || body.NetState != null || body.Kit == null ||
+                !body.Kit.Valid(body, person) || body.Backpack == null)
+                throw new InvalidOperationException("Resident ownership");
+            int id = body.Serial.Value;
+            Add("reason", id, "build", phase, person.Id, person.Incarnation, body.RawStr, body.RawDex,
+                body.RawInt, body.Kit.Basis, body.Backpack.Serial.Value, body.Female, body.Hue);
+            List<Item> assets = new List<Item>(body.Items);
+            assets.AddRange(body.Backpack.Items);
+            foreach (Item item in assets)
+            {
+                int price = PersonalKit.Price(person, item);
+                if ((price > 0) != PersonalKit.Personal(item))
+                    throw new InvalidOperationException("Lost personal binding");
+                if (price == 0 && !person.Gear.Contains(item.Serial))
+                    continue;
+                BaseTool tool = item as BaseTool;
+                Spellbook book = item as Spellbook;
+                BaseWeapon weapon = item as BaseWeapon;
+                Add("reason", id, "personal", phase, item.Serial.Value, item.GetType().Name, item.Amount,
+                    item.Parent == body ? id : body.Backpack.Serial.Value, (int)item.Layer, item.ItemID,
+                    item.Hue, item.Movable, price, tool == null ? -1 : tool.UsesRemaining,
+                    book == null ? 0UL : book.Content, weapon == null ? -1 : weapon.HitPoints);
+            }
+        }
+    }
+}

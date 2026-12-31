@@ -217,8 +217,37 @@ def bases(stream, phase):
     return values
 
 
+def openings(stream):
+    from population_trial import DISTRICTS
+    found = {}
+    for r in reason(stream, "street"):
+        slot = int(r[2])
+        require(0 <= slot < len(DISTRICTS) and slot not in found and len(r) == 23, "Opening count")
+        district = DISTRICTS[slot]
+        town, name, facet, x, y, z = SITES[district]
+        a, b, level, hx, hy, hz = map(int, r[10:16])
+        steps, cx, cy, cz, reach = map(int, r[18:])
+        require(r[4:7] == list(map(str,(district,town,facet))) and 0 < int(r[7]) <= 32 and
+                int(r[8]) > 0 and r[9] != "-" and r[16] != "-" and r[17] in ("True","False") and
+                max(abs(a-x), abs(b-y)) <= 40 and abs(level-z) <= 32 and
+                6 <= max(abs(hx-a),abs(hy-b)) <= 12 and
+                1 <= reach <= 3 and 0 < max(abs(a-cx),abs(b-cy)) <= reach and abs(cz-level) <= 16 and
+                max(abs(cx-hx),abs(cy-hy)) <= steps <= 23, "Unverified service opening")
+        for other,px,py,pz in found.values():
+            require(other != facet or abs(pz-hz) >= 16 or max(abs(hx-px),abs(hy-py)) > 3,
+                    "Insufficient home spacing")
+        found[slot] = (facet,hx,hy,hz)
+    return found
+
+
 def registration(boot, *, stopped=False):
     stream = rows(boot)
+    streets = boot.get("neighborhoods")
+    if streets:
+        from population_trial import DISTRICTS, SELECTION
+        require(streets == SELECTION, "Unknown district schedule")
+        surveyed = openings(stream)
+        require(boot["index"] == 1 or not surveyed, "Repeated opening")
     homes = {}
     schools = {"Swords","Fencing","Bludgeoning","Marksmanship"}
     skills = dict(Miner="Mining Blacksmith", Woodcutter="Lumberjacking Carpentry",
@@ -228,9 +257,13 @@ def registration(boot, *, stopped=False):
     opening = bases(stream, "admit" if boot["index"] == 1 else "opening")
     for r in reason(stream, "registered"):
         serial, slot = r[2], int(r[4])
-        _, name, facet, x, y, z = SITES[slot//5]
-        require(serial not in homes and r[5] == str(facet) and r[8] == str(z) and
-                1 <= max(abs(int(r[6])-x), abs(int(r[7])-y)) <= 3 and
+        _, name, facet, x, y, z = SITES[DISTRICTS[slot] if streets else slot//5]
+        if streets:
+            require(boot["index"] == 2 or tuple(map(int, r[5:9])) == surveyed.get(slot), "Different opening")
+        else:
+            require(r[8] == str(z) and 1 <= max(abs(int(r[6])-x), abs(int(r[7])-y)) <= 3,
+                    "Different staff opening")
+        require(serial not in homes and r[5] == str(facet) and
                 tuple(r[9:11]) == CREW[slot] and r[11] == "1" and
                 sum(opening[serial].values()) == int(r[12]), "Home or career drift")
         homes[serial] = r[4:12]
@@ -245,6 +278,8 @@ def registration(boot, *, stopped=False):
     count = 25 if boot["index"] else 0
     if stopped:
         count = service(boot, stopped=True)[-1]["count"]
+    if streets and boot["index"] == 1:
+        require(sorted(surveyed) == list(range(count)), "Incomplete street survey")
     require(len(homes) == count and set(homes) == set(opening) and
             sorted(int(r[0]) for r in homes.values()) == list(range(count)), "Incomplete roster")
     for r in stream:
@@ -321,6 +356,14 @@ def tool_cut(boot, phase):
     return town.digest(sorted(facts))
 
 
+def personal(stream, phase):
+    profiles = [r for r in reason(stream,"build") if r[4]==phase]
+    items = [r for r in reason(stream,"personal") if r[4]==phase]
+    require(len(set(r[2] for r in profiles))==len(profiles) and
+            len(set(r[5] for r in items))==len(items), "Duplicate ownership")
+    return sorted((r[2], r[3], *r[5:]) for r in profiles+items)
+
+
 def verified(boot, prior, *, first_step=False):
     boot["verified"] = umbra.evidence(lab, boot, first_step=first_step)
     boot["stages"] = service(boot,first_step=first_step)
@@ -343,6 +386,10 @@ def verified(boot, prior, *, first_step=False):
         boot["entryTickets"] = bills(boot, prior["book"], True)
         if boot["index"] == 2:
             require(boot["homes"] == prior["homes"], "Different cold origin")
+            if boot.get("neighborhoods"):
+                before, after = personal(rows(prior),"end"), personal(rows(boot),"opening")
+                require(before == after and set(r[0] for r in after if r[1]=="build")==set(boot["homes"]),
+                        "Changed cold kit or build")
     if boot["save"]:
         require(len(close["people"]) == len(boot["book"]["people"]) and
                 boot["toolSeal"] == tool_cut(boot, "end"), "Workshop or ledger mismatch")
