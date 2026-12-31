@@ -2788,3 +2788,7 @@ lw407 passed the two-writer upgrade and cold recovery with 332 player and reside
 ## 2026-12-31 09:54 UTC · M4-117 · Measure unattended settlement and separate idle time
 
 Prepared lw408 on gameplay tree 16a2d541. loop_town.py --controls accepted the seven phase anchors and rejected inconsistent callback and counter cuts. Offline parser reached preflight without a launch. The first script lint failed with the diagnostic truncated. Replaced the test-only HashSet with the existing dictionary pattern, keeping the legacy reference set. lint.py Session Slots LoopTown then compiled 120 core and 6,773 script inputs. Native measurement pending.
+
+## 2026-12-31 10:09 UTC · M4-118 · Automatic settlement and two complete clock traces
+
+lw408 ran both no-client stages on 34666412. The comparator rejected Info file equality after exit. Preserved original failure, 6 additional zero-byte event logs only. check_loop_town.py reconstructs that rejection separately and reads 5,053 and 6,275 completed loops. All eleven careers across 25 towns, 24 walked, the Furnace miner never started a route. In the common settled interval, 338 of 339 long populated passes spent over 100 ms waiting. Active p95 increased from 0.260 to 1.491 ms. No latency, long-term or release clearance. Updated the decision register to match the recorded December 31 approvals.
