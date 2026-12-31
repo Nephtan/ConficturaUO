@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:] == ["--visit-aid", "quiet"]:
+        import visit_quiet
+        return visit_quiet.lock(lab)
     if sys.argv[1:] and sys.argv[1] == "lw395":
         import visit_resident
         return visit_resident.lock(lab)
@@ -25,6 +28,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") == "quiet":
+        import visit_quiet
+        return visit_quiet.pin(meta)
     if meta["args"].get("visit_aid") == "resident":
         import visit_resident
         return visit_resident.pin(meta)
@@ -40,6 +46,9 @@ def install(lab, meta):
     if meta["args"].get("visit_aid")=="arcana":
         import visit_arcana as spec
     resident = meta["args"].get("visit_aid") == "resident"
+    quiet = meta["args"].get("visit_aid") == "quiet"
+    if quiet:
+        import visit_quiet as spec
     if resident:
         import visit_resident as spec
     lab.require(meta["args"]["visit_aid"] == spec.ARGS[-1] and not meta["edits"] and meta["args"]["world"] == "empty"
@@ -48,7 +57,7 @@ def install(lab, meta):
     sources = {}
     meta["aidInputs"] = dict(tree=spec.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","check_visit_doubles.py","visit_tailor.py","umbra.py","visit_aid.py","check_visit_aid.py","lab.py")}, observe=sources)
-    lab.install(meta, "VisitResident" if resident else "VisitAid")
+    lab.install(meta, "VisitQuiet" if quiet else "VisitResident" if resident else "VisitAid")
     lab.install(meta, "UmbraGuard")
     lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unexpected guard")
     base = lab.stage / lab.SCRIPT
@@ -63,9 +72,9 @@ def install(lab, meta):
         sources[file] = [before, lab.sha(path)]
         if file.startswith("LW"):
             meta["probes"][path.stem[2:]] = lab.sha(path)
-    if resident:
+    if resident or quiet:
         spec.install(lab, meta, edit)
-        return guard(lab, base, edit, True)
+        return guard(lab, base, edit, True, quiet)
 
     watch = '            RegenRateHandler mana = Mobile.ManaRegenRateHandler;'
     edit("LWVisit.cs", [
@@ -108,7 +117,7 @@ def install(lab, meta):
     guard(lab, base, edit, False)
 
 
-def guard(lab, base, edit, resident):
+def guard(lab, base, edit, resident, quiet=False):
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -126,6 +135,8 @@ def guard(lab, base, edit, resident):
 '''
     if resident:
         check = umbra.one(check, "const int expected = 0;", "const int expected = 1;")
+    if quiet:
+        check = umbra.one(check, "r != 0 || h != 0;", "r < 0 || r > 1 || h < 0 || h > 1;\n                StandingSpots.VisitClaims();")
     town = (lab.here/"Town.cs.txt").read_text("utf-8-sig")
     size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
     site = '        internal static void Record(object[] line)'
@@ -135,11 +146,14 @@ def guard(lab, base, edit, resident):
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    before = 'VisitResident' if resident else 'VisitAid'
+    before = 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
     edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            ' + before + '.BeforeWrite();')])
 
 
 def collect(lab, event, folder):
+    if (folder/"quiet.tsv").exists():
+        import visit_quiet
+        return visit_quiet.collect(lab, event, folder)
     if (folder/"resident-aid.tsv").exists():
         import visit_resident
         return visit_resident.collect(lab, event, folder)
@@ -154,7 +168,9 @@ def collect(lab, event, folder):
 
 
 def series(lab, args, meta, env):
-    if getattr(args,"visit_aid",None) == "resident":
+    if getattr(args,"visit_aid",None) == "quiet":
+        import visit_quiet as check
+    elif getattr(args,"visit_aid",None) == "resident":
         import visit_resident as check
     elif getattr(args,"visit_aid",None)=="arcana":
         import visit_arcana as check

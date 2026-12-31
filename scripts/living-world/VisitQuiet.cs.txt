@@ -1,0 +1,178 @@
+// Disconnected from the live shard. Only Alric's ordinary client can start a conversation or theft.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    internal static class VisitQuiet
+    {
+        private const string Log = "_lw/quiet.tsv";
+        private static readonly Point3D Post = new Point3D(3003, 973, 0);
+        private static int Boot;
+        internal static ResidentMobile Maker;
+        private static PlayerMobile Visitor;
+
+        private static void Write(params object[] values)
+        {
+            File.AppendAllText(Log, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static void Need(bool ok, string phase)
+        {
+            if (!ok)
+            {
+                Write("fault", phase);
+                throw new InvalidOperationException("Local conversation: " + phase);
+            }
+        }
+
+        private static void SetUp(Account account)
+        {
+            Need(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            account.Young = false;
+            Visitor = new PlayerMobile();
+            account[0] = Visitor;
+            using (new Server.Misc.RegenRates.RatePreview(Visitor))
+                Visitor.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Visitor);
+            Visitor.Name = "Alric";
+            Visitor.Race = Race.Human;
+            Visitor.Body = 400;
+            Visitor.Hunger = Visitor.Thirst = 20;
+            Visitor.InitStats(60, 10, 10);
+            Visitor.Skills[SkillName.Stealing].Base = 80;
+            Visitor.AddItem(new Shirt());
+            Visitor.AddItem(new LongPants());
+            Visitor.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Visitor.AddItem(pack);
+            Visitor.LogoutMap = Map.Sosaria;
+            Visitor.LogoutLocation = Post;
+            Need(Visitor.Map == Map.Internal && Map.Sosaria.CanFit(Post, 16, true, true), "arrival");
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(Post, Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Named(staff, "Nola", "Crafter", "tinker").StartsWith("Created."), "admission");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Maker = ResidentRegistry.DirectoryBodies()[0];
+            Need(Maker.InRange(Post, 1) && Maker.InLOS(Post) && Maker.Map == Map.Sosaria, "place");
+            // Put the grant's actual coins in the same resident's bank. The mobile
+            // target in Stealing then has just one item to choose from.
+            Item coins = Maker.Backpack.FindItemByType(typeof(Gold));
+            Need(coins != null && coins.Amount == 993 && coins.Parent == Maker.Backpack, "cash");
+            Maker.BankBox.DropItem(coins);
+            Need(Maker.Backpack.Items.Count == 1 && Maker.Backpack.Items[0] is TinkerTools &&
+                coins.Parent == Maker.BankBox, "sole");
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void PrepareOuting()
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(Maker);
+            // Choose an outing phase where the first real exhaustion of work
+            // has the quiet alternative. Do not supply a task, decision or reply.
+            int phase = 0;
+            while (phase < 300 && (DailyLife.Trait(person, 83 + phase, 3) != 0 ||
+                DailyLife.Trait(person, 91 + phase, 19) < 15))
+                ++phase;
+            Need(phase < 300, "phase");
+            Maker.OutingNumber = phase;
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "setup");
+            if (Boot == 0)
+                SetUp(account);
+            else
+            {
+                Visitor = (PlayerMobile)account[0];
+                Maker = ResidentRegistry.DirectoryBodies()[0];
+            }
+            Need(account.Count == 1 && Visitor.Account == account && Visitor.AccessLevel == AccessLevel.Player &&
+                Visitor.NetState == null && Visitor.Player && !Visitor.Blessed && !Maker.Player &&
+                Maker.Account == null && Maker.NetState == null && ResidentRegistry.Count == 1 &&
+                ResidentRegistry.ActiveProfile(Maker).Trade == "Tinkering" && ResidentRegistry.Paused, "role");
+            Cut(Boot == 0 ? "prepared" : "loaded");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && NetState.Instances.Count == 1 &&
+                    Visitor.Map == Maker.Map && Visitor.Location == Post && Visitor.CanSee(Maker), "login");
+                PrepareOuting();
+                ResidentRegistry.Pause(false);
+                Cut("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor, "exit");
+                ResidentRegistry.Pause(true);
+                Cut("disconnect");
+            };
+            DailyLife.Observed += delegate(ResidentMobile actor, string kind, string reason)
+            {
+                if (actor == Maker && (kind == "finish" || kind == "alternate" || kind == "quiet" || kind == "bound"))
+                    Write("event", DateTime.UtcNow.Ticks, kind, reason == "tinker" || reason == "quiet" ? reason : "other");
+            };
+            Session.Observed += Cut;
+        }
+
+        internal static void Reply(Mobile listener, Mobile actor, string topic, string reply)
+        {
+            if (listener != Visitor || actor != Maker || topic != "Day")
+                return;
+            DateTime now = DateTime.UtcNow;
+            string current = DailyLife.QuietReply(Maker, ResidentRegistry.ActiveProfile(Maker), now);
+            Write("reply", now.Ticks, actor.Serial, current != null && reply == current,
+                Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(reply)));
+        }
+
+        internal static void Denied(Mobile from, Item item)
+        {
+            if (from == Visitor && item.RootParent == Maker)
+            {
+                Write("denied", DateTime.UtcNow.Ticks, from.Serial, item.Serial, item.Parent == Maker.Backpack,
+                    Maker.Backpack.Items.Count, Visitor.AccessLevel);
+                Cut("denied");
+            }
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(ResidentRegistry.Healthy && ResidentRegistry.Paused && NetState.Instances.Count == 0, "write");
+        }
+
+        internal static void Cut(string phase)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Maker);
+            Need(p != null && Maker.Kit != null && Maker.Kit.Valid(Maker, p) && Maker.Alive && !Maker.Deleted,
+                "identity");
+            TinkerTools kit = Maker.Backpack.FindItemByType(typeof(TinkerTools)) as TinkerTools;
+            Need(kit != null && kit.Parent == Maker.Backpack && PersonalKit.Price(p, kit) == 7, "custody");
+            DateTime now = DateTime.UtcNow;
+            Write("cut", phase, now.Ticks, Visitor.Serial, Maker.Serial, p.Id, p.Incarnation, Maker.Backpack.Serial,
+                kit.Serial, kit.UsesRemaining, Maker.Backpack.GetAmount(typeof(Gold)), Maker.BankBox.GetAmount(typeof(Gold)),
+                Maker.Skills.GetBaseTotal(), p.Transactions.Count, p.Lots.Count, Maker.Backpack.Items.Count,
+                Visitor.Backpack.GetAmount(typeof(TinkerTools)), Maker.OutingNumber, p.ResumeUtc,
+                DailyLife.QuietReply(Maker, p, now) != null, Maker.X, Maker.Y, Maker.Z,
+                Visitor.NetState != null, ResidentRegistry.Paused, Visitor.CanSee(Maker), Visitor.InRange(Maker, 1));
+        }
+    }
+}

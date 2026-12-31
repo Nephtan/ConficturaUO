@@ -332,7 +332,10 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
     if doubles:
         import visit_tailor
         import check_visit_doubles
-        if "rescue" in event:
+        if "quiet" in event:
+            import visit_quiet
+            visit_tailor.session(event, index, guard=visit_quiet.pressure)
+        elif "rescue" in event:
             import visit_resident
             visit_tailor.session(event, index, guard=visit_resident.pressure)
         else:
