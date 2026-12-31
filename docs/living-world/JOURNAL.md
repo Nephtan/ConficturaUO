@@ -2792,3 +2792,7 @@ Prepared lw408 on gameplay tree 16a2d541. loop_town.py --controls accepted the s
 ## 2026-12-31 10:09 UTC · M4-118 · Automatic settlement and two complete clock traces
 
 lw408 ran both no-client stages on 34666412. The comparator rejected Info file equality after exit. Preserved original failure, 6 additional zero-byte event logs only. check_loop_town.py reconstructs that rejection separately and reads 5,053 and 6,275 completed loops. All eleven careers across 25 towns, 24 walked, the Furnace miner never started a route. In the common settled interval, 338 of 339 long populated passes spent over 100 ms waiting. Active p95 increased from 0.260 to 1.491 ms. No latency, long-term or release clearance. Updated the decision register to match the recorded December 31 approvals.
+
+## 2026-12-31 10:20 UTC · M4-119 · Trace the staff admission review and a stale confirmation
+
+Registered lw409 on unmodified gameplay. The first no-server preparation rejected the overlap with the fixed one-resident observer. Corrected the population observer, accounted for the native merchant’s empty kit and pinned the independently compiled input set. The registered preflight compiled 120 core files and 6,775 scripts at 20042cf4…5ffe9. Actual UI dispatch, admissions and persistence remain open.

@@ -33,6 +33,9 @@ def prepare(lab, meta, env):
     if meta["args"].get("visit_aid"):
         import visit_aid
         visit_aid.install(lab, meta)
+    if meta["args"].get("visit_desk"):
+        import visit_desk
+        visit_desk.install(lab, meta)
     if meta["args"].get("visit_saves"):
         import visit_saves
         visit_saves.driver(meta["args"]["label"]).install(lab, meta)
@@ -166,7 +169,8 @@ def prepare(lab, meta, env):
                           driver=lab.sha(Path(__file__)), settings=lab.sha(lab.here / "VisitorSettings.ps1"),
                           plugins=0, originalProfiles=0,
                           access="GameMaster" if meta["args"].get("visit_watch") else
-                          "Administrator" if meta["args"].get("visit_plots") or meta["args"].get("visit_saves") else "Player")
+                          "Administrator" if any(meta["args"].get(k) for k in
+                            ("visit_plots", "visit_saves", "visit_desk")) else "Player")
 
 
 def check_engine(lab, files):
@@ -329,6 +333,10 @@ def collect(lab, event):
 def seal(lab, event, index, *, tailor=False, display=False, care=False, community=False, plots=False, doubles=False):
     logged_in = "True"
     last = 3 if community else 2
+    if "desk" in event:
+        import visit_desk
+        visit_desk.session(event, index)
+        logged_in = str(index == 1)
     if doubles:
         import visit_tailor
         import check_visit_doubles
@@ -381,6 +389,9 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
 def series(lab, args, meta, env):
     if getattr(args, "visit_watch", False):
         return lab.launch(meta, args, env, 0, False)
+    if getattr(args, "visit_desk", False):
+        import visit_desk
+        return visit_desk.series(lab, args, meta, env)
     if getattr(args, "visit_saves", False):
         import visit_saves
         return visit_saves.driver(args.label).series(lab, args, meta, env)

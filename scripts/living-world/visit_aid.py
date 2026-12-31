@@ -117,7 +117,7 @@ def install(lab, meta):
     guard(lab, base, edit, False)
 
 
-def guard(lab, base, edit, resident, quiet=False):
+def guard(lab, base, edit, resident, quiet=False, desk=False):
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -133,10 +133,14 @@ def guard(lab, base, edit, resident, quiet=False):
                 File.AppendAllText("_lw/queues.tsv", ms + "\\t" + w + "\\t" + r + "\\t" + h + Environment.NewLine);
             }
 '''
-    if resident:
+    if resident and not desk:
         check = umbra.one(check, "const int expected = 0;", "const int expected = 1;")
-    if quiet:
-        check = umbra.one(check, "r != 0 || h != 0;", "r < 0 || r > 1 || h < 0 || h > 1;\n                StandingSpots.VisitClaims();")
+    if desk:
+        check = umbra.one(check, "const int expected = 0;", "int expected = ResidentRegistry.Count;")
+    if quiet or desk:
+        bound = "expected" if desk else "1"
+        check = umbra.one(check, "r != 0 || h != 0;",
+                          f"r < 0 || r > {bound} || h < 0 || h > {bound};\n                StandingSpots.VisitClaims();")
     town = (lab.here/"Town.cs.txt").read_text("utf-8-sig")
     size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
     site = '        internal static void Record(object[] line)'
@@ -146,7 +150,7 @@ def guard(lab, base, edit, resident, quiet=False):
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    before = 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
+    before = 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
     edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            ' + before + '.BeforeWrite();')])
 
 

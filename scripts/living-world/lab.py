@@ -700,6 +700,9 @@ def prepare(meta, args, predecessor=None):
     if getattr(args, "visit_saves", False):
         import visit_saves
         require(meta["registryProof"]["inputs"] == visit_saves.driver(args.label).REGISTRY, "Changed staff-save inputs")
+    if getattr(args, "visit_desk", False):
+        import visit_desk
+        require(meta["registryProof"]["inputs"] == visit_desk.REGISTRY, "Changed desk inputs")
     if getattr(args, "visit_stations", False):
         import visit_stations
         require(meta["registryProof"]["inputs"] == visit_stations.REGISTRY, "Changed stations inputs")
@@ -765,7 +768,7 @@ def staff_client(label, index):
 
 
 def viewer_once(args):
-    return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves"))
+    return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_desk"))
 
 
 def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
@@ -774,7 +777,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
-                                    "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_watch"))
+                                    "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_desk", "visit_watch"))
     first = "firstStep" in meta
     passive = meta.get("testPolicy") == TEST_POLICY
     require(first == (evidence is not None) and (not first or
@@ -836,7 +839,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations")
                  or meta["args"].get("visit_doubles") or meta["args"].get("visit_aid")
-                 or meta["args"].get("visit_saves") or meta["args"].get("visit_watch"))
+                 or meta["args"].get("visit_saves") or meta["args"].get("visit_desk") or meta["args"].get("visit_watch"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         if first:
             require(len(steps) == len(counters), "Missing step witness")
@@ -1285,6 +1288,9 @@ def launch(meta, args, env, index, write):
                 if getattr(args, "visit_saves", False):
                     import visit_saves
                     visit_saves.collect(sys.modules[__name__], event, folder)
+                if getattr(args, "visit_desk", False):
+                    import visit_desk
+                    visit_desk.collect(sys.modules[__name__], event, folder)
                 viewer.collect(sys.modules[__name__], event)
                 if viewer_once(args) or getattr(args, "visit_hire", False) or getattr(args, "visit_watch", False):
                     import umbra
@@ -1900,6 +1906,7 @@ def main():
     parser.add_argument("--visit-aid", type=str, default=argparse.SUPPRESS)
     parser.add_argument("--visit-watch", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-stations", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--visit-desk", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-saves", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-care", action="store_true", default=argparse.SUPPRESS)
     parser.add_argument("--visit-community", action="store_true", default=argparse.SUPPRESS)
@@ -1990,7 +1997,10 @@ def main():
     markets = sum((args.visit_market, args.visit_iron, args.visit_armor, args.visit_tool, args.visit_street,
                    args.visit_choices, args.visit_supplies, getattr(args, "visit_tailor", False),
                    getattr(args, "visit_display", False), getattr(args, "visit_plots", False)))
-    if getattr(args, "visit_watch", False):
+    if getattr(args, "visit_desk", False):
+        import visit_desk
+        visit_desk.lock(sys.modules[__name__])
+    elif getattr(args, "visit_watch", False):
         import watch_britain
         watch_britain.lock(sys.modules[__name__])
     elif getattr(args, "visit_saves", False):
@@ -2395,7 +2405,7 @@ def main():
         if (args.probe in ("SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
-                getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or
+                getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or
                 getattr(args, "visit_community", False) or getattr(args, "visit_plots", False) or party_visit(args)):
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])

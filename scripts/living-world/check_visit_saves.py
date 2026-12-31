@@ -19,7 +19,7 @@ import umbra
 import viewer
 
 
-def preflight(trial=trial, expected_sources=5):
+def preflight(trial=trial, expected_sources=5, source_key="savesInputs"):
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
     options = []
@@ -44,7 +44,7 @@ def preflight(trial=trial, expected_sources=5):
 
     def stop(lab, args, meta, env):
         assert env["LW_STERILE"] == env["LW_LOCKED"] == env["LW_WRITER"] == "1"
-        assert not (lab.stage/"Saves").exists() and len(meta["savesInputs"]["observe"]) == expected_sources
+        assert not (lab.stage/"Saves").exists() and len(meta[source_key]["observe"]) == expected_sources
         registry = register.proof(lab)["inputs"]
         print("Registry",registry,flush=True)
         print("Observers",meta["probes"],flush=True)

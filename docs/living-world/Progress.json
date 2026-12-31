@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T10:09:05Z",
-  "resume": "Use a sterile local Administrator to visit the menu Jeremy reported. Observe the nearby survey and current/stale review effects, additive versus total counts and an independent cold read. Preserve lw408's post-output failure and the Furnace no-route-start observation.",
+  "updated": "2026-12-31T10:20:51Z",
+  "resume": "Run the M4-119 sterile staff path and reconcile real responses and cold identities. Prepare the full-world comparison next.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -189,7 +189,8 @@
         "M4-113",
         "M4-114",
         "M4-117",
-        "M4-118"
+        "M4-118",
+        "M4-119"
       ]
     },
     {
@@ -760,7 +761,8 @@
         "M4-104",
         "M4-111",
         "M4-112",
-        "M4-116"
+        "M4-116",
+        "M4-119"
       ]
     },
     {
@@ -1066,7 +1068,8 @@
         "M4-113",
         "M4-114",
         "M4-117",
-        "M4-118"
+        "M4-118",
+        "M4-119"
       ]
     },
     "nativeNPCs": {
@@ -2282,7 +2285,8 @@
         "M4-103",
         "M4-104",
         "M4-111",
-        "M4-112"
+        "M4-112",
+        "M4-119"
       ]
     },
     "regressionSuites": {
@@ -15375,6 +15379,11 @@
       "receipts": [
         "lw408.json.gz"
       ]
+    },
+    "M4-119": {
+      "utc": "2026-12-31T10:20:51Z",
+      "summary": "Trace the staff admission review and a stale confirmation",
+      "receipts": []
     }
   }
 }
