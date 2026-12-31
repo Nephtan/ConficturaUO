@@ -57,6 +57,119 @@ namespace LW
 
         // INSERT EXISTING IDENTITY READERS
 
+        // Positions stay in memory. Group the decision counts by the floor seen at opening.
+        private sealed class Site
+        {
+            internal Map Facet;
+            internal Region District;
+            internal Point3D Point;
+            internal int Flags;
+            internal bool Added;
+            internal readonly int[] Counts = new int[11];
+        }
+
+        private static readonly Dictionary<CharacterClone, Site> Sites = new Dictionary<CharacterClone, Site>();
+
+        private const int Ready = 1, NoHome = 2, PublicSite = 4, SameFacet = 8, BeyondXY = 16,
+            BeyondZ = 32, SameRegion = 64, PublicLogout = 128, AddedDouble = 256;
+        private const int SameArea = Ready | PublicSite | SameFacet | SameRegion | PublicLogout;
+
+        private static bool PublicSpot(CharacterClone body)
+        {
+            return Copies.Permitted(body.Region) && RoadGraph.PublicFloor(body.Map, body.Location) &&
+                body.Map.CanFit(body.Location, 16, true, false);
+        }
+
+        private static void Locations()
+        {
+            foreach (CharacterClone body in Doubles)
+            {
+                Mobile source = body.Original;
+                Map map = body.Map;
+                Point3D spot = body.Location;
+                int flags = 0;
+                if (body.Available && WorldActors.Playable(map))
+                {
+                    flags |= Ready;
+                    if (body.Home == Point3D.Zero)
+                        flags |= NoHome;
+                    if (PublicSpot(body))
+                        flags |= PublicSite;
+                    if (map == source.LogoutMap)
+                    {
+                        Point3D logout = source.LogoutLocation;
+                        flags |= SameFacet;
+                        if (Math.Abs(spot.X - logout.X) > 6 || Math.Abs(spot.Y - logout.Y) > 6)
+                            flags |= BeyondXY;
+                        if (Math.Abs(spot.Z - logout.Z) > 8)
+                            flags |= BeyondZ;
+                        if (Region.Find(logout, map) == body.Region)
+                            flags |= SameRegion;
+                        if (RoadGraph.PublicFloor(map, logout))
+                            flags |= PublicLogout;
+                    }
+                }
+                Sites.Add(body, new Site { Facet = map, District = body.Region, Point = spot,
+                    Flags = flags, Added = Growth.Added(body) });
+            }
+        }
+
+        internal static void Visit(CharacterClone body, bool local, bool day)
+        {
+            Site site;
+            if (!Sites.TryGetValue(body, out site))
+                return;
+            int[] c = site.Counts;
+            ++c[0];
+            if (local)
+                ++c[1];
+            if (day)
+                ++c[2];
+            if (local && day)
+                ++c[3];
+
+            // Strict counterfactual only. The native visit still gets the original location and local flag.
+            if (!local && (site.Flags & SameArea) == SameArea && (site.Flags & (BeyondXY | BeyondZ)) != 0 &&
+                body.Map == site.Facet && body.Region == site.District && body.Location == site.Point &&
+                body.Original.LogoutMap == body.Map && Region.Find(body.Original.LogoutLocation, body.Map) == body.Region &&
+                RoadGraph.PublicFloor(body.Map, body.Original.LogoutLocation) && PublicSpot(body))
+            {
+                ++c[4];
+                if (day)
+                    ++c[5];
+            }
+        }
+
+        internal static void Action(CharacterClone body, int kind)
+        {
+            Site site;
+            if (Sites.TryGetValue(body, out site))
+                ++site.Counts[kind];
+        }
+
+        private static void Summary()
+        {
+            SortedDictionary<int, int[]> result = new SortedDictionary<int, int[]>();
+            foreach (Site site in Sites.Values)
+            {
+                int key = site.Flags + (site.Added ? AddedDouble : 0);
+                int[] group;
+                if (!result.TryGetValue(key, out group))
+                    result.Add(key, group = new int[23]);
+                ++group[0];
+                for (int i = 0; i < site.Counts.Length; ++i)
+                {
+                    group[i * 2 + 1] += site.Counts[i];
+                    if (site.Counts[i] != 0)
+                        ++group[i * 2 + 2];
+                }
+            }
+            StringBuilder data = new StringBuilder();
+            foreach (KeyValuePair<int, int[]> row in result)
+                data.Append(row.Key).Append('\t').AppendLine(String.Join("\t", row.Value));
+            File.WriteAllText("_lw/locality.tsv", data.ToString());
+        }
+
         private static void Read(string cut)
         {
             if (cut == "pulse")
@@ -72,7 +185,12 @@ namespace LW
                 Fingerprint(cut);
                 Growth.Fingerprint(cut);
                 if (cut == "started")
+                {
+                    Locations();
                     File.WriteAllText("_lw/opening.tsv", SaveBills.ReadBills);
+                }
+                else
+                    Summary();
             }
             else
             {

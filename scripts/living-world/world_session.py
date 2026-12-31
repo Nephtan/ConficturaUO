@@ -140,6 +140,10 @@ def accept(lab,meta,cut,arm):
     meta["checkpoint"] = w.describe(child)
     meta["closingBills"] = bills(child,rows(folder,"closing"))
     meta["rotation"] = [int(i) for i in mark[-2:]]
+    # Keep this aggregate readout separate from the checks deciding whether to promote the new world.
+    data = rows(folder,"locality")
+    need(len(data)<=512 and all(re.fullmatch(r"[0-9]{1,9}(?:\t[0-9]{1,9}){23}",x) for x in data),"locality-format")
+    meta["locality"] = [list(map(int,x.split("\t"))) for x in data]
     lab.space()
     work.same(work.SHARD,child)
     return child

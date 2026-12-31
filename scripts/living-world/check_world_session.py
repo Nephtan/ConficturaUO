@@ -3,6 +3,7 @@ import copy
 import gzip
 import io
 import json
+import re
 import subprocess
 import sys
 import zipfile
@@ -50,7 +51,120 @@ def readings(arm):
     return cut,samples,groups
 
 
+COLUMNS = ("turn", "local", "light", "localLight", "fixed", "fixedLight",
+           "moved", "visited", "rest", "study", "drill")
+
+
+def locality(rows):
+    """Total and distinct service by *opening* class. A fixed spot is only a counterfactual."""
+    need(type(rows)==list and 1<=len(rows)<=512,"missing-locality")
+    result = {}
+    last = -1
+    for row in rows:
+        need(type(row)==list and len(row)==24 and all(type(x)==int and 0<=x<=999999999 for x in row),
+             "locality-row")
+        key,n = row[:2]
+        need(last < key < 512 and n>0,"locality-bucket")
+        last = key
+        mask = key & 255
+        need((mask==0 or mask&1) and (mask&8 or mask<8),"invalid-location")
+        totals = row[2::2]
+        people = row[3::2]
+        need(all((a==b==0 or 1<=b<=min(n,a)) for a,b in zip(totals,people)),"distinct")
+        for values in (totals,people):
+            grants,local,day,both,fixed,lit,moves,visits,rest,study,drill = values
+            need(max(local,day,fixed)<=grants and both<=min(day,local) and lit<=min(day,fixed)
+                 and max(moves,visits)<=both and max(rest,study,drill)<=grants,"subset")
+        need(sum(totals[6:])==totals[0] and sum(totals[6:8])<=totals[3] and
+             max(people[6:])<=people[0]<=sum(people[6:]) and
+             totals[3]>=max(0,totals[1]+totals[2]-totals[0]) and
+             totals[1]+totals[4]<=totals[0] and totals[3]+totals[5]<=totals[2] and
+             totals[1]-totals[3]+totals[4]-totals[5]<=totals[0]-totals[2],"partition")
+        group = result.setdefault("extra" if key&256 else "baseline",
+                                  dict(loaded=0, ready=0, sameFacet=0, distant=0, across=0, heightOnly=0,
+                                       sameRegion=0, safeSpot=0, originalPublic=0, withoutHome=0))
+        group["loaded"] += n
+        if mask&1:
+            group["ready"] += n
+        if mask&8:
+            group["sameFacet"] += n
+        if mask&48:
+            group["distant"] += n
+            group["across" if mask&16 else "heightOnly"] += n
+            if mask&64:
+                group["sameRegion"] += n
+                if mask&4:
+                    group["safeSpot"] += n
+                    if mask&128:
+                        group["originalPublic"] += n
+                        if mask&2:
+                            group["withoutHome"] += n
+        if totals[4]:
+            same_area = 1|4|8|64|128  # eligible, public here and at logout, same map and region
+            need(mask&same_area==same_area and mask&48,"ineligible-shadow")
+        for name,a,b in zip(COLUMNS,totals,people):
+            pair = group.setdefault(name,[0,0])
+            pair[0] += a
+            pair[1] += b
+    need({k:v["loaded"] for k,v in result.items()}==dict(baseline=872,extra=633),"cohort")
+    return result
+
+
+def location_controls():
+    # A quiet displaced visitor at noon, and a local walk then contact.
+    a = [239,872,1,1,0,0,1,1,0,0,1,1,1,1,0,0,0,0,0,0,1,1,0,0]
+    b = [463,633,2,1,2,1,2,1,2,1,0,0,0,0,1,1,1,1,0,0,0,0,0,0]
+    result = locality([a,b])
+    assert result["baseline"]["fixedLight"]==[1,1] and result["extra"]["moved"]==[1,1]
+    idle = locality([[0,872]+[0]*22,[256,633]+[0]*22])
+    assert idle["baseline"]["turn"]==[0,0]
+    cases = sum(reject(locality,rows) for rows in ([],[a],[a,a,b],[a,b[:-1]],[b,a]))
+    for i,x in ((0,207),(0,233),(0,111),(0,3),(1,873),(2,0),(3,2),(4,1),(6,0),(8,1),
+                (10,0),(11,0),(12,2),(14,1),(20,2),(21,-1)):
+        changed = a[:]
+        changed[i] = x
+        cases += reject(locality,[changed,b])
+    print("Location controls",cases,"rejected")
+
+
+def verify_visit(label,digest):
+    need(re.fullmatch(r"lw[0-9]{3,5}",label) and re.fullmatch("[0-9a-f]{64}",digest),"visit-key")
+    raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence"/(label+".json.gz")))
+    need(w.sha(raw)==digest,"evidence")
+    data = json.loads(raw)
+    need(data["success"] and data["args"]["label"]==label and data["args"]["probe"]=="Onward" and
+         data["rotation"]==[5,1] and data["exe"]==live.onward.candidate_image.SHA and
+         data["registryProof"]["inputs"]==live.onward.REGISTRY,"origin")
+
+    with w.exclusive():
+        latest = w.current()
+        w.lineage(latest)
+        n = data["prior"]["generation"]
+        checked = []
+        for key,field in (("prior","openingBills"),("checkpoint","closingBills")):
+            name = "cut-%016d-%s.json"%(n+len(checked),data[key]["checkpoint"])
+            need(re.fullmatch(r"cut-\d{16}-[a-f0-9]{64}\.json",name),"cut-key")
+            cut = json.loads(w.observe(w.ROOT/name))
+            need(w.name(cut)==name and w.describe(cut)==data[key],"saved-cut")
+            w.verify_all(cut)
+            need(live.bills(cut,live.ledger(cut))==data[field],"ledger")
+            checked.append(cut)
+        parent,child = checked
+        work.check_progress(parent,child)
+        need(child["origin"]==label and data["dataTree"]==child["source"] and
+             child["number"]<=latest["number"],"world")
+        folder = work.SHARD/("_lw"+str(n))
+        need(live.identities(parent,live.closed(),live.rows(folder,"onward"),live.rows(folder,"growth"))==
+             data["identities"],"identity-check")
+        for field,cut in (("opening",parent),("closing",child)):
+            live.bills(cut,live.rows(folder,field))
+        need([list(map(int,x.split("\t"))) for x in live.rows(folder,"locality")]==data["locality"],"site-record")
+        print(n,"through",child["number"],"checked",len(child["files"]),"files, ledger and cohorts")
+    print(json.dumps(locality(data["locality"]),sort_keys=True))
+
+
 def controls():
+    location_controls()
     w.secure()
     need(len(work.origin_index())==5064,"cohort-size")
     current = w.current(full=True)
@@ -115,6 +229,9 @@ def controls():
 
 
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:]!=["--controls"]:
-        raise SystemExit("Use --controls.")
-    controls()
+    if __debug__ and sys.argv[1:]==["--controls"]:
+        controls()
+    elif __debug__ and len(sys.argv)==4 and sys.argv[1]=="--closed":
+        verify_visit(*sys.argv[2:])
+    else:
+        raise SystemExit("Use --controls or --closed LABEL SHA256.")

@@ -6,7 +6,7 @@ import world_store as store
 from world_store import need
 
 COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
-REGISTRY = "0cb50864711167e2f0641f1ec39c9282c0e9cc1b377e0b85540e8097b27057e4"
+REGISTRY = "b0600904b232b374d3390f13e0c9a444a65667f6ecff0fd005809a1349306811"
 
 
 def program(lab,args,meta):
@@ -89,6 +89,25 @@ def install(lab,meta,env):
     links = span(source("Crowd"),"        private static void Enumerate","        private static void VisitSites")
     links = links.replace("Local.ContainsKey(c)","Growth.Added(c)")
     edit("LWOnward.cs",("        // INSERT EXISTING IDENTITY READERS",people+links))
+
+    # Count opportunities in the existing visits only. No new AI, routes or changes to either position.
+    edit("Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs",
+        ("private static bool Permitted(Region region)", "internal static bool Permitted(Region region)"))
+    walk = "            return body.Move(direction);"
+    arrival = "                    m_Action = Activity.Visiting;"
+    pause = "            m_Action = Activity.Rest;"
+    other = "            if (body.Body.IsHuman && !body.Mounted)\n                body.Animate(m_Action"
+    edit("Custom/Shardfolk/CompanionLife.cs",
+        ("            if (!local || !Day(body))", """            bool daylight = Day(body);
+            LW.Onward.Visit(body, local, daylight);
+            if (!local || !daylight)"""),
+        (walk, """            bool moved = body.Move(direction);
+            if (moved)
+                LW.Onward.Action(body, 6);
+            return moved;"""),
+        (arrival, arrival+"\n                    LW.Onward.Action(body, 7);"),
+        (pause, pause+"\n            if (focus == null) LW.Onward.Action(body, 8);"),
+        (other, "            LW.Onward.Action(body, m_Action == Activity.Study ? 9 : 10);\n"+other))
 
     lab.install(meta,"SaveBills")
     edit("LWSaveBills.cs",("state.Sequence != 31","state.Sequence < 31"))

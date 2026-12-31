@@ -3048,3 +3048,7 @@ Read-only summary, internal controls and lw430 timing cross-check. The first com
 ## 2026-12-31 20:43 UTC · M4-182 · Reconcile folded commerce by career
 
 The G9–20 history retained 400 identities and grants. All 4,840 non-grant tickets matched across the private reader, unique details and cumulative anonymous totals. 78 sellers and 12,880g in gross sales. Merchants had only meals. No transaction or inventory record exported. The real-time study continues.
+
+## 2026-12-31 21:06 UTC · M4-183 · Count lawful local opportunities on the next ordinary save
+
+One test observer for the existing forward session. No gameplay edit. Rebuilt the Onward register against the stock x64 executable and checked anonymous activity controls. The distance mismatch in lw431 remains unexplained. Preserve its progress.
