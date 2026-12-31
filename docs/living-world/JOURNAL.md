@@ -2952,3 +2952,7 @@ The registered isolated test at 7457a720 gave every requesting double a turn in 
 ## 2026-12-31 16:02 UTC · M4-158 · Register the connected Britain market with 400 residents and 871 doubles
 
 Sterile ClassicUO case lw429. Prepared admissions and a player stall, ordinary conversation and any naturally chosen purchase, plus an independent count of double activity and paired reopen. Offline controls rejected seven bad records. Corrected the lab reserve and quantified widespread completed waits in M4-157.
+
+## 2026-12-31 16:19 UTC · M4-159 · Connected daylight Britain with 400 residents and 871 synthetic doubles
+
+lw429 closed at 3fd6ba18. One Player listed 10 iron at 6g on an owned stall without a sale, bought a 40g axe from a public weaponsmith and received four replies. All 400 residents received offers. 95 doubles took 650 turns including 136 steps by 46 and zero host visits. The listing, tracked population and all 66 final files survived the cold check. Keep prior direct trade and stall purchases separate.
