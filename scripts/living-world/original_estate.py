@@ -23,8 +23,8 @@ def lock(lab):
                 "One matched original comparison")
 
 
-def instrument(lab, meta):
-    lab.require(meta["source"] == estate.OLD and lab.native_control, "Original fork only")
+def instrument(lab, meta, *, paired=False):
+    lab.require(paired or meta["source"] == estate.OLD and lab.native_control, "Original fork only")
     lab.install(meta,"OriginalSlots")
     file = lab.safe(lab.stage/lab.SCRIPT/"LWEstateBridge.cs")
     text = file.read_text("utf-8-sig")
@@ -49,7 +49,7 @@ def retain(lab, event, folder):
             return
     event["incomplete"] = True
 
-def graph(row, log, index, mark):
+def graph(row, log, index, mark, *, paired=False):
     f = row.split("\t")
     assert f[:2] == [mark,str(index)] and len(f)==32
     owner = check.find(log,"person",mark,"0")
@@ -64,7 +64,7 @@ def graph(row, log, index, mark):
     if index==0:
         assert f[10:12] == ["0","0"] and f[22:]==["0"]*3+["False"]*6+["0"]
     else:
-        assert index==4 and f[10:12]==["2","1"]
+        assert (index==4 or (paired and index in (1,2,3,5) and extra==0)) and f[10:12]==["2","1"]
         assert len(set(f[22:25]+[f[2],f[8],f[12],f[16],f[19],"0"])) == 9
         assert f[25:31] == ["True","True"]+[str(bool(extra))]*3+["False"]
     return extra

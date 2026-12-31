@@ -29,12 +29,12 @@ def lock(lab):
                 and not lab.git("status","--porcelain"), "Only registered property recovery")
 
 
-def install(lab, meta):
+def install(lab, meta, *, candidate=NEW, tree=TREE):
     probe = meta['args']['probe']
     lab.require(probe in ('EstateBridge','QuestBridge'), 'Unknown bridge')
     old = lab.native_control
-    lab.require(lab.control == OLD and meta["source"] == (OLD if old else NEW)
-                and lab.git("rev-parse","HEAD:Data") == TREE and not meta["edits"], "Estate source")
+    lab.require(lab.control == OLD and meta["source"] == (OLD if old else candidate)
+                and lab.git("rev-parse","HEAD:Data") == tree and not meta["edits"], "Estate source")
     lab.install(meta, "UmbraGuard")
     base = lab.stage/lab.SCRIPT
     session = lab.safe(base/"LWSession.cs")
@@ -169,13 +169,16 @@ def workspace(lab, owner, used):
     lab.require(not Path(name).exists(), "Child stage still present")
 
 
-def series(lab, args, meta, used, *, check=None):
+def series(lab, args, meta, used, *, check=None, release=None):
     if check is None:
         import check_estate_bridge as check
     owner = lab.stage
     package = lab.safe(owner/"original.zip")
     source, target = copy.copy(args), copy.copy(args)
     source.source, target.source = OLD, NEW
+    if release:
+        check = release
+        target.source, target.arch = release.NEW, "x64"
     main = meta["original"] = dict(args=vars(source),boots=[])
     current = meta["candidate"] = dict(args=vars(target),boots=[])
 
@@ -214,7 +217,16 @@ def series(lab, args, meta, used, *, check=None):
         current["software"] = software(lab,current,None)
         current["input"] = load_original(lab,image,before)
         for i in (1,2,3):
-            boot(current,target,fresh,i)
+            last = boot(current,target,fresh,i)
+            if release and i == 1:
+                unsold = matched.Parent(lab,last["current"])
+        if release:
+            # Distinct rollback proof. Retain the complete sold state and reopen
+            # the preceding unsold pair with the same isolated candidate.
+            import pair_restore
+            pair_restore.detached(lab,"old",last["image"])
+            unsold.copy_into_empty(lab)
+            boot(current,target,fresh,5)
     with workspace(lab,owner,used):
         lab.native_control = True
         main["restored"] = software(lab,main,package,main["software"])

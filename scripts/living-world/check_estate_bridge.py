@@ -59,11 +59,15 @@ def preflight(argv=trial.ARGS, expected=trial.REGISTRIES):
                 raise RuntimeError("Missed compiler boundary")
     assert pins == expected, "Pin exact compiled inputs"
 
-def guard(boot, index):
+def guard(boot, index, *, paired=False):
     write, old = index < 3, index in (0,4)
     assert boot["index"] == index and not boot.get("incomplete") and not boot.get("estateStop")
     assert boot["forceCompile"] and boot["audited"] and not boot.get("forced")
-    assert boot["save"] == boot["writeReturned"] == write and not list(umbra.alarms(boot))
+    assert boot["save"] == boot["writeReturned"] == write
+    if not paired:
+        assert not list(umbra.alarms(boot))
+    else:
+        assert boot["testPolicy"] == lab.TEST_POLICY
     rows, guards, queues = boot["rows"], boot["guard"], boot["queues"]
     assert len(rows) == len(guards) == len(queues)+1+int(write) and len(queues) >= 2
     assert [r["kind"] for r in rows] == ["started"]+["pulse"]*(len(queues)-1)+["end"]+["saved"]*write
@@ -93,8 +97,9 @@ def guard(boot, index):
         assert all(n.startswith("Saves/") for n in boot["image"])
         assert sha256(json.dumps(boot["image"],sort_keys=True).encode()).hexdigest() == boot["current"]["manifest"]
     else:
-        assert boot["current"]["sequence"] == min(index,2) and boot["current"]["files"] == 21
-        assert len(boot["image"]) == (43 if index == 1 else 66)
+        generation = 1 if (paired and index==5) else min(index,2)
+        assert boot["current"]["sequence"] == generation and boot["current"]["files"] == 21
+        assert len(boot["image"]) == (43 if generation == 1 else 66)
 
 
 def entries(boot):
@@ -106,9 +111,12 @@ def find(log, tag, *start):
     return row
 
 
-def snapshot(log, mark, index, *, charged_copy=0):
+def snapshot(log, mark, index, *, charged_copy=0, paired=False):
     old = index in (0,4)
-    sold = index in (2,3) or (index == 1 and mark != "opened")
+    if paired:
+        sold = index==3 or (index==2 and mark!="opened")
+    else:
+        sold = index in (2,3) or (index == 1 and mark != "opened")
     # Normalize only the cut label. Serial, parent, ownership, lock and access all participate.
     select = lambda name,*args: find(log,name,mark,*args)
     body = []
@@ -170,26 +178,32 @@ def clocks(seal,saved,opening,boot):
         assert opening[0]-saved[0]-delta <= int((boot["startupSeconds"]+1)*10_000_000)
 
 
-def verify(meta, through=4):
+def verify(meta, through=4, *, release=None):
     a,b = meta["original"],meta["candidate"]
-    history = {0:a["boots"][0]}
-    for i in range(1,min(through+1,4)):
-        history[i] = b["boots"][i-1]
-    if through == 4:
-        history[4] = a["boots"][1]
-    assert len(a["boots"]) == 1+int(through==4) and len(b["boots"]) == min(through,3)
+    paired = release is not None
+    reader = release if paired else trial
+    order = (0,1,2,3,5,4) if paired else (0,1,2,3,4)
+    stages = order[:order.index(through)+1]
+    history = {}
+    for record,expected in ((a,[i for i in stages if i in (0,4)]),(b,[i for i in stages if i not in (0,4)])):
+        assert [v["index"] for v in record["boots"]] == expected
+        history.update(zip(expected,record["boots"],strict=True))
+    charged = {}
     snapshots = {}
-    for index,boot in history.items():
+    for index in stages:
+        boot = history[index]
         old = index in (0,4)
         record = a if old else b
-        assert record["source"] == (trial.OLD if old else trial.NEW) and not record["edits"]
-        assert record["registryProof"]["inputs"] == trial.REGISTRIES[record["source"]]
+        assert record["source"] == (trial.OLD if old else reader.NEW) and not record["edits"]
+        assert record["registryProof"]["inputs"] == reader.REGISTRIES[record["source"]]
         assert record["software"]["exe"] == boot["exe"] == record["exe"]
         assert record["software"]["registry"] == record["register"] and record["locked"] == 2
         if not old:
-            assert record["dataTree"] == trial.TREE and record["bridgeInputs"] == a["bridgeInputs"]
+            assert record["dataTree"] == reader.TREE and record["bridgeInputs"] == a["bridgeInputs"]
             assert a["boots"][0]["image"] == b["input"]
-        guard(boot,index)
+        if paired:
+            release.binding(record, boot, old)
+        guard(boot,index,paired=paired)
         log = entries(boot)
         count = len(boot["queues"])-1
         marks = ["opened","checked"]+["p"+str(n+1) for n in range(count)]+["end"]
@@ -197,36 +211,45 @@ def verify(meta, through=4):
             marks += ["seal","saved"]
         assert [r[1] for r in log if r[0] == "cut"] == marks
         assert [r[1] for r in log if r[0] == "keys"] == ["opened"]
-        assert len(log) == (17 if old else 18)*len(marks)+2+len(boot["queues"])+int(index in (0,1))
+        checkout = 2 if paired else 1
+        assert len(log) == (17 if old else 18)*len(marks)+2+len(boot["queues"])+int(index in (0,checkout))
+        if paired:
+            charged[index] = release.slots(boot,log,marks)
+            if index not in (0,4):
+                assert charged[index] == charged[1]
         assert find(log,"access") == [str(index),"True","False","True","True"]
         assert [r[0] for r in log if r[0] in ("seed","checkout")] == (
-            ["seed"] if index==0 else ["checkout"] if index==1 else [])
+            ["seed"] if index==0 else ["checkout"] if index==checkout else [])
         prev = -1
         for mark in marks:
             cut = find(log,"cut",mark)
             assert cut[0] == str(index) and int(cut[1]) >= prev
             prev = int(cut[1])
-            body, sale, timing = snapshots[index,mark] = snapshot(log,mark,index)
-            assert body == snapshots[0,"opened"][0], (index,mark,"physical custody")
+            extra = int(charged[index][-1]) if paired else 0
+            body, sale, timing = snapshots[index,mark] = snapshot(log,mark,index,paired=paired,charged_copy=extra)
+            if extra:
+                release.legacy(body,snapshots[0,"opened"][0],extra)
+            else:
+                assert body == snapshots[0,"opened"][0], (index,mark,"physical custody")
             assert timing[1:] == snapshots[index,"opened"][2][1:]
             origin = snapshots[0,"opened"][1]
-            if index in (0,4) or (index == 1 and mark == "opened"):
+            if index in (4,5) or index < checkout or (index == checkout and mark == "opened"):
                 assert sale == origin
             else:
                 assert sale[:2]+sale[3:4]+sale[5:7] == origin[:2]+origin[3:4]+origin[5:7]
-                assert sale == snapshots[1,"checked"][1]
+                assert sale == snapshots[checkout,"checked"][1]
         if index == 0:
             seed = find(log,"seed")
             assert seed == ["0",find(log,"person","opened","0")[0],find(log,"person","opened","1")[0],
                             find(log,"house","opened")[0],origin[0],find(log,"pets","opened")[3],
                             find(log,"pets","opened")[0],find(log,"pets","opened")[5],"True","False","True"]
-        if index == 1:
+        if index == checkout:
             opened = find(log,"person","opened","1")
-            assert find(log,"checkout") == ["1",opened[0],origin[0],origin[5],"Sold","False","47","13"]
-            assert snapshots[1,"opened"][2][0]-int(origin[9]) >= 60*10_000_000
+            assert find(log,"checkout") == [str(checkout),opened[0],origin[0],origin[5],"Sold","False","47","13"]
+            assert snapshots[checkout,"opened"][2][0]-int(origin[9]) >= 60*10_000_000
             assert log.index(next(r for r in log if r[0]=="access")) < log.index(next(r for r in log if r[0]=="checkout"))
         if index:
-            prior = index-1 if index < 4 else 0
+            prior = {1:0,2:1,3:2,4:0,5:1}[index]
             clocks(snapshots[prior,"seal"][2],snapshots[prior,"saved"][2],snapshots[index,"opened"][2],boot)
         if index in (2,3):
             assert boot["previous"] == history[1]["current"]
@@ -234,6 +257,8 @@ def verify(meta, through=4):
             assert len(prior_files) == 22 and prior_files.items() <= boot["image"].items()
         if index == 3:
             assert boot["image"] == history[2]["image"] and boot["current"] == history[2]["current"]
+        if index == 5:
+            assert boot["image"] == history[1]["image"] and boot["current"] == history[1]["current"]
         if index == 4:
             assert a["input"] == history[0]["image"] == boot["image"]
             assert a["restored"] == a["software"] and boot["current"] == history[0]["current"]

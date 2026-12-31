@@ -3016,3 +3016,7 @@ Recorded Jeremy’s continuity rule, captured G9 and G10 during normal operation
 ## 2026-12-31 19:14 UTC · M4-174 · Prepare to keep the same world on the next start
 
 Checked the exact x64 program, isolated continuation scripts, first and subsequent program environments, the retained growth index and 55 adverse controls. Verified G9 to G11 progress on the original service without opening another shard. Normal forward operation remains unverified.
+
+## 2026-12-31 19:23 UTC · M4-175 · Prepare a synthetic estate across both builds and both rollback boundaries
+
+Dry preparation only. The legacy compiler accepted the two staged script sets with the launcher edits exercised in memory. Ran check_estate_bridge.py --closed-376, original_estate.py --closed and estate_release.py --controls under scripts/living-world. All earlier outcomes stand. Preserve the 20-file original and the 43-file first paired cut in this empty synthetic fixture for the explicit rollback demonstration. It has no access to the operational test world. The sole native service continues to write normally. Verified all 440 references at its twelfth save with check_world_store.py --controls.
