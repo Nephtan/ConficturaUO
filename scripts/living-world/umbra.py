@@ -211,7 +211,7 @@ def alarms(boot):
                         yield dict(metric=name, end=end, stride=step, values=values)
 
 
-def evidence(lab, boot, clean=True):
+def evidence(lab, boot, clean=True, *, first_step=False):
     jobs, roster = (ARTISAN_JOBS, ARTISAN_CREW) if boot.get("workshops") else (JOBS, CREW)
     index, counters = boot["index"], boot["queues"]
     mixed = boot.get("mixedTown")
@@ -220,6 +220,14 @@ def evidence(lab, boot, clean=True):
         jobs, roster = mixed_town.JOBS, mixed_town.CREW
     stream = rows(boot)
     guard = [s.split("\t") for s in boot["guard"]]
+    admitted = set()
+    if first_step:
+        import step_publication
+        require(mixed and clean and boot["firstStep"] == "M4-67", "Unknown mixed study")
+        states = step_publication.prefixes(boot, True)
+        require(states == boot["stepStates"], "Lost step decision")
+        admitted = {i for i,s in enumerate(states) if s == "PENDING"}
+        require(len(admitted) <= 1 and ("RESOLVED" in states) == bool(admitted), "Unresolved alarm")
     process = boot["rows"]
     require(not boot.get("incomplete") and process and len(guard) == len(process) and
             ["\t".join(str(r[k]) for k in lab.fields) for r in process] == boot["closedCounts"],
@@ -231,7 +239,7 @@ def evidence(lab, boot, clean=True):
     crew = None
     for seq, (r, mark) in enumerate(zip(process, guard)):
         require(mark[:6] == list(map(str, (index, seq, r["kind"], r["ms"], r["queue"], r["handles"])))
-                and (mark[-1] == "-" or not clean and seq == len(guard)-1), "Unmatched pressure witness")
+                and (mark[-1] == ("reserved" if seen in admitted and r["kind"] == "pulse" else "-") or not clean and seq == len(guard)-1), "Unmatched pressure witness")
         if r["kind"] not in ("pulse", "end"):
             require(mark[6:13] == ["0"]*7, "Unexpected census")
             continue
@@ -279,8 +287,10 @@ def evidence(lab, boot, clean=True):
             ([[str(i), job, "True"] for i, job in enumerate(jobs)] if index == int(bool(mixed)) else []),
             "Unverified admission")
     if clean:
-        require(boot["save"] == boot["writeReturned"] and not list(alarms(boot)) and
-                all(m[-1] == "-" for m in guard) and seen > 0, "Suspect Town cut")
+        raw = list(alarms(boot))
+        require(boot["save"] == boot["writeReturned"] and len(raw) == len(admitted) and
+                all(a["metric"] == "reserved" and a["end"] in admitted for a in raw) and seen > 0,
+                "Suspect Town cut")
     return dict(people=crew, reports=len(guard), surveys=seen, owners=owners, epochDifferences=different,
                 slices=tick, drops=0)
 

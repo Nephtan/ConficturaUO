@@ -2658,3 +2658,7 @@ Pass args.label to double_stock.collect. The [offline cases](../../scripts/livin
 ## 2026-12-31 04:12 UTC · M4-85 · Eleven residents, 90 arrivals and a reservation stop during the private tour
 
 [A07](evidence/admin-a07.json.gz) is closed. The two independent reviews and [archive checker](../../scripts/living-world/check_admin_visit.py) matched the 392 records available and the single reserved alarm at 517.700 seconds of play. No menu crash identified. The client and server retired, the original inventory rechecked and no save or normal shutdown credited. [Current direction](M4.md#m4-85--eleven-residents-in-britain) protects what people own and shifts M4 to believable residents without a home-buying or self-sufficiency requirement. No new tour.
+
+## 2026-12-31 04:39 UTC · M4-86 · Register one mixed community with a guarded first step
+
+The compiled test guard, host, continuation and final readers now distinguish a new unserved acquisition from earlier visits. A pending interval blocks all growth and writing. Both pressure histories continue with no altered cadence. Offline checks covered missing peers, simultaneous faults, a ready cohort, publication batches, overlapping rises despite real movement, and the retained lw356 stop. See M4.md for the predeclared inputs and one-shot scope. Standalone legacy compilation passed with warnings. No population launched or credited.

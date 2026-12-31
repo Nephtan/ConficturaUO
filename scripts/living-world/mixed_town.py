@@ -145,10 +145,15 @@ def population(boot, seen, block, report):
     return count
 
 
-def service(boot, *, stopped=False):
+def service(boot, *, stopped=False, first_step=False):
     """Verify service within each rung. Counter growth and alarms span rungs."""
     stage = surveys = 0
     index = boot["index"]
+    decisions = None
+    current = 0
+    if first_step:
+        import step_publication
+        decisions = step_publication.prefixes(boot,True)
     baseline = {}
     timeline = []
     stream = rows(boot)
@@ -186,7 +191,9 @@ def service(boot, *, stopped=False):
         require(s[10:] == list(map(str, [due, served, True, ready])), "Wrong eligibility count")
         timeline[-1].update(surveys=surveys, span=elapsed, eligible=due, served=served,
                             unserved=population-served, last=int(s[0]))
-        if ready and stage < len(STAGES)-1:
+        blocked = first_step and decisions[current] == "PENDING"
+        current += 1
+        if ready and not blocked and stage < len(STAGES)-1:
             require(s[4] == "pulse", "Terminal enrollment")
             baseline, surveys, stage = raw, 0, stage+1
     if stopped:
@@ -311,9 +318,9 @@ def tool_cut(boot, phase):
     return town.digest(sorted(facts))
 
 
-def verified(boot, prior):
-    boot["verified"] = umbra.evidence(lab, boot)
-    boot["stages"] = service(boot)
+def verified(boot, prior, *, first_step=False):
+    boot["verified"] = umbra.evidence(lab, boot, first_step=first_step)
+    boot["stages"] = service(boot,first_step=first_step)
     boot["homes"] = registration(boot)
     require(boot["locked"] == umbra.reference()["locked"] and boot["timingProof"]
             and ("beforeDequeue" in boot["timingProof"]) == (boot["index"] == 1)
@@ -354,15 +361,19 @@ def ready(meta):
         require(lab.sha(root/(name+".cs")) == digest, "Changed stage")
 
 
-def run():
+def run(*, first_step=False):
     import check_lab_listener
     lab.preflight()
-    args, meta = enrollment()
+    if first_step:
+        import population_trial
+        args, meta = population_trial.enrollment()
+    else:
+        args, meta = enrollment()
     require(__debug__ and not lab.git("status","--porcelain") and
             not list(lab.scratch.glob(args.label + ".*")) and
             not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(), "Unavailable admission")
     out = lab.scratch/(args.label+".json")
-    study = meta["umbra"]
+    study = meta.setdefault("growth",{}) if first_step else meta["umbra"]
     with lab.exclusive() as used:
         meta["otherMiB"] = round(used/lab.MiB, 1)
         meta["listenerPreflight"] = check_lab_listener.check(lab)
@@ -374,7 +385,10 @@ def run():
                 meta["stageMiB"] = round(lab.usage([lab.stage])/lab.MiB, 1)
                 for index in range(3):
                     lab.continuation_room(used)
-                    ready(meta)
+                    if first_step:
+                        population_trial.ready(meta)
+                    else:
+                        ready(meta)
                     if index:
                         require(umbra.seal(parent) == study["admission"] and previous["sequence"] == index
                                 and lab.verify_pair() == previous and umbra.stage_files(lab) == image,
@@ -383,7 +397,9 @@ def run():
                         study.setdefault("beforeLoad", []).append(sorted(image.values()))
                     lab.launch(meta, args, env, index, index < 2)
                     boot = meta["boots"][-1]
-                    verified(boot, meta["boots"][-2] if index else None)
+                    if first_step:
+                        boot["rawGrowth"] = list(umbra.alarms(boot))
+                    verified(boot, meta["boots"][-2] if index else None,first_step=first_step)
                     if index:
                         boot["previous"] = lab.verify_pair(previous=True)
                         require(boot["previous"] == meta["boots"][0]["pair"], "Changed admission pair")
@@ -406,7 +422,7 @@ def run():
                 meta.update(success=True,endMiB=round(lab.usage([lab.stage])/lab.MiB,1))
             except Exception as error:
                 meta["failure"] = type(error).__name__
-                if isinstance(error,RuntimeError) and re.fullmatch("[a-zA-Z -]{1,80}", str(error)):
+                if (isinstance(error,RuntimeError) or first_step and isinstance(error, ValueError)) and re.fullmatch("[a-zA-Z -]{1,80}", str(error)):
                     meta["stop"] = str(error)
                 if meta["boots"]:
                     boot = meta["boots"][-1]

@@ -1,0 +1,250 @@
+// Disposable M4-67 only. No callback into gameplay. Claim numbers count acquisitions, not intentions.
+using System;
+using System.Collections.Generic;
+
+namespace LW
+{
+    internal sealed class FirstStep
+    {
+        private sealed class Claim
+        {
+            internal int Number;
+            internal long Born, Epoch, Until;
+            internal string Goal, Here;
+            internal bool Redirected, Uncertain;
+            internal long Walk = -1, Arrival = -1;
+        }
+
+        private readonly Dictionary<int, Claim> claims = new Dictionary<int, Claim>();
+        private readonly Dictionary<int, string> names = new Dictionary<int, string>();
+        private readonly SortedDictionary<int, int> pending = new SortedDictionary<int, int>();
+        private readonly List<int> retired = new List<int>();
+        private readonly Dictionary<int, string[]> actors = new Dictionary<int, string[]>();
+        private readonly List<int> holders = new List<int>();
+        private int number;
+        private long previous = -1;
+        private bool used;
+
+        internal string Obligations
+        {
+            get
+            {
+                List<string> result = new List<string>();
+                foreach (KeyValuePair<int, int> pair in pending)
+                    result.Add(pair.Key + "/" + pair.Value);
+                return result.Count == 0 ? "-" : String.Join(",", result.ToArray());
+            }
+        }
+
+        private static void Check(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Unverified reservation");
+        }
+
+        private static int N(string[] row, int index) { return Int32.Parse(row[index]); }
+        private static long T(string[] row, int index) { return Int64.Parse(row[index]); }
+
+        private static string Spot(string[] row, int start)
+        {
+            return N(row, start) + "/" + N(row, start+1) + "/" + N(row, start+2) + "/" + N(row, start+3);
+        }
+
+        private static string OnMap(string[] row, int facet, int start)
+        {
+            return N(row, facet) + "/" + N(row, start) + "/" + N(row, start+1) + "/" + N(row, start+2);
+        }
+
+        private void Position(string[] row, int id, long born)
+        {
+            Check(row.Length == 15 && T(row, 4) >= 0 && T(row, 9) > T(row, 10) && T(row, 10) > 0 &&
+                N(row, 5) == N(row, 11));
+            string tag = row[3], goal = Spot(row, 5), here = Spot(row, 11);
+            if (tag == "claim")
+                claims.Add(id, new Claim { Number = ++number, Born = born, Epoch = T(row, 4),
+                    Here = here, Goal = goal, Until = T(row, 9) });
+            Claim c = claims[id];
+            Check(c.Epoch == T(row, 4) && c.Here == here);
+            if (tag == "renew")
+            {
+                Check(c.Until <= T(row, 9));
+                c.Until = T(row, 9);
+            }
+            else if (tag == "redirect")
+            {
+                c.Goal = goal;
+                c.Redirected = true;
+                c.Arrival = c.Walk = -1;
+            }
+            else if (tag == "held")
+            {
+                Check(!holders.Contains(id) && actors[id][12] == "True" && here == Spot(actors[id], 8));
+                holders.Add(id);
+                foreach (int other in holders)
+                {
+                    if (other == id)
+                        continue;
+                    string[] coords = claims[other].Goal.Split('/');
+                    Check(N(coords, 0) != N(row, 5) || N(coords, 1) != N(row, 6) ||
+                        N(coords, 2) != N(row, 7) || Math.Abs(T(coords, 3)-T(row, 8)) >= 16);
+                }
+            }
+            else
+                Check(tag == "claim");
+            Check(c.Goal == goal && c.Until == T(row, 9));
+        }
+
+        private static void Walk(string[] row, Claim c)
+        {
+            Check(row.Length == 26 && T(row, 3) == c.Epoch && c.Arrival < 0 &&
+                c.Here == Spot(row, 10) && c.Goal == OnMap(row, 10, 17));
+            c.Here = Spot(row, 21);
+            bool next = N(row, 10) == N(row, 21) &&
+                Math.Max(Math.Abs(T(row, 11)-T(row, 22)), Math.Abs(T(row, 12)-T(row, 23))) == 1;
+            if (next && row[9] == "True" && row[20] == "True" && row[25] == "True" &&
+                N(row, 7) > 0 && N(row, 8) > 0 && OnMap(row, 10, 14) == c.Here)
+                c.Walk = T(row, 0);
+            else
+                c.Uncertain = true;
+        }
+
+        private void Inventory(IList<string> lines, long cut, int waiting, int routes, int count, bool end, bool work)
+        {
+            retired.Clear();
+            actors.Clear();
+            holders.Clear();
+            string phase = end ? "end" : "pulse";
+            string[] census = null;
+            Check(previous < cut && waiting >= 0 && routes >= 0 && count >= 0);
+            List<string[]> events = new List<string[]>();
+            long when = previous;
+            foreach (string line in lines)
+            {
+                string[] row = line.Split('\t');
+                Check(T(row, 0) >= when);
+                when = T(row, 0);
+                if (row[1] == "state" && row[3] == phase)
+                {
+                    int id = N(row, 2);
+                    Check(id > 0 && row.Length == 32 && (!names.ContainsKey(id) || names[id] == row[4]));
+                    actors.Add(id, row);
+                    names[id] = row[4];
+                }
+                if (row[1] == "queues")
+                {
+                    Check(census == null);
+                    census = row;
+                }
+                events.Add(row);
+            }
+            Check(census != null && census.Length == 10 && T(census, 0) <= cut && N(census, 2) == waiting &&
+                N(census, 3) == routes && N(census, 4) == count && N(census, 5) == actors.Count &&
+                names.Count == actors.Count && names.Count <= 25 && census[6] == (!work && actors.Count == 0).ToString()
+                && census[7] == "0" && census[8] == "True" && census[9] == "False");
+            for (int k = 0; k < names.Count; ++k)
+                Check(names.ContainsValue("lw-" + k));
+
+            string expect = null;
+            long born = -1;
+            foreach (string[] row in events)
+            {
+                string kind = row[1];
+                if (expect != null)
+                {
+                    Check(kind + "/" + row[2] + "/" + row[3] == expect);
+                    expect = null;
+                }
+                else
+                    Check(kind != "owner" && !(kind == "spot" && (row[3] == "claim" || row[3] == "renew")));
+                if (kind != "lease" && kind != "leg" && kind != "walk" && kind != "owner" && kind != "spot")
+                    continue;
+                int id = N(row, 2);
+                string tag = row[3];
+                Check(actors.ContainsKey(id) && T(row, 0) <= cut);
+                Claim c;
+                claims.TryGetValue(id, out c);
+                if (kind == "lease")
+                {
+                    Check(row.Length == 5 && (c == null) == (tag == "claim"));
+                    if (tag == "expire" || tag == "release")
+                    {
+                        retired.Add(c.Number);
+                        claims.Remove(id);
+                    }
+                    else
+                    {
+                        Check(tag == "claim" || tag == "renew");
+                        expect = "spot/" + id + "/" + tag;
+                        born = T(row, 0);
+                    }
+                    Check(N(row, 4) == claims.Count + (tag == "claim" ? 1 : 0));
+                }
+                else if (kind == "spot" && tag != "visit")
+                {
+                    Position(row, id, born);
+                    if (tag == "held")
+                        expect = "owner/" + id + "/" + names[id];
+                }
+                else if (kind == "owner")
+                    Check(row.Length == 6 && c.Epoch == T(row, 4) && row[5] == "True");
+                else if (c != null && kind == "leg" && tag == "arrived")
+                {
+                    Check(row.Length == 18 && c.Epoch == T(row, 4) && c.Here == Spot(row, 8) &&
+                        c.Here == c.Goal && c.Goal == OnMap(row, 8, 12));
+                    c.Arrival = T(row, 0);
+                }
+                else if (c != null && kind == "walk")
+                    Walk(row, c);
+            }
+            Check(expect == null && holders.Count == count && claims.Count == count);
+            foreach (int id in holders)
+                Check(claims.ContainsKey(id));
+        }
+
+        internal string Report(IList<string> lines, long cut, int waiting, int routes, int count,
+            bool end, bool work, int growth)
+        {
+            Inventory(lines, cut, waiting, routes, count, end, work);
+            string state = "NORMAL";
+            if (growth != 0 || pending.Count != 0)
+            {
+                Check(work && !end && previous >= 0 && cut - previous < 10000 &&
+                    (growth == 0 || (!used && (growth == 1 || growth == 2))));
+                foreach (KeyValuePair<int, Claim> active in claims)
+                {
+                    Claim c = active.Value;
+                    int id = active.Key;
+                    Check(!c.Uncertain);
+                    if (c.Arrival >= 0)
+                    {
+                        Check(c.Here == c.Goal && actors[id][24] == "False" && cut - c.Arrival < 15000);
+                        continue;
+                    }
+                    Check(actors[id][24] == "True");
+                    if (c.Walk > previous)
+                        continue;
+                    Check(c.Walk < 0 && !c.Redirected && c.Born > previous && cut - c.Born < 5000);
+                    if (growth != 0)
+                        pending.Add(id, c.Number);
+                    else
+                        Check(!pending.ContainsKey(id) || pending[id] != c.Number);
+                }
+                if (growth != 0)
+                {
+                    Check(pending.Count > 0);
+                    state = "PENDING";
+                    used = true;
+                }
+                else
+                {
+                    foreach (KeyValuePair<int, int> old in pending)
+                        Check(retired.Contains(old.Value) || (claims.ContainsKey(old.Key) && claims[old.Key].Number == old.Value));
+                    pending.Clear();
+                    state = "RESOLVED";
+                }
+            }
+            previous = cut;
+            return state;
+        }
+    }
+}

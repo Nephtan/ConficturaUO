@@ -461,7 +461,7 @@ def prepare(meta, args, predecessor=None):
         if args.journey:
             import journey
             journey.install(sys.modules[__name__], meta, args.district, args.field_trace, args.service_origin,
-                            args.careers, args.ore_pair or args.iron_ask)
+                            args.careers, args.ore_pair or args.iron_ask or "firstStep" in meta)
         if args.trade_audit:
             import trade_audit
             trade_audit.install(sys.modules[__name__], meta, args.refill_pair)
@@ -613,7 +613,10 @@ def prepare(meta, args, predecessor=None):
             body = body.replace(line, line + b"\n            LW.Progression.Identity(this, " + starting + b");")
         atomic(path, body)
         meta["probes"]["birthSite"] = sha(path)
-    if "umbra" in meta:
+    if "firstStep" in meta:
+        import population_trial
+        population_trial.install(sys.modules[__name__], meta, env)
+    elif "umbra" in meta:
         import umbra
         umbra.install(sys.modules[__name__], meta, env)
     if args.probe == "Supplies":
@@ -720,7 +723,7 @@ def sustained_growth(records, field, name, long_window):
 
 
 def samples(folder, meta, event, observer=None, final=False):
-    if meta["args"]["probe"] == "Reservations":
+    if meta["args"]["probe"] == "Reservations" or "firstStep" in meta:
         return observer.sample(sys.modules[__name__], folder, meta, final)
     return pressure(meta, event, folder)
 
@@ -733,14 +736,26 @@ def viewer_once(args):
     return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves"))
 
 
-def pressure(meta, event, folder, stamped=None):
+def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
     file = folder / "counts.tsv"
     rows = []
     dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_watch"))
-    require((stamped is not None) == (meta["args"]["probe"] == "Reservations"), "Unexpected pressure source")
+    first = "firstStep" in meta
+    require(first == (evidence is not None) and (not first or
+            meta["args"]["probe"] == "Town" and event.get("firstStep") == "M4-67") and
+            (stamped is not None) == (first or meta["args"]["probe"] == "Reservations"),
+            "Unexpected pressure source")
+    if first:
+        import step_publication
+        require(evidence["index"] == event["index"] and evidence["save"] == event["save"] and
+                evidence["closedCounts"] == stamped[0] and
+                evidence["queues"] == [list(map(int,line.split("\t"))) for line in stamped[1]], "Wrong first-step peer")
+        steps = step_publication.prefixes(evidence,final)
+        event["stepStates"] = steps
+    dual_cadence |= first
     if stamped is not None or file.exists():
         if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
@@ -785,8 +800,14 @@ def pressure(meta, event, folder, stamped=None):
                  or meta["args"].get("visit_doubles") or meta["args"].get("visit_aid")
                  or meta["args"].get("visit_saves") or meta["args"].get("visit_watch"))
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
+        if first:
+            require(len(steps) == len(counters), "Missing step witness")
         for window in windows:
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
+                if first and key == "reserved" and steps[len(window)-1] == "PENDING":
+                    # The independent raw-claim replay already required this rise, both other
+                    # series clear, both vetoes closed and no earlier observation interval.
+                    continue
                 sustained_growth(window, i, key, dual_cadence)
     return rows
 
@@ -964,7 +985,10 @@ def launch(meta, args, env, index, write):
         observer = reservation_fixture.Publications(event, env)
     if "tinkerCatalog" in meta:
         event["batchSurplus"] = 10
-    if "umbra" in meta:
+    if "firstStep" in meta:
+        import population_trial
+        observer = population_trial.pin(meta, event, env, seconds)
+    elif "umbra" in meta:
         import umbra
         umbra.pin(meta, event, env, seconds)
     if args.turns:
@@ -1138,8 +1162,11 @@ def launch(meta, args, env, index, write):
             if args.probe == "StableReturn":
                 stable_return.collect(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
-            if "umbra" in meta:
+            if "umbra" in meta or "firstStep" in meta:
+                import umbra
                 umbra.retain(sys.modules[__name__], event, folder)
+                if "firstStep" in meta:
+                    observer.collect(sys.modules[__name__], folder)
                 event["watchMs"] = watch
                 event["cuts"] = cuts_only(console.read_text("utf-8-sig", errors="replace")) if console.exists() else []
             if gate:
@@ -1276,7 +1303,7 @@ def launch(meta, args, env, index, write):
     event["rows"] = rows
     if "timerDelay" in meta:
         import timer_delay
-        edge = "workshop" in meta and event["workSeconds"] == 480
+        edge = ("workshop" in meta or "firstStep" in meta) and event["workSeconds"] == 480
         event["timingProof"] = timer_delay.verify(event, True, before_dequeue=edge)
     if "workBoundary" in meta:
         import work_boundary
@@ -1621,6 +1648,9 @@ def launch(meta, args, env, index, write):
             if event.get("mixedTown"):
                 from mixed_town import capture
             capture(sys.modules[__name__], event)
+    if "firstStep" in meta and write:
+        from mixed_town import capture
+        capture(sys.modules[__name__], event)
     if args.links:
         import boundaries
         headroom()

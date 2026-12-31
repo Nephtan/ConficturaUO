@@ -1,0 +1,136 @@
+// Only installed by the one registered M4-67 mixed Town. Legacy UmbraGuard remains intact.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+
+namespace LW
+{
+    internal static class UmbraGuard
+    {
+        private static readonly int[,] History = new int[5, 13];
+        private static readonly string[] Metrics = { "queue", "handles", "waiting", "routes", "reserved" };
+        private static readonly FirstStep Steps = new FirstStep();
+        private static int process, town, holders, waiting, routes, reserved, slices, drops;
+        private static long previous, cut;
+        private static bool invalid, stopped, terminal;
+        private static string[] block;
+        private static string status = "NORMAL";
+
+        internal static bool Blocked
+        {
+            get { return stopped || status == "PENDING"; }
+        }
+
+        internal static void Owner(bool same)
+        {
+            ++holders;
+            invalid |= !same;
+        }
+
+        internal static void Census(int w, int r, int h, List<string> lines, int ticks, int lost, long ms, bool valid)
+        {
+            invalid |= block != null || !valid;
+            waiting = w;
+            routes = r;
+            reserved = h;
+            block = lines.ToArray();
+            slices = ticks;
+            drops = lost;
+            cut = ms;
+        }
+
+        private static int Growth(int field, int sample, int value)
+        {
+            History[field, sample % 13] = value;
+            int flags = 0;
+            for (int stride = 1; stride <= 3; stride += 2)
+            {
+                int i = sample - 4 * stride;
+                if (i < 0)
+                    continue;
+                while (i < sample && History[field, i % 13] < History[field, (i + stride) % 13])
+                    i += stride;
+                if (i == sample)
+                    flags |= stride == 1 ? 1 : 2;
+            }
+            return flags;
+        }
+
+        internal static void Record(object[] line)
+        {
+            string kind = (string)line[0];
+            long ms = (long)line[1];
+            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
+            bool poll = kind == "pulse" || kind == "end";
+            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };
+            int[] flags = new int[5];
+            string alarm = "-";
+            for (int i = 0; i < (poll ? 5 : 2); ++i)
+            {
+                flags[i] = Growth(i, i < 2 ? process : town, values[i]);
+                if (flags[i] != 0 && alarm == "-")
+                    alarm = Metrics[i];
+            }
+
+            int rows = block == null ? 0 : block.Length;
+            // Test completeness even when reservation growth was the first signal.
+            bool incomplete = stopped || invalid || (block != null) != poll || drops != 0 ||
+                (poll && (rows < 1 || holders != reserved || slices != (int)line[20] || ms - previous > 20000)) ||
+                ms < previous || (process == 0) != (kind == "started") || terminal != (kind == "saved") ||
+                (int)line[11] != (terminal ? 1 : 0) || (int)line[23] != 0 ||
+                (int)line[4] != Session.Locked || (int)line[5] != 0 || (string)line[10] != "True" ||
+                (long)line[14] + 256L * 1024 * 1024 >= 2147483648L ||
+                (int)line[8] != (int)line[9] || (int)line[8] > 25 || (boot != "0" && boot != "1" && boot != "2");
+
+            if (incomplete || (alarm != "-" && alarm != "reserved"))
+                status = "STOP";
+            else if (poll)
+            {
+                try
+                {
+                    status = Steps.Report(block, cut, waiting, routes, reserved, kind == "end", boot == "1", flags[4]);
+                }
+                catch (Exception)
+                {
+                    status = "STOP";
+                    incomplete = true;
+                }
+            }
+            else
+                status = Blocked ? "STOP" : "NORMAL";
+            stopped |= status == "STOP";
+            if (incomplete && alarm == "-")
+                alarm = "incomplete";
+            File.AppendAllText("_lw/umbra.tsv", String.Join("\t", new object[] {
+                boot, process, kind, ms, values[0], values[1], waiting, routes, reserved, holders, rows, slices,
+                drops, alarm }) + Environment.NewLine);
+
+            // This is the publication boundary for counts, queues, owner events and both histories.
+            string path = "_lw/decision-" + process;
+            File.WriteAllText(path + ".part", String.Join("\t", new object[] {
+                process, kind, ms, cut, status, Blocked, Steps.Obligations, flags[0], flags[1], flags[2],
+                flags[3], flags[4], incomplete }) + Environment.NewLine);
+            File.Move(path + ".part", path + ".tsv");
+            if (stopped)
+            {
+                Core.Kill(false);
+                throw new InvalidOperationException("Mixed Town stopped");
+            }
+            if (poll)
+                ++town;
+            ++process;
+            terminal = kind == "end";
+            previous = ms;
+            block = null;
+            cut = 0;
+            waiting = routes = reserved = holders = slices = drops = 0;
+        }
+
+        internal static void BeforeWrite(string name)
+        {
+            if (Blocked || !terminal || name != "save")
+                throw new InvalidOperationException("No clean terminal observation");
+        }
+    }
+}

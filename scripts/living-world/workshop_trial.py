@@ -48,6 +48,9 @@ def registration(meta):
 
 
 def combined(meta):
+    if "firstStep" in meta:
+        import population_trial
+        return population_trial.registered(meta)
     if "toolTown" in meta:
         import tool_town
         return tool_town.combined(meta)

@@ -110,7 +110,7 @@ def install(lab, meta, cycle=False):
         traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
 
     compare = "plan != null && plan.ExpectedGain * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;"
-    if "toolTown" in meta:
+    if "toolTown" in meta or "firstStep" in meta:
         compare = compare.replace("plan.ExpectedGain", "plan.InputRank")
     substitute("WorkshopOrders", [
         ("            return " + compare,
