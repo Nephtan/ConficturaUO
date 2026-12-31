@@ -2900,3 +2900,7 @@ lw422 reconciled producer and worker counts, all six slots and the final cold pa
 ## 2026-12-31 13:50 UTC · M4-145 · Isolate page initiation while preserving order and completion
 
 The candidate uses the existing worker pool to start one write per occupied file slot. A worker starts only the bytes that the queue owns. Ten file cases passed including a held page, failures and inline fallback. Removed an ambiguity in the observation overlay before the offline compile. Compare one full populated series to lw422 without changing the application yet.
+
+## 2026-12-31 14:03 UTC · M4-146 · All warm game updates stayed under half a second with queued starts
+
+The 25-person comparison finished with 4,185 completed pages and unchanged cold identity, grants and 118 bill summaries. Warm callback p95 fell to 316.82 ms. Pre-idle p95 rose to 14.46s, including three 9s spans after slot publication. Keep the diagnostic separate from the release build. Resolve the late interval using the same population and alternating starts.
