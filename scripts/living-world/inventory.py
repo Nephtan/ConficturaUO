@@ -56,6 +56,13 @@ def build(folder, meta, actors=False, vendors=False):
                  "/p:Configuration=Release", "/p:Platform=x86", "/p:UseSharedCompilation=false",
                  "/p:ImportDirectoryBuildProps=false", "/p:ImportDirectoryBuildTargets=false"], "build.log", env)
     exe = core / "bin/Release/ConficturaServer.exe"
+    scan(folder, meta, exe, env, actors, vendors)
+
+
+def scan(folder, meta, exe, env, actors, vendors):
+    """Read a prepared input tree with the exact matching core as the script reference."""
+    core = folder / "Data/System/Source"
+    project = core / "Server.csproj"
     meta.update(exe=lab.sha(exe), truth=lab.truth(folder), driver=lab.sha(driver),
                 compiler=lab.sha(roslyn / "csc.exe"))
     for dll in roslyn.glob("*.dll"):
@@ -65,19 +72,21 @@ def build(folder, meta, actors=False, vendors=False):
             "System.Reflection.Metadata", "System.Memory", "System.Runtime.CompilerServices.Unsafe"]
     sources = [str(driver)]
     if actors or vendors:
-        # The prior scanner remains byte-for-byte untouched. Add a read-only pass to a stage copy.
-        require(not (actors and vendors), "One semantic extension per pass")
+        # Both read-only extensions run on the same immutable script compilation.
         check_reference(meta)
-        extension = "AISurvey" if actors else "VendorSurvey"
-        extra = lab.here / (extension + ".cs.txt")
+        extensions = (["AISurvey"] if actors else []) + (["VendorSurvey"] if vendors else [])
         text = driver.read_text("utf-8-sig")
         anchor = "                    Inspect(tree,comp.GetSemanticModel(tree),layer);"
         require(text.count(anchor) == 1, "Semantic scanner hook drift")
-        new = text.replace(anchor, anchor + '\n                if (layer=="script") ' + extension + '.Save(comp);')
-        (folder / "Discover.cs").write_text(new, encoding="utf8", newline="\n")
-        shutil.copyfile(extra, folder / (extension + ".cs"))
-        sources = ["Discover.cs", extension + ".cs"]
-        meta["actorDriver" if actors else "vendorDriver"] = {key: lab.sha(folder / key) for key in sources}
+        calls = "".join('\n                if (layer=="script") ' + name + '.Save(comp);' for name in extensions)
+        (folder / "Discover.cs").write_text(text.replace(anchor, anchor + calls), encoding="utf8", newline="\n")
+        sources = ["Discover.cs"]
+        for name in extensions:
+            shutil.copyfile(lab.here / (name + ".cs.txt"), folder / (name + ".cs"))
+            sources.append(name + ".cs")
+        for name in extensions:
+            meta["actorDriver" if name == "AISurvey" else "vendorDriver"] = {
+                key: lab.sha(folder / key) for key in ("Discover.cs", name + ".cs")}
     lab.command([str(roslyn / "csc.exe"), "/nologo", "/platform:x64", "/optimize+", "/out:Discover.exe",
                  "/langversion:latest", "/reference:" + str(framework / "Facades/netstandard.dll")] +
                 ["/reference:" + r + ".dll" for r in refs] + sources, "scanner.log", env)
