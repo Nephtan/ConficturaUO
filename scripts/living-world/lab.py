@@ -805,8 +805,9 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
                     record["clients"] <= visiting * int(staff_client(meta["args"]["label"], event["index"]) if meta["args"].get("visit_saves")
                                                        else event["index"] < 2) and
-                    record["accounts"] == event.get("locked", 0) + visiting + int(any(
-                        meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
+                    record["accounts"] == event.get("locked", 0) + visiting + int(
+                        meta["args"].get("visit_aid") != "resident" and any(
+                            meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":

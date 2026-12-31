@@ -332,7 +332,11 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
     if doubles:
         import visit_tailor
         import check_visit_doubles
-        visit_tailor.session(event, index, guard=check_visit_doubles.pressure)
+        if "rescue" in event:
+            import visit_resident
+            visit_tailor.session(event, index, guard=visit_resident.pressure)
+        else:
+            visit_tailor.session(event, index, guard=check_visit_doubles.pressure)
         logged_in = str(index == 1)
     if plots:
         import home_plots

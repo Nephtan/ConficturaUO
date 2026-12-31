@@ -2706,3 +2706,7 @@ The staged monitor and the host no longer veto a healthy local trial for a raw g
 ## 2026-12-31 06:39 UTC · M4-97 · First full mixed roster saved, two starting areas blocked and cold entry still open
 
 lw393 on f1dd368b reached all 25, with 6,583 observed decisions and 101 arrivals. Two districts registered no steps and all 39 of their routes failed. One ordinary adventurer returned without a target. G2 saved 54 bills and 24,598g combined. The continuation space reserve stopped the run before the third boot. No G2 cold or release credit. Keep all prior failures. Reclaim only byte-verified duplicate lab files with independent archive pins before using the revised community.
+
+## 2026-12-31 06:56 UTC · M4-98 · Bind resident rescue to one death and preserve finite belongings
+
+The first overlay compile required the real long death counter. The legacy compiler accepted the corrected scripts. Registered a synthetic G1 fall, lawful fallback, second prepared fall, native player aid and G2 cold check. No runtime result yet.

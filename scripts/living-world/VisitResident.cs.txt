@@ -1,0 +1,258 @@
+// Sterile test. The second patient waits immobile for a real ClassicUO target.
+// No changes to resurrection, loot, attribution, access, timers or native movement.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.SkillHandlers;
+
+namespace LW
+{
+    internal static class VisitResident
+    {
+        private const string Log = "_lw/resident-aid.tsv";
+        private static int Boot;
+        private static ResidentMobile Patient;
+        private static PlayerMobile Visitor;
+        private static DoubleTombstone First, Second;
+        private static readonly Point3D Site = new Point3D(3002, 972, 0);
+        private static readonly Point3D StartAt = new Point3D(3003, 973, 0);
+        private static readonly Point3D Ground = new Point3D(3004, 971, 0);
+
+        private static void Write(params object[] row)
+        {
+            File.AppendAllText(Log, String.Join("\t", row) + Environment.NewLine);
+        }
+
+        private static void Need(bool ok, string code)
+        {
+            if (!ok)
+            {
+                Write("fault", code);
+                throw new InvalidOperationException("Resident aid: " + code);
+            }
+        }
+
+        private static void SetUp(Account account)
+        {
+            Need(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            account.Young = false;
+            Visitor = new PlayerMobile();
+            account[0] = Visitor;
+            using (new Server.Misc.RegenRates.RatePreview(Visitor))
+                Visitor.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Visitor);
+            Visitor.Name = "Alric";
+            Visitor.Race = Race.Human;
+            Visitor.Body = 400;
+            Visitor.Hunger = Visitor.Thirst = 20;
+            Visitor.InitStats(60, 10, 10);
+            Visitor.AddItem(new Shirt());
+            Visitor.AddItem(new LongPants());
+            Visitor.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Visitor.AddItem(pack);
+            Item potion = new ResurrectPotion();
+            pack.DropItem(potion);
+            potion.Location = new Point3D(100, 84, 0);
+            Visitor.LogoutMap = Map.Sosaria;
+            Visitor.LogoutLocation = StartAt;
+            Need(Visitor.Map == Map.Internal && Map.Sosaria.CanFit(StartAt, 16, true, true), "arrival");
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(Site, Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Create(staff, "tinker", "aid-maker").StartsWith("Created."), "create");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Patient = ResidentRegistry.DirectoryBodies()[0];
+            Patient.MoveToWorld(Site, Map.Sosaria);
+            Patient.Hunger = Patient.Thirst = 20;
+            // A known non-grant stack. No work step or fabricated trade ticket for the patient.
+            Gold coins = new Gold(37);
+            Patient.Backpack.DropItem(coins);
+            Bag bag = new Bag();
+            Patient.Backpack.DropItem(bag);
+            Item stolen = new Hammer();
+            bag.DropItem(stolen);
+            Board boards = new Board(7);
+            bag.DropItem(boards);
+            Dagger knife = new Dagger();
+            Patient.AddItem(knife);
+            Item other = new Scissors();
+            other.MoveToWorld(Ground, Map.Sosaria);
+            StolenItem.Add(stolen, Patient, Visitor);
+            StolenItem.Add(other, Patient, Visitor);
+            Need(coins.Parent == Patient.Backpack && boards.Parent == bag && bag.Parent == Patient.Backpack &&
+                stolen.Parent == bag && knife.Parent == Patient && knife.Layer == Layer.OneHanded, "prepared");
+            Write("before", Patient.Serial, Patient.Backpack.Serial, bag.Serial, stolen.Serial,
+                other.Serial, Visitor.Serial, potion.Serial, coins.Serial, boards.Serial, knife.Serial,
+                ResidentLoss.Purse(Patient));
+            Kill(false);
+            Need(stolen.Parent == pack && !StolenItem.IsStolen(stolen) && other.Parent == null &&
+                other.Map == Map.Sosaria && other.Location == Ground && StolenItem.IsStolen(other), "returns");
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Kill(bool accompanied)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Patient);
+            Need(Patient.Alive && !Patient.Deleted && Patient.Location == Site && !ResidentRegistry.Paused, "patient");
+            long prior = profile.Deaths;
+            Patient.Kill();
+            Need(!Patient.Alive && !Patient.Deleted && profile.Deaths == prior + 1 &&
+                profile.ReturnUtc - profile.DiedUtc == (accompanied ? 45 : 30) * TimeSpan.TicksPerSecond, "schedule");
+            Need(Patient.Memorial != null && Patient.Memorial.Current && Patient.Memorial.ItemID == 0x1167 &&
+                !Patient.Memorial.Movable && Patient.Memorial.Serial == Patient.MemorialSerial &&
+                Patient.Memorial.Location == Site && Patient.Memorial.Map == Patient.Map, "binding");
+            Patient.Resurrect();
+            Need(!Patient.Alive && !ResidentRescue.Immediate(Patient) &&
+                !ResidentRescue.Aid(Patient, Visitor, 2), "bypass");
+            Write("death", DateTime.UtcNow.Ticks, Patient.MemorialSerial, profile.DiedUtc, profile.ReturnUtc,
+                Patient.X, Patient.Y, Patient.Z, Visitor.CanSee(Patient));
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "setup");
+            if (Boot == 0)
+                SetUp(account);
+            else
+            {
+                Visitor = (PlayerMobile)account[0];
+                Patient = ResidentRegistry.DirectoryBodies()[0];
+            }
+            Need(account.Count == 1 && Visitor.Account == account && Visitor.AccessLevel == AccessLevel.Player &&
+                Visitor.NetState == null && Visitor.Player && !Visitor.Blessed && !Patient.Player &&
+                Patient.Account == null && Patient.NetState == null && ResidentRegistry.Count == 1 &&
+                ResidentRegistry.ActiveProfile(Patient).Request == "aid-maker" && ResidentRegistry.Paused, "role");
+            Cut(Boot == 0 ? "prepared" : "loaded");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && Visitor == e.Mobile && NetState.Instances.Count == 1 && Visitor.Alive &&
+                    Visitor.Map == Patient.Map && Visitor.Location == StartAt, "login");
+                ResidentRegistry.Pause(false);
+                Need(!Patient.Alive && !Visitor.CanSee(Patient) && Patient.Memorial != null &&
+                    Patient.Memorial.Patient(Visitor, 1) == Patient, "reloaded");
+                First = Patient.Memorial;
+                Cut("login");
+                Timer.DelayCall(TimeSpan.FromSeconds(0.2), Observe);
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(Boot == 1 && Visitor == e.Mobile, "exit");
+                ResidentRegistry.Pause(true);
+                Cut("disconnect");
+            };
+            ActorRoutine.Observed += delegate(Mobile actor, BaseAI shell, string decision, DateTime time)
+            {
+                if (actor == Patient && (decision == "return-home" || decision == "return-healer"))
+                    Write("service", decision, actor.Serial, DateTime.UtcNow.Ticks, actor.Alive);
+            };
+            Session.Observed += Cut;
+        }
+
+        private static void Observe()
+        {
+            if (Visitor.NetState == null || ResidentRegistry.Paused)
+                return;
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Patient);
+            if (Patient.Alive && Second == null)
+            {
+                Cut("fallback");
+                Need(profile.Deaths == 1 && profile.DiedUtc == 0 && Patient.Memorial == null &&
+                    Patient.MemorialSerial == 0 && Visitor.CanSee(Patient), "recovered");
+                Need(Visitor.Party == null && Patient.Party == null, "party");
+                Patient.MoveToWorld(Site, Map.Sosaria);
+                // Prepared membership proves the second delay only. No invitation or fight credit.
+                Party party = new Party(Visitor);
+                Visitor.Party = party;
+                party.Add(Patient);
+                Need(Party.Get(Patient) == party && party.Contains(Patient), "accompanied");
+                Kill(true);
+                if (Party.Get(Patient) == party)
+                    party.Disband();
+                Second = Patient.Memorial;
+                Need(First.Deleted && !Object.ReferenceEquals(First, Second) && !First.Rescue(Visitor, 1) &&
+                    !Patient.Alive && Second.Current, "stale");
+                Need(!Visitor.CanSee(Patient) && Second.Patient(Visitor, 1) == Patient &&
+                    DoubleTombstone.Fits(Patient, Second), "aid");
+                Patient.Frozen = true;
+                Cut("waiting");
+                Visitor.SendMessage("Use your resurrection potion on the upright tombstone.");
+            }
+            else if (Patient.Alive)
+            {
+                Need(Second.Deleted && !Second.Rescue(Visitor, 1) && Patient.Memorial == null &&
+                    Patient.MemorialSerial == 0 && Patient.Location == Site && Visitor.CanSee(Patient), "once");
+                Patient.Frozen = false;
+                ResidentRegistry.Pause(true);
+                Cut("restored");
+                Visitor.SendMessage("Rescue recorded. You may log out.");
+                return;
+            }
+            Timer.DelayCall(TimeSpan.FromSeconds(0.2), Observe);
+        }
+
+        internal static void Used(Mobile actor, Mobile subject, Item item)
+        {
+            Need(Visitor == actor && Patient == subject && Second != null && Second.Deleted &&
+                Patient.Alive && item.Deleted && Visitor.Backpack.GetAmount(typeof(Bottle)) == 1, "charge");
+            Write("used", DateTime.UtcNow.Ticks, actor.Serial, subject.Serial, item.Serial, Patient.Hits);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(ResidentRegistry.Healthy && ResidentRegistry.Paused && NetState.Instances.Count == 0 &&
+                (Boot == 0 && !Patient.Alive && Patient.Memorial != null ||
+                 Boot == 1 && Patient.Alive && Second != null && Second.Deleted && !Patient.Frozen), "write");
+        }
+
+        internal static void Cut(string stage)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Patient);
+            Need(ResidentRegistry.Healthy && p != null && Patient.Corpse == null && p.LastCorpse == 0 &&
+                p.LostGold == 0 && p.Shroud == 0 && !Patient.Deleted && Patient.Backpack.Parent == Patient, "custody");
+            int stones = 0;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is DoubleTombstone)
+                    ++stones;
+                Corpse c = item as Corpse;
+                Need(c == null || c.Owner != Patient, "corpse");
+                if (item is Bag && item.Parent == Patient.Backpack || item is Board && item.RootParent == Patient ||
+                    item is Dagger && item.RootParent == Patient || item is Gold && item.RootParent == Patient ||
+                    item is Hammer && item.RootParent == Visitor || item is Scissors && item.Parent == null &&
+                    item.Map == Map.Sosaria && item.Location == Ground)
+                {
+                    Write("item", stage, item.GetType().Name, item.Serial, item.Amount, item.Layer,
+                        item.Parent is Mobile ? ((Mobile)item.Parent).Serial.Value :
+                        item.Parent is Item ? ((Item)item.Parent).Serial.Value : 0);
+                }
+            }
+            Need(stones == (Patient.Alive ? 0 : 1) && ((Patient.Memorial == null) == Patient.Alive), "stones");
+            Write("cut", stage, DateTime.UtcNow.Ticks, Patient.Serial, Patient.Backpack.Serial, Patient.FindBankNoCreate().Serial,
+                Visitor.Serial, Visitor.Backpack.Serial, p.Deaths, p.DiedUtc, p.ReturnUtc, Patient.MemorialSerial,
+                Patient.Alive, Patient.Hits, ResidentLoss.Purse(Patient), Patient.FindBankNoCreate().GetAmount(typeof(Gold)),
+                p.ReturnFees, Patient.X, Patient.Y, Patient.Z, Visitor.Backpack.GetAmount(typeof(ResurrectPotion)),
+                Visitor.Backpack.GetAmount(typeof(Bottle)), Patient.Frozen, Visitor.CanSee(Patient),
+                Patient.Memorial != null && Patient.Memorial.Current, ResidentRegistry.Paused);
+        }
+    }
+}
