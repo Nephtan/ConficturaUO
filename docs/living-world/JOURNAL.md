@@ -2756,3 +2756,7 @@ Both source reviews agreed on a single verified counter and a neighborhood prefe
 ## 2026-12-31 08:45 UTC · M4-109 · Register the same 25 trades at verified public service openings
 
 The bounded service-side survey is run directly at each admission for this test. Synthetic locations passed 25 rows and eight refusal controls. The preflight compiled 6,777 scripts including observers. No new service or cold claim yet.
+
+## 2026-12-31 08:59 UTC · M4-110 · Saved and cold-read 25 active residents after an empty-roster baseline
+
+lw403 ran from 6c1c52f5 without a player. Every resident moved and reached at least one destination. The 146 arrivals came with 28 failed routes, 26 in Ravendark. Two peer sales included a miner’s iron used by a smith to make and sell an Assassin Spike. All 25 builds, 190 personal rows, 223 tracked asset rows and the 66-file pair reconciled on cold read. The global item counters across the save differ. See M4.md and check_streets.py --closed for the exact scope.

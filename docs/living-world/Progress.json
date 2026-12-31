@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T08:45:26Z",
-  "resume": "Run lw403 under M4-95 and retain the actual registration, work and cold results. Check conversation and other player paths independently.",
+  "updated": "2026-12-31T08:59:21Z",
+  "resume": "Verify current quiet conversation and starter custody with an ordinary disposable ClassicUO visitor. Examine failed Ravendark destinations and combined player and resident persistence on this candidate. Do not rerun the completed mixed study.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -66,7 +66,8 @@
         "M4-105",
         "M4-106",
         "M4-107",
-        "M4-108"
+        "M4-108",
+        "M4-110"
       ]
     },
     {
@@ -121,7 +122,8 @@
         "M4-57",
         "M4-58",
         "M4-62",
-        "M4-106"
+        "M4-106",
+        "M4-110"
       ]
     },
     {
@@ -148,7 +150,8 @@
         "M4-32",
         "M4-33",
         "M4-34",
-        "M4-108"
+        "M4-108",
+        "M4-110"
       ]
     },
     {
@@ -170,7 +173,8 @@
         "M4-59",
         "M4-60",
         "M4-108",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     },
     {
@@ -545,7 +549,8 @@
         "M4-106",
         "M4-107",
         "M4-108",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     },
     {
@@ -810,7 +815,8 @@
         "M4-97",
         "M4-101",
         "M4-102",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     }
   ],
@@ -899,7 +905,8 @@
         "M4-105",
         "M4-106",
         "M4-107",
-        "M4-108"
+        "M4-108",
+        "M4-110"
       ]
     },
     "projectTruth": {
@@ -958,7 +965,8 @@
         "M4-58",
         "M4-61",
         "M4-62",
-        "M4-106"
+        "M4-106",
+        "M4-110"
       ]
     },
     "baseAndOmniAI": {
@@ -992,7 +1000,8 @@
         "M4-32",
         "M4-33",
         "M4-34",
-        "M4-108"
+        "M4-108",
+        "M4-110"
       ]
     },
     "spawnsAndFacets": {
@@ -1009,7 +1018,8 @@
         "M4-59",
         "M4-60",
         "M4-108",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     },
     "nativeNPCs": {
@@ -1185,7 +1195,8 @@
         "M4-105",
         "M4-106",
         "M4-108",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     },
     "earnedPrivateHomes": {
@@ -1485,7 +1496,8 @@
         "M2-M25",
         "M4-24",
         "M4-106",
-        "M4-107"
+        "M4-107",
+        "M4-110"
       ]
     },
     "professionLivelihoods": {
@@ -1982,7 +1994,8 @@
         "M4-36",
         "M4-40",
         "M4-41",
-        "M4-42"
+        "M4-42",
+        "M4-110"
       ]
     },
     "residentHomeVendors": {
@@ -2401,7 +2414,8 @@
         "M4-95",
         "M4-96",
         "M4-97",
-        "M4-109"
+        "M4-109",
+        "M4-110"
       ]
     },
     "restoreRollback": {
@@ -15236,6 +15250,13 @@
       "utc": "2026-12-31T08:45:26Z",
       "summary": "Register the same 25 trades at verified public service openings",
       "receipts": []
+    },
+    "M4-110": {
+      "utc": "2026-12-31T08:59:21Z",
+      "summary": "Saved and cold-read 25 active residents after an empty-roster baseline",
+      "receipts": [
+        "lw403.json.gz"
+      ]
     }
   }
 }
