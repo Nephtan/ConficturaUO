@@ -18,6 +18,14 @@
 
 **Next session.** Follow [world continuity](CONTINUITY.md). Keep the newest completed save, its previous generation, settings and normal backup chain. The controlled three-way comparison uses separate inputs to hold the initial world constant. None can replace the continuing shard. Keep the original saves, private accounts and chat out of the experiment.
 
+## Independent QA handoff
+
+Development owns implementation, lab scheduling and developer checks. Independent Release QA owns evidence reconciliation, defects, milestone decisions against Jeremy’s criteria and release certification. QA reviews read-only. Scout can relay findings against the IDs below. Independent human observations and Jeremy’s deployment decision remain separate.
+
+- **Checklist.** `2ae3df7a` corrected the ledger and indexed the three failed receipts [lw180](evidence/lw180.json.gz), [lw353](evidence/lw353.json.gz) and [lw355](evidence/lw355.json.gz). See [M4-184](M4.md#m4-184--reconcile-the-release-ledger-with-the-independent-review) for the limits of the correction.
+- **Candidate.** [M4-179 build receipt](evidence/m4-179-x64.json) pins source `c1b8a1d278dd74f0876166b5301f80eff9b66def`, Data tree `073e097aab7b9c021479f039379b47cd805c79e9`, x64 executable SHA-256 `ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2` and package SHA-256 `164a8f1f0cb53bf4d6abdb37001d61182f760363107cf770fb570c1b77bc607d`.
+- **Delta.** `07dc333f` adds the [M4-185 register](evidence/m4-185-changes.tsv). Review phase 00 cleanBuild, phase 01 projectTruth, phase 11 regressionSuites, coverageReconciliation and sourceFreeze. The package, source comparison and selected positional maps are developer evidence. The connected speech case and seven current suites remain outstanding. The earlier [lw432 client](evidence/lw432.json.gz) used the same executable with different scripts.
+
 ## Release work in order
 
 **Functional M1, M2 and M3 stand.** [The milestone record](DEVELOPMENT.md) shows why the owner accepted the two M3 histories together. [lw353](evidence/lw353.json.gz) and [lw355](evidence/lw355.json.gz) each ended with `success=false`. Neither completed an uninterrupted journey. The independent observation requirement stays open. No repeat expedition is needed to restate that decision.
