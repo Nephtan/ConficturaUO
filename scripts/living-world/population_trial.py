@@ -1,5 +1,4 @@
-"""One corrected mixed-community registration after the failed empty startup in lw390."""
-import gzip
+"""M4-95 disposable community. Record growth and measure service across one full roster."""
 import json
 import sys
 from hashlib import sha256
@@ -11,14 +10,12 @@ import step_publication
 import umbra
 from umbra import one, require
 
-LABEL = "lw391"
-TREE = "ae069bb07f717d0750b22122c5b6fe392a7f550c"
-BEFORE = "eb22d0f8ea77bdcaa3702900f8407ba8ae4a2d10"
-FAILED = "863087830a9cf239e5230423edada7bdc00579129e60ce62bc2f8348d6e3762e"
-STUDY = "M4-67"
-GUARD = "0f4e2307e06ab83ca43c09363c7295085557f8ed3264aa7012a7fd4c91046411"
-REGISTRY = "995afc429ffb06a4bcbf27a08d9938eb3a32c320125d9b7520eec9343c9c7a47"
-INPUTS = "f03667c9613a26a08ebb5312c0b4e28ebeb281531836ee31514d9c370bd32a65"
+LABEL = "lw393"
+TREE = "8f015d2f8756adc61a2a30927a1628064b2a74b3"
+STUDY = lab.TEST_POLICY
+GUARD = "a0a14364862048f4332a2fc4f8796272a1c5042a99bda0705d3fbbd6d3cc8c13"
+REGISTRY = "ec21180c76eae94793879bb4df2e3772f5c923f13cc6e6d744775e0d1f7d38eb"
+INPUTS = "28b33e4e0d964b13843307ab7651237a791d61ca614c1c30ff748b09533ff8cd"
 SECONDS = (6,480,8)
 # The effects of these old comparison switches are already in the integrated gameplay scripts.
 HISTORICAL = ("tool_access","ore_banks","iron_ask","fixed_smelt","fixed_paid_unit","work_first","follow_miner")
@@ -34,41 +31,42 @@ def enrollment():
     # Reuse the verified districts and roles, including the full initial service periods.
     args, old = mixed.enrollment()
     vars(args).update(label=LABEL, **dict.fromkeys(HISTORICAL,False))
-    data = {k:old[k] for k in ("args","helperPins","runner","start","boots","success","deadlineObserver")}
+    data = {k:old[k] for k in ("args","helperPins","runner","start","boots","success")}
     trace = dict(policy=STUDY,plan=mixed.plan(),drivers={
         name:lab.sha(lab.here/name) for name in (
             "population_trial.py","mixed_town.py","step_publication.py","first_step.py","umbra.py",
-            "workshop_trial.py","timer_delay.py","work_boundary.py","walk_trace.py","chain.py",
+            "workshop_trial.py","timer_delay.py","walk_trace.py","chain.py",
             "journey.py","market_window.py","trade_audit.py","tool_town.py","work_cost.py",
             "FirstStep.cs.txt","MixedTown.cs.txt","MixedGuard.cs.txt","ToolWitness.cs.txt","ReservationProbe.cs.txt")})
-    data.update(firstStep=trace,timerDelay=dict(study=STUDY,attempt=1),
-                workBoundary=dict(study=STUDY,attempt=1,seconds=480))
-    # A different program must account for the failed registration before using the one observation.
-    old = gzip.decompress((lab.root/"docs/living-world/evidence/lw390.json.gz").read_bytes())
-    require(sha256(old).hexdigest() == FAILED, "Different failed startup")
-    prior = json.loads(old)
-    boot, = prior["boots"]
-    require(not prior["success"] and prior["source"] == BEFORE and
-            prior["stop"] == "No complete report" and prior["args"] == dict(options(),label="lw390") and
-            not boot["index"] and boot["exit"] == 0xe0434352 and not boot["writeReturned"] and
-            not boot["publications"] and not boot["guard"] and
-            lab.git("diff","--name-only",BEFORE+":Data",TREE).strip() ==
-            "Scripts/Items/Magical/God/LevelItemManager.cs", "Different predecessor")
-    data["failedStartup"] = FAILED
+    data.update(firstStep=trace, timerDelay=dict(study=STUDY))
     registered(data)
     return args,data
 
 
 def registered(meta):
-    require(meta["args"]==options() and meta["failedStartup"]==FAILED and meta["firstStep"]["policy"]==STUDY and
-            meta["firstStep"]["plan"]==mixed.plan() and
-            all(meta[k]["attempt"]==1 and meta[k]["study"]==STUDY for k in ("workBoundary","timerDelay")) and
-            meta["workBoundary"]["seconds"]==480 and not {"toolTown","livelihood","umbra","nativeGate"}&meta.keys(),
+    require(meta["args"] == options() and meta["firstStep"]["policy"] == STUDY and
+            meta["firstStep"]["plan"] == mixed.plan() and meta["timerDelay"]["study"] == STUDY and
+            not {"toolTown","livelihood","umbra","nativeGate","deadlineObserver","workBoundary"} & meta.keys(),
             "Wrong mixed trial")
     return True
 
 
-def gate(snippet):
+def gate(snippet, passive=False):
+    if passive:
+        snippet = one(snippet, " && served == Population;", ";")
+        snippet = one(snippet, """                PriorEligible[id] = Eligible[id];
+                PriorDecisions[id] = Decisions[id];""", """                int n, m;
+                Eligible.TryGetValue(id, out n);
+                Decisions.TryGetValue(id, out m);
+                PriorEligible[id] = n;
+                PriorDecisions[id] = m;""")
+        anchor = "        internal static void AfterReport(string kind)"
+        snippet = one(snippet, anchor, """        internal static bool Exposed
+        {
+            get { return boot != 1 || (Population == Jobs.Length && ready); }
+        }
+
+""" + anchor)
     return one(snippet,'kind == "pulse" && ready && gate <',
                'kind == "pulse" && ready && !UmbraGuard.Blocked && gate <')
 
@@ -87,7 +85,7 @@ def town(source):
     site = "        private static void LastState(string kind)"
     src = one(src,site,code+"\n\n"+site)
     snippet = (lab.here/"MixedTown.cs.txt").read_text("utf-8-sig").rstrip()
-    src = mixed.layer(src,gate(snippet))
+    src = mixed.layer(src,gate(snippet, passive=True))
     src = one(src,'            File.AppendAllText("_lw/queues.tsv", Clock.ElapsedMilliseconds',
               '            long cut = Clock.ElapsedMilliseconds;\n            File.AppendAllText("_lw/queues.tsv", cut')
     return one(src, "UmbraGuard.Census(waiting, pending, reserved, Rows.Count, Slices.Count, drops);",
@@ -95,7 +93,7 @@ def town(source):
 
 
 def install(module, meta, env):
-    import timer_delay, work_boundary
+    import timer_delay
     require(registered(meta) and meta["dataTree"] == TREE and meta["head"]==meta["source"]
             and not meta["edits"] and module is lab, "Unapproved Data inputs")
     folder = lab.stage/lab.SCRIPT
@@ -118,13 +116,27 @@ def install(module, meta, env):
             trace["StandingSpots"][-1]==umbra.STAGED["StandingSpots"], "Changed base observation")
     lab.install(meta,"UmbraGuard")
     timer_delay.install(lab,meta,env)
-    work_boundary.install(lab,meta)
     require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unknown legacy guard")
-    change("LWUmbraGuard",lambda text:(lab.here/"MixedGuard.cs.txt").read_text("utf-8-sig"))
+    change("LWUmbraGuard",lambda text:"#define LW_PASSIVE\n"+(lab.here/"MixedGuard.cs.txt").read_text("utf-8-sig"))
     lab.install(meta,"FirstStep")
     change("LWTown",town)
     site = "                UmbraGuard.Record(observed);"
-    change("LWSession",lambda src:one(src,site,site+"\n                Town.AfterReport(kind);"))
+    def sequence(src):
+        src = one(src,site,site+"\n                Town.AfterReport(kind);")
+        src = one(src,"Timer.DelayCall(TimeSpan.FromSeconds(limit), End);",
+                  "Timer.DelayCall(TimeSpan.FromSeconds(limit), FinishExposure);")
+        anchor = "        internal static void End()"
+        return one(src,anchor,"""        // Do not cut a running callback short or write during partial population exposure.
+        private static void FinishExposure()
+        {
+            if (Town.Exposed)
+                End();
+            else
+                Timer.DelayCall(TimeSpan.FromSeconds(5), FinishExposure);
+        }
+
+""" + anchor)
+    change("LWSession",sequence)
     hook = "                bool walking = !turn && ResidentTravel.Busy(actor as ResidentMobile);"
     change(role+"ActorRoutine",lambda src:one(src,hook,
            "                if (resident != null)\n                    LW.Town.CanDecide(resident);\n"+hook))
@@ -141,6 +153,8 @@ def install(module, meta, env):
 def fingerprint(meta):
     keys = ("args","dataTree","truth","coreInputs","probes","timerDelay","workBoundary","tradeAudit",
             "flow","journey","continuity","firstStep","deadlineObserver","armorerCatalog","tinkerCatalog")
+    if meta["firstStep"]["policy"] == STUDY:
+        keys = tuple(k for k in keys if k not in ("workBoundary","deadlineObserver"))
     data = {k:meta[k] for k in keys}
     # Driver code containing the pins is independently bound to the clean revision.
     data["firstStep"] = dict(data["firstStep"], drivers=dict(data["firstStep"]["drivers"], **{"population_trial.py":"self"}))

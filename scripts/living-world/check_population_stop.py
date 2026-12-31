@@ -48,9 +48,15 @@ def closed():
     assert sha256(raw).hexdigest() == "9bad89f1fb53075c4c8875340015f51b19507b3aef70a28fc2813609649e1877"
     data = json.loads(raw)
     assert data["head"] == data["source"] == "22ee7591413413f331a1bd75d2f09c1a366029d4"
-    assert trial.registered(data) and data["input"] == umbra.reference()["input"]
-    assert data["registryProof"]["inputs"] == trial.REGISTRY and data["probes"]["UmbraGuard"] == trial.GUARD
-    assert trial.fingerprint(data) == trial.INPUTS and not data["success"]
+    # Keep the consumed M4-67 registration independent of later launch policies.
+    assert data["args"] == dict(trial.options(), label="lw391") and data["input"] == umbra.reference()["input"]
+    assert data["failedStartup"] == "863087830a9cf239e5230423edada7bdc00579129e60ce62bc2f8348d6e3762e"
+    assert data["firstStep"]["policy"] == "M4-67"
+    assert data["firstStep"]["plan"] == dict(mixed.plan(),driver="af5bdf3aa6717b8b6695ad78440621364470ac9abc8daf470ab202b6ab0c6de0")
+    assert all(data[k]["attempt"] == 1 and data[k]["study"] == "M4-67" for k in ("workBoundary","timerDelay"))
+    assert data["workBoundary"]["seconds"] == 480
+    assert data["registryProof"]["inputs"] == "995afc429ffb06a4bcbf27a08d9938eb3a32c320125d9b7520eec9343c9c7a47" and data["probes"]["UmbraGuard"] == "0f4e2307e06ab83ca43c09363c7295085557f8ed3264aa7012a7fd4c91046411"
+    assert trial.fingerprint(data) == "f03667c9613a26a08ebb5312c0b4e28ebeb281531836ee31514d9c370bd32a65" and not data["success"]
     assert data["failure"] == "ValueError" and data["stop"] == "Stop or missing raw alarm"
     first, boot = data["boots"]
     assert first["verified"] == umbra.evidence(lab, first, first_step=True)

@@ -220,10 +220,11 @@ def evidence(lab, boot, clean=True, *, first_step=False):
         jobs, roster = mixed_town.JOBS, mixed_town.CREW
     stream = rows(boot)
     guard = [s.split("\t") for s in boot["guard"]]
+    passive = boot.get("testPolicy") == lab.TEST_POLICY
     admitted = set()
     if first_step:
         import step_publication
-        require(mixed and clean and boot["firstStep"] == "M4-67", "Unknown mixed study")
+        require(mixed and clean and boot["firstStep"] == (lab.TEST_POLICY if passive else "M4-67"), "Unknown mixed study")
         states = step_publication.prefixes(boot, True)
         require(states == boot["stepStates"], "Lost step decision")
         admitted = {i for i,s in enumerate(states) if s == "PENDING"}
@@ -239,7 +240,7 @@ def evidence(lab, boot, clean=True, *, first_step=False):
     crew = None
     for seq, (r, mark) in enumerate(zip(process, guard)):
         require(mark[:6] == list(map(str, (index, seq, r["kind"], r["ms"], r["queue"], r["handles"])))
-                and (mark[-1] == ("reserved" if seen in admitted and r["kind"] == "pulse" else "-") or not clean and seq == len(guard)-1), "Unmatched pressure witness")
+                and (passive and first_step or mark[-1] == ("reserved" if seen in admitted and r["kind"] == "pulse" else "-") or not clean and seq == len(guard)-1), "Unmatched pressure witness")
         if r["kind"] not in ("pulse", "end"):
             require(mark[6:13] == ["0"]*7, "Unexpected census")
             continue
@@ -288,9 +289,12 @@ def evidence(lab, boot, clean=True, *, first_step=False):
             "Unverified admission")
     if clean:
         raw = list(alarms(boot))
-        require(boot["save"] == boot["writeReturned"] and len(raw) == len(admitted) and
-                all(a["metric"] == "reserved" and a["end"] in admitted for a in raw) and seen > 0,
-                "Suspect Town cut")
+        require(boot["save"] == boot["writeReturned"] and seen > 0, "Suspect Town cut")
+        if passive:
+            require(raw == boot["rawGrowth"] and not admitted, "Growth history mismatch")
+        else:
+            require(len(raw) == len(admitted) and
+                    all(a["metric"] == "reserved" and a["end"] in admitted for a in raw), "Suspect Town cut")
     return dict(people=crew, reports=len(guard), surveys=seen, owners=owners, epochDifferences=different,
                 slices=tick, drops=0)
 

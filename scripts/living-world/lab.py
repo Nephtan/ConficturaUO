@@ -244,6 +244,24 @@ def command(args, log, env):
         raise RuntimeError("Build or registry failure " + log)
 
 
+TEST_POLICY = "M4-95"
+
+
+def observe_growth(meta):
+    """Keep exact historical overlay inputs. Only the disposable stage gets the current policy."""
+    meta["testPolicy"] = TEST_POLICY
+    if "UmbraGuard" not in meta["probes"] or "firstStep" in meta:
+        return
+    path = safe(stage / SCRIPT / "LWUmbraGuard.cs")
+    require(sha(path) == meta["probes"]["UmbraGuard"], "Unbound growth observer")
+    text = path.read_text("utf-8-sig")
+    start = text.index("            for (int field = 0; field < (poll ? 5 : 2); ++field)")
+    end = text.index("            if (fault == \"-\" && (stopped || invalid",start)
+    # The host reconstructs both strides from the same raw counts. Always check integrity.
+    atomic(path,(text[:start]+text[end:]).encode())
+    meta["probes"]["UmbraGuard"] = sha(path)
+
+
 def prepare(meta, args, predecessor=None):
     global native_control
     head = git("rev-parse", "HEAD")
@@ -622,6 +640,7 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "Supplies":
         import supply_terms
         supply_terms.install(sys.modules[__name__], meta)
+    observe_growth(meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
     if getattr(args, "visit_watch", False):
@@ -725,7 +744,7 @@ def sustained_growth(records, field, name, long_window):
 def samples(folder, meta, event, observer=None, final=False):
     if meta["args"]["probe"] == "Reservations" or "firstStep" in meta:
         return observer.sample(sys.modules[__name__], folder, meta, final)
-    return pressure(meta, event, folder)
+    return pressure(meta, event, folder, final=final)
 
 
 def party_visit(args):
@@ -748,13 +767,15 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_watch"))
     first = "firstStep" in meta
+    passive = meta.get("testPolicy") == TEST_POLICY
     require(first == (evidence is not None) and (not first or
-            meta["args"]["probe"] == "Town" and event.get("firstStep") == "M4-67") and
+            meta["args"]["probe"] == "Town" and event.get("firstStep") == (TEST_POLICY if passive else "M4-67")) and
             (stamped is not None) == (first or meta["args"]["probe"] == "Reservations"),
             "Unexpected pressure source")
     if first:
         import step_publication
         require(evidence["index"] == event["index"] and evidence["save"] == event["save"] and
+                (evidence.get("firstStep")==TEST_POLICY) == passive and
                 evidence["closedCounts"] == stamped[0] and
                 evidence["queues"] == [list(map(int,line.split("\t"))) for line in stamped[1]], "Wrong first-step peer")
         steps = step_publication.prefixes(evidence,final)
@@ -790,8 +811,9 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             require(record["carry"] == 0, "Unfinished timer batch")
             if len(rows) > 1 and record["kind"] == "pulse":
                 require(record["ms"] - rows[-2]["ms"] <= 20000, "Sample gap")
-            for key in ("queue", "handles"):
-                sustained_growth(rows, key, key, dual_cadence)
+            if not passive:  # Historical replay only.
+                for key in ("queue", "handles"):
+                    sustained_growth(rows, key, key, dual_cadence)
     queues = folder / "queues.tsv"
     if stamped is not None or queues.exists():
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
@@ -806,13 +828,16 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         windows = (counters[:end] for end in range(1, len(counters)+1)) if every else (counters,)
         if first:
             require(len(steps) == len(counters), "Missing step witness")
-        for window in windows:
+        for window in (() if passive else windows):
             for i, key in enumerate(("waiting", "routes", "reserved"), 1):
                 if first and key == "reserved" and steps[len(window)-1] == "PENDING":
                     # The independent raw-claim replay already required this rise, both other
                     # series clear, both vetoes closed and no earlier observation interval.
                     continue
                 sustained_growth(window, i, key, dual_cadence)
+    if passive and final:
+        import umbra
+        event["rawGrowth"] = list(umbra.alarms({"rows":rows, "queues":event.get("queues",[])}))
     return rows
 
 
@@ -980,7 +1005,8 @@ def launch(meta, args, env, index, write):
     arch = ("x64" if args.arch == "x86" else "x86") if args.other_reader and index % 2 else args.arch
     machine.select(sys.modules[__name__], meta, arch)
     env["LW_ARCH"] = arch
-    event = dict(index=index, start=utc(), forceCompile=True, save=write, audited=0, host=[headroom()],
+    require(meta.get("testPolicy") == TEST_POLICY, "Unknown local test policy")
+    event = dict(index=index, start=utc(), testPolicy=TEST_POLICY, forceCompile=True, save=write, audited=0, host=[headroom()],
                  arch=arch, exe=meta["exe"], addressLimit=meta["addressLimit"])
     observer = None
     if "nativeGate" in meta:
@@ -1086,7 +1112,7 @@ def launch(meta, args, env, index, write):
             ready = None
             while proc.poll() is None:
                 now = time.monotonic()
-                require(now - start < seconds + 150, "Service time limit")
+                require(ready is not None or now - start < 150, "No initial service response")
                 if client:
                     client.observe()
                 if now >= check:
@@ -1101,11 +1127,13 @@ def launch(meta, args, env, index, write):
                             ready = now
                             event["startupSeconds"] = round(now-start, 3)
                         require(now - ready < rows[-1]["ms"]/1000 + 20, "No service pulse")
-                        if rows[-1]["ms"] < 1000*(seconds-1):
+                        if rows[-1]["kind"] not in ("end", "saved"):
                             audit(proc.pid, port, True)
                             event["audited"] += 1
                             if client and not client.process:
                                 client.start(env, meta)
+                        else:
+                            audit(proc.pid, port, False)
                     else:
                         audit(proc.pid, port, False)
                     check = now + (3 if ready else 0.8)
@@ -1310,7 +1338,7 @@ def launch(meta, args, env, index, write):
     event["rows"] = rows
     if "timerDelay" in meta:
         import timer_delay
-        edge = ("workshop" in meta or "firstStep" in meta) and event["workSeconds"] == 480
+        edge = "workBoundary" in meta and event["workSeconds"] == 480
         event["timingProof"] = timer_delay.verify(event, True, before_dequeue=edge)
     if "workBoundary" in meta:
         import work_boundary

@@ -2698,3 +2698,7 @@ On 087e3570 the compiler-only preflight collected the script input digest and st
 ## 2026-12-31 06:16 UTC · M4-95 · Separate measured trends from safety faults
 
 Jeremy retired artificial stops and retry ceilings for future local experiments at 00:12:40 CT on December 31 via Scout. [New scope](M4.md#m4-95--observe-healthy-tests-through-ordinary-fluctuations). Record prior alarm windows without aborting ordinary activity. Keep genuine host protections, isolation, evidence, real integrity faults and workload observations. All prior stops remain stopped.
+
+## 2026-12-31 06:27 UTC · M4-96 · Measure fresh service and preserve growth signals in the 25-resident trial
+
+The staged monitor and the host no longer veto a healthy local trial for a raw growth pattern. Replayed the prior stop, exercised the new policy with a synthetic idle resident, and compiled all three registered boot configurations. No native resident outcome is credited here.

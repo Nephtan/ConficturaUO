@@ -13,7 +13,7 @@ import umbra
 from check_first_step import Four, build
 
 
-def cohort():
+def cohort(passive=False):
     # Put the first pending claim exactly on the population-five service gate.
     trace = Four()
     trace.position.clear()
@@ -25,8 +25,10 @@ def cohort():
                 trace.position[i+1] = (1,20,(i+1)*10,0)
                 trace.row("admission",i,mixed.JOBS[i],True)
                 times[i+1] = 0
-            times[i+1] += 1
-        for tick in range(1,need+1+(count==5)):
+            # At five the existing resident is eligible but gets no action.
+            if not (passive and i == 0 and count == 5):
+                times[i+1] += 1
+        for tick in range(1,need+1+(count==5 and not passive)):
             if count==5 and 4 <= tick <= 7:
                 for actor in list(trace.goals):
                     trace.step(actor)
@@ -51,9 +53,10 @@ def cohort():
             tail = trace.log[-2:]
             del trace.log[-2:]
             for id_,v in times.items():
-                trace.row("reason",id_,"service",v,v,1,1)
+                idle = passive and id_ == 1 and count == 5
+                trace.row("reason",id_,"service",v+int(passive and id_ == 1 and count >= 5),v,1,int(not idle))
             trace.row("reason",0,"stage","end" if terminal else "pulse",1,gate,count,tick,
-                      (tick-1)*5000,count,count,True,tick>=need)
+                      (tick-1)*5000,count,count-int(passive and count==5),True,tick>=need)
             trace.log.extend(tail)
     return trace
 
@@ -104,6 +107,7 @@ def host(folder, trace):
     meta["addressLimit"] = 2147483648
     boot = dict(index=1, save=True, locked=1486)
     reader = study.observe(boot,study.SECONDS[1])
+    boot["firstStep"] = "M4-67"  # Replay of the pre-change study only.
     assert boot["workshops"] and boot["openingSkills"] and boot["toolTown"]=="Britain"
     skills = ["0\topening-skills\t1\tend\t1\t400\t1800\t400"]
     lab.town_observations(boot,folder,data=skills,ticks=[])
@@ -175,6 +179,45 @@ def host(folder, trace):
     print("Five-person gate held then released. Full prefix, batch, reread, 16 damaged records, partial seal and legacy stops checked.")
 
 
+def passive_host(folder, trace):
+    _, meta = study.enrollment()
+    meta.update(testPolicy=lab.TEST_POLICY,addressLimit=2147483648)
+    boot = dict(index=1, save=True, locked=1486, testPolicy=lab.TEST_POLICY)
+    reader = study.observe(boot,study.SECONDS[1])
+    published = publication.publication_files(lab,folder)
+    ready = sum(mixed.SAMPLES[:3])
+    assert all(s.split("\t")[4:7] == ["NORMAL","False","-"] for s in published)
+    assert published[ready].split("\t")[7:12] == ["3","3","0","0","1"]
+    for limit in (ready,ready+1,ready+1,ready+3,len(published)):
+        with patch.object(publication,"publication_files",return_value=published[:limit]):
+            assert len(lab.samples(folder,meta,boot,reader)) == limit
+    umbra.retain(lab,boot,folder)
+    reader.collect(lab,folder)
+    lab.town_observations(boot,folder)
+    boot["writeReturned"] = True   # simulated final state, no files saved
+    lab.samples(folder,meta,boot,reader,True)
+    states = mixed.service(boot,first_step=True)
+    assert [b["surveys"] for b in states] == mixed.SAMPLES
+    assert states[2]["eligibleUnserved"] == 1 and states[2]["served"] == 4
+    assert umbra.evidence(lab,boot,first_step=True)["surveys"] == sum(mixed.SAMPLES)
+    assert {m["metric"] for m in boot["rawGrowth"]} == {"handles","queue","reserved"}
+    assert {m["stride"] for m in boot["rawGrowth"]} == {1,3}
+    for key, pos, value in (("guard",12,"1"),("guard",9,"0"),("closedCounts",23,"1"),
+                            ("closedCounts",14,str(1792*1024*1024)),("closedCounts",4,"0"),
+                            ("publications",7,"2"),("publications",4,"PENDING"),("publications",12,"True")):
+        damaged = deepcopy(boot)
+        fields = damaged[key][ready].split("\t")
+        assert fields[pos] != value
+        fields[pos] = value
+        damaged[key][ready] = "\t".join(fields)
+        refused(publication.prefixes,damaged,True)
+    for key in ("publications","queues","closedCounts","town","guard"):
+        damaged = deepcopy(boot)
+        damaged[key].pop()
+        refused(publication.prefixes,damaged,True)
+    print("Growth recorded",len(boot["rawGrowth"]),"windows. Unserved at five. All 25 admitted. 13 damaged histories rejected.")
+
+
 if __name__=="__main__":
     if not __debug__:
         raise SystemExit("Assertions required")
@@ -184,3 +227,10 @@ if __name__=="__main__":
         trace = cohort()
         with patch.object(lab,"stage",path,create=True), patch.object(lab,"native_control",False,create=True):
             host(feed(path,trace),trace)
+
+    with tempfile.TemporaryDirectory(prefix="population-passive-") as temp:
+        path = Path(temp).resolve()
+        build(path, passive=True)
+        trace = cohort(passive=True)
+        with patch.object(lab,"stage",path,create=True), patch.object(lab,"native_control",False,create=True):
+            passive_host(feed(path,trace),trace)

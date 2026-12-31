@@ -24,6 +24,7 @@ def prefixes(event, closing=False):
     queues, log, native = event["queues"], event["town"], event["publications"]
     index = event["index"]
     require(len(guard) == len(counts) == len(native) and index in (0,1,2), "Missing guard or publication")
+    passive = event.get("firstStep") == "M4-95"
     decision = FirstStep(index == 1)
     process = []
     header = []
@@ -72,13 +73,17 @@ def prefixes(event, closing=False):
             stage, = [r for r in segment if r[1]=="reason" and r[3]=="stage"]
             require(stage[4:6]==[kind,str(index)] and stage[7]==fields[8] and stage[12]=="True",
                     "Unverified service")
-            state = decision.report(segment,q,ended,any(mask[:4]))
+            if passive:
+                decision.inventory(segment, q, ended)
+                decision.previous, decision.finished = cut, ended
+            else:
+                state = decision.report(segment,q,ended,any(mask[:4]))
             checked.append(state)
         else:
             require(mark[6:13]==["0"]*7 and not decision.wait, "Unexpected census")
             mask.extend([0,0,0])
         flag = next((name for name,m in zip(GROWTH,mask) if m),"-")
-        require(state!="STOP" and not any(mask[:4]) and mark[13]==flag, "Stop or missing raw alarm")
+        require(state!="STOP" and (passive or not any(mask[:4])) and mark[13]==flag, "Stop or missing raw alarm")
         expected = [seq,kind,when,cut,state,state=="PENDING",decision.keys,*mask,False]
         require(verdict == "\t".join(map(str,expected)), "Host and native guards disagree")
     require(cursor==len(log) and header==queues, "Unmatched Town or queue row")
@@ -90,7 +95,7 @@ def prefixes(event, closing=False):
 
 def publication_files(lab, folder):
     numbers = {int(f.stem[9:]) for f in folder.glob("decision-*.tsv") if re.fullmatch(r"decision-\d+",f.stem)}
-    require(numbers == set(range(len(numbers))) and len(numbers) <= 103,"Discontinuous publication")
+    require(numbers == set(range(len(numbers))) and len(numbers) <= 128,"Discontinuous publication")
     result = []
     for i in range(len(numbers)):
         line = lab.safe(folder/("decision-%d.tsv"%i)).read_text("utf-8-sig")
@@ -155,7 +160,7 @@ class Publications:
         require(not self.seen or self.committed == pin(self.seen,self.lines,self.cuts), "Prefix changed")
         locked = int(lab.safe(folder/"locked.tsv").read_text())
         require(locked==1486, "Different locked fixture")
-        snapshot = dict(index=event["index"],save=event["save"],locked=locked,guard=guard,closedCounts=counts,
+        snapshot = dict(index=event["index"],save=event["save"],firstStep=event.get("firstStep"),locked=locked,guard=guard,closedCounts=counts,
                         publications=marks,town=log,queues=[list(map(int,v.split("\t"))) for v in headers])
         if final:
             require(all(event[k]==snapshot[k] for k in ("publications","town","queues","guard","closedCounts")),

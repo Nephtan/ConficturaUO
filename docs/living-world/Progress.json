@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T06:16:30Z",
-  "resume": "Implement passive measurements and verify a representative mixed community of 25 with independent cold custody. Preserve past failures and pending resident choices.",
+  "updated": "2026-12-31T06:27:14Z",
+  "resume": "Run the mixed community, verify service and paired custody, then review actual resident work. Continue the approved offline double activities and remaining save coverage. Resident death remains design only.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -528,7 +528,8 @@
         "M4-20",
         "M4-21",
         "M4-22",
-        "M4-85"
+        "M4-85",
+        "M4-96"
       ]
     },
     {
@@ -777,7 +778,8 @@
         "M4-92",
         "M4-93",
         "M4-94",
-        "M4-95"
+        "M4-95",
+        "M4-96"
       ]
     }
   ],
@@ -1740,7 +1742,8 @@
         "M4-1",
         "M4-2",
         "M4-3",
-        "M4-85"
+        "M4-85",
+        "M4-96"
       ]
     },
     "residentExchange": {
@@ -2332,7 +2335,8 @@
         "M4-88",
         "M4-89",
         "M4-90",
-        "M4-95"
+        "M4-95",
+        "M4-96"
       ]
     },
     "restoreRollback": {
@@ -15070,6 +15074,11 @@
     "M4-95": {
       "utc": "2026-12-31T06:16:30Z",
       "summary": "Separate measured trends from safety faults",
+      "receipts": []
+    },
+    "M4-96": {
+      "utc": "2026-12-31T06:27:14Z",
+      "summary": "Measure fresh service and preserve growth signals in the 25-resident trial",
       "receipts": []
     }
   }

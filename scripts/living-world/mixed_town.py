@@ -149,6 +149,7 @@ def service(boot, *, stopped=False, first_step=False):
     """Verify service within each rung. Counter growth and alarms span rungs."""
     stage = surveys = 0
     index = boot["index"]
+    passive = first_step and boot.get("firstStep") == lab.TEST_POLICY
     decisions = None
     current = 0
     if first_step:
@@ -187,10 +188,12 @@ def service(boot, *, stopped=False, first_step=False):
             due += eligible > 0
             served += min(eligible, action) > 0
         ready = (index == 1 and surveys >= SAMPLES[stage] and elapsed >= (SAMPLES[stage]-1)*5000
-                 and served == population)
+                 and (passive or served == population))
         require(s[10:] == list(map(str, [due, served, True, ready])), "Wrong eligibility count")
         timeline[-1].update(surveys=surveys, span=elapsed, eligible=due, served=served,
                             unserved=population-served, last=int(s[0]))
+        if passive:
+            timeline[-1].update(neverEligible=population-due, eligibleUnserved=due-served)
         blocked = first_step and decisions[current] == "PENDING"
         current += 1
         if ready and not blocked and stage < len(STAGES)-1:
@@ -322,9 +325,13 @@ def verified(boot, prior, *, first_step=False):
     boot["verified"] = umbra.evidence(lab, boot, first_step=first_step)
     boot["stages"] = service(boot,first_step=first_step)
     boot["homes"] = registration(boot)
-    require(boot["locked"] == umbra.reference()["locked"] and boot["timingProof"]
-            and ("beforeDequeue" in boot["timingProof"]) == (boot["index"] == 1)
-            and work_boundary.verify(boot) == boot["workProof"], "Incomplete boot evidence")
+    require(boot["locked"] == umbra.reference()["locked"] and boot["timingProof"], "Incomplete boot evidence")
+    if first_step and boot["firstStep"] == lab.TEST_POLICY:
+        import timer_delay
+        require(timer_delay.verify(boot, True) == boot["timingProof"], "Timer evidence mismatch")
+    else:
+        require(("beforeDequeue" in boot["timingProof"]) == (boot["index"] == 1)
+                and work_boundary.verify(boot) == boot["workProof"], "Incomplete boot evidence")
     opening, close = umbra.frames(boot)
     if prior:
         old = umbra.frames(prior)[1]
@@ -398,7 +405,7 @@ def run(*, first_step=False):
                     lab.launch(meta, args, env, index, index < 2)
                     boot = meta["boots"][-1]
                     if first_step:
-                        boot["rawGrowth"] = list(umbra.alarms(boot))
+                        require(boot["rawGrowth"] == list(umbra.alarms(boot)), "Changed growth history")
                     verified(boot, meta["boots"][-2] if index else None,first_step=first_step)
                     if index:
                         boot["previous"] = lab.verify_pair(previous=True)

@@ -132,13 +132,18 @@ def host(lines, queues, mode=""):
             break
 
 
-def build(path):
+def build(path, passive=False):
     compiler = Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework/v4.0.30319/csc.exe"
     from population_trial import gate
-    code = gate((HERE/"MixedTown.cs.txt").read_text("utf-8-sig"))
+    code = gate((HERE/"MixedTown.cs.txt").read_text("utf-8-sig"), passive)
     site = code.index("        internal static void AfterReport(")
-    (path/"Check.cs").write_bytes(HARNESS.replace("@AFTER@",code[site:]).encode())
-    subprocess.run([compiler, "/nologo","/noconfig","/reference:System.dll","/platform:x86","/out:Check.exe", "Check.cs",
+    harness = HARNESS
+    if passive:
+        # Place an independent overlapping rise on both process series.
+        harness = harness.replace('mode=="handles"', 'mode=="population"').replace('mode=="queue"', 'mode=="population"')
+    (path/"Check.cs").write_bytes(harness.replace("@AFTER@",code[site:]).encode())
+    switches = ["/define:LW_PASSIVE"] if passive else []
+    subprocess.run([compiler, *switches, "/nologo","/noconfig","/reference:System.dll","/platform:x86","/out:Check.exe", "Check.cs",
                     HERE/"FirstStep.cs.txt", HERE/"MixedGuard.cs.txt"], cwd=path, timeout=40, check=True)
 
 

@@ -83,13 +83,20 @@ namespace LW
                 (long)line[14] + 256L * 1024 * 1024 >= 2147483648L ||
                 (int)line[8] != (int)line[9] || (int)line[8] > 25 || (boot != "0" && boot != "1" && boot != "2");
 
+#if LW_PASSIVE
+            // Publish both strides. Only missing or invalid evidence blocks admission or a write.
+            int intervention = 0;
+            if (incomplete)
+#else
+            int intervention = flags[4];
             if (incomplete || (alarm != "-" && alarm != "reserved"))
+#endif
                 status = "STOP";
             else if (poll)
             {
                 try
                 {
-                    status = Steps.Report(block, cut, waiting, routes, reserved, kind == "end", boot == "1", flags[4]);
+                    status = Steps.Report(block, cut, waiting, routes, reserved, kind == "end", boot == "1", intervention);
                 }
                 catch (Exception)
                 {
