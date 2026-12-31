@@ -2796,3 +2796,7 @@ lw408 ran both no-client stages on 34666412. The comparator rejected Info file e
 ## 2026-12-31 10:20 UTC · M4-119 · Trace the staff admission review and a stale confirmation
 
 Registered lw409 on unmodified gameplay. The first no-server preparation rejected the overlap with the fixed one-resident observer. Corrected the population observer, accounted for the native merchant’s empty kit and pinned the independently compiled input set. The registered preflight compiled 120 core files and 6,775 scripts at 20042cf4…5ffe9. Actual UI dispatch, admissions and persistence remain open.
+
+## 2026-12-31 10:25 UTC · M4-120 · Stale staff confirmation refused in ClassicUO
+
+At 578419e0 the real staff toolbar appeared. Cancel, ordinary nearby addition, concurrent command, rejection of the previous confirmation and lower population target behaved as intended. Chandi and Penn showed in the directory. Both returned under the same identities and grants on the read-only boot, with all 66 paired files unchanged. Client closed normally. No menu defect reproduced. Preserve A07 as a different full-world stop.

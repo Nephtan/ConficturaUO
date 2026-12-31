@@ -202,8 +202,40 @@ def series(lab, args, meta, env):
         print("Staff desk cut",i,"closed.",flush=True)
     verify(meta)
 
+def closed():
+    import gzip
+    import hashlib
+    import json
+    import lab
+    path = lab.root/"docs/living-world/evidence/lw409.json.gz"
+    raw = gzip.decompress(path.read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == "f5414856f5f6bb903d2f97789753bcc8dce3e54321afc72f8421ededaaf53fe8"
+    meta = json.loads(raw)
+    assert meta["head"] == "578419e03b533d1cfef900f6d81a3f4f2017a70b" and meta["success"]
+    verify(meta)
+    rows, _ = cuts(meta["boots"][1])
+    order = []
+    for r in rows:
+        if r[0]=="command":
+            order.append((r[6],r[7],int(r[4])))
+        if r[0]=="sent" and r[8] in ("cancel","batch","stale"):
+            order.append((r[8],int(r[2]),int(r[4])))
+        if r[0]=="answer" and r[7]=="223" and r[10]=="1":
+            order.append(("confirm",int(r[9]),int(r[2])))
+        if r[0]=="cut" and r[7]=="local":
+            order.append(("local",int(r[2]),int(r[4])))
+    assert order == [("bots","none",0),("cancel",0,0),("confirm",0,0),("batch",1,0),("local",2,1),
+                     ("botpopulate","add",1),("local",5,2),("confirm",3,6),("stale",6,2),
+                     ("shardfolk","lower",2),("shardfolk","status",2),("botlist","none",2)]
+    assert [r[6] for r in rows if r[0]=="sent"][-3:] == ["2","3","230"]
+    print("One current and one stale submission. Two profiles retained through G2.")
+
+
 if __name__ == "__main__":
-    if not __debug__ or sys.argv[1:] != ["--preflight"]:
-        raise SystemExit("Use --preflight")
-    import check_visit_saves
-    check_visit_saves.preflight(sys.modules[__name__], 7, "deskInputs")
+    if __debug__ and sys.argv[1:] == ["--closed"]:
+        closed()
+    elif __debug__ and sys.argv[1:] == ["--preflight"]:
+        import check_visit_saves
+        check_visit_saves.preflight(sys.modules[__name__], 7, "deskInputs")
+    else:
+        raise SystemExit("Use --preflight or --closed")
