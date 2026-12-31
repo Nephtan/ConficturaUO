@@ -2662,3 +2662,7 @@ Pass args.label to double_stock.collect. The [offline cases](../../scripts/livin
 ## 2026-12-31 04:39 UTC · M4-86 · Register one mixed community with a guarded first step
 
 The compiled test guard, host, continuation and final readers now distinguish a new unserved acquisition from earlier visits. A pending interval blocks all growth and writing. Both pressure histories continue with no altered cadence. Offline checks covered missing peers, simultaneous faults, a ready cohort, publication batches, overlapping rises despite real movement, and the retained lw356 stop. See M4.md for the predeclared inputs and one-shot scope. Standalone legacy compilation passed with warnings. No population launched or credited.
+
+## 2026-12-31 04:50 UTC · M4-87 · An early offline double constructor stops the baseline
+
+[lw390](evidence/lw390.json.gz) ended during startup. The launcher reported a null dereference in the shared item-level table during a levelled helm copy. No guard publication, return from save or mixed-population exposure. See M4.md for the separately transcribed diagnostic, hashes and unchanged constraints. No replay.
