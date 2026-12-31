@@ -19,7 +19,7 @@ import umbra
 import viewer
 
 
-def preflight():
+def preflight(trial=trial, expected_sources=5):
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
     options = []
@@ -44,7 +44,7 @@ def preflight():
 
     def stop(lab, args, meta, env):
         assert env["LW_STERILE"] == env["LW_LOCKED"] == env["LW_WRITER"] == "1"
-        assert not (lab.stage/"Saves").exists() and len(meta["savesInputs"]["observe"]) == 5
+        assert not (lab.stage/"Saves").exists() and len(meta["savesInputs"]["observe"]) == expected_sources
         registry = register.proof(lab)["inputs"]
         print("Registry",registry,flush=True)
         print("Observers",meta["probes"],flush=True)
@@ -97,9 +97,13 @@ def states(lines, i):
 
 def cut(event):
     i = event["index"]
-    command = i in (1, 2)
-    write = i < 3
-    assert i in range(5) and event["audited"] > 0 and event["exit"] == 0xffffffff
+    assert i in range(5)
+    return staff_cut(event, i in (1, 2), i < 3, states)
+
+
+def staff_cut(event, command, write, state_check):
+    i = event["index"]
+    assert event["audited"] > 0 and event["exit"] == 0xffffffff
     assert not event.get("forced") and not event.get("incomplete")
     assert event["save"] == event["writeReturned"] == write
     assert ("client" in event) == command
@@ -107,7 +111,7 @@ def cut(event):
         # This is a deliberate shutdown with staff still connected, never logout evidence.
         client = event["client"]
         assert client["started"] and client["audits"] >= client["established"] > 0 and "closed" in client
-    identity = states(event["staff"],i)
+    identity = state_check(event["staff"],i)
     visits = [s.split("\t") for s in event["visit"]]
     order = ["started"] + ["connect","login"]*command + ["end"] + ["saved"]*write
     assert [r[0] for r in visits if r[0] != "pulse"] == order

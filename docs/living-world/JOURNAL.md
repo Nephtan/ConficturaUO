@@ -2686,3 +2686,7 @@ The unpaired and paired routes now guard the old bytes separately. The six-slot 
 ## 2026-12-31 05:54 UTC · M4-92 · Verify the requested save before a staff exit
 
 Console, Administrator menu, scheduled restart and the legacy conversion command check the actual generation. The initial conversion test found missing PlayerMobile defaults. The corrected offline fixture reopened the original serial, equipment, bank and skill through the native serializers. Both rollback and an interrupted writer were tested on disposable synthetic files. [Results and limits](M4.md#m4-92--a-save-required-exit-needs-a-new-world). No real exit or migration.
+
+## 2026-12-31 06:06 UTC · M4-93 · Register the sixth-slot recovery sequence
+
+On 087e3570 the compiler-only preflight collected the script input digest and stopped on the placeholder as intended. Pinning that digest and repeating offline matched 120 x86 core inputs and 6,773 staged script files. Nine offline cuts and 80 damaged sequences checked. The older lw381 acceptance, plus its five synthetic cuts, twelve row controls and ten receipt controls, still pass. See [M4-93](M4.md#m4-93--recover-the-sixth-slot-after-an-ordinary-staff-save). No new server or client result from registration.

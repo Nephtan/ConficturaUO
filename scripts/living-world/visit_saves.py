@@ -11,6 +11,13 @@ TREE = "5bcef1d5ebb1ca24d33be3979aa59bd5d56cfbcf"
 REGISTRY = "2a19dc7d1f4477b3a83c9eb70b9fd4d20cf400f5e8460ca75052bb3988d325ce"
 
 
+def driver(label):
+    if label == "lw392":
+        import visit_rotation
+        return visit_rotation
+    return sys.modules[__name__]
+
+
 def lock(lab):
     receipt = lab.root / "docs/living-world/evidence" / (ARGS[0] + ".json.gz")
     lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse", "HEAD:Data") == TREE
@@ -19,13 +26,20 @@ def lock(lab):
 
 
 def install(lab, meta):
+    install_shared(lab, meta, sys.modules[__name__])
+
+
+def install_shared(lab, meta, trial):
+    paired = trial is not sys.modules[__name__]
     lab.require(meta["args"]["visit_saves"] and not meta["edits"] and meta["args"]["world"] == "empty"
-                and meta["args"]["label"] == ARGS[0] and lab.git("rev-parse", "HEAD:Data") == TREE,
+                and meta["args"]["label"] == trial.ARGS[0] and lab.git("rev-parse", "HEAD:Data") == trial.TREE,
                 "One disposable administrator only")
     sources = {}
-    meta["savesInputs"] = dict(tree=TREE, drivers={p:lab.sha(lab.here/p) for p in
+    meta["savesInputs"] = dict(tree=trial.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","settings.py","matched.py","umbra.py","visit_saves.py","check_visit_saves.py","lab.py")}, observe=sources)
-    lab.install(meta, "VisitSaves")
+    if paired:
+        meta["savesInputs"]["drivers"].update({p:lab.sha(lab.here/p) for p in trial.DRIVERS})
+    lab.install(meta, "VisitRotation" if paired else "VisitSaves")
     lab.install(meta, "UmbraGuard")
     lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unexpected guard")
     base = lab.stage / lab.SCRIPT
@@ -55,12 +69,15 @@ def install(lab, meta):
         native = "Misc.AutoSave.Save(" + arg + ");"
         commands.append((native, "LW.VisitSaves.Run(e, " + background + ", delegate { " + native + " });"))
     edit("System/Commands/Handlers.cs", commands)
-    backup = "BackupReport report = Backup();"
-    write = "World.Save(true, permitBackgroundWrite);"
-    edit("System/Misc/AutoSave.cs", [
-        (backup, backup + "\n                LW.VisitSaves.Backup(report.SavesMoved, report.InfoFiles, report.RotatedBackups);"),
-        (write, "LW.VisitSaves.Write(permitBackgroundWrite, false);\n                " + write +
-            "\n                LW.VisitSaves.Write(permitBackgroundWrite, true);")])
+    if paired:
+        trial.watch(edit)
+    else:
+        backup = "BackupReport report = Backup();"
+        write = "World.Save(true, permitBackgroundWrite);"
+        edit("System/Misc/AutoSave.cs", [
+            (backup, backup + "\n                LW.VisitSaves.Backup(report.SavesMoved, report.InfoFiles, report.RotatedBackups);"),
+            (write, "LW.VisitSaves.Write(permitBackgroundWrite, false);\n                " + write +
+                "\n                LW.VisitSaves.Write(permitBackgroundWrite, true);")])
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             bool active = boot == "1" || boot == "2";
@@ -76,6 +93,8 @@ def install(lab, meta):
                 File.AppendAllText("_lw/queues.tsv", ms + "\\t" + w + "\\t" + r + "\\t" + h + Environment.NewLine);
             }
 '''
+    if paired:
+        check = umbra.one(check, 'boot == "1" || boot == "2"', 'boot == "1" || boot == "2" || boot == "3"')
     town = (lab.here/"Town.cs.txt").read_text("utf-8-sig")
     size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
     site = '        internal static void Record(object[] line)'
@@ -85,9 +104,13 @@ def install(lab, meta):
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            VisitSaves.BeforeWrite();'),
+    observed = umbra.session(session)
+    if paired:
+        observed = trial.session(observed)
+    edit("LWSession.cs", [(session, observed), (seal, seal + '\n            VisitSaves.BeforeWrite();'),
         ('            World.Save(false, false);',
-         '            if (VisitSaves.CommandBoot)\n                VisitSaves.Issue();\n'
+         ('            if (VisitSaves.Rotate)\n                VisitSaves.Issue();\n' if paired else
+          '            if (VisitSaves.CommandBoot)\n                VisitSaves.Issue();\n') +
          '            else\n                World.Save(false, false);'),
         ('            Core.Kill(false);', '            if (!VisitSaves.CommandBoot)\n                Core.Kill(false);')])
 

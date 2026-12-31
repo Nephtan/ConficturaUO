@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T05:54:22Z",
-  "resume": "Prepare the native M4-64 recovery sequence, including Administrator save and the menu response. Keep all population attempts closed. No speculative resident changes or deployment.",
+  "updated": "2026-12-31T06:06:41Z",
+  "resume": "Cross-check the exact registered M4-93 sequence with both reviewers before its single guarded use. Keep population attempts closed. No speculative resident changes or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -698,7 +698,8 @@
         "M4-56",
         "M4-58",
         "M4-60",
-        "M4-85"
+        "M4-85",
+        "M4-93"
       ]
     },
     {
@@ -772,7 +773,8 @@
         "M4-89",
         "M4-90",
         "M4-91",
-        "M4-92"
+        "M4-92",
+        "M4-93"
       ]
     }
   ],
@@ -2136,7 +2138,8 @@
         "M4-77",
         "M4-78",
         "M4-79",
-        "M4-85"
+        "M4-85",
+        "M4-93"
       ]
     },
     "regressionSuites": {
@@ -2514,7 +2517,8 @@
         "M4-64",
         "M4-80",
         "M4-91",
-        "M4-92"
+        "M4-92",
+        "M4-93"
       ]
     },
     "cleanShutdown": {
@@ -2545,7 +2549,8 @@
         "M4-64",
         "M4-85",
         "M4-91",
-        "M4-92"
+        "M4-92",
+        "M4-93"
       ]
     }
   },
@@ -15036,6 +15041,11 @@
     "M4-92": {
       "utc": "2026-12-31T05:54:22Z",
       "summary": "Verify the requested save before a staff exit",
+      "receipts": []
+    },
+    "M4-93": {
+      "utc": "2026-12-31T06:06:41Z",
+      "summary": "Register the sixth-slot recovery sequence",
       "receipts": []
     }
   }

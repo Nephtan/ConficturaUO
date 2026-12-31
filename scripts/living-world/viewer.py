@@ -35,7 +35,7 @@ def prepare(lab, meta, env):
         visit_aid.install(lab, meta)
     if meta["args"].get("visit_saves"):
         import visit_saves
-        visit_saves.install(lab, meta)
+        visit_saves.driver(meta["args"]["label"]).install(lab, meta)
     if meta["args"].get("visit_music"):
         import visit_music
         visit_music.install(lab, meta)
@@ -376,7 +376,7 @@ def series(lab, args, meta, env):
         return lab.launch(meta, args, env, 0, False)
     if getattr(args, "visit_saves", False):
         import visit_saves
-        return visit_saves.series(lab, args, meta, env)
+        return visit_saves.driver(args.label).series(lab, args, meta, env)
     if getattr(args, "visit_music", False):
         import visit_music
         return visit_music.series(lab, args, meta, env)

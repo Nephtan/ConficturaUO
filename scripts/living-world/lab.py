@@ -671,7 +671,7 @@ def prepare(meta, args, predecessor=None):
         visit_aid.pin(meta)
     if getattr(args, "visit_saves", False):
         import visit_saves
-        require(meta["registryProof"]["inputs"] == visit_saves.REGISTRY, "Changed staff-save inputs")
+        require(meta["registryProof"]["inputs"] == visit_saves.driver(args.label).REGISTRY, "Changed staff-save inputs")
     if getattr(args, "visit_stations", False):
         import visit_stations
         require(meta["registryProof"]["inputs"] == visit_stations.REGISTRY, "Changed stations inputs")
@@ -732,6 +732,10 @@ def party_visit(args):
     return getattr(args, "visit_expedition", False) or getattr(args, "visit_recovery", False)
 
 
+def staff_client(label, index):
+    return index in ((1, 2, 3) if label == "lw392" else (1, 2))
+
+
 def viewer_once(args):
     return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves"))
 
@@ -778,7 +782,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
-                    record["clients"] <= visiting * int(event["index"] in (1, 2) if meta["args"].get("visit_saves")
+                    record["clients"] <= visiting * int(staff_client(meta["args"]["label"], event["index"]) if meta["args"].get("visit_saves")
                                                        else event["index"] < 2) and
                     record["accounts"] == event.get("locked", 0) + visiting + int(any(
                         meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
@@ -966,8 +970,11 @@ def launch(meta, args, env, index, write):
         require(index in range(3) and write == (index < 2), "Unexpected expedition boot")
         seconds = visit_expedition.seconds[index]
     if getattr(args, "visit_saves", False):
-        require(index in range(5) and write == (index < 3), "Unexpected staff-save boot")
-        seconds = args.seconds if index in (1, 2) else 8
+        if args.label == "lw392":
+            require(index in range(9) and write == (index < 8), "Unexpected paired-save boot")
+        else:
+            require(index in range(5) and write == (index < 3), "Unexpected staff-save boot")
+        seconds = args.seconds if staff_client(args.label, index) else 8
     env.update(LW_SAVE="1" if write and not automatic else "0", LW_INDEX=str(index), LW_SECONDS=str(seconds))
     import machine
     arch = ("x64" if args.arch == "x86" else "x86") if args.other_reader and index % 2 else args.arch
@@ -1049,7 +1056,7 @@ def launch(meta, args, env, index, write):
     client = None
     if args.probe == "Visit":
         import viewer
-        if (index in (1, 2) if getattr(args, "visit_saves", False) else
+        if (staff_client(args.label, index) if getattr(args, "visit_saves", False) else
                 index < 2 and (not viewer_once(args) or index == 1)):
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
@@ -1315,7 +1322,7 @@ def launch(meta, args, env, index, write):
     settings.collect(sys.modules[__name__], meta, event, folder)
     if getattr(args, "visit_saves", False):
         import visit_saves
-        visit_saves.seal(sys.modules[__name__], event, index)
+        visit_saves.driver(args.label).seal(sys.modules[__name__], event, index)
     elif getattr(args, "visit_watch", False):
         import watch_britain
         watch_britain.seal(sys.modules[__name__], event, folder)
@@ -1904,7 +1911,7 @@ def main():
         watch_britain.lock(sys.modules[__name__])
     elif getattr(args, "visit_saves", False):
         import visit_saves
-        visit_saves.lock(sys.modules[__name__])
+        visit_saves.driver(args.label).lock(sys.modules[__name__])
     elif getattr(args, "visit_hire", False):
         import visit_hire
         visit_hire.lock(sys.modules[__name__])
