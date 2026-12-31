@@ -3008,3 +3008,7 @@ Changed the prospective Stabling copy and checked the new input contract with fo
 ## 2026-12-31 18:44 UTC · M4-172 · Freeze the exact x64 connected program and local source changes
 
 Checked both Git source scopes, assembled a local 605-file change archive, regenerated it in memory and compared all entries. Correct executable, configuration, compiler inputs, compatibility register and unmodified stock limits. Eight missing or altered input controls and a separate CRC read passed. No settings or save replacement. The archive is test material only.
+
+## 2026-12-31 18:58 UTC · M4-173 · Keep the evolving private world across test sessions
+
+Recorded Jeremy’s continuity rule, captured G9 and G10 during normal operation and verified both independent readbacks. Checked all 440 paths, eight profile identities and 30 adverse controls. The server still owns the world. Keep boot zero authoritative even when the pre-existing sequence reads a side recovery.
