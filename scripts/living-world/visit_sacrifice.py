@@ -29,7 +29,7 @@ def pin(meta):
         raise RuntimeError("Mixed patient registration mismatch")
 
 
-def install(lab, meta, edit, *, remedies=False):
+def install(lab, meta, edit, *, remedies=False, relics=False):
     for key in ("visit_sacrifice.py","visit_quiet.py","check_backup_package.py"):
         meta["aidInputs"]["drivers"][key] = lab.sha(lab.here/key)
     lab.install(meta,"VisitSacrifice")
@@ -37,11 +37,19 @@ def install(lab, meta, edit, *, remedies=False):
     names = '{ "Mira", "Nola", "Elsa", "Iris", "Rosa" }' if remedies else '{ "Mira", "Nola" }'
     positions = ("                WaitingPlaces();" if remedies else
                  "                Sites[0] = Open(3);\n                Sites[1] = Open(4);")
+    stats = 'p.InitStats(offline ? 60 : 30, 10, offline ? 10 : 40);'
+    count = 5 if remedies else 2
+    if relics:
+        assert not remedies
+        names = '{ "Mira", "Nola", "Elsa", "Iris" }'
+        count = 4
+        positions = "                ServicePlaces();"
+        stats = 'p.InitStats(offline ? 60 : 85, offline ? 10 : 60, offline ? 10 : 100);'
     edit("LWVisitAid.cs",[
         ("internal static class VisitAid","internal static partial class VisitAid"),
         ('{ "Mira", "Nola", "Elsa" }',names),
-        ('{ new Point3D(960,1031,0), new Point3D(962,1031,0), new Point3D(962,1029,0) }','new Point3D[5]' if remedies else 'new Point3D[2]'),
-        ('p.InitStats(60, 10, 10);','p.InitStats(offline ? 60 : 30, 10, offline ? 10 : 40);'),
+        ('{ new Point3D(960,1031,0), new Point3D(962,1031,0), new Point3D(962,1029,0) }',f'new Point3D[{count}]'),
+        ('p.InitStats(60, 10, 10);',stats),
         ('            Equip(p, pack);','            Knight(p, pack);'),
         ('offline ? Sites[slot] : new Point3D(961,1030,0)','offline ? Sites[slot] : Post'),
         ("Accounts.Count == 2 && ResidentRegistry.Count == 0 &&",
@@ -63,6 +71,19 @@ def install(lab, meta, edit, *, remedies=False):
         ('ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 0 &&',
          'ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 1 &&')])
 
+    if not relics:
+        watch_area(edit)
+
+    claim = "        internal static int Count { get { return Claims.Count; } }"
+    edit("Custom/Shardfolk/StandingSpots.cs",[(claim,claim+"""
+        internal static void VisitClaims()
+        {
+            foreach (ResidentMobile body in Claims.Keys)
+                LW.UmbraGuard.Owner(ResidentRegistry.Count == 1 && ResidentRegistry.ActiveProfile(body) != null);
+        }""")])
+
+
+def watch_area(edit):
     def witness(phase,target="null",stone="null"):
         return 'LW.VisitAid.Witness("'+phase+'", Caster, '+target+', '+stone+');'
 
@@ -81,14 +102,6 @@ def install(lab, meta, edit, *, remedies=False):
         ("                    Caster.Mana = 1;",
          "                    Caster.Mana = 1;\n                    "+witness("spent")),
         ("            FinishSequence();","            "+witness("end")+"\n            FinishSequence();")])
-
-    claim = "        internal static int Count { get { return Claims.Count; } }"
-    edit("Custom/Shardfolk/StandingSpots.cs",[(claim,claim+"""
-        internal static void VisitClaims()
-        {
-            foreach (ResidentMobile body in Claims.Keys)
-                LW.UmbraGuard.Owner(ResidentRegistry.Count == 1 && ResidentRegistry.ActiveProfile(body) != null);
-        }""")])
 
 
 def pressure(event):

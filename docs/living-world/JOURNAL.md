@@ -2872,3 +2872,7 @@ Compile-only staging matched all 6,777 script inputs and 120 core files. Twelve 
 ## 2026-12-31 12:59 UTC · M4-138 · Three directed remedies and two area rescues survived restart
 
 [lw418](evidence/lw418.json.gz) verified the three distinct consumable targets, two empty jars, 50 mana and 150 karma costs, and one 20-mana, 30-tithing area cast. Four doubles and the same tinker returned. The out-of-range patient's marker, finite inventory and all 66 tracked fingerprints survived cold reopening. No credit for other casting routes.
+
+## 2026-12-31 13:09 UTC · M4-139 · Registered two spell schools and three held rescue items
+
+The test-only relic profile stages four dead copies and one fallen tinker. The pilot is an ordinary Player using the actual client. Isolated preflight at 2f649536 compiled 6,777 staged sources with the existing warnings. The first invocation emitted the candidate input digest and declined an empty pin. The second matched 3bcc545c83f18815e3f15ba6d75ecb8462659ea0f180fab21402734b35c18a42. The positive record and 23 adverse mutations passed the reader controls. Both prior readers retained their original results. No new native exposure yet.

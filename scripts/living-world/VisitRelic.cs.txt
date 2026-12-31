@@ -1,0 +1,102 @@
+// Disposable synthetic caster. Normal spell, targeting and exhaustion logic stay in the shard.
+using System;
+using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitAid
+    {
+        private static RodOfResurrection Charged;
+        private static Artifact_RodOfResurrection Relic;
+        private static ResurrectionMagicStaff Wand;
+        private static HolySymbol Symbol;
+
+        private static void ServicePlaces()
+        {
+            int[] xs = { -1, 1, 1, 0, 1, -1, 0 };
+            int[] ys = { 1, 1, -1, 1, 0, 0, -1 };
+            int n = 0;
+            Map map = Map.Sosaria;
+            Point3D eye = new Point3D(Post.X, Post.Y, Post.Z + 14);
+            for (int i = 0; i < xs.Length && n <= Sites.Length; ++i)
+            {
+                Point3D p = new Point3D(Post.X + xs[i], Post.Y + ys[i], Post.Z);
+                if (!map.CanFit(p, 16, true, true) || !RoadGraph.PublicFloor(map, p) ||
+                    !map.LineOfSight(eye, new Point3D(p.X,p.Y,p.Z+14)) ||
+                    !map.LineOfSight(eye, new Point3D(p.X,p.Y,p.Z+1)))
+                    continue;
+                if (n == 0)
+                    Site = p;
+                else
+                    Sites[n - 1] = p;
+                ++n;
+            }
+            Need(n == Sites.Length + 1, "sites");
+        }
+
+        private static void Implements(PlayerMobile p, Backpack pack)
+        {
+            foreach (SkillName skill in new SkillName[] { SkillName.Magery, SkillName.Elementalism, SkillName.Spiritualism })
+            {
+                p.Skills[skill].Cap = 120;
+                p.Skills[skill].Base = 120;
+            }
+            Need(p.EquipItem(new RodOfResurrection()), "equip");
+            Put(pack, new Elemental_Soul_Scroll(), 45);
+            Put(pack, new HolyManSpellbook(1UL << 7, p), 81);
+            Put(pack, new ResurrectionMagicStaff { Charges = 2 }, 119);
+            Put(pack, new Artifact_RodOfResurrection(), 156);
+            Put(pack, new HolySymbol(p) { BanishedEvil = 800 }, 44);
+            pack.FindItemByType(typeof(HolySymbol)).Location = new Point3D(44, 120, 0);
+            Put(pack, new Gold(100), 103);
+            pack.FindItemByType(typeof(Gold)).Location = new Point3D(103, 120, 0);
+            p.BankBox.DropItem(new Gold(7));
+        }
+
+        private static void BindGear()
+        {
+            Site = Boot == 0 ? Site : Patient.Location;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item.RootParent != Visitor)
+                    continue;
+                if (item is RodOfResurrection)
+                    Charged = (RodOfResurrection)item;
+                if (item is Artifact_RodOfResurrection)
+                    Relic = (Artifact_RodOfResurrection)item;
+                if (item is ResurrectionMagicStaff)
+                    Wand = (ResurrectionMagicStaff)item;
+                if (item is HolySymbol)
+                    Symbol = (HolySymbol)item;
+            }
+            Need(Charged != null && Relic != null && Wand != null && Symbol != null &&
+                Symbol.Owner == Visitor && Book != null && Book.Owner == Visitor, "gear");
+        }
+
+        private static void GearCut()
+        {
+            Write("charge", Cuts, Id(Charged), Charged.Charges, Id(Relic), Id(Wand), Wand.Charges,
+                Id(Symbol), Symbol.BanishedEvil, Id(Visitor.Holding),
+                Symbol.Owner == Visitor, Book.Owner == Visitor, Book.HasSpell(777));
+        }
+
+        internal static void Implement(string phase, Mobile from, Item source, DoubleTombstone stone, Mobile body)
+        {
+            if (Boot != 1 || from != Visitor)
+                return;
+            if (source == null)
+                source = Book;
+            Write("relic", DateTime.UtcNow.Ticks, phase, Id(from), Id(source), source.GetType().Name,
+                source.Parent == from, source.Parent == from.Backpack, source.Deleted,
+                Id(stone), Id(body), stone != null && stone.Deleted, body != null && body.Alive,
+                from.Mana, from.Stam, Symbol.BanishedEvil, Charged.Charges, Wand.Charges,
+                from.NetState != null, from.AccessLevel, from.X, from.Y, from.Z,
+                body == null ? 0 : body.X, body == null ? 0 : body.Y, body == null ? 0 : body.Z,
+                from.Followers, from.Karma, from.TithingPoints);
+        }
+    }
+}
