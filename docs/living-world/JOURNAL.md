@@ -3040,3 +3040,7 @@ Guard private teaching and customer eligibility. Keep normal service and payment
 ## 2026-12-31 20:08 UTC · M4-180 · Prepare two listening seats and a ClassicUO access transition
 
 Sterile lw438 setup against M4-179. Two synthetic player listeners and a visible Owner body using an AccessLevelStone, one prepared pair, one double and a held staff patient. The Framework compile covered 6,772 staged sources at 52 warnings, zero errors. Reader controls passed 16 packet checks and 47 negative histories. Seat allocation and endpoint replays were in memory. No service, recovery, live or privacy-sensitive input used. Public speech and staff proof still need the actual visit.
+
+## 2026-12-31 20:19 UTC · M4-181 · Separate activity, pending turns and saves in the retained service
+
+Read-only summary, internal controls and lw430 timing cross-check. The first completed active period of lw431 shows each of 400 residents received offers. All 86 baseline doubles receiving a turn were beyond their idle movement allowance when served. Keep the cohort distinction, preserve original positions and let the current owner finish.
