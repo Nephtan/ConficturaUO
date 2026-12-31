@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T09:43:19Z",
-  "resume": "Resolve the timing question behind the longer observed loop gaps and verify genuine automatic distributed settlement with the existing weights. Preserve the approved Dec13 projection, property and movement evidence.",
+  "updated": "2026-12-31T09:54:47Z",
+  "resume": "Run the paired lw408 fresh stages in M4-117. Check actual roster, exposure, stalls, waits, active elapsed work and CPU separately. Keep the main and player-latency release checks open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -159,7 +159,8 @@
         "M4-108",
         "M4-110",
         "M4-113",
-        "M4-114"
+        "M4-114",
+        "M4-117"
       ]
     },
     {
@@ -184,7 +185,8 @@
         "M4-109",
         "M4-110",
         "M4-113",
-        "M4-114"
+        "M4-114",
+        "M4-117"
       ]
     },
     {
@@ -838,7 +840,8 @@
         "M4-109",
         "M4-110",
         "M4-115",
-        "M4-116"
+        "M4-116",
+        "M4-117"
       ]
     }
   ],
@@ -1031,7 +1034,8 @@
         "M4-108",
         "M4-110",
         "M4-113",
-        "M4-114"
+        "M4-114",
+        "M4-117"
       ]
     },
     "spawnsAndFacets": {
@@ -1051,7 +1055,8 @@
         "M4-109",
         "M4-110",
         "M4-113",
-        "M4-114"
+        "M4-114",
+        "M4-117"
       ]
     },
     "nativeNPCs": {
@@ -2460,7 +2465,8 @@
         "M4-96",
         "M4-97",
         "M4-109",
-        "M4-110"
+        "M4-110",
+        "M4-117"
       ]
     },
     "restoreRollback": {
@@ -15342,6 +15348,11 @@
       "receipts": [
         "lw407.json.gz"
       ]
+    },
+    "M4-117": {
+      "utc": "2026-12-31T09:54:47Z",
+      "summary": "Measure unattended settlement and separate idle time",
+      "receipts": []
     }
   }
 }

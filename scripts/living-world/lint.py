@@ -47,6 +47,11 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
+            if sys.argv[1:] == ["Session", "Slots", "LoopTown"]:
+                import loop_town
+                target = lab.safe(lab.stage / "Main.cs")
+                lab.atomic(target, loop_town.instrument((base / "Main.cs").read_bytes()))
+                files[files.index(base / "Main.cs")] = target
             if sys.argv[1:] in (["VisitDisplay"], ["VisitCare"], ["VisitCommunity"], ["VisitExpedition"], ["VisitRecovery"]):
                 import visit_display, visit_care
                 recovery = sys.argv[1] == "VisitRecovery"

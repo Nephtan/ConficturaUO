@@ -1,0 +1,42 @@
+        // Disposable build only. Record completed passes, including the wait before each.
+        private static readonly System.Collections.Generic.List<long[]> LWBlocks =
+            new System.Collections.Generic.List<long[]>();
+        private static long[] LWBlock;
+        private static int LWOffset;
+        public static int LWCompleted { get; private set; }
+
+        private static void LWRecord(long before, long awake, long mobile, long item, long timer,
+            long pump, long flush, long disposed, long slice, long end)
+        {
+            if (LWBlock == null || LWOffset == LWBlock.Length)
+            {
+                LWBlock = new long[512 * 10];
+                LWBlocks.Add(LWBlock);
+                LWOffset = 0;
+            }
+            LWBlock[LWOffset++] = before;
+            LWBlock[LWOffset++] = awake;
+            LWBlock[LWOffset++] = mobile;
+            LWBlock[LWOffset++] = item;
+            LWBlock[LWOffset++] = timer;
+            LWBlock[LWOffset++] = pump;
+            LWBlock[LWOffset++] = flush;
+            LWBlock[LWOffset++] = disposed;
+            LWBlock[LWOffset++] = slice;
+            LWBlock[LWOffset++] = end;
+            ++LWCompleted;
+        }
+
+        public static void LWExport()
+        {
+            using (System.IO.BinaryWriter output = new System.IO.BinaryWriter(
+                System.IO.File.Open("_lw/loops.bin", System.IO.FileMode.CreateNew, System.IO.FileAccess.Write)))
+            {
+                foreach (long[] block in LWBlocks)
+                {
+                    int length = block == LWBlock ? LWOffset : block.Length;
+                    for (int i = 0; i < length; ++i)
+                        output.Write(block[i]);
+                }
+            }
+        }

@@ -2784,3 +2784,7 @@ Use one synthetic account and actual previous software to check the distinction 
 ## 2026-12-31 09:43 UTC · M4-116 · Restore the old player's property and the new smith from the automatic backup
 
 lw407 passed the two-writer upgrade and cold recovery with 332 player and resident item observations. The original 119g purse returned from G2 after the G3 change to 118g. All 66 paired paths and three Info hashes matched. The test used only a synthetic locked identity.
+
+## 2026-12-31 09:54 UTC · M4-117 · Measure unattended settlement and separate idle time
+
+Prepared lw408 on gameplay tree 16a2d541. loop_town.py --controls accepted the seven phase anchors and rejected inconsistent callback and counter cuts. Offline parser reached preflight without a launch. The first script lint failed with the diagnostic truncated. Replaced the test-only HashSet with the existing dictionary pattern, keeping the legacy reference set. lint.py Session Slots LoopTown then compiled 120 core and 6,773 script inputs. Native measurement pending.

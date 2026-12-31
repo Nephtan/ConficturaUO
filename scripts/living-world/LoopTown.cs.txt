@@ -1,0 +1,125 @@
+// Local no-client timing overlay. Observe the native startup plan without adding a timer.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class LoopTown
+    {
+        private struct Notice
+        {
+            public long When;
+            public int Actor, Kind;
+        }
+
+        private static readonly List<Notice> Notices = new List<Notice>(16384);
+        private static readonly List<string> Rows = new List<string>();
+        private static readonly FieldInfo Batch = typeof(ResidentRegistry).GetField("m_Batch",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        private static void Row(params object[] values)
+        {
+            Rows.Add(String.Join("\t", values));
+        }
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+            SettlementBatch.Observed += Admission;
+            ActorRoutine.Observed += delegate(Mobile actor, BaseAI shell, string choice, DateTime time)
+            {
+                if (actor is ResidentMobile)
+                    Note(actor, 1);
+            };
+            ResidentTravel.Progress += delegate(ResidentMobile body, string what, int number)
+            {
+                switch (what)
+                {
+                    case "start": Note(body, 2); break;
+                    case "arrived": Note(body, 3); break;
+                    case "no-route": Note(body, 4); break;
+                    case "unobserved": Note(body, 5); break;
+                    case "visible": Note(body, 6); break;
+                    case "interrupted": Note(body, 7); break;
+                }
+            };
+            DailyLife.Observed += delegate(ResidentMobile body, string what, string detail)
+            {
+                if (what == "quiet")
+                    Note(body, 8);
+            };
+        }
+
+        private static void Note(Mobile actor, int kind)
+        {
+            Notices.Add(new Notice { When = Stopwatch.GetTimestamp(), Actor = actor.Serial.Value, Kind = kind });
+        }
+
+        private static void Admission(SettlementPlan.Town town, string result, Point3D place)
+        {
+            long when = Stopwatch.GetTimestamp();
+            if (result == "unavailable" || result == "stopped")
+            {
+                Row("skip", when, town.Facet, town.Name, result);
+                return;
+            }
+            List<ResidentMobile> people = ResidentRegistry.DirectoryBodies();
+            ResidentRecord person = ResidentRegistry.ActiveProfile(people[people.Count - 1]);
+            if (person.MapIndex != town.Facet || person.X != place.X || person.Y != place.Y ||
+                person.Z != place.Z || person.Job != result)
+            {
+                Row("invalid");
+                return;
+            }
+            Row("start", when, person.Serial, town.Facet, town.Name, place.X, place.Y, place.Z,
+                person.Job, String.IsNullOrEmpty(person.Trade) ? "-" : person.Trade);
+        }
+
+        private static void Observe(string cut)
+        {
+            long when = Stopwatch.GetTimestamp();
+            List<ResidentMobile> people = ResidentRegistry.DirectoryBodies();
+            Dictionary<string, bool> ids = new Dictionary<string, bool>();
+            foreach (ResidentMobile body in people)
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                if (person == null || String.IsNullOrEmpty(person.Id) || ids.ContainsKey(person.Id) ||
+                    person.Request == null || !person.Request.StartsWith("town-") || person.Serial != body.Serial.Value ||
+                    body.Player || body.NetState != null || body.Account != null || body.Deleted)
+                    throw new InvalidOperationException("Invalid resident owner");
+                ids.Add(person.Id, true);
+            }
+            if (!ResidentRegistry.Healthy || ResidentRegistry.Paused || ResidentRegistry.Count != ids.Count ||
+                ResidentRegistry.ActiveCount != ids.Count || ResidentRegistry.ConnectedHumans() != 0)
+                throw new InvalidOperationException("Incomplete population census");
+
+            Row("sample", when, cut, Core.LWCompleted, ids.Count, Batch.GetValue(null) == null ? 0 : 1, Notices.Count);
+            if (cut != "end")
+                return;
+
+            // End is itself a timer callback. Exclude this unfinished pass and all export work.
+            Core.LWExport();
+            foreach (ResidentMobile body in people)
+            {
+                ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+                Row("actor", person.Serial, body.Map.MapIndex, body.X, body.Y, body.Z, body.Alive ? 1 : 0,
+                    person.Deaths, ResidentTravel.Busy(body) ? 1 : 0);
+                foreach (SettlementRecord bill in person.Transactions)
+                    Row("deal", person.Serial, bill.Kind, bill.State, bill.Quantity, bill.Gold, bill.Tax);
+            }
+            using (StreamWriter output = new StreamWriter("_lw/loop-town.tsv"))
+            {
+                foreach (string line in Rows)
+                    output.WriteLine(line);
+                foreach (Notice n in Notices)
+                    output.WriteLine("n\t" + n.When + "\t" + n.Actor + "\t" + n.Kind);
+            }
+        }
+    }
+}
