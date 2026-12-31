@@ -2670,3 +2670,7 @@ The compiled test guard, host, continuation and final readers now distinguish a 
 ## 2026-12-31 04:55 UTC · M4-88 · Initialize level thresholds before any equipment copy
 
 The prior levelled helm constructor failed on an empty in-memory world without reflected initialization. The corrected one succeeded. The prepared control exercised all 100 unchanged thresholds, 13 families and 299 concrete items, including 298 fully typed copies and one existing inert base-case path. No service, ClassicUO or saved-world credit.
+
+## 2026-12-31 04:57 UTC · M4-89 · Register one corrected startup and the outstanding mixed observation
+
+lw391 requires the exact lw390 failure and only the corrected level loader in Data. Keep lw356 and lw390 in the failure ledger. All policy, stage, service, native and closure requirements from M4-86 stand. Require final independent reviews on the changed pins. No fourth mixed attempt or prior pressure clearance.

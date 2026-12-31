@@ -1,4 +1,5 @@
-"""One disposable mixed-community successor to lw356. Never install the old gameplay patches."""
+"""One corrected mixed-community registration after the failed empty startup in lw390."""
+import gzip
 import json
 import sys
 from hashlib import sha256
@@ -10,12 +11,14 @@ import step_publication
 import umbra
 from umbra import one, require
 
-LABEL = "lw390"
-TREE = "d57a984620bc41bd109fc85e6642931a39965a84"
+LABEL = "lw391"
+TREE = "ae069bb07f717d0750b22122c5b6fe392a7f550c"
+BEFORE = "eb22d0f8ea77bdcaa3702900f8407ba8ae4a2d10"
+FAILED = "863087830a9cf239e5230423edada7bdc00579129e60ce62bc2f8348d6e3762e"
 STUDY = "M4-67"
 GUARD = "0f4e2307e06ab83ca43c09363c7295085557f8ed3264aa7012a7fd4c91046411"
-REGISTRY = "495dedf0ad27a25934047dd631f3b43f7d2496dc0bd55f1be305bc77854a7417"
-INPUTS = "de678d5f9c61e6e0f330c2953ff65fe7339a5dcd484bc7092578026a5cd3c049"
+REGISTRY = "995afc429ffb06a4bcbf27a08d9938eb3a32c320125d9b7520eec9343c9c7a47"
+INPUTS = "f03667c9613a26a08ebb5312c0b4e28ebeb281531836ee31514d9c370bd32a65"
 SECONDS = (6,480,8)
 # The effects of these old comparison switches are already in the integrated gameplay scripts.
 HISTORICAL = ("tool_access","ore_banks","iron_ask","fixed_smelt","fixed_paid_unit","work_first","follow_miner")
@@ -40,12 +43,24 @@ def enrollment():
             "FirstStep.cs.txt","MixedTown.cs.txt","MixedGuard.cs.txt","ToolWitness.cs.txt","ReservationProbe.cs.txt")})
     data.update(firstStep=trace,timerDelay=dict(study=STUDY,attempt=1),
                 workBoundary=dict(study=STUDY,attempt=1,seconds=480))
+    # A different program must account for the failed registration before using the one observation.
+    old = gzip.decompress((lab.root/"docs/living-world/evidence/lw390.json.gz").read_bytes())
+    require(sha256(old).hexdigest() == FAILED, "Different failed startup")
+    prior = json.loads(old)
+    boot, = prior["boots"]
+    require(not prior["success"] and prior["source"] == BEFORE and
+            prior["stop"] == "No complete report" and prior["args"] == dict(options(),label="lw390") and
+            not boot["index"] and boot["exit"] == 0xe0434352 and not boot["writeReturned"] and
+            not boot["publications"] and not boot["guard"] and
+            lab.git("diff","--name-only",BEFORE+":Data",TREE).strip() ==
+            "Scripts/Items/Magical/God/LevelItemManager.cs", "Different predecessor")
+    data["failedStartup"] = FAILED
     registered(data)
     return args,data
 
 
 def registered(meta):
-    require(meta["args"]==options() and meta["firstStep"]["policy"]==STUDY and
+    require(meta["args"]==options() and meta["failedStartup"]==FAILED and meta["firstStep"]["policy"]==STUDY and
             meta["firstStep"]["plan"]==mixed.plan() and
             all(meta[k]["attempt"]==1 and meta[k]["study"]==STUDY for k in ("workBoundary","timerDelay")) and
             meta["workBoundary"]["seconds"]==480 and not {"toolTown","livelihood","umbra","nativeGate"}&meta.keys(),

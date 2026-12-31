@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T04:55:01Z",
-  "resume": "Obtain exact amended registration and both reviews for a materially corrected successor. lw356 and lw390 stay failed. No wider change to M4-67 or the outcome ceiling.",
+  "updated": "2026-12-31T04:57:00Z",
+  "resume": "One changed mixed check after both reviews. Retain all outcomes, stop on any fault. Independently address automatic backup recovery under M4-64, no new home trials or unapproved design changes.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -768,7 +768,8 @@
         "M4-85",
         "M4-86",
         "M4-87",
-        "M4-88"
+        "M4-88",
+        "M4-89"
       ]
     }
   ],
@@ -2318,7 +2319,8 @@
         "M4-85",
         "M4-86",
         "M4-87",
-        "M4-88"
+        "M4-88",
+        "M4-89"
       ]
     },
     "restoreRollback": {
@@ -15004,6 +15006,11 @@
     "M4-88": {
       "utc": "2026-12-31T04:55:01Z",
       "summary": "Initialize level thresholds before any equipment copy",
+      "receipts": []
+    },
+    "M4-89": {
+      "utc": "2026-12-31T04:57:00Z",
+      "summary": "Register one corrected startup and the outstanding mixed observation",
       "receipts": []
     }
   }
