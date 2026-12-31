@@ -2732,3 +2732,7 @@ lw396 at c2a735af closed with eight generations and a read-only ninth boot. I us
 ## 2026-12-31 07:33 UTC · M4-103 · Give temporary doubles a second interest, fallback routines and current speech
 
 40dfa5d6 adds local choices and equipment-aware answers to the existing idle turn. Design and Independent Review found a non-bow ammunition path and the actual spellbook layer. Both are covered by the 26 checks. Keep the historical lw383 result. Register lw397 for an ordinary visitor, prepared opportunities, actual decisions and preserved gear.
+
+## 2026-12-31 07:41 UTC · M4-104 · An archer takes a party break, a crafter visits both shops
+
+lw397 at c9831dc1 passed a local player visit, two saves and two cold entries. Talk, invitation and removal used ClassicUO. The empty-quiver archer took one party seat during rest, approached, then patrolled three positions and resumed drills after release. The crafter reached the carpenter and tailor twice each without invoking a sidestep. Five server replies, four personally seen. All 1,768 item rows and all 66 final file hashes matched. Retain 20 overlapping handle annotations, no sustained-load conclusion. The archived checker and both older invitation checks passed.

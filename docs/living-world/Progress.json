@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T07:33:23Z",
-  "resume": "Observe actual activity and dialogue on lw397. Keep the player's actions distinct from spontaneous choices, then continue the role-ready resident changes.",
+  "updated": "2026-12-31T07:41:35Z",
+  "resume": "Admit role-ready residents using grouped builds, personal kit inside the original grant, sensible local openings and honest quiet alternatives. Close mixed population and persistent custody on the integrated candidate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -610,7 +610,8 @@
         "M4-65",
         "M4-79",
         "M4-84",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     {
@@ -639,7 +640,8 @@
         "M3-10",
         "M3-11",
         "M3-12",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     {
@@ -710,7 +712,8 @@
         "M4-94",
         "M4-101",
         "M4-102",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     {
@@ -2061,7 +2064,8 @@
         "M4-82",
         "M4-83",
         "M4-84",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     "allHenchmen": {
@@ -2103,7 +2107,8 @@
         "M4-72",
         "M4-73",
         "M4-79",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     "cloudflareFreeLive": {
@@ -2167,7 +2172,8 @@
         "M4-94",
         "M4-101",
         "M4-102",
-        "M4-103"
+        "M4-103",
+        "M4-104"
       ]
     },
     "regressionSuites": {
@@ -15149,6 +15155,13 @@
       "utc": "2026-12-31T07:33:23Z",
       "summary": "Give temporary doubles a second interest, fallback routines and current speech",
       "receipts": []
+    },
+    "M4-104": {
+      "utc": "2026-12-31T07:41:35Z",
+      "summary": "An archer takes a party break, a crafter visits both shops",
+      "receipts": [
+        "lw397.json.gz"
+      ]
     }
   }
 }
