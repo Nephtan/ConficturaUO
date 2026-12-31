@@ -25,10 +25,15 @@ FEED_ARGS = [FEED_LABEL, *ARGS[1:]]
 PAGES_LABEL = "lw423"
 PAGES_REGISTRY = "0804f67ca34ff1f87d904ab6de7786131dff052ac0401e16d1708c66d5b48d37"
 PAGES_ARGS = [PAGES_LABEL, *ARGS[1:]]
-DIAGNOSTICS = (FEED_LABEL,PAGES_LABEL)
+MIX_LABEL = "lw424"
+MIX_REGISTRY = "02a03596e59b631a4df99570f40e8bd33101e20aead1d50328ff5064379ce6c0"
+MIX_ARGS = [MIX_LABEL, *ARGS[1:]]
+DIAGNOSTICS = (FEED_LABEL, PAGES_LABEL, MIX_LABEL)
 
 
 def registration(label):
+    if label == MIX_LABEL:
+        return CLOSE_TREE, MIX_REGISTRY
     if label == PAGES_LABEL:
         return CLOSE_TREE, PAGES_REGISTRY
     if label == FEED_LABEL:
@@ -41,7 +46,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS}.get(args.label, ARGS)
+    expected = {CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
@@ -75,9 +80,9 @@ def core(lab, meta):
     if meta["args"]["label"] in DIAGNOSTICS:
         import save_work
         save_work.install(lab,meta)
-        if meta["args"]["label"] == PAGES_LABEL:
+        if meta["args"]["label"] in (PAGES_LABEL, MIX_LABEL):
             import save_pages
-            save_pages.install(lab,meta)
+            save_pages.install(lab, meta, alternate=meta['args']['label'] == MIX_LABEL)
 
 
 def install(lab, meta):
@@ -106,20 +111,29 @@ def install(lab, meta):
         if meta["args"]["label"] in DIAGNOSTICS:
             import save_work
             batch = save_work.export()
-            if meta["args"]["label"] == PAGES_LABEL:
+            if meta["args"]["label"] in (PAGES_LABEL, MIX_LABEL):
                 slot = "            PendingRoster = new StringBuilder();"
                 batch = umbra.one(batch,slot,slot+'\n            Row("posts", Number, String.Join("\\t", World.LWPages));')
                 meta["timeDrivers"]["save_pages.py"] = lab.sha(lab.here/"save_pages.py")
+                if meta["args"]["label"] == MIX_LABEL:
+                    import save_pages
+                    batch += save_pages.export()
             for name in ("save_work.py","save_phase.py"):
                 meta["timeDrivers"][name] = lab.sha(lab.here/name)
         before = "            Busy = false;"
-        edit("LWSaveTown.cs",[(before,"""            Row("dispatch", Number, World.LWOther, World.LWProduceStart, World.LWProduceEnd,
+        clock = []
+        if meta["args"]["label"] == MIX_LABEL:
+            clock = save_pages.clock()
+        edit("LWSaveTown.cs",clock+[(before,"""            Row("dispatch", Number, World.LWOther, World.LWProduceStart, World.LWProduceEnd,
                 World.LWHooksStart, World.LWHooksEnd);
 """ + batch + before)])
         assert meta["probes"]["SaveTown"] == overlays["LWSaveTown.cs"][0]
         meta["probes"]["SaveTown"] = overlays["LWSaveTown.cs"][1]
     pin = "            ResidentStore.Text(pin, header + contents);"
-    edit("System/Misc/AutoSave.cs",[
+    disposal = []
+    if meta["args"]["label"] == MIX_LABEL:
+        disposal = save_pages.disposal()
+    edit("System/Misc/AutoSave.cs",disposal+[
         mark("            Stopwatch totalWatch = Stopwatch.StartNew();",1),
         mark("                World.Save(true, permitBackgroundWrite);",2),
         mark("                snapshotStarted = !m_Request;" if revised else "                worldSaveCompleted = true;",5),
@@ -150,7 +164,7 @@ def collect(lab, event, folder):
     path = lab.safe(folder/"saves.tsv")
     if path.is_file() and 0 < path.stat().st_size < 256*1024:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts|oldslot)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
 
 

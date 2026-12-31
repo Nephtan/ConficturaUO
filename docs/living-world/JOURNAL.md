@@ -2904,3 +2904,7 @@ The candidate uses the existing worker pool to start one write per occupied file
 ## 2026-12-31 14:03 UTC · M4-146 · All warm game updates stayed under half a second with queued starts
 
 The 25-person comparison finished with 4,185 completed pages and unchanged cold identity, grants and 118 bill summaries. Warm callback p95 fell to 316.82 ms. Pre-idle p95 rose to 14.46s, including three 9s spans after slot publication. Keep the diagnostic separate from the release build. Resolve the late interval using the same population and alternating starts.
+
+## 2026-12-31 14:06 UTC · M4-147 · Separate page initiation from checking and retiring older backups
+
+Registered one disposable population with the two page-start choices alternating order in consecutive pairs. Independently timestamp oldest-slot ownership, inventory, digests, receipt comparison, file and directory deletion. All arrival, storage and durability checks remain. The control reader rejected 14 conflicting records.

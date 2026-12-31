@@ -161,7 +161,7 @@ def unpack(n, hz, dispatch, signal, phases, feed, served):
 
 def check(meta):
     import check_save_town
-    from save_town import DIAGNOSTICS, PAGES_LABEL, records
+    from save_town import DIAGNOSTICS, PAGES_LABEL, MIX_LABEL, records
     assert meta["args"]["label"] in DIAGNOSTICS and meta["target"] == 25 and "emptyRoster" not in meta
     assert meta["saveSeriesClosed"] and len(meta["worldBefore"]) == 11
     timeline, times = check_save_town.check_arm(meta)
@@ -180,9 +180,15 @@ def check(meta):
         assert not r.keys() & timing.keys()
         r.update(timing)
     assert not records(cold,"posts")
-    if meta["args"]["label"] == PAGES_LABEL:
+    mix = meta["args"]["label"] == MIX_LABEL
+    if mix:
         import save_pages
-        save_pages.audit(times,records(boot,"posts"))
+        save_pages.retirement(times, read("oldslot",1), saves, timeline["hz"])
+    else:
+        assert not records(boot,"oldslot") and not records(cold,"oldslot")
+    if mix or meta["args"]["label"] == PAGES_LABEL:
+        import save_pages
+        save_pages.audit(times, records(boot,"posts"), alternate=mix)
     else:
         assert not records(boot,"posts")
     return timeline,times
