@@ -2892,3 +2892,7 @@ lw420 and lw421 passed their real Player visits on separate local worlds. A scro
 ## 2026-12-31 13:35 UTC · M4-143 · Separate producer, worker and handoff delays on the populated copy
 
 One additional populated diagnostic separates the time waiting for space from productive drains, page appends, the six serializers and the native background close. The archive and readback checks are the existing ones. The earlier zero and 25 series remain the comparison.
+
+## 2026-12-31 13:46 UTC · M4-144 · Profiled 25 residents through 31 published saves
+
+lw422 reconciled producer and worker counts, all six slots and the final cold pair. Full-page submission consumed 240–279 ms in four long warm callbacks. A separate 2.07 s save included several 1.38 s worker spans. Two delays outside save callbacks remain unexplained. No resident or hardware attribution. All 25 moved and arrived, 115 bill summaries survived. Independent review accepted M4-142 at handler level and preserved the earlier stopped cases.

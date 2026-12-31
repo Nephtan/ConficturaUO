@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T13:35:37Z",
-  "resume": "Run python -B -X utf8 scripts/living-world/lab.py lw422 --world frozen --slots --cold --arch x86 --cpu six --seconds 510 --probe SaveTown once on the registered inputs. Keep the first save separate. Identify critical spans without adding nested or concurrent clocks.",
+  "updated": "2026-12-31T13:46:03Z",
+  "resume": "Test a single reversible change to when asynchronous page starts are dispatched. Keep the six serialized streams, native completions and durable publication intact. Keep a populated working town and the three distinct trading paths in the player plan.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -80,7 +80,8 @@
         "M4-132",
         "M4-134",
         "M4-136",
-        "M4-138"
+        "M4-138",
+        "M4-144"
       ]
     },
     {
@@ -238,7 +239,8 @@
         "M4-114",
         "M4-118",
         "M4-120",
-        "M4-134"
+        "M4-134",
+        "M4-144"
       ]
     },
     {
@@ -588,7 +590,8 @@
         "M4-116",
         "M4-118",
         "M4-124",
-        "M4-134"
+        "M4-134",
+        "M4-144"
       ]
     },
     {
@@ -914,7 +917,8 @@
         "M4-133",
         "M4-134",
         "M4-138",
-        "M4-143"
+        "M4-143",
+        "M4-144"
       ]
     }
   ],
@@ -1019,7 +1023,8 @@
         "M4-132",
         "M4-134",
         "M4-136",
-        "M4-138"
+        "M4-138",
+        "M4-144"
       ]
     },
     "projectTruth": {
@@ -1187,7 +1192,8 @@
         "R6b",
         "R6",
         "M4-118",
-        "M4-134"
+        "M4-134",
+        "M4-144"
       ]
     },
     "humanCountContinuity": {
@@ -1636,7 +1642,8 @@
         "M4-115",
         "M4-116",
         "M4-118",
-        "M4-134"
+        "M4-134",
+        "M4-144"
       ]
     },
     "professionLivelihoods": {
@@ -2614,7 +2621,8 @@
         "M4-132",
         "M4-133",
         "M4-134",
-        "M4-143"
+        "M4-143",
+        "M4-144"
       ]
     },
     "restoreRollback": {
@@ -2823,7 +2831,8 @@
         "M4-133",
         "M4-134",
         "M4-138",
-        "M4-143"
+        "M4-143",
+        "M4-144"
       ]
     },
     "cleanShutdown": {
@@ -15673,6 +15682,13 @@
       "utc": "2026-12-31T13:35:37Z",
       "summary": "Separate producer, worker and handoff delays on the populated copy",
       "receipts": []
+    },
+    "M4-144": {
+      "utc": "2026-12-31T13:46:03Z",
+      "summary": "Profiled 25 residents through 31 published saves",
+      "receipts": [
+        "lw422.json.gz"
+      ]
     }
   }
 }
