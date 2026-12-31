@@ -2666,3 +2666,7 @@ The compiled test guard, host, continuation and final readers now distinguish a 
 ## 2026-12-31 04:50 UTC · M4-87 · An early offline double constructor stops the baseline
 
 [lw390](evidence/lw390.json.gz) ended during startup. The launcher reported a null dereference in the shared item-level table during a levelled helm copy. No guard publication, return from save or mixed-population exposure. See M4.md for the separately transcribed diagnostic, hashes and unchanged constraints. No replay.
+
+## 2026-12-31 04:55 UTC · M4-88 · Initialize level thresholds before any equipment copy
+
+The prior levelled helm constructor failed on an empty in-memory world without reflected initialization. The corrected one succeeded. The prepared control exercised all 100 unchanged thresholds, 13 families and 299 concrete items, including 298 fully typed copies and one existing inert base-case path. No service, ClassicUO or saved-world credit.

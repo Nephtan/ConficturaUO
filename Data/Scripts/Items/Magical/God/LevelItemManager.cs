@@ -14,16 +14,16 @@ namespace Server.Items
 
         #region Level calculation method
 
-        private static int[] m_Table;
+        private static readonly int[] m_Table;
 
         public static int[] ExpTable
         {
             get { return m_Table; }
         }
 
-        public static void Initialize()
+        // An offline double can construct levelled equipment during another script's Initialize.
+        static LevelItemManager()
         {
-            // The following will build the Level experence table */
             m_Table = new int[LevelItems.MaxLevelsCap];
             m_Table[0] = 0;
 
@@ -31,6 +31,11 @@ namespace Server.Items
             {
                 m_Table[i] = ExpToLevel(i);
             }
+        }
+
+        public static void Initialize()
+        {
+            // Keep the existing startup warm-up. The CLR runs the type constructor first.
         }
 
         public static int ExpToLevel(int currentlevel)

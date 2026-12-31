@@ -1,4 +1,4 @@
-"""Compile local scripts and explicitly named disposable probes, without running them."""
+"""Compile local scripts. Explicit offline controls may run in the disposable build directory."""
 import os
 from pathlib import Path
 import re
@@ -9,6 +9,9 @@ from xml.etree import ElementTree
 import lab
 
 community = '--community-compile' in sys.argv
+level_items = sys.argv[1:] == ['--level-items']
+if level_items:
+    del sys.argv[1:]
 carry = '--smith-carry' in sys.argv
 return_tool = '--tool-return' in sys.argv
 smith = '--smith-compile' in sys.argv or carry or return_tool
@@ -434,6 +437,9 @@ with lab.exclusive():
         response.write_text("\n".join(lines) + "\n", "utf-8-sig")
         lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
         print("Compiled", key, len(files), "inputs", flush=True)
+    if level_items:
+        import check_level_items
+        check_level_items.run(lab, legacy, settings)
     if retreat_check:
         import check_retreat
         check_retreat.run(lab, legacy, settings)

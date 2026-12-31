@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Items;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+
+internal static class CheckLevels
+{
+    private static void Require(bool ok, string reason)
+    {
+        if (!ok)
+            throw new InvalidOperationException(reason);
+    }
+
+    private static void CheckXP(ILevelable item, int xp, int level)
+    {
+        item.Experience = xp;
+        Require(item.Experience == Math.Min(xp, 999900) && item.Level == level, "Level boundary");
+    }
+
+    private static void Copy(Item source)
+    {
+        Mobile wearer = new Mobile();
+        Mobile doubleBody = new Mobile();
+        ILevelable original = (ILevelable)source;
+        original.Experience = 800;
+        original.Points = 7;
+        wearer.AddItem(source);
+        Require(wearer.Items.Count == 1 && source.Parent == wearer, "Source");
+        CloneThings.CloneMobileItems(wearer, doubleBody);
+        Require(doubleBody.Items.Count == 1, "Missing item");
+        Item replica = doubleBody.Items[0];
+        Require(replica.Parent == doubleBody &&
+                replica.Serial != source.Serial && !replica.Movable && replica.Layer == source.Layer, "Copy");
+        if (source.GetType() == typeof(BaseLevelStave))
+        {
+            // The base implementation has only itemID and serial constructors.
+            Require(replica.GetType() == typeof(Item) && replica.ItemID == source.ItemID &&
+                    source.GetType().GetConstructor(Type.EmptyTypes) == null &&
+                    original.Experience == 800 && original.Points == 7 && source.Parent == wearer,
+                    "Unexpected base staff behavior");
+            return;
+        }
+        Require(replica.GetType() == source.GetType(), "Substituted item");
+        ILevelable gear = (ILevelable)replica;
+        Require(gear.Experience == 800 && gear.Level == 3 && gear.Points == 7, "Copied level");
+        gear.Experience = 300;
+        gear.Points = 1;
+        Require(original.Experience == 800 && original.Level == 3 && original.Points == 7 &&
+                source.Parent == wearer && !source.Deleted, "Original changed");
+    }
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            Require(!Directory.Exists("Saves") && !Directory.Exists("ShardfolkState"), "Empty fixture");
+            Core.DataDirectories.Add(Directory.GetCurrentDirectory());
+            Server.Misc.MapDefinitions.Configure();
+            World.Load();
+            // No Initialize has run. This is the constructor invoked from CloneThings.Snapshot.
+            if (args[0] == "old")
+            {
+                try
+                {
+                    new LevelPlateHelm();
+                }
+                catch (NullReferenceException e)
+                {
+                    Require(e.StackTrace.Contains("LevelItemManager.InvalidateLevel") &&
+                            LevelItemManager.ExpTable == null, "Different failure");
+                    LevelItemManager.Initialize();
+                    Require(new LevelPlateHelm().Level == 1, "Control after initialization");
+                    Console.WriteLine("PASS old: pre-init failure; same class works after Initialize");
+                    return 0;
+                }
+                throw new InvalidOperationException("Did not reproduce");
+            }
+
+            LevelPlateHelm helm = new LevelPlateHelm();
+            Require(helm.Level == 1 && helm.Experience == 0, "First construction");
+            Copy(helm);
+            int[] thresholds = LevelItemManager.ExpTable;
+            Require(thresholds.Length == 100, "Unexpected cap");
+            LevelItemManager.Initialize();
+            Require(Object.ReferenceEquals(thresholds, LevelItemManager.ExpTable), "Reinitialized");
+            for (int k = 0; k < thresholds.Length; ++k)
+            {
+                int expected = (k+1)*(k+1)*100-100;
+                Require(thresholds[k] == expected, "Threshold changed");
+                if (k > 0)
+                    CheckXP(helm, expected-1, k);
+                CheckXP(helm, expected, k+1);
+            }
+            CheckXP(helm, Int32.MaxValue, 100);
+            Dictionary<Type, int> families = new Dictionary<Type, int>();
+            int items = 0;
+            foreach (Type t in typeof(LevelPlateHelm).Assembly.GetTypes())
+            {
+                if (!typeof(Item).IsAssignableFrom(t) || !typeof(ILevelable).IsAssignableFrom(t) || t.IsAbstract)
+                    continue;
+                Type family = t;
+                while (typeof(ILevelable).IsAssignableFrom(family.BaseType))
+                    family = family.BaseType;
+                int n;
+                families.TryGetValue(family, out n);
+                families[family] = n+1;
+                try
+                {
+                    Item item;
+                    if (t == typeof(BaseLevelStave))
+                        item = new BaseLevelStave(0x13F8);
+                    else
+                        item = (Item)Activator.CreateInstance(t);
+                    ILevelable gear = (ILevelable)item;
+                    CheckXP(gear, 0, 1);
+                    CheckXP(gear, 299, 1);
+                    CheckXP(gear, 300, 2);
+                    CheckXP(gear, 799, 2);
+                    CheckXP(gear, 800, 3);
+                    CheckXP(gear, 999900, 100);
+                    CheckXP(gear, 999901, 100);
+                    Copy(item);
+                    ++items;
+                }
+                catch (Exception e)
+                {
+                    throw new InvalidOperationException(t.FullName, e);
+                }
+            }
+            Require(families.Count == 13 && items == 299, "Changed levelled item inventory");
+            Console.WriteLine("PASS fixed: 100 thresholds, {0} families, {1} items, {2} typed copies, one inert base",
+                families.Count, items, items - 1);
+            return 0;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return 1;
+        }
+    }
+}
