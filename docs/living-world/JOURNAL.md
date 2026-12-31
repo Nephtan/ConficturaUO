@@ -2772,3 +2772,7 @@ lw404 at 0836be44 verified both ordinary questions and a real Stealing cursor in
 ## 2026-12-31 09:25 UTC · M4-113 · Ravendark's bare streets connect the three counters
 
 lw405 recorded three routes before rejecting the prepared disconnection assumption. A tinker could reach the two lower shops on the base map. Keep the stopped prefix and check the actual frozen town with no save or account import.
+
+## 2026-12-31 09:28 UTC · M4-114 · Two unreachable shops and a four-step alternative
+
+The frozen town reproduced two exhausted searches. On the next outing Factor and WorkshopSupply still considered the reachable tinker plus ten other shops. Relocation and the three-minute boundary restored eligibility. This was a directed navigation check with no transaction or save.

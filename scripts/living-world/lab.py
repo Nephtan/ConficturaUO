@@ -182,14 +182,14 @@ def exclusive():
             yield other
 
 
-def restore():
+def restore(world_only=False):
     manifest = frozen / "manifest.json"
     require(sha(manifest) == fixture_pin and not (stage / "Saves").exists(), "Frozen manifest")
     entries = json.loads(manifest.read_text("utf-8-sig"))["entries"]
     require(len(entries) == 20 and "Saves/Accounts/accounts.xml" in entries, "Unexpected checkpoint")
     count = 0
     for rel, digest in entries.items():
-        if rel == "Saves/Accounts/accounts.xml":
+        if rel == "Saves/Accounts/accounts.xml" or (world_only and rel.startswith("Saves/ChatBeta8/")):
             continue
         src = frozen / "data" / rel
         dest = safe(stage / rel)
@@ -199,7 +199,8 @@ def restore():
         shutil.copyfile(src, dest)
         require(sha(dest) == digest and sha(src) == digest, "Copy verification")
         count += 1
-    require(count == 19 and not (stage / "Saves/Accounts").exists() and sha(manifest) == fixture_pin,
+    require(count == (11 if world_only else 19) and not (stage / "Saves/Accounts").exists() and
+            (not world_only or not (stage / "Saves/ChatBeta8").exists()) and sha(manifest) == fixture_pin,
             "Account exclusion")
     return dict(fixture=fixture_pin, included=count, originalAccounts=0)
 
@@ -705,7 +706,7 @@ def prepare(meta, args, predecessor=None):
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
     elif args.world == "frozen":
-        meta["input"] = restore()
+        meta["input"] = restore(world_only=args.probe == "StreetMemory")
     elif args.world == "legacy":
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
@@ -1753,6 +1754,8 @@ def launch(meta, args, env, index, write):
         require([k.split("\t")[0] for k in streets] ==
                 ["scan", "path", "path", "path", "weak", "scan", "turn", "scan", "scan", "scan", "scan", "done", "closed"]
                 and [int(k.split("\t")[-1]) for k in streets if k.startswith("scan\t")] == [7, 4, 4, 4, 6, 7]
+                and len({k.split("\t")[-2] for k in streets if k.startswith("scan\t")}) == 1
+                and event.get("locked") == 1486 and not write
                 and all(r["bodies"] == r["residents"] == 1 for r in rows), "Street memory or roster mismatch")
     if args.probe == "KitTown":
         import matched
@@ -2129,9 +2132,10 @@ def main():
     require(not args.cycle or (args.chain and args.probe == "Town" and args.people in (4, 10) and
                                args.cold and not args.other_reader and not args.profile),
             "Local group or full ten-resident supply observation only")
-    require(not args.slots or (args.world == "frozen" and args.cold and
-                               (args.probe in ("Scale", "Districts", "Terrain", "CounterSale",
-                                               "VendorCensus", "CatalogPair") or args.cycle)),
+    require(not args.slots or (args.world == "frozen" and
+                               ((args.probe == "StreetMemory" and not args.cold) or
+                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale",
+                                                              "VendorCensus", "CatalogPair") or args.cycle)))),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
                                  args.probe in ("Scale", "NativeMarket")), "Custody census bounds")
@@ -2230,9 +2234,9 @@ def main():
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods in (1, 2)
                 and args.people == 0, "Sterile bag bounds")
     if args.probe == "StreetMemory":
-        require(args.world == "empty" and not args.cold and args.cpu == "six" and args.arch == "x86" and
-                args.source == "HEAD" and not (args.people or args.slots or args.profile or args.twice or
-                args.queue_audit), "Sterile street study")
+        require(args.world == "frozen" and args.slots and not args.cold and args.cpu == "six" and
+                args.arch == "x86" and args.source == "HEAD" and not (args.people or args.profile or
+                args.overlay or args.twice or args.queue_audit), "Read-only frozen street study")
     if args.probe == "KitTown":
         require(args.world == "empty" and args.cold and args.cpu == "six" and args.arch == "x86" and
                 args.source == "HEAD" and args.seconds == 8 and args.periods == 2 and

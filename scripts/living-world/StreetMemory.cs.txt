@@ -1,5 +1,5 @@
-// Disposable empty-world controls. Real terrain, counter scans and bounded graph searches.
-// Targets and outing boundaries are directed. No client, imported world, work or save.
+// Read-only boot of a disposable frozen town. No copied accounts, chat or new vendors.
+// Directed targets, outing boundary, time inputs and relocation. No client, work or save.
 using System;
 using System.IO;
 using System.Collections.Generic;
@@ -11,8 +11,8 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         internal static ResidentMobile StreetTinker(Point3D home)
         {
-            if (!Healthy || Count != 0 || World.Mobiles.Count != 0)
-                throw new InvalidOperationException("Expected empty world");
+            if (!Healthy || Count != 0 || LW.Session.Locked != 1486)
+                throw new InvalidOperationException("Expected locked town");
             Pause(false);
             if (!AdmitCareer(Map.Lodor, home, "tinker", "street-tinker", null).StartsWith("Created."))
                 throw new InvalidOperationException("Opening unavailable");
@@ -27,8 +27,8 @@ namespace Server.Custom.Confictura.Shardfolk
         public static void Initialize()
         {
             if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
-                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
-                Environment.GetEnvironmentVariable("LW_LOCKED") != "0" ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "0" ||
+                Environment.GetEnvironmentVariable("LW_LOCKED") != "1" ||
                 Environment.GetEnvironmentVariable("LW_INDEX") != "0" ||
                 Environment.GetEnvironmentVariable("LW_SAVE") != "0" || File.Exists(Output))
                 throw new InvalidOperationException("Street study mode");
@@ -66,9 +66,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
     internal static partial class DailyLife
     {
-        private static Waypoint StreetHost(BaseVendor vendor, int x, int y, int z)
+        private static List<Serial> OtherShops;
+
+        private static Waypoint StreetHost(int serial, Type kind, int x, int y, int z)
         {
-            vendor.MoveToWorld(new Point3D(x, y, z), Map.Lodor);
+            BaseVendor vendor = World.FindMobile(serial) as BaseVendor;
+            StreetMemory.Check(vendor != null && vendor.GetType() == kind && vendor.Map == Map.Lodor &&
+                vendor.Location == new Point3D(x, y, z), "host-" + serial);
             Waypoint stop = Waypoint.For(vendor);
             StreetMemory.Check(stop != null && stop.Purpose == SiteUse.Shop && stop.Exists(), vendor.GetType().Name);
             return stop;
@@ -96,17 +100,31 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static int ShopMask(ResidentMobile body, Outing trip, WorkRoute.Need work, Waypoint a, Waypoint b, Waypoint c)
         {
-            trip.Scan = new SiteScan(body.Map, body.Location, SiteUse.Shop, 40, work == WorkRoute.Need.WorkshopSupply);
+            Point3D home = WorkCenter(body, ResidentRegistry.ActiveProfile(body));
+            trip.Scan = new SiteScan(body.Map, home, SiteUse.Shop, WorkRadius);
+            trip.SearchLimit = 64;
+            List<Serial> others = new List<Serial>();
             int mask = 0;
             for (int n = 0; !trip.Scan.Finished && n < 64; ++n)
             {
                 Waypoint site = NextSite(body, trip, work, 4);
-                if (site != null)
-                    mask |= site.Entity == a.Entity ? 1 : site.Entity == b.Entity ? 2 : site.Entity == c.Entity ? 4 : 8;
+                if (site == null)
+                    continue;
+                if (site.Entity == a.Entity)
+                    mask |= 1;
+                else if (site.Entity == b.Entity)
+                    mask |= 2;
+                else if (site.Entity == c.Entity)
+                    mask |= 4;
+                else if (!others.Contains(site.Entity.Serial))
+                    others.Add(site.Entity.Serial);
             }
             StreetMemory.Check(trip.Scan.Finished, "scan");
             trip.Scan = null;
-            StreetMemory.Record("scan", work, body.X, body.Y, body.Z, mask);
+            if (OtherShops == null)
+                OtherShops = others;
+            StreetMemory.Check(others.Count == OtherShops.Count && others.TrueForAll(OtherShops.Contains), "other-shops");
+            StreetMemory.Record("scan", work, body.X, body.Y, body.Z, others.Count, mask);
             return mask;
         }
 
@@ -123,9 +141,9 @@ namespace Server.Custom.Confictura.Shardfolk
             ResidentMobile body = ResidentRegistry.StreetTinker(home);
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             StreetMemory.Check(person != null && person.Trade == "Tinkering" && body.Location == home, "job");
-            Waypoint a = StreetHost(new Blacksmith(), 6831, 3685, 20);
-            Waypoint b = StreetHost(new IronWorker(), 6828, 3679, 20);
-            Waypoint c = StreetHost(new Tinker(), 6804, 3692, 40);
+            Waypoint a = StreetHost(63970, typeof(Blacksmith), 6831, 3685, 20);
+            Waypoint b = StreetHost(63965, typeof(IronWorker), 6828, 3679, 20);
+            Waypoint c = StreetHost(63963, typeof(Tinker), 6804, 3692, 40);
             DateTime now = DateTime.UtcNow;
             Outing trip = StreetTurn(body, person, now);
             StreetMemory.Check(ShopMask(body, trip, WorkRoute.Need.Factor, a, b, c) == 7, "opening");
