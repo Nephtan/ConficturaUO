@@ -74,8 +74,17 @@ def check(data):
             assert not ("configuration" in data and args["seconds"] > 480), "Unsupported configured Town span"
         if boot["save"] and data["success"]:
             if "manualWriter" in data:
-                assert data["manualWriter"] == 1 and published(boot)
-                print("  publisher", boot["publication"])
+                assert data["manualWriter"] == 1
+                if args["label"] == "lw432" and args["probe"] == "Visit" and i == 1:
+                    # Boot zero used Session.Write. The connected boot let
+                    # AutoSave finish instead, with its own publication evidence.
+                    import visit_linked
+                    assert args["visit_aid"] == "linked" and "publication" not in boot
+                    assert visit_linked.verify(data) == data["service"]
+                    print("  connected automatic generation", boot["pair"]["sequence"])
+                else:
+                    assert published(boot)
+                    print("  publisher", boot["publication"])
             strategy = "dual" if args["cpu"] == "dual" or 1 < core <= 16 else "parallel" if core > 16 else "standard"
             assert boot["strategies"] and set(boot["strategies"]) == {strategy}
             if pair and "sequence" in pair:

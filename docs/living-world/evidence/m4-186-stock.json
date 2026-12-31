@@ -1,0 +1,25 @@
+{
+  "archive": "164a8f1f0cb53bf4d6abdb37001d61182f760363107cf770fb570c1b77bc607d",
+  "assembly": "9cd6ef6a2a93013c069bf34241273fa25e02ce086a2b7778972bff73e7c0bda4",
+  "command": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "commandLine": "python -B -X utf8 scripts/living-world/compile_candidate.py --compile",
+  "compiler": {},
+  "compilerCheckRevision": "383256e4517219b774b37caeee44abe32336a15a",
+  "data": "073e097aab7b9c021479f039379b47cd805c79e9",
+  "diagnostics": 0,
+  "exit": 0,
+  "files": 6777,
+  "inputs": "cec3acdcbfbb158ebbf906ddb6854a2ad539915192adf6285d9189fa7cc79e8e",
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "program": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "scope": "Core.Main, stock scripts, no configuration, listener or save",
+  "scriptSHA256": "884e12027d5bb1c1ed2f69a4374f069415cdc9fa70c0e9780f637bcca1c85455",
+  "scripts": 6770,
+  "serialization": 0,
+  "source": "c1b8a1d278dd74f0876166b5301f80eff9b66def",
+  "utc": "2026-12-31T22:34:27Z"
+}

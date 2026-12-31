@@ -4,7 +4,7 @@
 
 ## What to keep
 
-The first continuing shard is the one running in lw431. It began with 11 world files from December 23. It has 400 residents and a growth cohort of offline doubles. Its accounts are private, locked synthetic bindings. The original account database and chat history never entered this world. Preserve the exact identities and assets already in it. Do not recreate people, reissue grants or repopulate the roster between sessions.
+The first continuing shard began in lw431. It began with 11 world files from December 23. It has 400 residents and a growth cohort of offline doubles. Its accounts are private, locked synthetic bindings. The original account database and chat history never entered this world. Preserve the exact identities and assets already in it. Do not recreate people, reissue grants or repopulate the roster between sessions.
 
 The private directory `D:\ConficturaUOTestTools\Research\Shardfolk\LivingWorld` belongs to the local owner and SYSTEM. Keep it outside scratch, Git, public artifacts, sync services and deployments. A checkpoint includes the flat native save, the current and previous paired resident generations, the active settings, nine local Shardfolk configuration files, six rotating packages with their native ownership receipts and the original unpaired archive. Compressed identical files share storage. Only the native server makes a save or rotates a backup. A checkpoint preserves its result.
 
@@ -30,7 +30,7 @@ The [forward session](../../scripts/living-world/world_session.py) has a single 
 
 [The local probe](../../scripts/living-world/Onward.cs.txt) compares the opening state and the saved state, using the connected candidate x64 executable. A directed end to the observation requests the ordinary rotating save. It leaves the configured save timer in place. Native code performs the write and retirement. Check the new sequence, all 66 active files, the exact previous image and the six rotated slots. If the latest generation exceeds an old expectation, investigate the evidence without replaying a save. Keep these numeric results separate from player-visible proof. Never connect this test installation to a live shard.
 
-Current status at M4-174 is source and reader preparation. The local launcher requires the actual G31 receipt before it can be activated. The running service has sole ownership.
+[The final G31 handoff](M4.md#m4-186--five-hours-of-natural-saves-and-a-protected-handoff) is verified and pinned. The earlier service has released the lab. See [operating and recovery commands](OPERATIONS.md) for the next session.
 
 ## Moving forward with the conversation update
 

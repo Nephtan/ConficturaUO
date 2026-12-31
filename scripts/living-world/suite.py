@@ -26,7 +26,8 @@ world = ["world-fixture-build", "world-write", "world-read", "startup-smoke"]
 
 # Same December 23 native projection independently retained in lw427/428/430/432.
 projected = "6c7b8217afb1a04a9cd3ca00bfe312dfc8b21f39457201be4f7c7f0fcb1f2460"
-projectors = ("crowd.py", "owner_world.py", "observer_records.py")
+projectors = ("world_fixture.py", "world_store.py", "check_backup_package.py", "check_backup_slot.py",
+              "owner_world.py", "observer_records.py")
 
 
 def world_digest(record):
@@ -133,9 +134,9 @@ def prepare(meta, args):
         logs = base / lab.SCRIPT / "System/Misc/Logs.cs"
         atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
         meta["isolation"] = lab.isolate(base, lab.port)
-        import crowd
+        import world_fixture
         meta["projectionDrivers"] = {name: sha(lab.here/name) for name in projectors}
-        meta["input"] = crowd.project(lab)
+        meta["input"] = world_fixture.stage(lab,meta,args.label)
         require(world_digest(meta["input"]) == projected, "Stabling world projection")
     meta["shortRunner"] = sha(ps)
     return target / "p", [["-File", str(ps), "-RepositoryRoot", str(base), "-OutputDirectory", str(target),

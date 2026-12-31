@@ -119,14 +119,15 @@ def recv(s, n):
     return bytes(result)
 
 
-def open_links(lab, proc):
+def open_links(lab, proc, seats=(0, 1, 2)):
     sockets = []
     try:
         check(lab.port == ADDRESS[1] and proc.poll() is None and
               proc.args == [str(lab.safe(lab.stage / "ConficturaServer.exe")), "-service", "-nocache"],
               "service")
         lab.audit(proc.pid, lab.port, True)
-        for _ in ROLES:
+        check(seats in ((0, 1, 2), (1, 2)), "seats")
+        for _ in seats:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             sockets.append(s)
             s.settimeout(15)
@@ -254,11 +255,12 @@ def step(here, facing):
     return x + (1 if facing in (1, 3) else -1), y + (1 if facing in (3, 5) else -1)
 
 
-def wave_login(lab, proc, env, wave):
-    tickets = [login_packets(env, role) for role in ROLES]
+def wave_login(lab, proc, env, wave, seats=(0, 1, 2)):
+    check(seats in ((0, 1, 2), (1, 2)), "roles")
+    tickets = [login_packets(env, ROLES[i]) for i in seats]
     gate = struct.pack(">BIIIII", 0xEF, 0x7F000001, *VERSION)
     issued = []
-    logins = open_links(lab, proc)
+    logins = open_links(lab, proc, seats)
     try:
         start = qpc()
         for s, pair in zip(logins, tickets):
@@ -280,9 +282,9 @@ def wave_login(lab, proc, env, wave):
     finally:
         for s in logins:
             s.close()
-    games = open_links(lab, proc)
+    games = open_links(lab, proc, seats)
     try:
-        players = [Player(i, s, wave) for i, s in enumerate(games)]
+        players = [Player(i, s, wave) for i, s in zip(seats, games, strict=True)]
         for player, pair, ticket in zip(players, tickets, issued):
             player.times.update(start=start, listed=listed, relayed=relayed, game=qpc())
             # Use the length-defined seed frame on both legs, even if the ticket itself starts with EF.

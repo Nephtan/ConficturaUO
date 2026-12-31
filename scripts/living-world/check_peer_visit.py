@@ -165,6 +165,19 @@ def local_replay():
         assert first[21]==0x80 and game[21]==0x91 and first[-1]==0
         assert game[1:5]==game[22:26]==login.ticket
         assert game[26:]==first[22:-1]==pv.login_packets(env,pv.ROLES[i])
+    # In the synthetic staff case the visible client holds seat zero.
+    # Simulate only the two bystanders and reject any repeated or overlapping seat.
+    for invalid in ((0, 1), (2, 2), (), (0, 1, 2, 2)):
+        with patch.object(pv.socket, "socket", side_effect=AssertionError):
+            expect_bad(lambda: pv.wave_login(lab,proc,env,1,invalid))
+    connections = [Segment(i%2) for i in range(4)]
+    with patch.object(pv.socket, "socket", side_effect=connections):
+        people = pv.wave_login(lab,proc,env,1,(1,2))
+    assert [p.seat for p in people]==[1,2]
+    for i in (1,2):
+        login,joined = connections[i-1],connections[i+1]
+        assert login.closed and not joined.closed
+        assert joined.sent[0][26:]==login.sent[0][22:-1]==pv.login_packets(env,pv.ROLES[i])
     pv.clear(env)
     for bad in (audit_rows.pop(), None):
         if bad is None:

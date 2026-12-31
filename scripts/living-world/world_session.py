@@ -15,7 +15,7 @@ import world_store as w
 import world_working as work
 from world_store import need, observe, sha, encode
 
-INITIAL = ""
+INITIAL = "9324ad6bb69ae07d6402faec6a7fcb6aefe5a1fc371711954d58c288ebb99dfd"
 
 
 def command(label):

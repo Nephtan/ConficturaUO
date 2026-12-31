@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T21:32:07Z",
-  "resume": "Continue the active world, then verify matched performance, estate rollback, onward, speech and the candidate suites under M4-STATUS.md.",
+  "updated": "2026-12-31T22:36:02Z",
+  "resume": "Use the same G31 checkpoint projection for lw433, lw434 and lw435. Run the independent synthetic estate and resume G31 in place via lw437. Verify audience and staff actions through lw438, then the seven candidate suites and exact registration delta. Do not reset this world.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -104,7 +104,8 @@
         "M4-174",
         "M4-177",
         "M4-179",
-        "M4-185"
+        "M4-185",
+        "M4-186"
       ]
     },
     {
@@ -175,7 +176,8 @@
         "M4-115",
         "M4-116",
         "M4-170",
-        "M4-182"
+        "M4-182",
+        "M4-186"
       ]
     },
     {
@@ -238,7 +240,8 @@
         "M4-119",
         "M4-120",
         "M4-153",
-        "M4-166"
+        "M4-166",
+        "M4-186"
       ]
     },
     {
@@ -652,7 +655,8 @@
         "M4-159",
         "M4-161",
         "M4-168",
-        "M4-182"
+        "M4-182",
+        "M4-186"
       ]
     },
     {
@@ -773,7 +777,8 @@
         "M4-178",
         "M4-180",
         "M4-181",
-        "M4-183"
+        "M4-183",
+        "M4-186"
       ]
     },
     {
@@ -1048,7 +1053,8 @@
         "M4-175",
         "M4-179",
         "M4-181",
-        "M4-183"
+        "M4-183",
+        "M4-186"
       ]
     }
   ],
@@ -1075,7 +1081,8 @@
         "M4-153",
         "M4-171",
         "M4-173",
-        "M4-174"
+        "M4-174",
+        "M4-186"
       ]
     },
     "cleanBuild": {
@@ -1182,7 +1189,8 @@
         "M4-164",
         "M4-167",
         "M4-172",
-        "M4-179"
+        "M4-179",
+        "M4-186"
       ]
     },
     "projectTruth": {
@@ -1257,7 +1265,8 @@
         "M4-115",
         "M4-116",
         "M4-170",
-        "M4-182"
+        "M4-182",
+        "M4-186"
       ]
     },
     "baseAndOmniAI": {
@@ -1322,7 +1331,8 @@
         "M4-119",
         "M4-120",
         "M4-153",
-        "M4-166"
+        "M4-166",
+        "M4-186"
       ]
     },
     "nativeNPCs": {
@@ -1844,7 +1854,8 @@
         "M4-159",
         "M4-161",
         "M4-168",
-        "M4-182"
+        "M4-182",
+        "M4-186"
       ]
     },
     "professionLivelihoods": {
@@ -2506,7 +2517,8 @@
         "M4-178",
         "M4-180",
         "M4-181",
-        "M4-183"
+        "M4-183",
+        "M4-186"
       ]
     },
     "allHenchmen": {
@@ -2891,7 +2903,8 @@
         "M4-169",
         "M4-179",
         "M4-181",
-        "M4-183"
+        "M4-183",
+        "M4-186"
       ]
     },
     "restoreRollback": {
@@ -3125,7 +3138,8 @@
         "M4-173",
         "M4-174",
         "M4-175",
-        "M4-179"
+        "M4-179",
+        "M4-186"
       ]
     },
     "cleanShutdown": {
@@ -16235,6 +16249,14 @@
       "summary": "Reconcile the eight dialogue scripts with the seven-suite baseline",
       "receipts": [
         "m4-185-changes.tsv"
+      ]
+    },
+    "M4-186": {
+      "utc": "2026-12-31T22:36:02Z",
+      "summary": "Preserve G31 after 30 warm saves and verify the stock x64 compiler",
+      "receipts": [
+        "lw431.json.gz",
+        "m4-186-stock.json"
       ]
     }
   }

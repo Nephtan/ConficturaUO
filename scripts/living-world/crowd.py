@@ -12,20 +12,6 @@ import save_town as saves
 import visit_rotation
 
 
-def project(lab):
-    import owner_world as world
-    # Delegate only the 11-file projection. The observation station and launcher are never installed.
-    previous = world.lab
-    try:
-        world.lab = lab
-        record = world.stage()
-    finally:
-        world.lab = previous
-    assert record.pop("temporaryResidents") == 4  # old visit-specific metadata
-    assert record["files"] == 11 and record["accounts"] == record["chat"] == record["savedResidents"] == 0
-    return dict(record, included=11, originalAccounts=0)
-
-
 def placement(name, raw):
     """Reproduce the distributed fp437 admission policy from Lab/rungs.py, keeping the current search."""
     changed = []

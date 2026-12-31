@@ -3060,3 +3060,7 @@ Mapped the 34 checks, 16 additional obligations and six stories to the existing 
 ## 2026-12-31 21:32 UTC · M4-185 · Reconcile the eight dialogue scripts with the seven-suite baseline
 
 Updated the source comparison through the speech package. Both registers check, 94 rows are identical, three paths changed again and five entered the comparison. Serialization controls, register and project checks passed. No additional native launch, client or suite credit.
+
+## 2026-12-31 22:36 UTC · M4-186 · Preserve G31 after 30 warm saves and verify the stock x64 compiler
+
+The protected handoff matches lw431, all 400 identities, 66 paired files and six slots. Keep G25 as the separate recovery witness. The later x64 package compiled 6,770 scripts. Baseline doubles had 55,416 distance-gated turns. The onward probe checks actual local eligibility.

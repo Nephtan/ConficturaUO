@@ -35,7 +35,9 @@ def stabling(record):
     if legacy(record):
         assert record["input"] == dict(included=19, originalAccounts=0, fixture=lab.fixture_pin)
         return None
+    import world_fixture
     assert world_digest(record["input"]) == projected
+    world_fixture.verify(record["label"],record["input"],record["checkpointUse"])
     assert record["originalVerified"] is True
     drivers = record["projectionDrivers"]
     assert set(drivers) == set(projectors) and all(re.fullmatch("[a-f0-9]{64}", d) for d in drivers.values())
@@ -214,7 +216,8 @@ def controls():
     assert all(read(folder/("lw%d.json.gz" % n))["input"] == snapshot for n in (427,428,430))
     drivers = {name: "d"*64 for name in projectors}
     row, = [r for r in rows if r["name"] == "Stabling"]
-    row.update(input=snapshot, originalVerified=True, projectionDrivers=drivers)
+    row.update(label="reg29",input=snapshot, originalVerified=True, projectionDrivers=drivers,
+               checkpointUse=dict(usage="stable-upgrade",generation=31,checkpoint="c"*64))
     assert set_errors(commit, rows, pins)
     current = dict(pins, stabling=dict(projection=projected, drivers=drivers))
     assert not set_errors(commit, rows, current)

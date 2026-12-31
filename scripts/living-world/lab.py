@@ -164,7 +164,7 @@ def usage(paths):
 
 
 @contextmanager
-def exclusive():
+def exclusive(full=False):
     global stage
     with (scratch / "guard").open("a+b") as lock:
         lock.seek(0)
@@ -175,34 +175,11 @@ def exclusive():
         runs = [p for p in (research / "Runs").iterdir() if p.name != "Clients"]
         require(sum((p / "ConficturaServer.exe").exists() for p in runs) < 2, "Stage limit")
         other = usage(runs + [scratch])
-        require(other + 1600*MiB < 4*GiB, "Scratch reserve")
+        require(other + 1600*MiB < (6 if full else 4)*GiB, "Scratch reserve")
         with tempfile.TemporaryDirectory(dir=scratch, prefix="run-") as home:
             stage = Path(home)
             require(stage.resolve() == stage and stage.parent == scratch, "Stage root")
             yield other
-
-
-def restore(world_only=False):
-    manifest = frozen / "manifest.json"
-    require(sha(manifest) == fixture_pin and not (stage / "Saves").exists(), "Frozen manifest")
-    entries = json.loads(manifest.read_text("utf-8-sig"))["entries"]
-    require(len(entries) == 20 and "Saves/Accounts/accounts.xml" in entries, "Unexpected checkpoint")
-    count = 0
-    for rel, digest in entries.items():
-        if rel == "Saves/Accounts/accounts.xml" or (world_only and rel.startswith("Saves/ChatBeta8/")):
-            continue
-        src = frozen / "data" / rel
-        dest = safe(stage / rel)
-        require(re.fullmatch(r"Saves/(Attachments|ChatBeta8|Guilds|Items|Mobiles)/[A-Za-z0-9.]+", rel)
-                and src.resolve() == src and sha(src) == digest and not dest.exists(), "Frozen input")
-        dest.parent.mkdir(exist_ok=True, parents=True)
-        shutil.copyfile(src, dest)
-        require(sha(dest) == digest and sha(src) == digest, "Copy verification")
-        count += 1
-    require(count == (11 if world_only else 19) and not (stage / "Saves/Accounts").exists() and
-            (not world_only or not (stage / "Saves/ChatBeta8").exists()) and sha(manifest) == fixture_pin,
-            "Account exclusion")
-    return dict(fixture=fixture_pin, included=count, originalAccounts=0)
 
 
 def verify_pair(previous=False):
@@ -211,8 +188,8 @@ def verify_pair(previous=False):
         require(not (stage / "ShardfolkState").exists(), "Unexpected sidecar in native control")
         files = {p.relative_to(stage).as_posix(): sha(safe(p))
                  for p in (stage / "Saves").rglob("*") if p.is_file()}
-        expected = json.loads((frozen / "manifest.json").read_text("utf-8-sig"))["entries"]
-        require(len(files) == 20 and files.keys() == expected.keys(), "Native file set")
+        import check_backup_package
+        require(len(files) == 20 and files.keys() == set(check_backup_package.NATIVE), "Native file set")
         return dict(files=len(files), manifest=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest())
     folder = stage / "ShardfolkState"
     key, expected = (folder / ("PREVIOUS" if previous else "HEAD")).read_text("utf-8-sig").split()
@@ -265,10 +242,12 @@ def observe_growth(meta):
 
 def prepare(meta, args, predecessor=None):
     global native_control
+    require(args.world!="frozen" or args.probe=="Wave" or predecessor is not None,
+            "Use the current world for normal sessions. Raw controls require a defined comparison.")
     head = git("rev-parse", "HEAD")
     source = git("rev-parse", args.source + "^{commit}")
     native_control = source == control
-    require(not native_control or (args.probe in ("NativeMarket", "Scale", "EstateBridge", "QuestBridge") and not args.overlay), "Main control only")
+    require(not native_control or (args.probe in ("NativeMarket", "Scale", "EstateBridge", "QuestBridge", "Wave") and not args.overlay), "Main control only")
     require((native_control or git("merge-base", ref, source) == ref) and git("merge-base", source, head) == source,
             "Source outside authorized ancestry")
     package = safe(stage / "input.zip")
@@ -329,6 +308,9 @@ def prepare(meta, args, predecessor=None):
     if "workBoundary" in meta:
         import work_boundary
         work_boundary.core(sys.modules[__name__], meta)
+    if args.probe == "Wave":
+        import client_load
+        client_load.core(sys.modules[__name__], meta)
     if args.probe in ("LoopTown", "SaveTown", "SavePhase"):
         import loop_town
         loop_town.core(sys.modules[__name__], meta)
@@ -341,8 +323,13 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "PageImage":
         import page_image
         page_image.bind(sys.modules[__name__], meta)
-    machine.build(sys.modules[__name__], args, meta, env)
-    print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
+    released = args.probe in ("Onward","Voices") or (args.probe == "EstateBridge" and args.label=="lw436" and not native_control)
+    if released:
+        import onward
+        onward.program(sys.modules[__name__], args, meta)
+    else:
+        machine.build(sys.modules[__name__], args, meta, env)
+    print("Selected Release" if released else "Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
@@ -398,6 +385,8 @@ def prepare(meta, args, predecessor=None):
         page_image.install(sys.modules[__name__], meta)
     elif args.probe:
         install(meta, args.probe)
+        if args.probe == "Onward":
+            onward.install(sys.modules[__name__],meta,env)
     if args.probe == "CatalogCases":
         install(meta, "SaleChoices")
         vendor = safe(stage / PACK_CUSTODY[0])
@@ -440,7 +429,11 @@ def prepare(meta, args, predecessor=None):
         kit_bridge.install(sys.modules[__name__], meta)
     if args.probe == "EstateBridge":
         import estate_bridge
-        estate_bridge.install(sys.modules[__name__], meta)
+        if args.label=="lw436":
+            import estate_release
+            estate_release.install(sys.modules[__name__], meta)
+        else:
+            estate_bridge.install(sys.modules[__name__], meta)
         if args.label == "lw377":
             import original_estate
             original_estate.instrument(sys.modules[__name__], meta)
@@ -476,6 +469,8 @@ def prepare(meta, args, predecessor=None):
         if args.queue_audit:
             import queue_audit
             queue_audit.script(sys.modules[__name__], meta, intervals=True)
+    if args.probe == "Wave":
+        client_load.install(sys.modules[__name__], meta)
     if args.probe in ("SaveTown", "SavePhase"):
         save_town.install(sys.modules[__name__], meta)
     if args.probe == "Cadence":
@@ -608,9 +603,12 @@ def prepare(meta, args, predecessor=None):
         import check_reserve
         meta["geometry"] = {rel: sha(safe(stage / "Data" / rel)) for rel in check_reserve.paths}
         require(meta["geometry"] == check_reserve.expected()[0], "Geometry input drift")
-    if args.probe == "Visit":
+    if args.probe in ("Visit", "Voices"):
         import viewer
         viewer.prepare(sys.modules[__name__], meta, env)
+        if args.probe == "Voices":
+            import voice_visit
+            voice_visit.prepare(sys.modules[__name__], meta, env)
     if args.probe in ("Progression", "Visit", "Census") and not linked_visit(args):
         require(args.world == "empty", "No property records outside a synthetic fixture")
         install(meta, "BankWitness")
@@ -692,7 +690,10 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "WriteEdge":
         require(meta["registryProof"]["inputs"] == write_edge.REGISTRY, "Changed write boundary sources")
     if args.probe == "EstateBridge":
-        inputs = original_estate.REGISTRY if args.label == "lw377" else estate_bridge.REGISTRIES[source]
+        if args.label=="lw436":
+            inputs = estate_release.REGISTRIES[source]
+        else:
+            inputs = original_estate.REGISTRY if args.label == "lw377" else estate_bridge.REGISTRIES[source]
         require(meta["registryProof"]["inputs"] == inputs, "Changed estate sources")
     if args.probe == "QuestBridge":
         require(meta["registryProof"]["inputs"] == quest_bridge.REGISTRIES[source], "Changed encounter sources")
@@ -720,6 +721,8 @@ def prepare(meta, args, predecessor=None):
     if getattr(args, "visit_stations", False):
         import visit_stations
         require(meta["registryProof"]["inputs"] == visit_stations.REGISTRY, "Changed stations inputs")
+    if args.probe == "Voices":
+        require(meta["registryProof"]["inputs"] == voice_visit.REGISTRY, "Changed speech visit inputs")
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -728,12 +731,9 @@ def prepare(meta, args, predecessor=None):
                 isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
-    elif linked_visit(args) or (args.world == "frozen" and args.probe == "SaveTown"
-                                and args.label in ("lw427","lw428","lw430","lw431")):
-        import crowd
-        meta["input"] = crowd.project(sys.modules[__name__])
     elif args.world == "frozen":
-        meta["input"] = restore(world_only=args.probe in ("PageImage", "StreetMemory", "LoopTown", "SaveTown", "SavePhase"))
+        import world_fixture
+        meta["input"] = world_fixture.stage(sys.modules[__name__],meta,args.label)
     elif args.world == "legacy":
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
@@ -834,10 +834,14 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         event["stepStates"] = steps
     dual_cadence |= first
     if stamped is not None or file.exists():
+        wave = meta["args"]["probe"] == "Wave"
+        voices = meta["args"]["probe"] == "Voices"
         linked = meta["args"].get("visit_aid") == "linked"
         fair = linked or meta["args"].get("visit_aid") == "fair"
         if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
+            if wave:
+                require(count == 1490, "Unexpected visitor control roster")
             if fair:
                 require(count == (2123 if linked else 871), "Expected the synthetic market population")
             if meta["args"]["probe"] == "KitBridge":
@@ -851,6 +855,8 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] in ("lw427","lw428","lw430","lw431"):
                 expected = 2123 if meta["args"]["label"] in ("lw428","lw430","lw431") else 1490
                 require(count == expected, "Expected exactly the locked cohort")
+            elif meta["args"]["probe"]=="Onward":
+                require(count==2123 and meta["args"]["world"]=="continuing","Missing existing locked cohort")
             elif linked:
                 require(meta["args"]["label"] == "lw432" and count == 2123, "Incorrect connected population")
             else:
@@ -867,10 +873,13 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             rows.append(record)
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
+            # During a login wave each of three known seats can have one login and one game socket.
+            client_limit = (6 * int(event["index"] == 0) if wave or voices else
+                            visiting * int(staff_client(meta["args"]["label"], event["index"])
+                                           if meta["args"].get("visit_saves") else event["index"] < 2))
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
-                    record["clients"] <= visiting * int(staff_client(meta["args"]["label"], event["index"]) if meta["args"].get("visit_saves")
-                                                       else event["index"] < 2) and
-                    record["accounts"] == event.get("locked", 0) + visiting + int(
+                    record["clients"] <= client_limit and
+                    record["accounts"] == event.get("locked", 0) + (3 if wave else 4 if voices else visiting) + int(
                         meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair", "linked") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
@@ -1000,8 +1009,8 @@ def launch(meta, args, env, index, write):
         seconds = 8
     if "nativeGate" in meta and index == 3:
         seconds = 6
-    automatic = ((linked_visit(args) or args.probe == "Cadence") and index == 1) or (args.probe in ("SaveTown", "SavePhase") and index == 0)
-    if args.probe in ("SaveTown", "SavePhase"):
+    automatic = ((linked_visit(args) or args.probe == "Cadence") and index == 1) or (args.probe in ("SaveTown", "SavePhase", "Wave") and index == 0)
+    if args.probe in ("SaveTown", "SavePhase", "Wave"):
         count = 3 if args.probe == "SaveTown" and args.label == "lw431" else 2
         require(index in range(count) and write == (index == 0), "Unexpected save series boot")
         if not automatic:
@@ -1056,7 +1065,8 @@ def launch(meta, args, env, index, write):
                 (meta["source"] == kit_bridge.OLD) == (index == 0), "Unexpected upgrade boot")
     if args.probe in ("EstateBridge", "QuestBridge"):
         import estate_bridge
-        require(index in range(5) and write == (index < 3) and native_control == (index in (0, 4)),
+        allow = 6 if args.probe=="EstateBridge" and args.label=="lw436" else 5
+        require(index in range(allow) and write == (index < 3) and native_control == (index in (0, 4)),
                 "Unexpected estate boot")
     if getattr(args, "visit_plots", False):
         import home_plots
@@ -1158,7 +1168,7 @@ def launch(meta, args, env, index, write):
     console = stage / "Data/Logs/Console.log"
     meta["boots"].append(event)
     client = None
-    if args.probe == "Visit":
+    if args.probe in ("Visit","Voices"):
         import viewer
         if (staff_client(args.label, index) if getattr(args, "visit_saves", False) else
                 index < 2 and (not viewer_once(args) or index == 1)):
@@ -1168,7 +1178,7 @@ def launch(meta, args, env, index, write):
     if linked_visit(args) and automatic:
         action = "connected save"
     elif automatic:
-        action = ("directed timer callbacks" if args.probe in ("SaveTown","SavePhase") and
+        action = ("directed timer callbacks" if args.probe in ("SaveTown","SavePhase","Wave") and
                   args.label != "lw431" else "wait for configured timer")
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
@@ -1186,12 +1196,16 @@ def launch(meta, args, env, index, write):
                          stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
         finally:
             set_local(original)
+        seats = None
         try:
+            if args.probe == "Wave" and automatic:
+                import peer_visit
+                seats = peer_visit.Wave(sys.modules[__name__], proc, folder, dict(env), event)
             if gate:
                 observer.start(sys.modules[__name__], folder, meta)
             check = 0
             ready = None
-            extended = linked_visit(args) or (args.probe == "SaveTown" and args.label in ("lw430","lw431"))
+            extended = args.probe in ("Wave","Onward") or linked_visit(args) or (args.probe == "SaveTown" and args.label in ("lw430","lw431"))
             if extended:
                 import wide_world
                 event["commitSamples"] = []
@@ -1199,6 +1213,8 @@ def launch(meta, args, env, index, write):
             while proc.poll() is None:
                 now = time.monotonic()
                 require(ready is not None or now - start < 150, "No initial service response")
+                if seats:
+                    seats.observe()
                 if client:
                     client.observe()
                 if extended and now >= next_memory:
@@ -1223,6 +1239,9 @@ def launch(meta, args, env, index, write):
                             event["audited"] += 1
                             if client and not client.process:
                                 client.start(env, meta)
+                                if args.probe == "Voices":
+                                    import voice_visit
+                                    seats = voice_visit.Hearing(sys.modules[__name__], proc, folder, env, event)
                         else:
                             audit(proc.pid, port, False)
                     else:
@@ -1235,6 +1254,12 @@ def launch(meta, args, env, index, write):
                 proc.wait(15)
                 event["forced"] = True
             event.update(exit=proc.returncode, end=utc())
+            if args.probe == "Wave":
+                import client_load
+                if seats:
+                    seats.finish()
+                client_load.retain(sys.modules[__name__], event, folder)
+                event["watchMs"] = watch
             if args.probe == "Openings":
                 import opening_trial
                 opening_trial.collect(sys.modules[__name__], folder, event)
@@ -1300,7 +1325,7 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "EstateBridge":
                 estate_bridge.collect(sys.modules[__name__], event, folder)
-                if args.label == "lw377":
+                if args.label in ("lw377","lw436"):
                     import original_estate
                     original_estate.retain(sys.modules[__name__], event, folder)
                 event["watchMs"] = watch
@@ -1346,6 +1371,11 @@ def launch(meta, args, env, index, write):
                     queue_audit.collect(sys.modules[__name__], event, folder, intervals=True)
             if client:
                 client.finish()
+            if args.probe == "Voices":
+                import voice_visit
+                if seats:
+                    seats.finish()
+                voice_visit.collect(sys.modules[__name__], event, folder)
             if args.probe == "Visit":
                 if party_visit(args):
                     import visit_expedition
@@ -1499,7 +1529,9 @@ def launch(meta, args, env, index, write):
     if args.probe == "WriteEdge" and index == 1:
         write_edge.rejected(sys.modules[__name__], meta, folder)
         return
-    if client and not getattr(args, "visit_saves", False):
+    if args.probe == "Voices":
+        voice_visit.seal(sys.modules[__name__], meta, event)
+    elif client and not getattr(args, "visit_saves", False):
         require(event["client"]["established"] and any(r.startswith("login\t") for r in event.get("visit", []))
                 and any(r.startswith("disconnect\t") for r in event["visit"]) and rows[-1]["clients"] == 0,
                 "Incomplete normal visit")
@@ -1775,6 +1807,10 @@ def launch(meta, args, env, index, write):
         require(write and not (folder / "save.tsv").exists(), "Unexpected manual cut")
         if args.probe in ("SaveTown", "SavePhase"):
             save_town.archive(sys.modules[__name__], meta, event)
+        elif args.probe == "Wave":
+            event["pair"] = verify_pair()
+            if not native_control:
+                event["previous"] = verify_pair(True)
         elif linked_visit(args):
             event.update(pair=verify_pair(), previous=verify_pair(True))
         else:
@@ -1957,7 +1993,7 @@ def main():
                          cycle="lw320")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
-    parser.add_argument("--world", choices=("empty", "frozen", "legacy"), default="empty")
+    parser.add_argument("--world", choices=("empty", "frozen", "legacy", "continuing"), default="empty")
     parser.add_argument("--arch", choices=["x86", "x64"], default="x86")
     parser.add_argument("--cpu", choices=["six", "dual", "host"], default="six")
     parser.add_argument("--other-reader", action="store_true")
@@ -2012,7 +2048,7 @@ def main():
     parser.add_argument("--single-lot", action="store_true")
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
-    parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
+    parser.add_argument("--probe", choices=["Voices","Onward","Wave", "Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
                                              "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "PageImage", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
@@ -2057,6 +2093,9 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    if args.probe == "Onward" or args.world == "continuing":
+        import world_session
+        return world_session.run(sys.modules[__name__], args)
     require(args.compare in (None, "replay") or args.turns, "Scheduling comparison requires meter")
     require(not args.turns or (args.slots and args.ladder and args.people > 0 and
                                args.layout in ("town", "distributed") and args.source == "HEAD" and
@@ -2257,7 +2296,7 @@ def main():
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and
                                ((args.probe in ("StreetMemory", "LoopTown") and not args.cold) or
-                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "SaveTown", "SavePhase", "PageImage",
+                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "Wave", "SaveTown", "SavePhase", "PageImage",
                                                               "VendorCensus", "CatalogPair") or args.cycle)))),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
@@ -2361,6 +2400,12 @@ def main():
     if args.probe == "KitBridge":
         import kit_bridge
         kit_bridge.lock(sys.modules[__name__], args)
+    if args.probe == "Voices":
+        import voice_visit
+        voice_visit.lock(sys.modules[__name__])
+    if args.probe == "Wave":
+        import client_load
+        client_load.lock(sys.modules[__name__], args)
     if args.probe in ("SaveTown", "SavePhase"):
         save_town = save_series_probe(args.probe)
         save_town.lock(sys.modules[__name__], args)
@@ -2479,7 +2524,10 @@ def main():
         write_edge.lock(sys.modules[__name__])
     elif args.probe == "EstateBridge":
         import estate_bridge
-        if args.label == "lw377":
+        if args.label=="lw436":
+            import estate_release
+            estate_release.lock(sys.modules[__name__])
+        elif args.label == "lw377":
             import original_estate
             original_estate.lock(sys.modules[__name__])
         else:
@@ -2504,9 +2552,9 @@ def main():
     require(not out.exists() and not out.with_suffix(".json.gz").exists(), "New run ID required")
     meta = dict(args=vars(args), helperPins=pins, runner=sha(Path(__file__)), start=utc(),
                 boots=[], success=False)
-    with exclusive() as used:
+    with exclusive(full=args.probe == "Wave") as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or
@@ -2514,7 +2562,9 @@ def main():
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
-            if args.probe == "PageImage":
+            if args.probe == "Wave":
+                client_load.series(sys.modules[__name__], args, meta, used)
+            elif args.probe == "PageImage":
                 page_image.series(sys.modules[__name__], args, meta, used)
             elif args.probe in ("SaveTown", "SavePhase"):
                 save_town.series(sys.modules[__name__], args, meta, used)
@@ -2523,7 +2573,10 @@ def main():
             elif args.probe == "KitBridge":
                 kit_bridge.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "EstateBridge":
-                driver = original_estate if args.label == "lw377" else estate_bridge
+                if args.label=="lw436":
+                    driver = estate_release
+                else:
+                    driver = original_estate if args.label == "lw377" else estate_bridge
                 driver.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "QuestBridge":
                 quest_bridge.series(sys.modules[__name__], args, meta, used)
@@ -2542,7 +2595,9 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe == "PageImage":
+            if args.probe == "Wave":
+                require(meta.get("waveClosed"), "Incomplete player campaign")
+            elif args.probe == "PageImage":
                 page_image.retain(sys.modules[__name__], meta, out)
             elif args.probe in ("SaveTown", "SavePhase"):
                 require(meta.get("saveSeriesClosed"), "Incomplete save series")
