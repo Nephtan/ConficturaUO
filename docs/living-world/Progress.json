@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T07:03:59Z",
-  "resume": "Complete the first actual visitor and cold read using lw395. Continue approved resident and temporary double work.",
+  "updated": "2026-12-31T07:08:23Z",
+  "resume": "Continue genuine staff save recovery, build-aware finite doubles, role-ready arrivals, personal kit and the improved mixed cohort. Apply current protections and preserve older trials.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -576,7 +576,8 @@
         "M4-11",
         "M4-12",
         "M4-98",
-        "M4-99"
+        "M4-99",
+        "M4-100"
       ]
     },
     {
@@ -1988,7 +1989,8 @@
         "M4-4",
         "M4-5",
         "M4-98",
-        "M4-99"
+        "M4-99",
+        "M4-100"
       ]
     },
     "realHuntParity": {
@@ -15106,6 +15108,13 @@
       "summary": "A saved tombstone and two names for the same equipment layer",
       "receipts": [
         "lw394.json.gz"
+      ]
+    },
+    "M4-100": {
+      "utc": "2026-12-31T07:08:23Z",
+      "summary": "A resident returned by district service and by a real player’s potion",
+      "receipts": [
+        "lw395.json.gz"
       ]
     }
   }

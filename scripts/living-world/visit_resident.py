@@ -161,9 +161,10 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--closed"]:
         proof = lab.root / "docs/living-world/evidence" / (ARGS[0]+".json.gz")
         raw = gzip.decompress(proof.read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == "e82e30e11ea2cbcc364ce3cf35882683f732a811396b2a36bf9aa7f66062179b"
         data = json.loads(raw)
         assert data["success"]
         verify(data)
         print("Resident death, cold entry, fallback, second death and rescue", hashlib.sha256(raw).hexdigest())
     else:
-        raise SystemExit("--preflight or --closed")
+        raise SystemExit("--preflight, --stopped or --closed")

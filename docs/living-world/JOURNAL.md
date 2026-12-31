@@ -2716,3 +2716,7 @@ The first lw394 command at ea2f3c40 stopped at argument validation. The ordinary
 ## 2026-12-31 07:03 UTC · M4-99 · A saved tombstone and two names for the same equipment layer
 
 lw394 at f0dc8796 stopped after G1. The live script compiler, one ordinary native death in a prepared setting and a drained save succeeded. Core Item.cs:44,49 defines FirstValid and OneHanded at the same numeric layer. The checker had required only the latter string. Confirmed all 43 G1 files and the five custody cuts under the corrected predicate. No client or cold read took place. lw395 retains the exact gameplay build, native test overlay and compiled input digest, with a corrected host comparison and a new output name.
+
+## 2026-12-31 07:08 UTC · M4-100 · A resident returned by district service and by a real player’s potion
+
+[Raoul’s two deaths](M4.md#m4-100--raoul-returned-after-a-cold-load-and-an-ordinary-player-rescue) preserved the exact equipment, bag and cash. The first marker survived a restart, the home service succeeded after 30.22s, and an ordinary ClassicUO potion restored the same body at its second marker. The controlled pause on the second patient tests availability after 45s. The party and deaths were prepared. Both writes and the final cold check agreed.
