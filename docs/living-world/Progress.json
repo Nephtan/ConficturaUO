@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T04:57:00Z",
-  "resume": "One changed mixed check after both reviews. Retain all outcomes, stop on any fault. Independently address automatic backup recovery under M4-64, no new home trials or unapproved design changes.",
+  "updated": "2026-12-31T05:06:49Z",
+  "resume": "Keep lw356, lw390 and lw391 stopped. No mixed re-admission under the exhausted ceiling. Continue M4-64 paired automatic backups, recovery and unrelated coverage. Await Jeremy on any different capacity rule and resident proposal.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -769,7 +769,8 @@
         "M4-86",
         "M4-87",
         "M4-88",
-        "M4-89"
+        "M4-89",
+        "M4-90"
       ]
     }
   ],
@@ -2320,7 +2321,8 @@
         "M4-86",
         "M4-87",
         "M4-88",
-        "M4-89"
+        "M4-89",
+        "M4-90"
       ]
     },
     "restoreRollback": {
@@ -15012,6 +15014,13 @@
       "utc": "2026-12-31T04:57:00Z",
       "summary": "Register one corrected startup and the outstanding mixed observation",
       "receipts": []
+    },
+    "M4-90": {
+      "utc": "2026-12-31T05:06:49Z",
+      "summary": "Ten acted before the reservation stop",
+      "receipts": [
+        "lw391.json.gz"
+      ]
     }
   }
 }

@@ -2674,3 +2674,7 @@ The prior levelled helm constructor failed on an empty in-memory world without r
 ## 2026-12-31 04:57 UTC · M4-89 · Register one corrected startup and the outstanding mixed observation
 
 lw391 requires the exact lw390 failure and only the corrected level loader in Data. Keep lw356 and lw390 in the failure ledger. All policy, stage, service, native and closure requirements from M4-86 stand. Require final independent reviews on the changed pins. No fourth mixed attempt or prior pressure clearance.
+
+## 2026-12-31 05:06 UTC · M4-90 · Ten acted before the reservation stop
+
+lw391 at 22ee7591 completed both fresh startups, the first save and empty reload. The ten residents made 826 decisions and walked 547 steps. Five paid practice or training bills came to 99g. At 194.557s a stride-three rise in held destinations, 1/3/5/6/9, met no first-step exception. Seven holders had just stepped and two were at arrivals. Native and host stopped. No work save, third town or reset of the trial ceiling. Baseline and teardown verified. See [M4-90](M4.md#m4-90--everyone-acted-before-the-destination-count-stopped-the-test).
