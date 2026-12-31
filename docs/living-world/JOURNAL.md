@@ -3044,3 +3044,7 @@ Sterile lw438 setup against M4-179. Two synthetic player listeners and a visible
 ## 2026-12-31 20:19 UTC · M4-181 · Separate activity, pending turns and saves in the retained service
 
 Read-only summary, internal controls and lw430 timing cross-check. The first completed active period of lw431 shows each of 400 residents received offers. All 86 baseline doubles receiving a turn were beyond their idle movement allowance when served. Keep the cohort distinction, preserve original positions and let the current owner finish.
+
+## 2026-12-31 20:43 UTC · M4-182 · Reconcile folded commerce by career
+
+The G9–20 history retained 400 identities and grants. All 4,840 non-grant tickets matched across the private reader, unique details and cumulative anonymous totals. 78 sellers and 12,880g in gross sales. Merchants had only meals. No transaction or inventory record exported. The real-time study continues.
