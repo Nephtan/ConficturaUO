@@ -316,19 +316,20 @@ namespace Server.Custom.Confictura.Shardfolk
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)2);
+            writer.Write((int)3);
             writer.Write(m_World);
             writer.Write(m_Profile);
             writer.Write(m_Incarnation);
             writer.Write((byte)Opening);
             writer.Write(MemorialSerial);
+            PersonalKit.Write(writer, Kit);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (version < 0 || version > 2)
+            if (version < 0 || version > 3)
                 throw new InvalidOperationException("Unsupported resident body version.");
 
             m_World = reader.ReadString();
@@ -346,6 +347,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (MemorialSerial != 0 && !((Serial)MemorialSerial).IsItem)
                     throw new InvalidOperationException("Invalid pending rescue.");
             }
+            // v0-v2 retain their existing property. Never infer a grant from the profession.
+            if (version >= 3)
+                Kit = PersonalKit.Read(reader, this);
             ResidentRegistry.Observe(this);
         }
     }

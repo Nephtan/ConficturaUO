@@ -171,7 +171,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (piece != null && piece.Parent == body.Backpack && Change(body, person, piece))
                     return true;
             }
-            return HuntGoods.Use(body, person);
+            if (HuntGoods.Use(body, person))
+                return true;
+            return body.Kit != null && body.Kit.WearWeapon(body, person);
         }
 
         private static bool InPack(ResidentMobile body, Type type)

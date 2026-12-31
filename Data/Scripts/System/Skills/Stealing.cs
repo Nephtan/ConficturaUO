@@ -53,6 +53,11 @@ namespace Server.SkillHandlers
             {
                 Item stolen = null;
 
+                if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(toSteal))
+                {
+                    m_Thief.SendLocalizedMessage(502710); // You can't steal that!
+                    return null;
+                }
                 object root = toSteal.RootParent;
 
                 StealableArtifactsSpawner.StealableInstance si = null;

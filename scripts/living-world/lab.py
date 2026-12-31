@@ -1163,6 +1163,14 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "ReturnWalk":
                 return_walk.collect(sys.modules[__name__], event, folder)
+            if args.probe == "KitTown":
+                path = safe(folder / "kits.tsv")
+                if path.is_file() and 0 < path.stat().st_size < MiB:
+                    raw = path.read_text("utf-8-sig")
+                    event["kits"] = [line for line in raw.splitlines() if re.fullmatch(
+                        r"(?:person|item|metal|equipped|spent|start|finish|failed)(?:\t[-A-Za-z0-9_]{0,60}){1,16}", line)]
+                    if not raw.endswith("\n") or event["kits"] != raw.splitlines():
+                        event["badKits"] = True
             if args.probe == "DoubleStock":
                 double_stock.collect(sys.modules[__name__], event, folder, args.label)
             if args.probe == "MarkerFit":
@@ -1729,6 +1737,16 @@ def launch(meta, args, env, index, write):
         resale.verify_closed(sys.modules[__name__], meta)
     if args.probe == "ReturnWalk":
         return_walk.verify_closed(sys.modules[__name__], meta)
+    if args.probe == "KitTown":
+        import matched
+        kits = event.get("kits", [])
+        image = event["kitImage"] = {p.as_posix(): h for p, h in matched.stage_files(sys.modules[__name__]).items()}
+        require(not event.get("badKits") and len(kits) < 900 and not any(k.startswith("failed") for k in kits) and
+                all(r["bodies"] == r["residents"] == 11 for r in rows) and
+                all(sum(k.startswith("person\t"+phase+"\t") for k in kits) == 11
+                    for phase in (("opened","final","saved") if write else ("opened","final"))) and
+                len(image) == (43 if index == 0 else 66) and
+                (write or image == meta["boots"][index - 1]["kitImage"]), "Incomplete kit observation")
     if args.probe == "DoubleStock":
         double_stock.verify_closed(sys.modules[__name__], meta)
     if args.probe == "MarkerFit":
@@ -1855,7 +1873,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
+                                             "Bags", "Dressings", "KitTown", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
@@ -2194,6 +2212,10 @@ def main():
     if args.probe == "Bags":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods in (1, 2)
                 and args.people == 0, "Sterile bag bounds")
+    if args.probe == "KitTown":
+        require(args.world == "empty" and args.cold and args.cpu == "six" and args.arch == "x86" and
+                args.source == "HEAD" and args.seconds == 8 and args.periods == 2 and
+                not (args.people or args.slots or args.profile or args.twice or args.queue_audit), "Sterile kit bounds")
     if args.probe == "Dressings":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods == 2
                 and args.people == 0, "Sterile dressing bounds")
@@ -2311,7 +2333,7 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and not args.other_reader and
                 (not args.overlay or tuple(args.overlay) == IRON_SCRIPTS), "Sterile iron saves only")
-    elif args.probe not in ("Bags", "Dressings", "Legacy", "Progression", "ContractSave", "Openings", "Supplies"):
+    elif args.probe not in ("Bags", "Dressings", "KitTown", "Legacy", "Progression", "ContractSave", "Openings", "Supplies"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
             re.fullmatch("HEAD|[0-9a-f]{8,40}", args.source), "Bad study bounds")
@@ -2322,7 +2344,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("SmithCarry", "KitTown", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or
@@ -2400,6 +2422,11 @@ def main():
                         resale.before_read(sys.modules[__name__], meta)
                     if args.probe == "ReturnWalk":
                         return_walk.before_read(sys.modules[__name__], meta)
+                    if args.probe == "KitTown":
+                        import matched
+                        image = {p.as_posix(): h for p, h in matched.stage_files(sys.modules[__name__]).items()}
+                        require(image == meta["boots"][-1]["kitImage"], "Changed kit predecessor")
+                        meta["boots"][-1]["rechecked"] = True
                     if args.probe == "DoubleStock":
                         double_stock.before_read(sys.modules[__name__], meta)
                     if args.probe == "MarkerFit":

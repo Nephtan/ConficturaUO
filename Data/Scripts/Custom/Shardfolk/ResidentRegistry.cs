@@ -258,7 +258,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void ReviewSkills(ResidentMobile body, ResidentRecord person)
         {
-            if (!Match(person, body) || !OwnsContainers(body) || (person.Retired && body.Map != Map.Internal))
+            if (!Match(person, body) || !OwnsContainers(body) || (person.Retired && body.Map != Map.Internal) ||
+                (body.Kit != null && !body.Kit.Valid(body, person)))
                 throw new InvalidDataException("Unverified resident skill owner.");
             DailyLife.UpgradeSkills(body, person);
             if (body.Opening >= SkillOpening.CheckTrade)
@@ -569,6 +570,8 @@ namespace Server.Custom.Confictura.Shardfolk
             r.Z = place.Z;
             r.MapIndex = map.MapIndex;
             r.Intent = "Home";
+            if (!ResidentEconomy.CanFund(r))
+                return "No starting allowance available for this district.";
             try
             {
                 ResidentMobile body = new ResidentMobile(State.WorldKey, r.Id, r.Incarnation);
@@ -600,6 +603,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Wardrobe.Start(body, r, color, build);
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
                     throw new InvalidDataException();
+                if (!ResidentEconomy.Open(body, r, build))
+                    throw new InvalidDataException("Incomplete starting allowance.");
                 body.MoveToWorld(place, map);
                 ActorRoutine.RegisterResident(body);
                 if (body.Map != map || body.Location != place || !IsResident(body))

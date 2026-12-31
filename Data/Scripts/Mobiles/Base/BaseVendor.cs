@@ -3421,6 +3421,8 @@ namespace Server.Mobiles
 
         internal bool SaleLine(IShopSellInfo line, Item item)
         {
+            if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item))
+                return false;
             ShopShortages.PurchaseOrder order = OrderFor(item.GetType());
             if (order != null)
                 return IsActiveSeller && IsActiveBuyer && line == order.Line && order.Accepts(item);

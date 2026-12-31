@@ -49,6 +49,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentRecord record;
                 if (!expected.Remove(body.Serial) || !Bodies.TryGetValue(body.Serial, out record) || !Match(record, body) ||
                     (record.Retired && body.Map != Map.Internal) ||
+                    (body.Kit != null && !body.Kit.Valid(body, record)) ||
                     (record.House == 0 && !BuilderWork.Title(body, record)))
                 {
                     Quarantine("Unverified resident or home. Use BotOrphans and restore a complete pair.");

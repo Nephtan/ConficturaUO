@@ -25,7 +25,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         bool IIndividualListings.HasListing(Item item)
         {
-            if (ToolBatch != null && ToolBatch.Stock == item)
+            if (PersonalKit.Personal(item) || (ToolBatch != null && ToolBatch.Stock == item))
                 return true;
             if (!World.Loading && (item is IronIngot || item is Log) && item.Parent == Backpack)
             {
@@ -47,6 +47,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         public override void OnSubItemRemoved(Item item)
         {
+            PersonalKit.Removed(item);
             base.OnSubItemRemoved(item);
             TextileWork.Forget(this, item);
             if (item == BowBoards)

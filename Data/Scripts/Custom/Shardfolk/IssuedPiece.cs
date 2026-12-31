@@ -48,12 +48,23 @@ namespace Server.Custom.Confictura.Shardfolk
         // Keep serial-only protection for the pack and older, unpatterned entries.
         internal static bool Recorded(ResidentRecord profile, Item item)
         {
+            if (PersonalKit.Personal(item))
+                return true;
             if (item == null || !profile.Gear.Contains(item.Serial))
                 return false;
             foreach (IssuedPiece row in profile.Outfit)
                 if (row.Serial == item.Serial)
                     return row.Pattern == item.GetType().FullName;
             return true;
+        }
+
+        internal static bool Uncut(Mobile from, BaseClothing garment)
+        {
+            ResidentMobile owner = from as ResidentMobile;
+            if (owner == null)
+                return false;
+            ResidentRecord row = ResidentRegistry.ActiveProfile(owner) ?? ResidentRegistry.HeldProfile(owner);
+            return row == null || Recorded(row, garment);
         }
 
         // Only for freshly constructed clothing. Skip numbers reserved by other missing layers.

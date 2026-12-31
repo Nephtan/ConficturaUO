@@ -1198,6 +1198,8 @@ namespace Server.Items
 
         public virtual bool Scissor(Mobile from, Scissors scissors)
         {
+            if (Server.Custom.Confictura.Shardfolk.IssuedPiece.Uncut(from, this))
+                return false;
             if (!IsChildOf(from.Backpack))
             {
                 from.SendLocalizedMessage(502437); // Items you wish to cut must be in your backpack.

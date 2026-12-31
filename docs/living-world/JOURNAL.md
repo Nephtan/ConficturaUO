@@ -2740,3 +2740,7 @@ lw397 at c9831dc1 passed a local player visit, two saves and two cold entries. T
 ## 2026-12-31 07:52 UTC · M4-105 · New resident builds from the December aggregate
 
 The anonymous table matches all 32 grouped weights, medians and clothing cues. Keep role and school first, native 50/50 skills, 175 points, room for armor and unchanged existing people. Offline tests built 256 dressed bodies across the full table. The corrected project and native empty-world startup use the same five overlays. No actual admission or kit claim.
+
+## 2026-12-31 08:18 UTC · M4-106 · Issue finite personal gear once and keep the real output
+
+One 1,000g grant per new resident covers the kit and remaining cash. The v3 body appends personal item bindings. Existing residents retain their property. ide14 passed at 6,770/6,770 with 51 warnings. Preserve lw399’s failed duplicate-funding assertion. In lw400 eleven admitted residents kept their clothes, cash and supplies across two cold boots. One archer re-equipped a stowed bow. Three prepared ingots yielded a sellable dagger and cost one tong use. The mage’s exhausted garlic stayed gone. The 66 final digests matched. No connected player, natural work rate or actual sale claimed.

@@ -12,6 +12,13 @@ namespace Server.Items
 {
     public class Bandage : Item, IDyable
     {
+        public override bool StackWith(Mobile from, Item dropped, bool playSound)
+        {
+            return !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(dropped) &&
+                !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(this) &&
+                base.StackWith(from, dropped, playSound);
+        }
+
         public static int Range = (Server.Misc.MyServerSettings.FriendsAvoidHeels() ? 5 : 2);
 
         public override int Hue

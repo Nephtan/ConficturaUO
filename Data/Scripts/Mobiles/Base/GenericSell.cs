@@ -432,6 +432,8 @@ namespace Server.Mobiles
 
         public bool IsSellable(Item item)
         {
+            if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item))
+                return false;
             if (m_Refill != null)
                 // Quote a whole matching stack. Do not silently split oversized deliveries.
                 return item != null && item.Amount <= Room && Delivery(m_Refill, item);

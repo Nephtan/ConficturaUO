@@ -9,7 +9,7 @@ namespace Server.Custom.Confictura.Shardfolk
     {
         internal enum Style { Light, Outer, Field }
 
-        private readonly SkillName m_Role;
+        internal readonly SkillName Role;
         private readonly int m_Weight;
         private readonly int m_Str, m_Dex, m_Int;
         internal readonly Style Dress;
@@ -18,7 +18,7 @@ namespace Server.Custom.Confictura.Shardfolk
         // starting points, reserving 25 in each stat before scaling the other 100.
         private ResidentBuild(SkillName role, int weight, double str, double dex, double intel, Style dress)
         {
-            m_Role = role;
+            Role = role;
             m_Weight = weight;
             double total = str + dex + intel;
             m_Str = 25 + (int)Math.Round(str * 100 / total);
@@ -71,13 +71,13 @@ namespace Server.Custom.Confictura.Shardfolk
             SkillName role = main == SkillName.Healing ? partner : main;
             int total = 0;
             foreach (ResidentBuild group in Groups)
-                if (group.m_Role == role)
+                if (group.Role == role)
                     total += group.m_Weight;
             // Expanding the high bits avoids coupling a power-of-two pool to the school roll.
             int choice = (int)((long)DailyLife.Trait(person, 137, Int32.MaxValue) * total / Int32.MaxValue);
             foreach (ResidentBuild group in Groups)
             {
-                if (group.m_Role != role)
+                if (group.Role != role)
                     continue;
                 choice -= group.m_Weight;
                 if (choice < 0)

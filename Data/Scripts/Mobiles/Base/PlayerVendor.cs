@@ -135,7 +135,8 @@ namespace Server.Mobiles
             int plusWeight
         )
         {
-            if (!base.CheckHold(m, item, message, checkItems, plusItems, plusWeight))
+            if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item) ||
+                !base.CheckHold(m, item, message, checkItems, plusItems, plusWeight))
                 return false;
 
             if (Ethics.Ethic.IsImbued(item, true))
@@ -862,6 +863,8 @@ namespace Server.Mobiles
 
         private bool CanBeVendorItem(Item item)
         {
+            if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item))
+                return false;
             Item parent = item.Parent as Item;
 
             if (parent == this.Backpack)

@@ -5,6 +5,7 @@ using System.IO;
 using Server;
 using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
+using Server.Mobiles;
 
 namespace LW
 {
@@ -27,6 +28,125 @@ namespace LW
                 case SkillName.Lumberjacking: return new Hatchet();
             }
             return null;
+        }
+
+        private static TradeTerms Terms, Closed, Limited;
+        private static Mobile Stranger;
+        private static readonly Dictionary<Type, int> Checked = new Dictionary<Type, int>();
+        private static int Stacks;
+
+        private static void Stock(ResidentMobile body, ResidentRecord profile, ResidentBuild group)
+        {
+            ResidentState state = new ResidentState();
+            TradeBook ledger = new TradeBook(state, Terms);
+            Check(ledger.CanFund(profile) && !new TradeBook(state, Closed).CanFund(profile) &&
+                !new TradeBook(state, Limited).CanFund(profile), "Enabled and grant limits");
+            profile.Serial = body.Serial;
+            state.People.Add(profile);
+            if (profile.Job == "Adventurer")
+            {
+                int items = World.Items.Count;
+                Check(body.BeginAction(typeof(BaseWeapon)), "Set disarm block");
+                Check(!ledger.Apply(profile, ledger.GrantTicket(profile), Deal.Grant, 0, 0, 1, 1000, 0,
+                    DateTime.UtcNow.Ticks, delegate { return PersonalKit.Issue(body, profile, group, 1000); }) &&
+                    profile.Transactions.Count == 0 && body.Kit == null && body.Backpack.Items.Count == 0 &&
+                    World.Items.Count == items && !ledger.Busy, "Vetoed weapon must roll back");
+                body.EndAction(typeof(BaseWeapon));
+            }
+            Check(ledger.Apply(profile, ledger.GrantTicket(profile), Deal.Grant, 0, 0, 1, 1000, 0,
+                DateTime.UtcNow.Ticks, delegate { return PersonalKit.Issue(body, profile, group, 1000); }),
+                "Issue " + group.Role);
+            Check(body.Kit != null && body.Kit.Valid(body, profile) &&
+                body.Backpack.GetAmount(typeof(Gold)) + body.Kit.Basis == 1000 &&
+                TradeBook.Funded(profile) == 1000 && TradeBook.Reserve(profile) == 250 &&
+                ledger.Due(profile) == 0 && profile.Transactions.Count == 1 &&
+                new TradeBook(state, Terms).Due(profile) == 0 &&
+                !PersonalKit.Issue(body, profile, group, 1000), "Grant");
+            if (group.Role == SkillName.Tailoring)
+            {
+                long now = DateTime.UtcNow.Ticks;
+                Check(ledger.PersonalCostDue(profile, 11) == 11 &&
+                    ledger.Apply(profile, ledger.Next(profile), Deal.Sale, 1, 1, 1, 7, 0, now, delegate { return true; }) &&
+                    ledger.Apply(profile, ledger.Next(profile), Deal.Recovery, 1, 1, 1, 2, 0, now, delegate { return true; }) &&
+                    ledger.PersonalCostDue(profile, 11) == 2, "Personal cost before folding");
+                typeof(TradeBook).GetMethod("Fold", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(ledger, new object[] { profile, now });
+                Check(profile.Transactions.Count == 1 && ledger.PersonalCostDue(profile, 11) == 2 &&
+                    new TradeBook(state, Terms).PersonalCostDue(profile, 11) == 2, "Personal cost after folding");
+            }
+            List<Item> stock = new List<Item>();
+            stock.AddRange(body.Items);
+            stock.AddRange(body.Backpack.Items);
+            int amount = 0;
+            foreach (Item piece in stock)
+            {
+                if (!PersonalKit.Personal(piece))
+                    continue;
+                int basis = PersonalKit.Price(profile, piece);
+                amount += basis;
+                Type type = piece.GetType();
+                string kind = type.Name;
+                int seen;
+                Checked.TryGetValue(type, out seen);
+                Checked[type] = seen + 1;
+                Item ordinary = (Item)Activator.CreateInstance(type);
+                body.Backpack.DropItem(ordinary);
+                Check(piece.RootParent == body && basis > 0 && piece.Movable &&
+                    IssuedPiece.Recorded(profile, piece) && !IssuedPiece.Recorded(profile, ordinary) &&
+                    PersonalKit.Price(profile, ordinary) == 0, "Identity " + kind);
+                Check(piece.CheckLift(body) && piece.CheckItemUse(body) &&
+                    !piece.CheckLift(Stranger) && !piece.CheckItemUse(Stranger) &&
+                    ordinary.CheckLift(body) && ordinary.CheckItemUse(body), "Restricted " + kind);
+                GenericSellInfo info = new GenericSellInfo();
+                info.Add(type, 7);
+                Check(!info.IsSellable(piece) && info.IsSellable(ordinary), "Offer " + kind);
+                if (piece.Stackable)
+                {
+                    ++Stacks;
+                    int units = piece.Amount;
+                    ordinary.Hue = piece.Hue;
+                    ordinary.Name = piece.Name;
+                    Check(!piece.StackWith(body, ordinary, false) && !ordinary.StackWith(body, piece, false) &&
+                        piece.Amount == units && ordinary.Amount == 1, "Mix " + kind);
+                    Item other = (Item)Activator.CreateInstance(type);
+                    other.Hue = ordinary.Hue;
+                    other.Name = ordinary.Name;
+                    Check(ordinary.StackWith(body, other, false) && other.Deleted && ordinary.Amount == 2,
+                        "Ordinary stack " + kind);
+                    piece.Consume(1);
+                    Check(piece.Amount == units - 1 && !piece.Deleted && PersonalKit.Personal(piece),
+                        "Spent " + kind);
+                }
+                else if (piece is BaseTool || piece is Scissors || piece is Shovel || piece is Hatchet || piece is Pickaxe)
+                    Check(WorkGear.Tool(body, type) == piece && WorkGear.Replacement(profile, piece) == basis &&
+                        WorkGear.Payment(profile, piece) == null, "Working tool " + kind);
+                ordinary.Delete();
+            }
+            Check(amount == body.Kit.Basis && (amount == 0) == (profile.Job == "Merchant"), "Cost");
+            if (profile.Job == "Mage")
+            {
+                Spellbook book = MageCare.Book(body);
+                Check(book != null && book.SpellCount == 3 && book.HasSpell(3) && book.HasSpell(4) &&
+                    book.HasSpell(10) && !book.HasSpell(11), "First pages");
+            }
+            if (profile.Job == "Socialite")
+                Check(ResidentMusic.Ready(body, profile) != null, "Minne");
+            if (profile.Job == "Adventurer")
+                Check(body.Weapon is BaseWeapon && PersonalKit.Personal((Item)body.Weapon) &&
+                    ((BaseWeapon)body.Weapon).Skill == group.Role && ExpeditionKit.Stocked(body),
+                    "Expedition " + group.Role);
+            foreach (Item piece in stock)
+                if (PersonalKit.Personal(piece))
+                {
+                    int price = body.Kit.Basis;
+                    if (piece.Stackable)
+                        piece.Consume(piece.Amount);
+                    else
+                        piece.Delete();
+                    Check(piece.Deleted && !PersonalKit.Personal(piece) && body.Kit.Valid(body, profile) &&
+                        price == body.Kit.Basis && !PersonalKit.Issue(body, profile, group, 1000) &&
+                        ledger.Due(profile) == 0, "No replacement " + piece.GetType().Name);
+                }
         }
 
         private static string Make(ResidentRecord profile, int craft, ResidentBuild group, bool female)
@@ -77,6 +197,7 @@ namespace LW
                 Check(Outfitter.Fits(body, profile, cap), "Helmet upgrade " + profile.Job);
                 cap.Delete();
             }
+            Stock(body, profile, group);
             return key;
         }
 
@@ -92,6 +213,12 @@ namespace LW
                 "Merchant", "Socialite", "Mage", "Adventurer" };
             string[] trades = { null, FieldWork.TimberTrade, "Blacksmith", "Tailoring", "Carpentry",
                 "Tinkering", "Bowcraft", null, null, null, null };
+            Stranger = new Mobile();
+            string config = File.ReadAllText("Data/Shardfolk/Commerce.cfg");
+            string[] commerce = { "Miner","Crafter","Merchant","Adventurer","Mage","Socialite" };
+            Terms = new TradeTerms(config.Split('\n'), commerce);
+            Closed = new TradeTerms(config.Replace("Enabled|1", "Enabled|0").Split('\n'), commerce);
+            Limited = new TradeTerms(config.Replace("Grants|250000|", "Grants|999|").Split('\n'), commerce);
             Random draws = new Random(412);
             byte[] buffer = new byte[16];
             Dictionary<ResidentBuild, int> counts = new Dictionary<ResidentBuild, int>();
@@ -124,6 +251,8 @@ namespace LW
                 looks += outfits.Count;
             }
             Check(counts.Count == 32 && roles.Count == 14 && fits == 256, "Profile reach");
+            Check(Checked.Count == 22 && Stacks == 240, "Opening catalog coverage");
+            Console.WriteLine("Kits checked: {0} types, {1} stacks", Checked.Count, Stacks);
             Console.WriteLine("Builds passed: {0} choices, {1} pools, {2} groups, {3} bodies, {4} role/outfit combinations",
                 jobs.Length * 16384, roles.Count, counts.Count, fits, looks);
         }

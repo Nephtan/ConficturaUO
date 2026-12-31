@@ -324,6 +324,13 @@ namespace Server.Custom.Confictura.Shardfolk
         private static readonly string[] Training = { "Training" };
         private static readonly string[] Recovered = { "Recovery" };
 
+        private static readonly string[] Tools = { "Sale", "Recovery" };
+
+        internal long PersonalCostDue(ResidentRecord person, int cost)
+        {
+            return (long)Math.Max(0M, cost - Sum(person, Tools));
+        }
+
         internal decimal NetEarned(ResidentRecord person)
         {
             // A sample sale can offset training costs, but can never fund a deed by itself.
@@ -415,11 +422,19 @@ namespace Server.Custom.Confictura.Shardfolk
             return row.Hunt == null ? null : row.Hunt.Snapshot();
         }
 
+        // Check the same lifetime budgets before allocating an identity or a single item.
+        // Only this preview may refer to an as-yet unregistered resident.
+        internal bool CanFund(ResidentRecord prospect)
+        {
+            return prospect != null && prospect.Serial == 0 && prospect.Transactions.Count == 0 &&
+                Allows(prospect, Deal.Grant, StarterTarget, DateTime.UtcNow.Ticks, 0, null, 0, true);
+        }
+
         private bool Allows(ResidentRecord actor, Deal kind, int gold, long now, int spawner,
-            ResidentRecord pairedSeller = null, int pairedTax = 0)
+            ResidentRecord pairedSeller = null, int pairedTax = 0, bool preview = false)
         {
             if (Busy || !m_Terms.Enabled || actor == null || actor.Retired || gold <= 0 || now <= 0 ||
-                !m_State.People.Contains(actor) || !Enum.IsDefined(typeof(Deal), kind))
+                (!preview && !m_State.People.Contains(actor)) || !Enum.IsDefined(typeof(Deal), kind))
                 return false;
             bool grant = kind == Deal.Grant;
             if (grant ? gold != Due(actor) : actor.Transactions.Count == 0)

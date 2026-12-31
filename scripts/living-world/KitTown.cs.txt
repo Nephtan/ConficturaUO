@@ -1,0 +1,292 @@
+// No client, real accounts or imports. Two clean writes and an independent final read.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Engines.Craft;
+using Server.Items;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static class KitTown
+    {
+        private const BindingFlags Static = BindingFlags.NonPublic | BindingFlags.Static;
+        private const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+        private const string Output = "_lw/kits.tsv";
+        private static int Boot;
+        private static readonly string[] Jobs = { "Adventurer", "Mage", "Miner", "blacksmith", "tinker",
+            "tailor", "carpenter", "Woodcutter", "Merchant", "Socialite", "bowyer" };
+        private static readonly int[,] Homes = {
+            {2972,1010,0}, {2971,949,0}, {2942,1020,0}, {2975,1024,0}, {2989,1096,5},
+            {3035,1099,0}, {3040,1048,5}, {3022,1015,5}, {3006,1107,0}, {2967,927,0}, {2971,1039,5} };
+        private static readonly ResidentMobile[] People = new ResidentMobile[Jobs.Length];
+        private static Tongs Tool;
+        private static int Initial;
+        private static bool Closed;
+
+        public static void Initialize()
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") && !File.Exists(Output), "mode");
+            LW.Session.Observed += Observe;
+        }
+
+        private static void Row(params object[] values)
+        {
+            File.AppendAllText(Output, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static void Check(bool ok, string name)
+        {
+            if (ok)
+                return;
+            Row("failed", name);
+            throw new InvalidOperationException("Personal issue " + name);
+        }
+
+        private static void Start()
+        {
+            Check(ResidentRegistry.Healthy, "registry");
+            if (Boot == 0)
+            {
+                Check(ResidentRegistry.Count == 0 && World.Mobiles.Count == 0, "empty");
+                PlayerMobile staff = new PlayerMobile();
+                staff.AccessLevel = AccessLevel.Administrator;
+                ResidentRegistry.Pause(false);
+                for (int i = 0; i < Jobs.Length; ++i)
+                {
+                    staff.MoveToWorld(new Point3D(Homes[i,0], Homes[i,1], Homes[i,2]), Map.Sosaria);
+                    Check(ResidentRegistry.Create(staff, Jobs[i], "kit-" + i).StartsWith("Created."), "admit-" + i);
+                }
+                staff.Delete();
+                ResidentRegistry.Pause(true);
+            }
+            Check(ResidentRegistry.Paused && ResidentRegistry.Count == Jobs.Length, "roster");
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+                int slot = Int32.Parse(profile.Request.Substring(4));
+                Check(People[slot] == null, "duplicate");
+                People[slot] = body;
+            }
+            Sample("opened");
+            Metal();
+            if (Boot == 1)
+                Work();
+        }
+
+        private static void Sample(string cut)
+        {
+            for (int i = 0; i < Jobs.Length; ++i)
+            {
+                ResidentMobile body = People[i];
+                ResidentRecord profile = ResidentRegistry.ActiveProfile(body);
+                Check(profile != null && body.Kit != null && body.Kit.Valid(body, profile) && body.Alive &&
+                    !body.Player && body.Account == null && profile.Transactions.Count == 1 &&
+                    profile.Transactions[0].State == "Settled" && profile.Transactions[0].Kind == "Grant" &&
+                    TradeBook.Funded(profile) == 1000 && TradeBook.Reserve(profile) == 250, "allowance-" + i);
+                int cash = body.Backpack.GetAmount(typeof(Gold));
+                Check(cash + body.Kit.Basis == 1000 && body.FindBankNoCreate().Items.Count == 0, "money-" + i);
+                IssuedPiece.Validate(body, profile);
+                Row("person", cut, i, body.Serial.Value, profile.Id, profile.Incarnation, profile.Job,
+                    profile.Trade ?? "-", body.RawStr, body.RawDex, body.RawInt, body.Kit.Basis, cash,
+                    body.Skills.GetBaseTotal(), profile.Transactions.Count, profile.Transactions[0].Gold);
+                List<Item> all = new List<Item>(body.Items);
+                all.AddRange(body.Backpack.Items);
+                foreach (Item asset in all)
+                {
+                    Check(!asset.Deleted && asset.RootParent == body && World.FindItem(asset.Serial) == asset, "asset");
+                    int basis = PersonalKit.Price(profile, asset);
+                    Check((basis > 0) == PersonalKit.Personal(asset), "binding");
+                    BaseTool tool = asset as BaseTool;
+                    Spellbook book = asset as Spellbook;
+                    BaseWeapon weapon = asset as BaseWeapon;
+                    Row("item", cut, i, asset.Serial.Value, asset.GetType().Name, asset.Amount,
+                        asset.Parent == body ? body.Serial.Value : body.Backpack.Serial.Value,
+                        (int)asset.Layer, asset.ItemID, asset.Hue, asset.Movable ? 1 : 0, basis,
+                        tool == null ? -1 : tool.UsesRemaining, book == null ? 0UL : book.Content,
+                        weapon == null ? -1 : weapon.HitPoints);
+                }
+            }
+        }
+
+        // Exercise both private conversion decisions with the same native iron weapon type.
+        private static void Metal()
+        {
+            ResidentMobile worker = People[7];
+            Hatchet axe = WorkGear.Tool(worker, typeof(Hatchet)) as Hatchet;
+            Check(axe != null && PersonalKit.Personal(axe), "axe");
+            PlayerMobile smith = new PlayerMobile();
+            smith.Body = 400;
+            smith.RawStr = 80;
+            smith.AddItem(new Backpack());
+            smith.MoveToWorld(new Point3D(3002, 972, 0), Map.Sosaria);
+            SalvageBag bag = new SalvageBag();
+            smith.Backpack.DropItem(bag);
+            Hatchet other = new Hatchet();
+            bag.DropItem(other);
+            Type target = typeof(Resmelt).GetNestedType("InternalTarget", BindingFlags.NonPublic);
+            object cursor = Activator.CreateInstance(target, new object[] { DefBlacksmithy.CraftSystem, null });
+            MethodInfo quote = target.GetMethod("Quote", Private);
+            MethodInfo salvage = typeof(SalvageBag).GetMethod("Resmelt", Private);
+            object[] first = { smith, axe, axe.Resource, null, 0 };
+            object[] second = { smith, other, other.Resource, null, 0 };
+            Check((SmeltResult)quote.Invoke(cursor, first) == SmeltResult.Invalid && (int)first[4] == 0 &&
+                (SmeltResult)quote.Invoke(cursor, second) == SmeltResult.Success && (int)second[4] > 0, "smelt");
+            Check(!(bool)salvage.Invoke(bag, new object[] { smith, axe, axe.Resource }) &&
+                !axe.Deleted && axe.RootParent == worker && smith.Backpack.GetAmount(typeof(IronIngot)) == 0 &&
+                (bool)salvage.Invoke(bag, new object[] { smith, other, other.Resource }) &&
+                other.Deleted && smith.Backpack.GetAmount(typeof(IronIngot)) == 2, "salvage");
+            Row("metal", axe.Serial.Value, other.Serial.Value, first[4], second[4],
+                smith.Backpack.GetAmount(typeof(IronIngot)));
+            smith.Delete();
+        }
+
+        private static object Routine(ResidentMobile body)
+        {
+            return ((IDictionary)typeof(ActorRoutine).GetField("Entries", Static).GetValue(null))[body];
+        }
+
+        private static void Turn(ResidentMobile body, Action<ResidentRecord> act)
+        {
+            object entry = Routine(body);
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            Exception problem = null;
+            int count = 0;
+            ActorRoutine.Planner select = delegate(ResidentMobile worker, ResidentRecord p, DateTime now)
+            {
+                Check(worker == body, "unexpected-actor");
+                ActorRoutine.Offer(worker, ActorRoutine.Activity.Work, delegate(ResidentMobile b, ResidentRecord r, DateTime at)
+                {
+                    try
+                    {
+                        Check(++count == 1 && b == worker && r == p, "step");
+                        Check(ResidentEconomy.Ready(b, r), "work-ready");
+                        int before = b.Backpack.GetAmount(typeof(Gold));
+                        Check(!ResidentEconomy.Establish(b, r) && r.Transactions.Count == 1 &&
+                            TradeBook.Funded(r) == 1000 && b.Backpack.GetAmount(typeof(Gold)) == before, "duplicate-grant");
+                        act(r);
+                    }
+                    catch (Exception ex)
+                    {
+                        problem = ex;
+                    }
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += select;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Static).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= select;
+            }
+            if (problem != null)
+                throw problem;
+            Check(count == 1, "no-turn");
+        }
+
+        private static void Work()
+        {
+            ResidentRegistry.Pause(false);
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Static).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+
+            ResidentMobile fighter = People[0];
+            fighter.MoveToWorld(new Point3D(2690, 3269, 0), Map.Sosaria);
+            BaseWeapon weapon = (BaseWeapon)fighter.Weapon;
+            fighter.Backpack.DropItem(weapon);
+            Check(weapon.Parent == fighter.Backpack && PersonalKit.Personal(weapon), "packed");
+            Turn(fighter, delegate(ResidentRecord person)
+            {
+                Check(fighter.BeginAction(typeof(BaseWeapon)), "block");
+                Outfitter.UsePurchase(fighter, person);
+                Check(weapon.Parent == fighter.Backpack, "disarmed");
+                fighter.EndAction(typeof(BaseWeapon));
+                Check(Outfitter.UsePurchase(fighter, person) && fighter.Weapon == weapon &&
+                    weapon.Parent == fighter && PersonalKit.Personal(weapon), "worn");
+                Row("equipped", weapon.Serial.Value, person.Transactions.Count);
+            });
+            // The following are directed stack losses, not a spell or healing claim.
+            Container pack = People[1].Backpack;
+            Item ash = pack.FindItemByType(typeof(SulfurousAsh));
+            Item garlic = pack.FindItemByType(typeof(Garlic));
+            Check(ash.Amount == 10 && garlic.Amount == 5 && PersonalKit.Personal(ash) && PersonalKit.Personal(garlic) &&
+                pack.ConsumeTotal(typeof(SulfurousAsh), 2) && pack.ConsumeTotal(typeof(Garlic), 5) &&
+                ash.Amount == 8 && PersonalKit.Personal(ash) && garlic.Deleted && !PersonalKit.Personal(garlic), "exhausted");
+            Row("spent", ash.Serial.Value, ash.Amount, garlic.Serial.Value);
+
+            ResidentMobile maker = People[3];
+            maker.MoveToWorld(new Point3D(3003, 972, 0), Map.Sosaria);
+            SmallForgeAddon forge = new SmallForgeAddon();
+            forge.MoveToWorld(new Point3D(3003, 971, 0), maker.Map);
+            new AnvilSouthAddon().MoveToWorld(new Point3D(3004, 971, 0), maker.Map);
+            Waypoint bench = Waypoint.For((Item)forge.Components[0]);
+            Tool = WorkGear.Tool(maker, typeof(Tongs)) as Tongs;
+            Check(Tool != null && PersonalKit.Personal(Tool) && bench != null &&
+                Waypoint.Workshop(maker.Map, maker.Location), "bench");
+            Initial = Tool.UsesRemaining;
+            IronIngot input = new IronIngot(3);
+            maker.Backpack.DropItem(input);
+            Turn(maker, delegate(ResidentRecord person)
+            {
+                WorkshopOrders.Order order = WorkshopOrders.Select(maker, person);
+                Check(order != null && order.Tool == Tool && order.Recipe.ItemType == typeof(Dagger) &&
+                    order.Short == 0, "recipe");
+                CraftWork.Start(maker, person, bench);
+                Check(CraftWork.Busy(maker) && person.WorkStarts.Count == 1, "craft");
+                Row("start", Tool.Serial.Value, Initial, input.Serial.Value, input.Amount);
+            });
+            // Hold new choices only, letting the ordinary timed craft run to completion.
+            foreach (ResidentMobile subject in People)
+            {
+                object entry = Routine(subject);
+                entry.GetType().GetField("Due").SetValue(entry, DateTime.MaxValue);
+            }
+        }
+
+        private static void Finish()
+        {
+            ResidentMobile maker = People[3];
+            Check(!CraftWork.Busy(maker) && Initial == Tool.UsesRemaining + 1 && PersonalKit.Personal(Tool) &&
+                maker.Backpack.GetAmount(typeof(IronIngot)) < 3, "wear");
+            Dagger result = maker.Backpack.FindItemByType(typeof(Dagger)) as Dagger;
+            if (result != null)
+            {
+                GenericSellInfo counter = new GenericSellInfo();
+                counter.Add(typeof(Dagger), 9);
+                Check(!PersonalKit.Personal(result) && result.PlayerConstructed && result.RootParent == maker &&
+                    counter.IsSellable(result), "product");
+            }
+            Row("finish", Tool.Serial.Value, Tool.UsesRemaining, maker.Backpack.GetAmount(typeof(IronIngot)),
+                result == null ? 0 : result.Serial.Value);
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+                Start();
+            if (cut == "end")
+            {
+                if (Boot == 1)
+                    Finish();
+                Check(ResidentRegistry.Paused && ResidentRegistry.Healthy, "boundary");
+                Sample("final");
+                Closed = true;
+            }
+            if (cut == "saved")
+            {
+                Check(Closed && Boot != 2, "write");
+                Sample("saved");
+            }
+        }
+    }
+}

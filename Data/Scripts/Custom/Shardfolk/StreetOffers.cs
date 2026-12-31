@@ -170,6 +170,10 @@ namespace Server.Custom.Confictura.Shardfolk
             Item shears = WorkGear.Tool(body, typeof(Scissors));
             if (shears == null || shears.Parent != body.Backpack)
                 return Int32.MaxValue;
+            int basis = PersonalKit.Price(person, shears);
+            // These shears precede every transaction, including folded sales.
+            if (basis > 0)
+                return m_Book == null ? Int32.MaxValue : m_Book.PersonalCostDue(person, basis);
             SettlementRecord purchase = WorkGear.Payment(person, shears);
             if (purchase == null)
                 return Int32.MaxValue;

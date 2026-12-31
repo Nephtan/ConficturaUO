@@ -79,6 +79,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static int Replacement(ResidentRecord person, Item tool)
         {
+            int basis = PersonalKit.Price(person, tool);
+            if (basis > 0)
+                return basis;
             SettlementRecord paid = Payment(person, tool);
             return paid == null ? MerchantWork.Ask(tool.GetType()) : (int)paid.Gold;
         }
