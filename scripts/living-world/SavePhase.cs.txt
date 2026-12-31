@@ -1,0 +1,54 @@
+// Disposable direct saves only. Export monotonic stamps after the joined writer has gone idle.
+using System;
+using System.Diagnostics;
+using System.IO;
+using Server;
+
+namespace LW
+{
+    internal static class SavePhase
+    {
+        // Each worker writes a distinct native file index. The last two cells
+        // bracket the concurrent history inspection, outside the transfer pool.
+        private static readonly long[] Transfers = new long[142];
+
+        internal static void Reset()
+        {
+            Array.Clear(World.LWTrace, 0, World.LWTrace.Length);
+            Array.Clear(Transfers, 0, Transfers.Length);
+        }
+
+        internal static void Size(int index, long length)
+        {
+            Transfers[7 * index] = length;
+        }
+
+        internal static void Stamp(int index, int phase)
+        {
+            if (index >= 0)
+                Transfers[7 * index + phase] = Stopwatch.GetTimestamp();
+        }
+
+        internal static void Inspect(int phase)
+        {
+            Transfers[140 + phase] = Stopwatch.GetTimestamp();
+        }
+
+        private static string Last;
+
+        internal static void Record(int generation, string head, string digest)
+        {
+            // Direct saves keep a live pair. A failed expiration can leave
+            // another full image even when publication succeeded.
+            string current = head + " " + digest;
+            string[] dirs = Directory.GetDirectories("ShardfolkState");
+            if (dirs.Length != Math.Min(2, generation) || File.ReadAllText("ShardfolkState/HEAD") != current ||
+                (generation == 1 ? File.Exists("ShardfolkState/PREVIOUS") :
+                 File.ReadAllText("ShardfolkState/PREVIOUS") != Last))
+                throw new InvalidDataException("Unreconciled direct history");
+            Last = current;
+            File.AppendAllText("_lw/phases.tsv", generation + "\t" + String.Join("\t", World.LWTrace) +
+                "\t" + String.Join("\t", Transfers) + Environment.NewLine);
+        }
+    }
+}

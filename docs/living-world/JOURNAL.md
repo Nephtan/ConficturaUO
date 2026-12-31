@@ -2816,3 +2816,7 @@ Stage the empty public counter visit in M4-123. Record separate evidence for the
 ## 2026-12-31 11:09 UTC · M4-124 · Complete a player sale at Mira's live bid after refusal and decline
 
 [lw411](evidence/lw411.json.gz) on bcae3b04. Normal ClassicUO speech and Sell. One clean bandage refused, four reviewed and declined, then the same stack sold for 8g once. The 60g potion bill remained separate. Matched 48 custody cuts and 66/66 on the final read. See M4-124.
+
+## 2026-12-31 11:16 UTC · M4-125 · Register a direct-save comparison with per-stream and archive timings
+
+Use one separate zero-resident 11-file cold copy with native World.Save(true, true), 30 warm observations, final pair and legacy checks. The probe keeps the original hard flush and archive operations. Scope and reserves in M4-125.
