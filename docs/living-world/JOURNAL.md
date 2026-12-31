@@ -3000,3 +3000,7 @@ Prepared both source branches without a second service. Added exact scheduled de
 ## 2026-12-31 18:34 UTC · M4-170 · Compare changed runtime entries and persisted fields with the last suite snapshot
 
 Rebuilt m4-170-changes.tsv from both committed Data trees. SHA-256 3188b0f8fdb2fb5aa459111ee71532180be58572ef00a0e94c41dd9176d403ca. The initial hosted compiler had a runtime reference mismatch. The separate VS 2022 syntax reader completed with .NET Framework references. All 97 C# paths, the three game readers, the kit helper, eight adverse field sequences and eleven earlier tree comparisons checked. No game execution. The running timer test retains the only lab.
+
+## 2026-12-31 18:37 UTC · M4-171 · Keep the candidate stabling copy free of account and chat files
+
+Changed the prospective Stabling copy and checked the new input contract with four agreeing inventory records, eight adverse cases and the prior seven-suite manifest. Earlier cases stay historical. First real timer turnover completed in the active lab. Preserve G1 to G8 for final readback. No other service launched.

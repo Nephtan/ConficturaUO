@@ -2,9 +2,9 @@
 
 For release review, supply --approved-inputs JSON from the independently frozen build.
 Use commit (full Git ID), archive (suite.snapshot ZIP), driver (suite.py), lab (lab.py),
-fixtures (tests/ basenames after overlays), overlays (tests/... paths, {} if none)
-and runners (current suite names to original Test-*.ps1 hashes). All hashes are SHA-256
-of the exact bytes. Never generate the approval file from the receipts under review.
+fixtures (tests/ basenames after overlays), overlays (tests/... paths, {} if none),
+runners (current suite names to original Test-*.ps1 hashes), and stabling (world projection and
+copy helpers on current runs). Hash file bytes with SHA-256 and use world_digest on the projection. Never generate the approval file from the receipts under review.
 Add --adaptations to reconstruct the staged runner hashes from local Git objects.
 """
 import argparse
@@ -18,7 +18,28 @@ import subprocess
 import sys
 from zipfile import ZipFile
 from check_scale import read
-from suite import fixtures, names, modes, world, lab, runner, manifest
+from suite import fixtures, names, modes, world, lab, runner, manifest, projected, projectors, world_digest
+
+
+def legacy(record):
+    # Closed cases only. New stabling receipts must use the same world as the scale checks.
+    return (record["label"], record["commit"]) in {
+        ("reg7", "8bedf69d891875a840aa79c5bccd6b88fd25384c"),
+        ("reg13", "b3fa0fa97aab5cea602bbf0c3a2eb538a0b09120"),
+        ("reg14", "b3fa0fa97aab5cea602bbf0c3a2eb538a0b09120"),
+        ("reg15", "b3fa0fa97aab5cea602bbf0c3a2eb538a0b09120"),
+        ("reg22", "078fafbb1eb9e6c36cff2ad9633489b6d23c8994")}
+
+
+def stabling(record):
+    if legacy(record):
+        assert record["input"] == dict(included=19, originalAccounts=0, fixture=lab.fixture_pin)
+        return None
+    assert world_digest(record["input"]) == projected
+    assert record["originalVerified"] is True
+    drivers = record["projectionDrivers"]
+    assert set(drivers) == set(projectors) and all(re.fullmatch("[a-f0-9]{64}", d) for d in drivers.values())
+    return dict(projection=projected, drivers=drivers)
 
 
 def verify(record):
@@ -42,7 +63,7 @@ def verify(record):
     else:
         if name == "Stabling":
             required += world
-            assert r["input"] == dict(included=19, originalAccounts=0, fixture=lab.fixture_pin)
+            stabling(r)
         counts = r["assertions"].get("regression.log", [])
         good = all(stages.get(k) == 0 for k in required) and len(counts) == 1 and counts[0] > 0
         if name == "Stabling":
@@ -148,6 +169,9 @@ def set_errors(commit, rows, approved=None):
         # maps so an omitted fixture or a newly added overlay cannot pass.
         actual = {key: rows[0][key] for key in ("commit", *COMMON)}
         actual["runners"] = {r["name"]: r["runner"] for r in rows}
+        for r in rows:
+            if r["name"] == "Stabling" and "input" in r and not legacy(r):
+                actual["stabling"] = stabling(r)
         for key in sorted(actual.keys() | approved.keys()):
             if key not in actual or key not in approved or actual[key] != approved[key]:
                 errors.append(f"approved input mismatch: {key}")
@@ -184,7 +208,29 @@ def controls():
                    dict(runners={**pins["runners"], rows[0]["name"]: "f" * 64}),
                    dict(runners={}), dict(runners={**pins["runners"], "Other": "f" * 64})):
         assert set_errors(commit, rows, dict(pins, **change)), change
-    print("Synthetic suite identity controls passed. No regression results.")
+    # Only the public hash inventory is reused. No access to native save material.
+    folder = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"
+    snapshot = read(folder/"lw432.json.gz")["input"]
+    assert all(read(folder/("lw%d.json.gz" % n))["input"] == snapshot for n in (427,428,430))
+    drivers = {name: "d"*64 for name in projectors}
+    row, = [r for r in rows if r["name"] == "Stabling"]
+    row.update(input=snapshot, originalVerified=True, projectionDrivers=drivers)
+    assert set_errors(commit, rows, pins)
+    current = dict(pins, stabling=dict(projection=projected, drivers=drivers))
+    assert not set_errors(commit, rows, current)
+    assert set_errors(commit, rows, dict(current, stabling=dict(current["stabling"], drivers={})))
+    assert set_errors(commit, rows, dict(current, stabling=dict(current["stabling"], projection="c"*64)))
+    invalid = [dict(originalVerified=False), dict(projectionDrivers={}), dict(input=dict(included=19,
+               originalAccounts=0, fixture=lab.fixture_pin)), dict(input=dict(snapshot, chat=1)),
+               dict(input=dict(snapshot, accounts=1)), dict(input=dict(snapshot, projection={})),
+               dict(input=dict(snapshot, files=10)), dict(input=dict(snapshot, bytes=1))]
+    for edit in invalid:
+        try:
+            stabling(dict(row, **edit))
+        except AssertionError:
+            continue
+        raise AssertionError("Unrecognized stabling change")
+    print("Synthetic suite identity controls and", len(invalid), "stabling exclusions passed. No regression results.")
 
 
 if __name__ == "__main__":

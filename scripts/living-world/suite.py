@@ -1,5 +1,6 @@
 """Run one inherited PowerShell suite in a fresh LivingWorld stage. Never import account files."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,15 @@ fixtures = {
     "CreateFoodRegression.cs": "e524914a58e1680e5dba5800fb59ac0c8e2bfac390715eeef1203924858c06c2",
 }
 world = ["world-fixture-build", "world-write", "world-read", "startup-smoke"]
+
+
+# Same December 23 native projection independently retained in lw427/428/430/432.
+projected = "6c7b8217afb1a04a9cd3ca00bfe312dfc8b21f39457201be4f7c7f0fcb1f2460"
+projectors = ("crowd.py", "owner_world.py", "observer_records.py")
+
+
+def world_digest(record):
+    return hashlib.sha256(json.dumps(record, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def source_inputs(args):
@@ -123,7 +133,10 @@ def prepare(meta, args):
         logs = base / lab.SCRIPT / "System/Misc/Logs.cs"
         atomic(logs, logs.read_bytes().replace(b"\r\n", b"\n"))
         meta["isolation"] = lab.isolate(base, lab.port)
-        meta["input"] = lab.restore()
+        import crowd
+        meta["projectionDrivers"] = {name: sha(lab.here/name) for name in projectors}
+        meta["input"] = crowd.project(lab)
+        require(world_digest(meta["input"]) == projected, "Stabling world projection")
     meta["shortRunner"] = sha(ps)
     return target / "p", [["-File", str(ps), "-RepositoryRoot", str(base), "-OutputDirectory", str(target),
                             "-MSBuildPath", str(lab.MSBUILD)]]
@@ -217,7 +230,7 @@ def run(meta, args):
             # Never echo copied-world output. Retain stage names, source line references and hashes.
             if args.name == "Foundation":
                 print("Foundation failed at step", index, flush=True)
-            elif args.name != "Stabling" or "regression" not in meta["passedStages"]:
+            elif args.name != "Stabling":
                 for line in output.splitlines()[-20:]:
                     print(line.replace(str(base), "@stage"), flush=True)
             else:
@@ -249,9 +262,16 @@ def main():
                 run(meta, args)
             meta["cleaned"] = not lab.stage.exists()
         finally:
-            meta["end"] = utc()
-            json.dump(meta, stream, indent=2, sort_keys=True)
-            stream.write("\n")
+            try:
+                if args.name == "Stabling" and "input" in meta:
+                    import owner_world
+                    meta["originalVerified"] = False
+                    owner_world.inventory(owner_world.SOURCE, True)
+                    meta["originalVerified"] = True
+            finally:
+                meta["end"] = utc()
+                json.dump(meta, stream, indent=2, sort_keys=True)
+                stream.write("\n")
     print(args.label, args.name, meta["passed"], meta["passedStages"], meta["assertions"], meta["stageMiB"])
     return 0 if meta["passed"] and meta["cleaned"] else 1
 

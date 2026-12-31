@@ -23,9 +23,13 @@ def manifest(args):
             "Nominate the full checked-out commit")
     driver, lab = Path(suite.__file__), Path(suite.lab.__file__)
     tools = [p.relative_to(root).as_posix() for p in (driver, lab, Path(__file__))]
+    tools += [driver.with_name(name).relative_to(root).as_posix() for name in suite.projectors]
     require(set(git("ls-tree", "--name-only", source, "--", *tools).splitlines()) == set(tools) and
             not git("diff", "--name-only", source, "--", *tools), "Modified regression tooling")
-    result = dict(commit=source, driver=sha(driver), lab=sha(lab), overlays={})
+    helpers = {name: driver.with_name(name) for name in suite.projectors}
+    pins = {name: sha(file) for name, file in helpers.items()}
+    result = dict(commit=source, driver=sha(driver), lab=sha(lab), overlays={},
+                  stabling=dict(projection=suite.projected, drivers=pins))
     # Hash ZIP members directly. Git checkout filters can change fixture and runner bytes.
     with TemporaryDirectory() as folder:
         archive = Path(folder) / "input.zip"
@@ -48,6 +52,7 @@ def manifest(args):
     result["fixtures"] = fixtures
     require(fixtures and suite.source_inputs(args) == (source, fixed, keys) and
             sha(driver) == result["driver"] and sha(lab) == result["lab"] and
+            all(sha(helpers[k]) == v for k, v in pins.items()) and
             all(sha(root / k) == v for k, v in result["overlays"].items()), "Input drift")
     return result
 
