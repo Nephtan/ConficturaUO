@@ -51,7 +51,7 @@ def candidates():
         lab.require(len(buf) == size and sha256(buf).hexdigest() == digest,"Cannot reconstruct")
         found.append(dict(path=path.name,bytes=size,sha256=digest,archive=saved.name,archiveSHA256=pin))
         total += size
-        if total >= 120*lab.MiB:
+        if total >= 120*lab.MiB or len(found) == 60:
             break
     lab.require(found and len(found) <= 60, "Unexpected receipt count")
     return found
