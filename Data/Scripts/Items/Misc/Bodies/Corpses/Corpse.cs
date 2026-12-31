@@ -537,6 +537,12 @@ namespace Server.Items
             BaseCreature fallen = owner as BaseCreature;
             if (fallen != null && fallen.IsOfflineDouble)
                 return null;
+            if (owner is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+            {
+                // Keep the would-be drops in place, after honoring legitimate theft returns.
+                Server.SkillHandlers.StolenItem.ReturnResidentDrops(owner, initialContent);
+                return null;
+            }
 
             bool shouldFillCorpse = true;
 

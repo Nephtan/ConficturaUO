@@ -3182,7 +3182,8 @@ namespace Server.Mobiles
 
             m_NonAutoreinsuredItems = 0;
             m_InsuranceCost = 0;
-            m_InsuranceAward = base.FindMostRecentDamager(false);
+            bool residentDeath = Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this);
+            m_InsuranceAward = residentDeath ? null : base.FindMostRecentDamager(false);
 
             if (m_InsuranceAward is BaseCreature)
             {
@@ -3199,7 +3200,12 @@ namespace Server.Mobiles
                 ((PlayerMobile)m_InsuranceAward).m_InsuranceBonus = 0;
 
             if (m_ReceivedHonorContext != null)
-                m_ReceivedHonorContext.OnTargetKilled();
+            {
+                if (residentDeath)
+                    m_ReceivedHonorContext.Cancel();
+                else
+                    m_ReceivedHonorContext.OnTargetKilled();
+            }
             if (m_SentHonorContext != null)
                 m_SentHonorContext.OnSourceKilled();
 
@@ -3347,10 +3353,13 @@ namespace Server.Mobiles
             }
 
             // block faction skill loss during challenge games
-            if (!XmlPoints.AreChallengers(this, killer))
-                Faction.HandleDeath(this, killer);
+            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this))
+            {
+                if (!XmlPoints.AreChallengers(this, killer))
+                    Faction.HandleDeath(this, killer);
 
-            Server.Guilds.Guild.HandleDeath(this, killer);
+                Server.Guilds.Guild.HandleDeath(this, killer);
+            }
 
             if (m_BuffTable != null)
             {
@@ -5325,7 +5334,9 @@ namespace Server.Mobiles
         {
             Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
                 m as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-            if (copy != null && copy.Fallen)
+            if ((copy != null && copy.Fallen) ||
+                (AccessLevel == AccessLevel.Player && m != this &&
+                    Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m) && !m.Alive))
                 return false;
 
             if (m is CharacterStatue)

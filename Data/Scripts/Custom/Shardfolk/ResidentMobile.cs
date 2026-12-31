@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -85,6 +86,67 @@ namespace Server.Custom.Confictura.Shardfolk
         internal bool UrgentTreatment;
         internal DungeonRoad DungeonEntry;
         internal HealingPlace.ExitWalk GhostWalk;
+        // Remember the pending rescue even if a stone is removed before lawful recovery.
+        internal DoubleTombstone Memorial;
+        internal int MemorialSerial { get; private set; }
+        private bool m_MarkerAid;
+        private bool m_StaffAid;
+
+        internal void MarkDeath(ResidentRecord profile)
+        {
+            Memorial = new DoubleTombstone(this, profile);
+            MemorialSerial = Memorial.Serial;
+            Memorial.Place();
+        }
+
+        internal void StaffResurrect(Mobile staff)
+        {
+            if (staff == null || staff.Deleted || staff.AccessLevel <= AccessLevel || m_StaffAid)
+                return;
+            m_StaffAid = true;
+            try
+            {
+                Resurrect();
+            }
+            finally
+            {
+                m_StaffAid = false;
+            }
+        }
+
+        internal bool RaiseAt(DoubleTombstone marker, Mobile helper, int range)
+        {
+            if (m_MarkerAid || marker == null || Memorial != marker || marker.Patient(helper, range) != this ||
+                !DoubleTombstone.Fits(this, marker))
+                return false;
+
+            m_MarkerAid = true;
+            try
+            {
+                Resurrect();
+                if (!Alive || Deleted || Memorial != null)
+                    return false;
+
+                Acquaintance.Help(this, helper, "revived", 1);
+                return true;
+            }
+            finally
+            {
+                m_MarkerAid = false;
+            }
+        }
+
+        // Moving invalidates aid aimed at the old site. It does not grant early
+        // access to direct resurrection. Only a real handoff clears the serial.
+        internal void ReleaseMemorial()
+        {
+            DoubleTombstone stone = Memorial;
+            Memorial = null;
+            MemorialSerial = 0;
+            if (stone != null && !stone.Deleted)
+                stone.Delete();
+        }
+
         internal Dictionary<Point3D, bool> HuntTrail;
         internal HuntRound Hunt;
         internal UnseenHunt Unseen;
@@ -150,12 +212,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         protected override Item DressGhost()
         {
-            ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
-            if (profile == null || FindItemOnLayer(Layer.OuterTorso) != null)
-                return null;
-            Item wrap = base.DressGhost();
-            profile.Shroud = wrap.Serial;
-            return wrap;
+            // Do not create another wearable. IsDeathShroud still recognizes older generated ones.
+            return null;
         }
 
         protected override bool IsDeathShroud(Item item)
@@ -183,7 +241,8 @@ namespace Server.Custom.Confictura.Shardfolk
         public override void Resurrect()
         {
             ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
-            if (m_Returning || !ResidentLoss.Eligible(this, profile))
+            if (m_Returning || !ResidentLoss.Eligible(this, profile) ||
+                (MemorialSerial != 0 && !m_StaffAid && (!m_MarkerAid || Memorial == null || !Memorial.Current)))
                 return;
 
             m_Returning = true;
@@ -257,28 +316,35 @@ namespace Server.Custom.Confictura.Shardfolk
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write((int)1);
+            writer.Write((int)2);
             writer.Write(m_World);
             writer.Write(m_Profile);
             writer.Write(m_Incarnation);
             writer.Write((byte)Opening);
+            writer.Write(MemorialSerial);
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            if (version != 0 && version != 1)
+            if (version < 0 || version > 2)
                 throw new InvalidOperationException("Unsupported resident body version.");
 
             m_World = reader.ReadString();
             m_Profile = reader.ReadString();
             m_Incarnation = reader.ReadString();
-            if (version == 1)
+            if (version >= 1)
             {
                 Opening = (SkillOpening)reader.ReadByte();
                 if (Opening == SkillOpening.Pending || Opening > SkillOpening.Locked)
                     throw new InvalidOperationException("Invalid resident skill decision.");
+            }
+            if (version >= 2)
+            {
+                MemorialSerial = reader.ReadInt();
+                if (MemorialSerial != 0 && !((Serial)MemorialSerial).IsItem)
+                    throw new InvalidOperationException("Invalid pending rescue.");
             }
             ResidentRegistry.Observe(this);
         }

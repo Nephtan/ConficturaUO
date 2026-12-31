@@ -647,13 +647,37 @@ namespace Server.SkillHandlers
             return false;
         }
 
+        internal static void ReturnResidentDrops(Mobile resident, List<Item> drops)
+        {
+            if (resident is Server.Custom.Confictura.Shardfolk.ResidentMobile && drops.Count != 0)
+                ReturnOnDeath(resident, null, drops);
+        }
+
+        private static bool WouldDrop(Item item, Mobile killed, List<Item> drops)
+        {
+            if (item == null || item.Deleted || item.RootParent != killed)
+                return false;
+            foreach (Item root in drops)
+                if (item == root || item.IsChildOf(root))
+                    return true;
+            return false;
+        }
+
         public static void ReturnOnDeath(Mobile killed, Container corpse)
+        {
+            // A world item can have a null RootParent. That never proves a death transfer.
+            if (corpse != null)
+                ReturnOnDeath(killed, corpse, null);
+        }
+
+        private static void ReturnOnDeath(Mobile killed, Container corpse, List<Item> drops)
         {
             Clean();
 
             foreach (StolenItem si in m_Queue)
             {
-                if (si.m_Stolen.RootParent == corpse && si.m_Victim != null && !si.IsExpired)
+                if (si.m_Victim != null && !si.IsExpired &&
+                    (drops != null ? WouldDrop(si.m_Stolen, killed, drops) : si.m_Stolen.RootParent == corpse))
                 {
                     if (si.m_Victim.AddToBackpack(si.m_Stolen))
                         si.m_Victim.SendLocalizedMessage(1010464); // the item that was stolen is returned to you.

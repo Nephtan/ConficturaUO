@@ -1082,7 +1082,7 @@ namespace Server.Commands.Generic
                     if (mob is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                     {
                         if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)mob))
+                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)mob, from))
                         {
                             LogFailure("The resident could not be resurrected.");
                             return;

@@ -27,7 +27,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static bool Aid(ResidentMobile body, Mobile helper, int range)
         {
-            if (!ResidentLoss.Eligible(body, ResidentRegistry.ActiveProfile(body)) ||
+            if (body == null || body.MemorialSerial != 0 || !ResidentLoss.Eligible(body, ResidentRegistry.ActiveProfile(body)) ||
                 helper == null || helper == body || helper.Deleted || !helper.Alive ||
                 helper.Map != body.Map || !helper.InRange(body, range) || !helper.InLOS(body) ||
                 !body.Map.CanFit(body.Location, 16, false, false) || !helper.CanBeBeneficial(body, false, true))
@@ -42,12 +42,15 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Staff and immediate movement effects have no offer to accept. A refusal
         // must not apply the space penalty or leave a resident unable to travel.
-        internal static bool Immediate(ResidentMobile body)
+        internal static bool Immediate(ResidentMobile body, Mobile staff = null)
         {
             if (body == null || !ResidentLoss.Eligible(body, ResidentRegistry.ActiveProfile(body)))
                 return false;
 
-            body.Resurrect();
+            if (staff != null)
+                body.StaffResurrect(staff);
+            else
+                body.Resurrect();
             if (!body.Alive)
                 return false;
 

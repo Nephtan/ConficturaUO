@@ -1,5 +1,6 @@
 using System;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
@@ -68,10 +69,11 @@ namespace Server.Spells.Chivalry
                             continue;
 
                         CharacterClone copy = m as CharacterClone;
-                        if (copy != null && copy.Fallen)
+                        ResidentMobile resident = m as ResidentMobile;
+                        if ((copy != null && copy.Fallen) || (resident != null && !resident.Alive && resident.MemorialSerial != 0))
                         {
-                            DoubleTombstone marker = copy.Memorial;
-                            if (marker == null || marker.Patient(Caster, 3) != copy || fallen.ContainsKey(m))
+                            DoubleTombstone marker = resident != null ? resident.Memorial : copy.Memorial;
+                            if (marker == null || marker.Patient(Caster, 3) != m || fallen.ContainsKey(m))
                                 continue;
                             fallen.Add(m, marker);
                         }

@@ -47,6 +47,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 profile.LostGold += remains.GetAmount(typeof(Gold));
             WorkLots.Reconcile(body, profile);
             Schedule(body, profile);
+            body.MarkDeath(profile);
             DungeonRoad road = PassageIndex.Inside(body);
             RoadDanger.Record(profile, road == null ? body.Map : road.Inward.From,
                 road == null ? DailyLife.LossSite(body) : road.Inward.Entrance, body.LastKiller,
@@ -100,6 +101,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static void Returned(ResidentMobile body, ResidentRecord profile)
         {
+            body.ReleaseMemorial();
             if (profile.Shroud != 0)
             {
                 Item wrap = World.FindItem(profile.Shroud);

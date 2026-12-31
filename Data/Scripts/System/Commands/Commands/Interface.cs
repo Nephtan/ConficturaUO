@@ -704,7 +704,7 @@ namespace Server.Commands.Generic
                         if (m_Mobile is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                         {
                             if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                                (Server.Custom.Confictura.Shardfolk.ResidentMobile)m_Mobile))
+                                (Server.Custom.Confictura.Shardfolk.ResidentMobile)m_Mobile, m_From))
                                 m_From.SendMessage("The resident could not be resurrected.");
                         }
                         else

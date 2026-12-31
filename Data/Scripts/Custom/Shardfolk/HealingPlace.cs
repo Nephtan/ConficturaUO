@@ -254,6 +254,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // Movement can notify a healer or another resurrection source. Only
             // finish our own service if the same ghost still needs it on arrival.
+            body.ReleaseMemorial();
             body.MoveToWorld(place.Point, place.m_Map);
             if (!Ready(body, profile, now) || body.Location != place.Point || body.Map != place.m_Map ||
                 place.m_Death != profile.DiedUtc || (place.Healer != null &&
