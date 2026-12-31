@@ -1,0 +1,138 @@
+// Only the isolated core-only proof uses this entry point and the matching probes.
+using System;
+using System.IO;
+using System.Threading;
+
+namespace Server
+{
+    internal static class CheckPages
+    {
+        internal static string Mode;
+        private static int Attempts, Active, Starts, Ends, Forced, Shut;
+        private static Thread Parent;
+        private static int Fault;
+        private static ManualResetEvent Held = new ManualResetEvent(false);
+        private static ManualResetEvent Permit = new ManualResetEvent(false);
+        private static ManualResetEvent Waiting = new ManualResetEvent(false);
+
+        private static void Need(bool result)
+        {
+            if (!result)
+                throw new InvalidOperationException(Mode);
+        }
+
+        internal static bool Post(WaitCallback start, object value)
+        {
+            Interlocked.Increment(ref Attempts);
+            if (Mode == "reject")
+                return false;
+            if (Mode == "unsupported")
+                throw new NotSupportedException();
+            return ThreadPool.QueueUserWorkItem(start, value);
+        }
+
+        internal static void Enter()
+        {
+            if (Interlocked.Increment(ref Active) != 1)
+                Interlocked.Exchange(ref Fault, 1);
+            int n = Interlocked.Increment(ref Starts);
+            if (n == 1 && Mode == "hold")
+            {
+                if (Thread.CurrentThread == Parent)
+                    Interlocked.Exchange(ref Fault, 1);
+                Held.Set();
+                if (!Permit.WaitOne(15000))
+                    Interlocked.Exchange(ref Fault, 1);
+            }
+            if (n == 1 && Mode == "begin")
+            {
+                Interlocked.Decrement(ref Active);
+                throw new IOException("begin");
+            }
+        }
+
+        internal static void Completed()
+        {
+            Interlocked.Decrement(ref Active);
+            if (Interlocked.Increment(ref Ends) == 1 && Mode == "end")
+                throw new IOException("end");
+        }
+
+        internal static void Wait() { Waiting.Set(); }
+
+        internal static void Force()
+        {
+            ++Forced;
+            if (Mode == "force")
+                throw new IOException("force");
+        }
+
+        internal static void Closed() { ++Shut; }
+
+        private static void Test(string mode, int size)
+        {
+            Mode = mode;
+            Attempts = Active = Starts = Ends = Forced = Shut = Fault = 0;
+            Waiting.Reset();
+            int page = FileOperations.BufferSize;
+            int expected = (size + page - 1) / page;
+            string path = "pages-" + mode + ".bin";
+            Need(!File.Exists(path));
+            bool posted = mode != "inline";
+            SequentialFileWriter writer = new SequentialFileWriter(path, null, true, posted);
+            byte[] input = new byte[size];
+            for (int i = 0; i < size; ++i)
+                input[i] = (byte)(i * 13 + i / page + 17);
+            int part = Math.Min(123, size);
+            writer.Write(input, 0, part);
+            if (size != 0)
+                writer.Write(input, part, size - part);
+            Need(writer.Position == size);
+            Array.Clear(input, 0, input.Length);
+            Exception error = null;
+            Thread close = new Thread(delegate()
+            {
+                try { writer.Close(); }
+                catch (Exception e) { error = e; }
+            });
+            if (mode == "hold")
+                Need(Held.WaitOne(10000));
+            close.Start();
+            if (mode == "hold")
+            {
+                Need(Waiting.WaitOne(10000) && Starts == 1 && Attempts == 1 && Ends == 0 &&
+                    close.IsAlive && Forced == 0 && Shut == 0);
+                Permit.Set();
+            }
+            Need(close.Join(15000));
+            Need(Fault == 0 && Shut == 1 && Active == 0 && Starts == expected &&
+                Attempts == (posted ? expected : 0) && Ends == expected - (mode == "begin" ? 1 : 0));
+            if (mode == "begin" || mode == "end")
+            {
+                Need(error is IOException && error.InnerException is IOException &&
+                    error.InnerException.Message == mode && Forced == 0);
+            }
+            else
+            {
+                Need(Forced == 1 && (mode == "force" ? error is IOException && error.Message == mode : error == null));
+                byte[] result = File.ReadAllBytes(path);
+                Need(result.Length == size);
+                for (int i = 0; i < size; ++i)
+                    Need(result[i] == (byte)(i * 13 + i / page + 17));
+            }
+            Console.WriteLine("PASS {0} {1} {2} {3} {4} {5}", mode, Attempts, Starts, Ends, Forced, Shut);
+        }
+
+        public static void Main()
+        {
+            Parent = Thread.CurrentThread;
+            int page = FileOperations.BufferSize;
+            Need(page == 1048576 && FileOperations.Concurrency == 1);
+            Test("zero", 0);
+            Test("tail", 73);
+            Test("exact", 2 * page);
+            foreach (string mode in new string[] { "hold", "inline", "reject", "unsupported", "begin", "end", "force" })
+                Test(mode, 3 * page + 77);
+        }
+    }
+}

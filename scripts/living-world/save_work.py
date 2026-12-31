@@ -161,8 +161,8 @@ def unpack(n, hz, dispatch, signal, phases, feed, served):
 
 def check(meta):
     import check_save_town
-    from save_town import FEED_LABEL, records
-    assert meta["args"]["label"] == FEED_LABEL and meta["target"] == 25 and "emptyRoster" not in meta
+    from save_town import DIAGNOSTICS, PAGES_LABEL, records
+    assert meta["args"]["label"] in DIAGNOSTICS and meta["target"] == 25 and "emptyRoster" not in meta
     assert meta["saveSeriesClosed"] and len(meta["worldBefore"]) == 11
     timeline, times = check_save_town.check_arm(meta)
     boot, cold = meta["boots"]
@@ -179,6 +179,12 @@ def check(meta):
                         feed[4*i:4*(i+1)], served[6*i:6*(i+1)])
         assert not r.keys() & timing.keys()
         r.update(timing)
+    assert not records(cold,"posts")
+    if meta["args"]["label"] == PAGES_LABEL:
+        import save_pages
+        save_pages.audit(times,records(boot,"posts"))
+    else:
+        assert not records(boot,"posts")
     return timeline,times
 
 
@@ -221,18 +227,25 @@ if __name__ == "__main__":
     import save_town
     import loop_town
     assert __debug__
+    pages = sys.argv[1:2] == ["--pages"]
+    if pages:
+        del sys.argv[1]
     if sys.argv[1:] == ["--preflight"]:
-        check_save_town.preflight(save_town.FEED_ARGS)
+        check_save_town.preflight(save_town.PAGES_ARGS if pages else save_town.FEED_ARGS)
     elif sys.argv[1:] == ["--controls"]:
         controls()
     elif sys.argv[1:] == ["--closed"]:
-        path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(save_town.FEED_LABEL+".json.gz")
+        label = save_town.PAGES_LABEL if pages else save_town.FEED_LABEL
+        path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(label+".json.gz")
         raw = gzip.decompress(path.read_bytes())
         data = json.loads(raw)
-        assert data["success"]
+        assert data["success"] and data["args"]["label"] == label
         t, rows = check(data)
         print("Raw",sha256(raw).hexdigest())
         check_save_town.show(t,rows)
+        if pages:
+            print("All starts, inline, game thread, peak pages",sum(r["posted"]+r["inline"] for r in rows),
+                  sum(r["inline"] for r in rows),sum(r["game"] for r in rows),max(r["peakPages"] for r in rows))
         for key in ("items","itemDrains","itemYield","itemOther","mobiles","mobileDrains","mobileYield",
                     "types","join","lastCommit","handoff","commits","emit","append","maxPage","itemSlowBatch",
                     "mobileSlowBatch","maxWorker","minWorker","hooks"):

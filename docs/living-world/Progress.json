@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T13:46:03Z",
-  "resume": "Test a single reversible change to when asynchronous page starts are dispatched. Keep the six serialized streams, native completions and durable publication intact. Keep a populated working town and the three distinct trading paths in the player plan.",
+  "updated": "2026-12-31T13:50:33Z",
+  "resume": "Run python -B -X utf8 scripts/living-world/lab.py lw423 --world frozen --slots --cold --arch x86 --cpu six --seconds 510 --probe SaveTown once against the pending candidate. Report callback and containing pass, complete drain, memory headroom, custody and page counts.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -817,7 +817,8 @@
         "M4-139",
         "M4-140",
         "M4-141",
-        "M4-142"
+        "M4-142",
+        "M4-145"
       ]
     },
     {
@@ -918,7 +919,8 @@
         "M4-134",
         "M4-138",
         "M4-143",
-        "M4-144"
+        "M4-144",
+        "M4-145"
       ]
     }
   ],
@@ -2462,7 +2464,8 @@
         "M4-51",
         "M4-52",
         "M4-116",
-        "M4-131"
+        "M4-131",
+        "M4-145"
       ]
     },
     "connectedStories": {
@@ -2622,7 +2625,8 @@
         "M4-133",
         "M4-134",
         "M4-143",
-        "M4-144"
+        "M4-144",
+        "M4-145"
       ]
     },
     "restoreRollback": {
@@ -2832,7 +2836,8 @@
         "M4-134",
         "M4-138",
         "M4-143",
-        "M4-144"
+        "M4-144",
+        "M4-145"
       ]
     },
     "cleanShutdown": {
@@ -15689,6 +15694,11 @@
       "receipts": [
         "lw422.json.gz"
       ]
+    },
+    "M4-145": {
+      "utc": "2026-12-31T13:50:33Z",
+      "summary": "Isolate page initiation while preserving order and completion",
+      "receipts": []
     }
   }
 }

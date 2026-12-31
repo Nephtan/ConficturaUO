@@ -151,7 +151,7 @@ def check_arm(arm):
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
     dispatch = records(boot,"dispatch")
     assert not records(cold,"dispatch")
-    if label in (study.CLOSE_LABEL,study.FEED_LABEL):
+    if label in (study.CLOSE_LABEL,*study.DIAGNOSTICS):
         assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
     else:
         assert not dispatch

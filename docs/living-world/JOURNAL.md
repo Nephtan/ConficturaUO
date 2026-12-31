@@ -2896,3 +2896,7 @@ One additional populated diagnostic separates the time waiting for space from pr
 ## 2026-12-31 13:46 UTC · M4-144 · Profiled 25 residents through 31 published saves
 
 lw422 reconciled producer and worker counts, all six slots and the final cold pair. Full-page submission consumed 240–279 ms in four long warm callbacks. A separate 2.07 s save included several 1.38 s worker spans. Two delays outside save callbacks remain unexplained. No resident or hardware attribution. All 25 moved and arrived, 115 bill summaries survived. Independent review accepted M4-142 at handler level and preserved the earlier stopped cases.
+
+## 2026-12-31 13:50 UTC · M4-145 · Isolate page initiation while preserving order and completion
+
+The candidate uses the existing worker pool to start one write per occupied file slot. A worker starts only the bytes that the queue owns. Ten file cases passed including a held page, failures and inline fallback. Removed an ambiguity in the observation overlay before the offline compile. Compare one full populated series to lw422 without changing the application yet.

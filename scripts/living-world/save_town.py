@@ -22,9 +22,15 @@ CLOSE_ARGS = [CLOSE_LABEL, *ARGS[1:]]
 FEED_LABEL = "lw422"
 FEED_REGISTRY = "bf55798e68a4e76bd2e5a25ef3a5261a6fff1139ba69df3626ec41c66c055741"
 FEED_ARGS = [FEED_LABEL, *ARGS[1:]]
+PAGES_LABEL = "lw423"
+PAGES_REGISTRY = "0804f67ca34ff1f87d904ab6de7786131dff052ac0401e16d1708c66d5b48d37"
+PAGES_ARGS = [PAGES_LABEL, *ARGS[1:]]
+DIAGNOSTICS = (FEED_LABEL,PAGES_LABEL)
 
 
 def registration(label):
+    if label == PAGES_LABEL:
+        return CLOSE_TREE, PAGES_REGISTRY
     if label == FEED_LABEL:
         return CLOSE_TREE, FEED_REGISTRY
     if label == CLOSE_LABEL:
@@ -35,7 +41,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS}.get(args.label, ARGS)
+    expected = {CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
@@ -51,7 +57,7 @@ def core(lab, meta):
         "        public static long LWNative;\n        public static int LWSignals;\n" + needle + """
             System.Threading.Interlocked.Exchange(ref LWNative, System.Diagnostics.Stopwatch.GetTimestamp());
             System.Threading.Interlocked.Increment(ref LWSignals);""")
-    if meta["args"]["label"] in (CLOSE_LABEL, FEED_LABEL):
+    if meta["args"]["label"] in (CLOSE_LABEL, *DIAGNOSTICS):
         signal = "        public static long LWNative;"
         body = umbra.one(body, signal, signal + """
         public static int LWOther;
@@ -66,9 +72,12 @@ def core(lab, meta):
                              "\n                LW"+name+"End"+tick)
     lab.atomic(world, body.encode("utf-8-sig"))
     meta["signal"] = [before,lab.sha(world)]
-    if meta["args"]["label"] == FEED_LABEL:
+    if meta["args"]["label"] in DIAGNOSTICS:
         import save_work
         save_work.install(lab,meta)
+        if meta["args"]["label"] == PAGES_LABEL:
+            import save_pages
+            save_pages.install(lab,meta)
 
 
 def install(lab, meta):
@@ -91,12 +100,16 @@ def install(lab, meta):
         point = indent + "LW.SaveTown.Mark(%d);" % number
         return site, site+"\n"+point if after else point+"\n"+site
 
-    revised = meta["args"]["label"] in (CLOSE_LABEL, FEED_LABEL)
+    revised = meta["args"]["label"] in (CLOSE_LABEL, *DIAGNOSTICS)
     if revised:
         batch = ""
-        if meta["args"]["label"] == FEED_LABEL:
+        if meta["args"]["label"] in DIAGNOSTICS:
             import save_work
             batch = save_work.export()
+            if meta["args"]["label"] == PAGES_LABEL:
+                slot = "            PendingRoster = new StringBuilder();"
+                batch = umbra.one(batch,slot,slot+'\n            Row("posts", Number, String.Join("\\t", World.LWPages));')
+                meta["timeDrivers"]["save_pages.py"] = lab.sha(lab.here/"save_pages.py")
             for name in ("save_work.py","save_phase.py"):
                 meta["timeDrivers"][name] = lab.sha(lab.here/name)
         before = "            Busy = false;"
@@ -137,7 +150,7 @@ def collect(lab, event, folder):
     path = lab.safe(folder/"saves.tsv")
     if path.is_file() and 0 < path.stat().st_size < 256*1024:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
 
 
@@ -229,7 +242,7 @@ def series(lab, args, meta, used):
         arm["readImage"] = {p.as_posix():h for p,h in stage_files(lab).items()}
         lab.require(arm["readImage"] == arm["image"] and lab.sha(file) == arm["planAfter"], "Cold write")
 
-    diagnostic = args.label == FEED_LABEL
+    diagnostic = args.label in DIAGNOSTICS
     if not diagnostic:
         empty = meta["emptyRoster"] = dict(args=vars(args), boots=[])
         with estate_bridge.workspace(lab,lab.stage,used):
