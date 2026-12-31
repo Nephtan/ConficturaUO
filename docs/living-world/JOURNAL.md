@@ -2944,3 +2944,7 @@ lw428s started with the two script edits in a disposable empty world. The previo
 ## 2026-12-31 15:26 UTC · M4-156 · Prepare an isolated 400 plus 1,505 growth workload
 
 lw428 uses the same December 23 copy with 633 new offline originals, all 32 anonymous grouped builds, 2,123 locked accounts in total and no human client. The original double group and additional group have separate service and outcome counters.
+
+## 2026-12-31 15:53 UTC · M4-157 · Night activity and recovery at 400 plus 1,505
+
+The registered isolated test at 7457a720 gave every requesting double a turn in each interval (170/170 then 149/149). It recorded 1,905 quiet choices, no walks or visits. Of 2,864 holds, at least 956 went unused. Some doubles waited 40 s. All residents who retried received at least one offer in each interval. Individual waits remained open. Warm callback p95 424.41 ms, enclosing interval p95 483.18 ms, one over 500 ms. Virtual peak 1,757.4 MiB. Both link cohorts, 400 identities, all 1,716 transaction summaries, six slots and the 66-file G31 cold read reconciled. Daylight, connected play and endurance remain open. See M4.md and launch_activity.py.
