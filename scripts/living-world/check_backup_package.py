@@ -32,11 +32,16 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
-def verify(files, manifest, previous=None):
-    """Also accepts the path-to-SHA256 inventory retained by matched.stage_files."""
+def generations(files):
     keys = sorted({p.split("/")[1] for p in files if p.startswith(STATE) and p.count("/") >= 2},
                   reverse=True)
     require(keys and all(re.fullmatch("[0-9]{16}-[0-9a-f]{32}", k) for k in keys), "generation layout")
+    return keys
+
+
+def verify(files, manifest, previous=None):
+    """Also accepts the path-to-SHA256 inventory retained by matched.stage_files."""
+    keys = generations(files)
     number = int(keys[0][:16])
     require(number > 0 and len(keys) == (1 if number == 1 else 2)
             and (previous is None) == (number == 1), "missing or extra generation or pin")
@@ -63,9 +68,12 @@ def verify(files, manifest, previous=None):
     return keys
 
 
-def inventory(folder):
+def inventory(folder, *, flat=False):
     require(folder.is_dir() and folder.absolute() == folder.resolve(strict=True), "expected plain directory")
     files = {}
+    roots = {"Saves", "ShardfolkState"}
+    if flat:
+        roots = {"ShardfolkState", "Info"} | {p.split("/")[1] for p in NATIVE}
 
     def visit(path):
         info = path.lstat()
@@ -74,9 +82,10 @@ def inventory(folder):
         if stat.S_ISDIR(info.st_mode):
             require(len(path.relative_to(folder).parts) <= 4, "unexpected directory depth")
             children = list(path.iterdir())
-            require(children, "empty directory")
+            require(children or (flat and path.relative_to(folder).as_posix() in
+                                 ("Info/Articles", "Info/Custom")), "empty directory")
             if path == folder:
-                require({p.name for p in children} == {"Saves", "ShardfolkState"}, "expected pair only")
+                require({p.name for p in children} == roots, "expected pair only")
             for child in children:
                 visit(child)
         else:
@@ -91,6 +100,10 @@ def inventory(folder):
 def package(folder, manifest, previous=None):
     files = inventory(folder)
     keys = verify(files, manifest, previous)
+    return profiles(folder, files, keys)
+
+
+def profiles(folder, files, keys):
     worlds = set()
     for key in keys:
         name = STATE + key + "/profiles.xml"
@@ -110,13 +123,17 @@ def package(folder, manifest, previous=None):
     return keys[0]
 
 
-def closed():
+def receipt():
     """lw381 retains hashes, not the XML or the save contents."""
     path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence/lw381.json.gz"
     raw = gzip.decompress(path.read_bytes())
     require(hashlib.sha256(raw).hexdigest() == "bd7109a107cbd03e94794595d149e117e56c9ba172759c0e9dfae3c9a4c94b9c",
             "unexpected receipt")
-    data = json.loads(raw)
+    return json.loads(raw)
+
+
+def closed():
+    data = receipt()
     pins = [b["pair"]["manifest"] for b in data["boots"][:3]]
     first, second, third, latest, restored = data["saveImages"]
     verify(first, pins[0])
