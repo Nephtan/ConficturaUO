@@ -59,8 +59,9 @@ def controls():
     raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence/lw430.json.gz"))
     need(w.sha(raw)=="b2fef5f9c95227de8b541a4102a687ef614d62e0df609aade315e6f630b34f42","archive")
     arm = json.loads(raw)
+    from candidate_image import REVIEW,SPEECH
     test = copy.deepcopy(current)
-    test.update(origin="lw431",number=31)
+    test.update(origin="lw431",number=31,source=REVIEW.tree)
     stock = base()
     config = arm["admission"]
     plan = work.seed_plan(test,stock,config)
@@ -68,6 +69,11 @@ def controls():
     cases = reject(work.seed_plan,dict(test,number=30),stock,config)
     cases += reject(work.seed_plan,dict(test,origin="other"),stock,config)
     cases += reject(work.seed_plan,test,dict(stock,unknown="x"),config)
+    follow = dict(test,origin="lw437",number=32,source=SPEECH.tree)
+    need(work.target(test)==work.target(follow)==SPEECH.tree,"approved-programs")
+    for wrong in [dict(test,source=SPEECH.tree),dict(test,number=30),dict(test,origin="other"),
+                  dict(follow,source=REVIEW.tree),dict(follow,origin="lw431"),dict(follow,number=31)]:
+        cases += reject(work.target,wrong)
     for key in stock:
         cases += reject(work.seed_plan,test,stock|{key:"0"*64},config)
     for key in config:

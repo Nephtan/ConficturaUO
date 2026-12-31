@@ -14,10 +14,10 @@ import original_estate
 import umbra
 
 ARGS = ["lw436",*trial.ARGS[1:]]
-NEW = candidate_image.COMMIT
-TREE = check_candidate.DATA
+NEW = candidate_image.SPEECH.commit
+TREE = candidate_image.SPEECH.tree
 REGISTRIES = {trial.OLD:"09b4dd4dc09f416b5ceb60c1bfd54c57bff2ace206b604b98d916dcf3c309a09",
-              NEW:"a5ba1475719532b3c99b46d40a063981a126c8c87f3ddb5a12a7a3ae3de9acfe"}
+              NEW:"e385033ffe04cbb3c2ccf1b82cea3f8f29fcc573a83db562ce85e0ed8f2c4a60"}
 
 
 def lock(lab):
@@ -75,8 +75,9 @@ def binding(record,boot,old):
     if old:
         return
     reference = check_candidate.evidence(432)
-    assert record["candidate"]==candidate_image.ARCHIVE and record["exe"]==candidate_image.SHA
-    assert all(record[k]==reference[k] for k in ("coreInputs","dependencies","config","dataTree","exe"))
+    assert record["candidate"]==candidate_image.SPEECH.archive and record["exe"]==candidate_image.SHA
+    assert record["dataTree"]==TREE and reference["dataTree"]==candidate_image.REVIEW.tree
+    assert all(record[k]==reference[k] for k in ("coreInputs","dependencies","config","exe"))
     assert len(record["coreInputs"])==123
     package.verify(boot["image"],boot["current"]["manifest"],boot.get("previous",{}).get("manifest"))
 

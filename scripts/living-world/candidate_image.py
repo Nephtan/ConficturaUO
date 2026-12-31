@@ -25,11 +25,11 @@ SHA = "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2"
 
 Build = namedtuple("Build","commit tree archive local record")
 REVIEW = Build(COMMIT,source.DATA,ARCHIVE,LOCAL,RECORD)
-SPEECH = Build("3e6424fcd4d60ed142c064144084ded34ed40d20",
-               "3a7f1a9a4741b5b4300c51645e370e3e15970916",
-               "15b7e41e91273418c9ffc82b265cfb359a3c958cfe84242f9def645444db19ff",
-               lab.scratch/"candidate-3a7f1a9a-x64.zip",
-               source.ROOT/"docs/living-world/evidence/m4-177-x64.json")
+SPEECH = Build("c1b8a1d278dd74f0876166b5301f80eff9b66def",
+               "073e097aab7b9c021479f039379b47cd805c79e9",
+               "164a8f1f0cb53bf4d6abdb37001d61182f760363107cf770fb570c1b77bc607d",
+               lab.scratch/"candidate-073e097a-x64.zip",
+               source.ROOT/"docs/living-world/evidence/m4-179-x64.json")
 
 
 def digest(data):
@@ -158,7 +158,7 @@ def inputs(build=REVIEW):
     assert regular(build.record)<64*1024
     detail = build.record.read_bytes()
     if build == SPEECH:
-        assert digest(detail.replace(b"\r\n",b"\n"))=="33e2bd85633195b5ee65fa10d9ee7b831e8ee4b9952fb0c802b893a0e5f4c2f5"
+        assert digest(detail.replace(b"\r\n",b"\n"))=="831406e00f9c8204390717c22b2114f8bcff38cafb96a76fd90565812bfcdf1d"
     record = json.loads(detail)
     assert record["commit"]==build.commit and record["data"]==build.tree and record["exe"]==SHA
     assert regular(build.local)==record["size"]<32*lab.MiB

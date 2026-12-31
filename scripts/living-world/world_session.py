@@ -149,13 +149,13 @@ def run(lab,args):
     """One ordinary forward session. A failed launch leaves the working tree intact."""
     import check_lab_listener
     need(__debug__ and re.fullmatch(r"lw[0-9]{3,5}",args.label) and sys.argv[1:]==command(args.label)
-         and lab.git("rev-parse","HEAD:Data")==onward.check_candidate.DATA and
+         and lab.git("rev-parse","HEAD:Data")==onward.candidate_image.SPEECH.tree and
          not lab.git("status","--porcelain"),"onward-arguments")
     lab.preflight()
     result = lab.scratch/(args.label+".json")
     history = lab.root/"docs/living-world/evidence"/(args.label+".json.gz")
     need(not any(w.present(p) for p in (result,result.with_suffix(".json.gz"),history)),"used-label")
-    with w.exclusive(),lab.exclusive() as other:
+    with w.exclusive(),lab.exclusive(full=True) as other:
         need(not w.present(result),"used-label")
         cut = w.current(full=True)
         need(cut is not None and cut["number"]>=31,"no-completed-origin")
@@ -167,7 +167,7 @@ def run(lab,args):
         meta = dict(args=vars(args),helperPins=lab.pins,runner=lab.sha(Path(lab.__file__)),start=lab.utc(),
                     boots=[],success=False,otherMiB=round(other/lab.MiB,1))
         meta["prior"] = w.describe(cut)
-        drivers = ("world_session.py","world_store.py","world_working.py","onward.py","check_world_store.py")
+        drivers = ("world_session.py","world_store.py","world_working.py","onward.py","check_world_store.py","candidate_image.py")
         meta["continuation"] = {k:lab.sha(lab.here/k) for k in drivers}
         original = lab.stage
         try:

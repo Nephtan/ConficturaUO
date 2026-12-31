@@ -169,6 +169,8 @@ def weigh(meta):
     ip = meta["input"]
     assert ip["pin"] == wave.owner_world.PIN and ip["files"] == 11 and ip["bytes"] == 135187338
     assert ip["chat"] == ip["accounts"] == ip["originalAccounts"] == ip["savedResidents"] == 0
+    import world_fixture
+    world_fixture.verify(stem,ip,meta["comparison"])
     assert meta["sourceUnchanged"] and len(meta["worldBefore"]) == 11
     before, after = meta["waveImages"]
     assert before == after and len(before) == (20 if base else 66)
@@ -339,6 +341,7 @@ def compare(arms):
         assert arm["hostProfile"] == ctrl["hostProfile"]
         assert arm["runner"] == ctrl["runner"] and arm["waveDrivers"] == ctrl["waveDrivers"]
         assert arm["worldBefore"] == ctrl["worldBefore"] and arm["input"] == ctrl["input"]
+        assert all(arm["comparison"][k]==ctrl["comparison"][k] for k in ("generation","checkpoint"))
         assert arm["boots"][0]["runtime"] == ctrl["boots"][0]["runtime"]
         assert arm["boots"][0]["configuration"]["effective"] == ctrl["boots"][0]["configuration"]["effective"]
     for k in ("coreInputs", "probes", "waveScripts", "districts", "waveClocks", "dataTree", "register"):

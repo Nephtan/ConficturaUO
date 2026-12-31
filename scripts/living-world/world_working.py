@@ -86,9 +86,20 @@ def first(parent,config):
     same(SHARD,parent)
 
 
+def target(cut):
+    """Only the completed original boot hands off between these two program versions."""
+    previous = onward.candidate_image.REVIEW.tree
+    latest = onward.candidate_image.SPEECH.tree
+    if cut["origin"] == "lw431":
+        need(cut["source"] == previous and cut["number"] == 31,"unconfirmed-origin")
+    else:
+        need(cut["source"] == latest and cut["number"] > 31,"unexpected-world-version")
+    return latest
+
+
 def release(parent,mark,origin,source):
     """Accept one successor of the checked-out pair and only that successor."""
-    need(parent==w.current() and source==parent["source"] and len(mark)==3,"stale-writer")
+    need(parent==w.current() and source==target(parent) and len(mark)==3,"stale-writer")
     dirs,files = w.scan(SHARD)
     w.lab.space()
     hashes = {}
@@ -111,7 +122,12 @@ def release(parent,mark,origin,source):
 
 def check_progress(parent,child):
     w.successor(parent,child)
-    need(child["number"]==parent["number"]+1 and child["source"]==parent["source"],"gap")
+    if child["origin"] == "lw431":
+        need(parent["origin"]=="lw431" and child["number"]<=31 and
+             child["source"]==parent["source"]==onward.candidate_image.REVIEW.tree,"original-version")
+    else:
+        need(child["source"]==target(parent),"unexpected-world-version")
+    need(child["number"]==parent["number"]+1,"gap")
     before,after = parent["files"],child["files"]
     need(w.subset(before,"Data/Shardfolk")==w.subset(after,"Data/Shardfolk")
          and all(before[x]==after[x] for x in ("Info/settings.xml","Info/colors.set")),"working-settings")
@@ -151,6 +167,7 @@ def prepare(lab,args,meta,cut,arm):
     import settings
     need(lab.stage==SHARD and cut==w.current() and w.present(w.ACTIVE),"unbound-stage")
     disabled = {"LW_"+k:"0" for k in ("ORIGINS","LINKS","TWICE","GARDENS","STERILE","SKILL_LOCKS","SECTORS")}
+    need(target(cut)==lab.git("rev-parse","HEAD:Data"),"unapproved-transition")
     initial = set(meta)
     lab.native_control = False
     if not directory_present(SHARD):
@@ -178,7 +195,7 @@ def prepare(lab,args,meta,cut,arm):
                    LW_SECONDS=str(args.seconds),POWERSHELL_TELEMETRY_OPTOUT="1",LW_LOCKED="1",LW_WRITER="1")
         env.update(disabled)
         need(meta["settingsDriver"]==lab.sha(Path(settings.__file__)),"settings-reader")
-    need(lab.git("rev-parse","HEAD:Data")==meta["dataTree"]==cut["source"] and meta["exe"]==onward.candidate_image.SHA and
+    need(lab.git("rev-parse","HEAD:Data")==meta["dataTree"]==target(cut) and meta["exe"]==onward.candidate_image.SHA and
          register.proof(lab)["inputs"]==onward.REGISTRY and meta["registryProof"]["inputs"]==onward.REGISTRY and
          meta["testPolicy"]==lab.TEST_POLICY and meta["port"]==lab.port and env["LW_LOCKED"]=="1" and
          env["LW_WRITER"]=="1" and meta["hostProfile"]["logical"]==meta["logical"] and

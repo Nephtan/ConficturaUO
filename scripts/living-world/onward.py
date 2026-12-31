@@ -6,12 +6,12 @@ import world_store as store
 from world_store import need
 
 COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
-REGISTRY = "d1378646451074b4f94ce4bb4c0c0d5abcc0c796729091cbf598ce40f7e34e61"
+REGISTRY = "0cb50864711167e2f0641f1ec39c9282c0e9cc1b377e0b85540e8097b27057e4"
 
 
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
-    record,exe,configuration = candidate_image.inputs()
+    record,exe,configuration = candidate_image.inputs(candidate_image.SPEECH)
     reference = check_candidate.evidence(432)
     core = lab.stage/"Data/System/Source"
     files = {p.relative_to(core).as_posix():lab.sha(lab.safe(p)) for p in core.rglob("*")
@@ -19,7 +19,8 @@ def program(lab,args,meta):
              and not {"bin","obj"}.intersection(p.relative_to(core).parts)}
     deps = {p.name:lab.sha(lab.safe(p)) for p in lab.stage.glob("*.dll")}
     need(args.arch=="x64" and args.cpu=="six" and not args.overlay and not args.other_reader
-         and not meta["edits"] and meta["dataTree"]==reference["dataTree"]==record["data"]
+         and not meta["edits"] and meta["dataTree"]==candidate_image.SPEECH.tree==record["data"]
+         and reference["dataTree"]==candidate_image.REVIEW.tree and record["predecessor"]==candidate_image.REVIEW.archive
          and files==reference["coreInputs"] and len(files)==123 and deps==reference["dependencies"]
          and len(deps)==4 and meta["hostProfile"]["selector"]=="native","candidate-inputs")
     target = lab.safe(lab.stage/"_imagex64")

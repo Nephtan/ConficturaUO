@@ -16,10 +16,10 @@ from matched import stage_files
 
 MAIN = "4a549cf5dc08db817eb39f424c0ec8e9baabe149"
 BASE_TREE = "ad45509ce2c0a4fcf73b0d8ad6730ceefece6f65"
-TREE = "40fbd254817d7fb5995b321db7fb27cfc9452566"
+TREE = "073e097aab7b9c021479f039379b47cd805c79e9"
 ARMS = {"lw433": ("control", 0), "lw434": ("distributed", 400), "lw435": ("disabled", 0)}
 REGISTRY = {"control": "d4eec81359d8f8c7de9db76184e410cba7418e0a2bbbb4f1c1993ad0c8c3f923",
-            "integrated": "d7674e011d3f3afe260e6266ca273d7005b6e3cc2e70d14db90838056a57d622"}
+            "integrated": "69816be0e99e1d0e48b41746d8bd6761ab0ded87439edc7b876e1b582c1a6851"}
 SIGNAL = """        public static System.Action<Mobile, int, int> LWInbound;
         public static long LWSignal;
         public static int LWSignalCount;
@@ -79,6 +79,7 @@ def core(lab, meta):
     meta["waveDrivers"] = {k: lab.sha(lab.here/k) for k in (
         "lab.py", "machine.py", "client_load.py", "loop_town.py", "LoopClock.cs.txt", "owner_world.py",
         "crowd.py", "visit_fair.py", "VisitFair.cs.txt", "Wave.cs.txt", "Slots.cs.txt", "Session.cs.txt",
+        "world_fixture.py", "world_store.py", "check_backup_package.py", "check_backup_slot.py",
         "stall_watch.py", "peer_visit.py", "check_peer_visit.py", "check_client_load.py", "wide_world.py", "save_town.py")}
     meta["waveDrivers"]["dictionary"] = lab.sha(peer_visit.SOURCE)
     assert lab.sha(lab.stage/"Data/System/Source/Network/Compression.cs") == meta["waveDrivers"]["dictionary"]
