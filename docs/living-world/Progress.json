@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T07:11:00Z",
-  "resume": "Inspect the actual staff command responses and restored sixth slot. Continue double life and role-ready work.",
+  "updated": "2026-12-31T07:18:58Z",
+  "resume": "Enrich idle doubles under their existing civic budget. Apply coherent role-ready generation, starter custody, local service placement and quiet alternatives before another mixed community save and cold check.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -706,7 +706,8 @@
         "M4-85",
         "M4-93",
         "M4-94",
-        "M4-101"
+        "M4-101",
+        "M4-102"
       ]
     },
     {
@@ -786,7 +787,8 @@
         "M4-95",
         "M4-96",
         "M4-97",
-        "M4-101"
+        "M4-101",
+        "M4-102"
       ]
     }
   ],
@@ -2158,7 +2160,8 @@
         "M4-85",
         "M4-93",
         "M4-94",
-        "M4-101"
+        "M4-101",
+        "M4-102"
       ]
     },
     "regressionSuites": {
@@ -2542,7 +2545,8 @@
         "M4-92",
         "M4-93",
         "M4-94",
-        "M4-101"
+        "M4-101",
+        "M4-102"
       ]
     },
     "cleanShutdown": {
@@ -2576,7 +2580,8 @@
         "M4-92",
         "M4-93",
         "M4-94",
-        "M4-101"
+        "M4-101",
+        "M4-102"
       ]
     }
   },
@@ -15126,6 +15131,13 @@
       "utc": "2026-12-31T07:11:00Z",
       "summary": "Resume local paired backup coverage under the current test policy",
       "receipts": []
+    },
+    "M4-102": {
+      "utc": "2026-12-31T07:18:58Z",
+      "summary": "Recover the actual sixth slot after three in-client staff saves and four timer saves",
+      "receipts": [
+        "lw396.json.gz"
+      ]
     }
   }
 }

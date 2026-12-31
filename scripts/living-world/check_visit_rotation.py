@@ -150,6 +150,25 @@ def offline():
     print("Nine synthetic cuts and", n, "rejections")
 
 
+def completed():
+    raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw396.json.gz").read_bytes())
+    assert sha256(raw).hexdigest() == "04a181aff1769af3e30de0f97bc014bd7d0f51e82a9cca236d4c5a636fcf2461"
+    meta = json.loads(raw)
+    assert meta["success"] and meta["head"] == "c2a735afb9ab42a356d7117d69c698dbfc5f8f63"
+    assert meta["dataTree"] == trial.TREE and verify(meta) == (1, 1073741840, 1073741841)
+    boots = meta["boots"]
+    assert all(b["forceCompile"] and b["exit"] == 0xffffffff for b in boots)
+    assert [len(files) for files in meta["saveImages"]] == [43]+[66]*8
+    assert meta["expanded"] == meta["saveImages"][1] == meta["saveImages"][8]
+    assert all(set(cut) == {"Info/colors.set", "Info/News.txt", "Info/settings.xml"}
+               for cut in meta["infoImages"])
+    assert [slot["generation"] for slot in meta["rotations"][8]] == [7,6,5,4,3,2]
+    assert [(b["index"],r["metric"],r["stride"],r["end"]) for b in boots for r in b["rawGrowth"]] == [
+        (1,"handles",3,i) for i in range(12,19)]
+    print("lw396. Eight publications, three staff visits, six paired slots G7 to G2.")
+    print("Cold G2 + G1. All 66 files unchanged, same pack and seven boards. Seven handle rises.")
+
+
 def closed():
     """The original P13 stop is immutable, including the interrupted second boot."""
     import subprocess
@@ -199,7 +218,9 @@ if __name__ == "__main__":
         staff.preflight(trial, 6)
     elif sys.argv[1:] == ["--offline"]:
         offline()
+    elif sys.argv[1:] == ["--completed"]:
+        completed()
     elif sys.argv[1:] == ["--closed"]:
         closed()
     else:
-        raise SystemExit("Use --offline, --closed or --preflight")
+        raise SystemExit("Use --offline, --closed, --completed or --preflight")

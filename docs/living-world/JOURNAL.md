@@ -2724,3 +2724,7 @@ lw394 at f0dc8796 stopped after G1. The live script compiler, one ordinary nativ
 ## 2026-12-31 07:11 UTC · M4-101 · Resume local paired backup coverage under the current test policy
 
 Register lw396 to exercise the still unobserved staff save, background save and Admin menu Save, then actual native backup rotation and recovery. Earlier stop lw392 remains closed. The new host compares trend annotations without rejecting a complete healthy session. The current Data tree equals lw395, all accounts and actions are from the empty disposable fixture.
+
+## 2026-12-31 07:18 UTC · M4-102 · Recover the actual sixth slot after three in-client staff saves and four timer saves
+
+lw396 at c2a735af closed with eight generations and a read-only ninth boot. I used ClassicUO for [Save, [BGSave and button 2004. The Admin menu showed the saved notice. All six resident-aware backups and their ordered predecessors matched. Expanding the sixth restored G2 with its own G1, the same seven boards and 66 exact files before and after load. The seven long-window handle rises remained recorded. Empty world, directed OnTick, existing Info, fixture shutdown only. Preserve the separate lw392 failure.
