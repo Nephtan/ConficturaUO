@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T14:28:06Z",
-  "resume": "Run registered lw426, read both arms including active and post-publication delay and exact ledger. Next prepare the ordinary inhabited Britain visit with working residents, visible services and legitimate commerce opportunities.",
+  "updated": "2026-12-31T14:43:54Z",
+  "resume": "Use December 23 with 400 residents, distinguish loaded offline doubles from active work and measure synthetic growth separately.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -86,7 +86,8 @@
         "M4-148",
         "M4-149",
         "M4-150",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     {
@@ -248,7 +249,8 @@
         "M4-134",
         "M4-144",
         "M4-146",
-        "M4-148"
+        "M4-148",
+        "M4-152"
       ]
     },
     {
@@ -602,7 +604,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     {
@@ -704,7 +707,8 @@
         "M4-139",
         "M4-140",
         "M4-141",
-        "M4-142"
+        "M4-142",
+        "M4-152"
       ]
     },
     {
@@ -938,7 +942,8 @@
         "M4-148",
         "M4-149",
         "M4-150",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     }
   ],
@@ -1051,7 +1056,8 @@
         "M4-148",
         "M4-149",
         "M4-150",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     "projectTruth": {
@@ -1223,7 +1229,8 @@
         "M4-134",
         "M4-144",
         "M4-146",
-        "M4-148"
+        "M4-148",
+        "M4-152"
       ]
     },
     "humanCountContinuity": {
@@ -1676,7 +1683,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     "professionLivelihoods": {
@@ -2315,7 +2323,8 @@
         "M4-139",
         "M4-140",
         "M4-141",
-        "M4-142"
+        "M4-142",
+        "M4-152"
       ]
     },
     "allHenchmen": {
@@ -2664,7 +2673,8 @@
         "M4-148",
         "M4-149",
         "M4-150",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     "restoreRollback": {
@@ -2881,7 +2891,8 @@
         "M4-148",
         "M4-149",
         "M4-150",
-        "M4-151"
+        "M4-151",
+        "M4-152"
       ]
     },
     "cleanShutdown": {
@@ -15779,6 +15790,13 @@
       "utc": "2026-12-31T14:28:06Z",
       "summary": "Register matched save timings and the frozen transaction ledger",
       "receipts": []
+    },
+    "M4-152": {
+      "utc": "2026-12-31T14:43:54Z",
+      "summary": "Reconcile queued automatic saves and exact G31 transactions",
+      "receipts": [
+        "lw426.json.gz"
+      ]
     }
   }
 }

@@ -2924,3 +2924,7 @@ lw425 compiled the 123-input uninstrumented core and staged scripts on three iso
 ## 2026-12-31 14:28 UTC · M4-151 · Register matched save timings and the frozen transaction ledger
 
 lw426 uses the tested page writer, timing marks and two sequential disposable populations. Compare the last frozen receipts with on-disk XML and immediate cold deserialization. Independent compiler check and 12 adverse cut changes passed. The 217 earlier time records still reconcile.
+
+## 2026-12-31 14:43 UTC · M4-152 · Reconcile queued automatic saves and exact G31 transactions
+
+Two arms, 62 publications. Warm callback p95 331 / 348 ms at 0 / 25 residents. Enclosing update p95 452 / 426 ms. Slow background publication persists. G31 124 transactions match through loading. 871 loaded doubles on the populated December 13 G31 projection, activity unmeasured. See M4-152.
