@@ -3004,3 +3004,7 @@ Rebuilt m4-170-changes.tsv from both committed Data trees. SHA-256 3188b0f8fdb2f
 ## 2026-12-31 18:37 UTC · M4-171 · Keep the candidate stabling copy free of account and chat files
 
 Changed the prospective Stabling copy and checked the new input contract with four agreeing inventory records, eight adverse cases and the prior seven-suite manifest. Earlier cases stay historical. First real timer turnover completed in the active lab. Preserve G1 to G8 for final readback. No other service launched.
+
+## 2026-12-31 18:44 UTC · M4-172 · Freeze the exact x64 connected program and local source changes
+
+Checked both Git source scopes, assembled a local 605-file change archive, regenerated it in memory and compared all entries. Correct executable, configuration, compiler inputs, compatibility register and unmodified stock limits. Eight missing or altered input controls and a separate CRC read passed. No settings or save replacement. The archive is test material only.
