@@ -160,8 +160,8 @@ def weigh(meta):
     base = arm == "control"
     assert (arm, target) == (meta["campaign"],meta["target"])
     assert meta["source"] == (wave.MAIN if base else meta["head"])
-    assert meta["dataTree"] == (wave.BASE_TREE if base else wave.TREE)
-    assert meta["registryProof"]["inputs"] == wave.REGISTRY["control" if base else "integrated"]
+    assert meta["dataTree"] == (wave.BASE_TREE if base else wave.tree(stem))
+    assert meta["registryProof"]["inputs"] == wave.registration(stem, base)
     assert (profile["build"], profile["cpu"], profile["selector"], profile["machine"],
             profile["magic"]) == ("Release|x64","six","native",0x8664,523)
     assert len(profile["logical"]) == 6 and meta["addressLimit"] is None
@@ -346,6 +346,10 @@ def compare(arms):
         assert arm["boots"][0]["configuration"]["effective"] == ctrl["boots"][0]["configuration"]["effective"]
     for k in ("coreInputs", "probes", "waveScripts", "districts", "waveClocks", "dataTree", "register"):
         assert on[k] == off[k]
+    return report_delta(arms)
+
+
+def report_delta(arms):
     def readout(item):
         r = item["waveResult"]
         values = {"save":r["warm"]["callback"]["p95"], "savePass":r["warm"]["update"]["p95"],
@@ -359,6 +363,35 @@ def compare(arms):
     def change(a,b):
         return {key:round(100*(b[key]/v-1),3) if v and b[key] else None for key,v in a.items()}
     return dict(ms=samples, vsControl=change(samples[0],samples[1]), vsEmpty=change(samples[2],samples[1]))
+
+
+def recheck(label):
+    historical = [closed(k) for k in wave.HISTORY]
+    compare(historical)
+    ctrl, old, off = historical
+    arm = closed(label)
+    assert label in wave.RECHECK and arm["campaign"] == "distributed"
+    if label == "lw440":
+        assert arm["checkpointUse"]["generation"] == 32
+        assert arm["checkpointUse"]["checkpoint"] == "063a18e347c433a98fb3d9d242b1d7858f33107e053b813e50a27a826218de82"
+    for k in ("hostProfile", "worldBefore", "input", "coreInputs", "waveClocks", "districts"):
+        assert arm[k] == old[k], k
+    for event, original in zip(arm["boots"], old["boots"]):
+        assert event["runtime"] == original["runtime"]
+        assert event["configuration"]["effective"] == original["configuration"]["effective"]
+    for k, edits in (
+        ("waveDrivers", {"lab.py", "client_load.py", "world_fixture.py", "road_service.py", "check_client_load.py"}),
+        ("waveScripts", {"LWWave.cs"} | {"Custom/Shardfolk/"+src+".cs" for src in
+                                         ("ActorRoutine", "ResidentTiming", "ResidentTravel", "StandingSpots")}),
+        ("probes", {"Wave"})):
+        assert set(old[k]) <= set(arm[k])
+        assert {key for key in arm[k] if arm[k][key] != old[k].get(key)} == edits, k
+    assert arm["waveScripts"]["LWWave.cs"][0] == old["waveScripts"]["LWWave.cs"][0]
+    assert arm["runner"] == arm["waveDrivers"]["lab.py"]
+    import road_service
+    boot = arm["boots"][0]
+    return dict(results=report_delta([ctrl, arm, off]), before=report_delta([old, arm, off])["vsControl"],
+                service=road_service.observe(rows(boot,"trace"), read_loops(boot), int(boot["runtime"][-1])))
 
 
 def exercise():
@@ -484,7 +517,9 @@ def closed(label):
 if __name__ == "__main__":
     assert __debug__
     if sys.argv[1:] == ["--compare"]:
-        print(json.dumps(compare([closed(k) for k in wave.ARMS]),indent=2))
+        print(json.dumps(compare([closed(k) for k in wave.HISTORY]),indent=2))
+    elif len(sys.argv)==3 and sys.argv[1]=="--recheck":
+        print(json.dumps(recheck(sys.argv[2]),indent=2))
     elif len(sys.argv)==2 and sys.argv[1] in wave.ARMS:
         print(json.dumps(closed(sys.argv[1])["waveResult"],indent=2))
     else:

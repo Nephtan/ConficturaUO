@@ -1,0 +1,26 @@
+{
+  "assembly": "3e6a03b8f300d30beb508816aa44a1778528090763cde91689f6e316fd82bac0",
+  "changed": {
+    "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs": "b1c95e289b85671d2d0a99eac48a834975322217ebbc99d8d710579448cef1c8"
+  },
+  "compiler": {},
+  "core": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "diagnostics": 0,
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "register": "c3cf50aa74700f1bfeb0d497fe8af4847032e72e7302203ae7e63570b263cfc6",
+  "scripts": {
+    "bytes": 61793322,
+    "files": 6770,
+    "sha256": "b591a7c928eae75694174c153a61e38ecd7d922521814c16c29f34166a774a3a"
+  },
+  "serialization": 0,
+  "source": "eff5771130839ef18f832edf49a6f7ebe240eee6",
+  "data": "8c7a626f47695eb2424ef885ce6e4137368988dd",
+  "command": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "scope": "Release x64. Stock runtime script compile without a world, listener or script overlay. Exact 123 core inputs after EOL normalization, 6770 script files and explicit project includes, 9869 compatibility uses."
+}

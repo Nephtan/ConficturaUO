@@ -18,6 +18,10 @@ MAIN = "4a549cf5dc08db817eb39f424c0ec8e9baabe149"
 BASE_TREE = "ad45509ce2c0a4fcf73b0d8ad6730ceefece6f65"
 TREE = "073e097aab7b9c021479f039379b47cd805c79e9"
 ARMS = {"lw439": ("control", 0), "lw434": ("distributed", 400), "lw435": ("disabled", 0)}
+HISTORY = tuple(ARMS)
+RECHECK = {"lw440": ("8c7a626f47695eb2424ef885ce6e4137368988dd",
+                     "6276344fca152f2831d0f6e30113e4daed6bef399fbcf782bd575ffea0168925")}
+ARMS.update(dict.fromkeys(RECHECK, ("distributed", 400)))
 REGISTRY = {"control": "73a80e2d8386d988a2b31d01e13dcc38bd40c7d039c6c736dba50d96fa2d9077",
             "integrated": "8d8bd005d4d06c50c6b80826592e74d5f1e24facdced23ad006800d2be0c77c8"}
 SIGNAL = """        public static System.Action<Mobile, int, int> LWInbound;
@@ -32,6 +36,14 @@ SIGNAL = """        public static System.Action<Mobile, int, int> LWInbound;
 """
 
 
+def tree(label):
+    return RECHECK[label][0] if label in RECHECK else TREE
+
+
+def registration(label, base):
+    return RECHECK[label][1] if label in RECHECK else REGISTRY["control" if base else "integrated"]
+
+
 def command(label):
     arm, _ = ARMS[label]
     return [label, "--probe", "Wave", "--world", "frozen", "--slots", "--cold", "--seconds", "1800",
@@ -41,9 +53,9 @@ def command(label):
 def lock(lab, args):
     lab.require(__debug__ and args.label in ARMS and sys.argv[1:] == command(args.label) and
                 not (lab.root/"docs/living-world/evidence"/(args.label + ".json.gz")).exists() and
-                not lab.git("status", "--porcelain") and lab.git("rev-parse", "HEAD:Data") == TREE and
+                not lab.git("status", "--porcelain") and lab.git("rev-parse", "HEAD:Data") == tree(args.label) and
                 lab.git("rev-parse", MAIN + ":Data") == BASE_TREE and
-                all(re.fullmatch("[a-f0-9]{64}", v) for v in REGISTRY.values()), "Unregistered visit")
+                re.fullmatch("[a-f0-9]{64}", registration(args.label, args.source == MAIN)), "Unregistered visit")
 
 
 def one(data, old, replacement):
@@ -54,7 +66,7 @@ def one(data, old, replacement):
 
 def core(lab, meta):
     # Sample handler entry, end of each containing update and the native signal on both cores.
-    assert meta["dataTree"] == (BASE_TREE if lab.native_control else TREE) and not meta["edits"]
+    assert meta["dataTree"] == (BASE_TREE if lab.native_control else tree(meta["args"]["label"])) and not meta["edits"]
     clocks = meta["waveClocks"] = {}
     for name in ("Main.cs", "Network/PacketHandlers.cs", "World.cs"):
         file = lab.safe(lab.stage / "Data/System/Source" / name)
@@ -81,17 +93,25 @@ def core(lab, meta):
         "crowd.py", "visit_fair.py", "VisitFair.cs.txt", "Wave.cs.txt", "Slots.cs.txt", "Session.cs.txt",
         "world_fixture.py", "world_store.py", "check_backup_package.py", "check_backup_slot.py",
         "stall_watch.py", "peer_visit.py", "check_peer_visit.py", "check_client_load.py", "wide_world.py", "save_town.py")}
+    if meta["args"]["label"] in RECHECK:
+        meta["waveDrivers"]["road_service.py"] = lab.sha(lab.here/"road_service.py")
     meta["waveDrivers"]["dictionary"] = lab.sha(peer_visit.SOURCE)
     assert lab.sha(lab.stage/"Data/System/Source/Network/Compression.cs") == meta["waveDrivers"]["dictionary"]
 
 
 def install(lab, meta):
     edits = meta["waveScripts"] = {}
+    timing = meta["args"]["label"] in RECHECK
+    if timing:
+        import road_service
 
     def change(name, alter):
         file = lab.safe(lab.stage / lab.SCRIPT / name)
         before = lab.sha(file)
-        lab.atomic(file, alter(file.read_text("utf-8-sig")).encode("utf-8-sig"))
+        src = alter(file.read_text("utf-8-sig"))
+        if timing and name == "LWWave.cs":
+            src = road_service.wave(src, one)
+        lab.atomic(file, src.encode("utf-8-sig"))
         edits[name] = [before, lab.sha(file)]
         if name.startswith("LW"):
             assert meta["probes"][name[2:-3]] == before
@@ -120,6 +140,8 @@ def install(lab, meta):
         admission = one(admission, 'File.AppendAllText("_lw/fair.tsv", placed.ToString());',
                         'File.WriteAllText("_lw/homes.tsv", placed.ToString());')
         stall_watch.install(change, one, admission)
+        if timing:
+            road_service.install(change, one)
         files = meta["districts"] = {}
         for stem in ("Population", "Places", "HomeQuotas"):
             path = lab.safe(lab.stage/"Data/Shardfolk"/(stem+".cfg"))
@@ -140,7 +162,7 @@ def retain(lab, event, folder):
         raw = path.read_bytes()
         if key != "clock":
             pattern = (r"home\t(?:[0-9-]+\t){6}[A-Za-z]+" if key == "homes" else
-                       r"(?:login|leave|purse|actor|sample|armed|answer|input|roster|save|stall)"
+                       r"(?:login|leave|purse|actor|sample|armed|answer|input|roster|save|stall|phase|terms|roads)"
                        r"(?:\t(?:opened|end|pulse|started|start|opening|logged|[A-Za-z0-9-]{1,64})){1,16}")
             assert all(re.fullmatch(pattern, v) for v in raw.decode("utf-8-sig").splitlines())
         event[key] = dict(bytes=len(raw), digest=hashlib.sha256(raw).hexdigest(),
@@ -164,7 +186,7 @@ def series(lab, args, meta, used):
     arm, count = ARMS[args.label]
     assert (arm == "control") == (args.source == MAIN)
     env = lab.prepare(meta, args)
-    assert meta["registryProof"]["inputs"] == REGISTRY["control" if lab.native_control else "integrated"]
+    assert meta["registryProof"]["inputs"] == registration(args.label, lab.native_control)
     assert meta["input"]["pin"] == owner_world.PIN and meta["testPolicy"] == "M4-95"
     before = owner_world.inventory(owner_world.SOURCE, True)
     owner_world.check_copy(lab.stage/"Saves", before)

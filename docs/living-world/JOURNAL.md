@@ -3088,3 +3088,7 @@ lw437 advanced G31 to G32 in place. Verified 440 entries, 400 residents, 1,504 l
 ## 2026-12-31 23:26 UTC · M4-192 · Local speech, two distances and staff resurrection
 
 lw438. Nola answered the same named question after the pause. Both listeners received the intended lines, 11 and 5. Orin alone saw the personal replies. The stone changed his character to Player and back. Staff restored Torin once. The isolated scene made no save.
+
+## 2026-12-31 23:39 UTC · M4-193 · Yield spare path searches to player input
+
+Preserved the first route allowance. Checked the eff57711 x64 script compile, project and compatibility registers, unchanged comparison controls, and the staged lw440 script pin. Historical performance failures stand until measured on the revised path. G32 remains the protected continuing save.
