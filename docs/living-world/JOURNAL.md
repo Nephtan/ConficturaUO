@@ -2860,3 +2860,7 @@ In [lw416](evidence/lw416.json.gz) the 25-resident p95 callback fell from 5,944 
 ## 2026-12-31 12:43 UTC · M4-135 · Registered the mixed Noble Sacrifice visit
 
 The seven staged observation edits compiled with 120 core files and 6,776 scripts. The prepared positive and 15 adverse transcripts passed. Prior clinic, quiet and bid evidence still reads. One ordinary cast through ClassicUO, actual spell payment, mixed markers and cold custody remain to be observed.
+
+## 2026-12-31 12:48 UTC · M4-136 · One cast restored two patients and left the fourth-tile marker intact
+
+[lw417](evidence/lw417.json.gz) remains a failed host check. I compared the newly allocated empty bank box against the visitor's starting inventory. Both genuine saves verified and the targeted correction reconciles all 25 cuts. The original session ended before the last cold boot. A complementary multi-method visit can cover surviving marker identity and post-revival cold custody.

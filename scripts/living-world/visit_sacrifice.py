@@ -94,6 +94,37 @@ def pressure(event):
     visit_quiet.pressure(event, accounts=2)
 
 
+def bank_trace(boot, actor):
+    rows = [r.split("\t") for r in boot["property"]]
+    events = [r for r in rows if r[0] in ("add","remove") and r[3]==actor]
+    banks = [r for r in rows if r[0]=="bank" and r[3]==actor]
+    assert banks and all(len(r)==9 for r in banks)
+    if boot["index"]==0:
+        assert not events and all(r[5:7]==["-1","-1"] for r in banks)
+        return None
+    assert boot["index"]==1
+    added, = events
+    assert added[0]=="add" and added[5:]==["0","True","True","False","Announce.World_Login"]
+    serial = added[4]
+    login, = [r for r in banks if r[4]=="login"]
+    assert int(serial)>0 and added[1]==login[1] and int(added[2])>=int(login[2])
+    assert banks[-1][4]=="saved" and int(banks[-1][2])>int(added[2])
+    for r in banks:
+        assert r[5:7]==(["-1","-1"] if int(r[1])<=int(login[1]) else [serial,"0"])
+    return serial,int(added[2])
+
+
+def gear(items, actor, box, stamp):
+    boxes = [r for r in items if r[3]=="BankBox"]
+    if box is None or stamp<box[1]:
+        assert not boxes
+        return items
+    bank, = boxes
+    assert bank[:9]==[actor,box[0],actor,"BankBox","0","1","29","True","25920"]
+    assert not any(r[2]==box[0] for r in items)
+    return [r for r in items if r is not bank]
+
+
 def prefix(boots):
     previous = common = worn = None
     cuts = []
@@ -104,6 +135,8 @@ def prefix(boots):
         previous, inventory = aid.identity(boot,previous,count=2,art=0x1167)
         rows = aid.records(boot)
         people = [r for r in rows if r[0]=="maker"]
+        times = {r[1]:int(r[2]) for r in rows if r[0]=="cut"}
+        box = bank_trace(boot,previous[0][0])
         assert len(people)==len(inventory) and all(len(r)==26 for r in people)
         assert not any(r[0] in ("action","cast","magic","copy","stop") for r in rows)
         assert i == 1 or not any(r[0] in ("rite","near") for r in rows)
@@ -117,7 +150,8 @@ def prefix(boots):
             assert any(r[1]==p[23] and r[3]=="BookOfChivalry" for r in visitor)
             fixed = p[2:15],p[19:24],stock
             # A client may rearrange the pack. Compare each item, parent and contents apart from placement.
-            equipment = sorted(r[:9] for r in visitor)
+            carried = gear(visitor, previous[0][0], box, times[p[1]])
+            equipment = sorted(r[:9] for r in carried)
             if common is None:
                 common, worn = fixed, equipment
             assert common==fixed and worn==equipment
@@ -166,22 +200,60 @@ def outcome(rows,visitor,ids,book):
     return (int(acts[-1][1])-int(acts[0][1]))/1e7
 
 
-def verify(meta):
+def stopped():
+    raw = gzip.decompress(OUTPUT.read_bytes())
+    assert hashlib.sha256(raw).hexdigest()=="6c1ff2dac3300611e2704a55ce365bbf44ed571bd1a5b14d6579e7323c4d0b8f"
+    meta = json.loads(raw)
     pin(meta)
-    assert meta["aidInputs"]["tree"]==TREE and meta["testPolicy"]=="M4-95"
-    assert len(meta["boots"])==3 and meta["viewer"]["access"]=="Player"
-    visitor, ids, cuts = prefix(meta["boots"])
-    rows = aid.records(meta["boots"][1])
+    assert meta["source"].startswith("5a4eb4f8") and meta["aidInputs"]["tree"]==TREE
+    assert meta["testPolicy"]=="M4-95" and meta["viewer"]["access"]=="Player"
+    assert not meta["success"] and meta["failure"]=="AssertionError" and len(meta["boots"])==2
+    visitor,ids,cuts = prefix(meta["boots"])
+    online = meta["boots"][1]
+    rows = aid.records(online)
     duration = outcome(rows,visitor,ids,cuts[0][1][23])
-    last = [p for p in cuts if p[0]==1][-1]
-    for _,p,b in [last]+[cut for cut in cuts if cut[0]==2]:
-        assert p[15:19]==["0","1","True","False"] and p[24]=="30" and b[0][4]=="True"
-    a,b,c = meta["aidImages"]
-    assert len(a)==43 and len(b)==66 and b==c
-    first,second = (e["pair"]["manifest"] for e in meta["boots"][:2])
-    package.verify(a,first)
-    package.verify(b,second,first)
-    print("One Knightship cast",duration,"seconds, resident and one double restored, third still bound,",len(cuts),"cuts")
+    first,last = [cut for cut in cuts if cut[0]==1][0],cuts[-1]
+    assert first[1][16:18]==["3","False"] and last[1][15:19]==["0","1","True","False"]
+    assert last[1][24]=="30" and last[2][0][4]=="True" and last[2][1][4]=="False"
+    a,b = meta["aidImages"]
+    assert (len(a),len(b))==(43,66)
+    g1,g2 = (e["pair"]["manifest"] for e in meta["boots"])
+    package.verify(a,g1)
+    package.verify(b,g2,g1)
+    print("Stopped after G2, no cold read. Mixed cast",duration,"s,",len(cuts),"cuts.")
+    print("Visitor box",bank_trace(online,visitor)[0],"known empty through save.")
+    bank_controls(online, visitor)
+
+
+def bank_controls(online, actor):
+    from copy import deepcopy
+    bank = bank_trace(online,actor)
+    rows = aid.records(online)
+    cut, = [r for r in rows if r[0]=="cut" and r[3]=="saved"]
+    items = [r[2:] for r in rows if r[:3]==["item",cut[1],actor]]
+    stamp = int(cut[2])
+    recorded = gear(items,actor,bank,stamp)
+    assert len(recorded)==6 and len(items)==7
+    tests = []
+    for r,idx,value in (("add",9,"Other"),("add",5,"1"),("add",7,"False"),("bank",6,"1")):
+        changed = deepcopy(online)
+        target = next(i for i,line in enumerate(changed["property"]) if
+                      line.startswith(r+"\t") and line.split("\t")[3]==actor and
+                      (r=="add" or line.split("\t")[4]=="saved"))
+        fields = changed["property"][target].split("\t")
+        fields[idx] = value
+        changed["property"][target] = "\t".join(fields)
+        tests.append((bank_trace,(changed,actor)))
+    tests.extend([(gear,(items,actor,bank,bank[1]-1)), (gear,(recorded,actor,bank,stamp)),
+                  (gear,(items+[[actor,"99",bank[0],"Gold"]],actor,bank,stamp)),
+                  (gear,(items,actor,("88",bank[1]),stamp))])
+    for check,args in tests:
+        try:
+            check(*args)
+        except (AssertionError,ValueError):
+            continue
+        raise RuntimeError("Missed bank control")
+    print(len(tests),"bank counterexamples rejected")
 
 
 def controls():
@@ -229,11 +301,7 @@ if __name__ == "__main__":
         aid.preflight(sys.modules[__name__], 7)
     elif sys.argv[1:] == ["--controls"]:
         controls()
-    elif sys.argv[1:] == ["--closed"]:
-        raw = gzip.decompress(OUTPUT.read_bytes())
-        meta = json.loads(raw)
-        assert meta["success"]
-        verify(meta)
-        print(hashlib.sha256(raw).hexdigest())
+    elif sys.argv[1:] == ["--stopped"]:
+        stopped()
     else:
-        raise SystemExit("Use --preflight, --controls or --closed")
+        raise SystemExit("Use --preflight, --controls or --stopped")
