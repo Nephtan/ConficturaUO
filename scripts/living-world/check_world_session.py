@@ -127,6 +127,22 @@ def location_controls():
     print("Location controls",cases,"rejected")
 
 
+def turn_costs(records):
+    rows = [list(map(int,line.split("\t"))) for line in records]
+    hz,n,items = rows[0]
+    stamps = rows[1:]
+    need(hz>0 and n==len(stamps) and 0<n<=2048 and items>0 and
+         all(len(row)==8 and row[0]>0 and sorted(row)==row for row in stamps) and
+         all(a[-1]<=b[0] for a,b in zip(stamps,stamps[1:])), "phase-clocks")
+    def read(first,last):
+        ms = sorted((row[last]-row[first])*1000/hz for row in stamps)
+        return [round(x,4) for x in (ms[(n-1)//2],ms[(95*n-1)//100],ms[-1],sum(ms))]
+    phases = ("upkeep","travel","returns","decide","deferred","walk","survey")
+    result = {key:read(i,i+1) for i,key in enumerate(phases)}
+    result.update(total=read(0,7), count=n, itemsAtInitialize=items)
+    return result
+
+
 def verify_visit(label,digest):
     need(re.fullmatch(r"lw[0-9]{3,5}",label) and re.fullmatch("[0-9a-f]{64}",digest),"visit-key")
     raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence"/(label+".json.gz")))
@@ -159,11 +175,20 @@ def verify_visit(label,digest):
         for field,cut in (("opening",parent),("closing",child)):
             live.bills(cut,live.rows(folder,field))
         need([list(map(int,x.split("\t"))) for x in live.rows(folder,"locality")]==data["locality"],"site-record")
+        need(live.rows(folder,"turns")==data["turns"],"turn-record")
+        print("Turn elapsed ms, p50, p95, max and total", json.dumps(turn_costs(data["turns"])))
         print(n,"through",child["number"],"checked",len(child["files"]),"files, ledger and cohorts")
     print(json.dumps(locality(data["locality"]),sort_keys=True))
 
 
 def controls():
+    header = "10000\t2\t123"
+    turn = "1\t2\t4\t5\t6\t6\t7\t8"
+    other = "10\t11\t14\t15\t16\t16\t17\t19"
+    record = turn_costs([header,turn,other])
+    assert record["travel"]==[0.2,0.3,0.3,0.5] and record["total"]==[0.7,0.9,0.9,1.6]
+    for bad in ([turn],[other,turn],[turn,turn],[turn,other.replace("15","20")]):
+        reject(turn_costs,[header]+bad)
     location_controls()
     w.secure()
     need(len(work.origin_index())==5064,"cohort-size")

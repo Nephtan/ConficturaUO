@@ -6,7 +6,7 @@ import world_store as store
 from world_store import need
 
 COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
-REGISTRY = "b0600904b232b374d3390f13e0c9a444a65667f6ecff0fd005809a1349306811"
+REGISTRY = "31fbdc36e708aeabf109e7143c5fd355f154cd8998bf9a490e0d14cec736b47d"
 
 
 def program(lab,args,meta):
@@ -108,6 +108,19 @@ def install(lab,meta,env):
         (arrival, arrival+"\n                    LW.Onward.Action(body, 7);"),
         (pause, pause+"\n            if (focus == null) LW.Onward.Action(body, 8);"),
         (other, "            LW.Onward.Action(body, m_Action == Activity.Study ? 9 : 10);\n"+other))
+
+    def clock(at,line,after=False):
+        mark = line[:len(line)-len(line.lstrip())]+"LW.Onward.Phase("+str(at)+");"
+        return line, (line+"\n"+mark if after else mark+"\n"+line)
+    edit("Custom/Shardfolk/ActorRoutine.cs",
+         clock(0,"            CompanionParty.Check();"),
+         clock(1,"            ResidentTravel.Slice(running);"),
+         clock(2,"            ResidentReturn.Slice();"),
+         clock(3,"                RunRound(populated, canSearch, utc);"),
+         clock(4,"                if (running)\n                    ShareUnused();"),
+         clock(5,"            if (running && Waiting.Count > 48)"),
+         clock(6,"            // Only spare planning slots can survey nearby venues. The actor's"),
+         clock(7,"            FinishRound(running);",True))
 
     lab.install(meta,"SaveBills")
     edit("LWSaveBills.cs",("state.Sequence != 31","state.Sequence < 31"))

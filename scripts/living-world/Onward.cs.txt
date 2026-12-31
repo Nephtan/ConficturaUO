@@ -23,10 +23,42 @@ namespace LW
         private static AutoSave.BackupReport Rotation;
         private static int Parent;
 
+        // Game-thread timing at existing work boundaries. No file writes during play.
+        private static readonly long[,] Times = new long[2048, 8];
+        private static int Ticks;
+        private static int ItemsAtInitialize;
+
+        internal static void Phase(int part)
+        {
+            if (Ticks < Times.GetLength(0))
+                Times[Ticks, part] = System.Diagnostics.Stopwatch.GetTimestamp();
+            if (part == 7)
+                ++Ticks;
+        }
+
+        private static void Export()
+        {
+            StringBuilder data = new StringBuilder();
+            data.Append(System.Diagnostics.Stopwatch.Frequency).Append('\t').Append(Ticks);
+            data.Append('\t').Append(ItemsAtInitialize).AppendLine();
+            for (int i = 0; i < Math.Min(Ticks, Times.GetLength(0)); ++i)
+            {
+                for (int j = 0; j < 8; ++j)
+                {
+                    if (j != 0)
+                        data.Append('\t');
+                    data.Append(Times[i, j]);
+                }
+                data.AppendLine();
+            }
+            File.WriteAllText("_lw/turns.tsv", data.ToString());
+        }
+
         public static void Initialize()
         {
             if (!Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Parent) || Parent < 31)
                 throw new InvalidOperationException("A committed population is required");
+            ItemsAtInitialize = World.Items.Count;
             Session.Observed += Read;
         }
 
@@ -190,7 +222,10 @@ namespace LW
                     File.WriteAllText("_lw/opening.tsv", SaveBills.ReadBills);
                 }
                 else
+                {
                     Summary();
+                    Export();
+                }
             }
             else
             {

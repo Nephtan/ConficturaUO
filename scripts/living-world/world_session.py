@@ -151,6 +151,8 @@ def accept(lab,meta,cut,arm):
     meta["locality"] = [list(map(int,x.split("\t"))) for x in data]
     lab.space()
     work.same(work.SHARD,child)
+    # The persisted pair is independent of the timing observations.
+    meta["turns"] = rows(folder,"turns")
     return child
 
 
