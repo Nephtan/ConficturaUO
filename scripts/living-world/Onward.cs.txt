@@ -1,0 +1,89 @@
+// Private continuing world only. Read the restored actors before their first work turn.
+// Register observations only in the local stage. Never create or move an actor.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class Onward
+    {
+        private static readonly List<CharacterClone> Doubles = new List<CharacterClone>();
+        private static readonly StringBuilder Rows = new StringBuilder();
+        private static string Head, Manifest, Receipt;
+        private static AutoSave.BackupReport Rotation;
+        private static int Parent;
+
+        public static void Initialize()
+        {
+            if (!Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Parent) || Parent < 31)
+                throw new InvalidOperationException("A committed population is required");
+            Session.Observed += Read;
+        }
+
+        private static void Require(bool result)
+        {
+            if (!result)
+                throw new InvalidOperationException("Unconfirmed continuing world");
+        }
+
+        private static void Row(params object[] values)
+        {
+            Rows.AppendLine(String.Join("\t", values));
+        }
+
+        // These two calls run on the publisher. Only read their values after its drain.
+        internal static void Publishing(string key, string digest)
+        {
+            Head = key;
+            Manifest = digest;
+        }
+
+        internal static void Sealing(AutoSave.BackupReport report, string text)
+        {
+            Rotation = report;
+            using (SHA256 digest = SHA256.Create())
+                Receipt = BitConverter.ToString(digest.ComputeHash(Encoding.UTF8.GetBytes(text))).Replace("-", "");
+        }
+
+        // INSERT EXISTING IDENTITY READERS
+
+        private static void Read(string cut)
+        {
+            if (cut == "pulse")
+                return;
+            Require(Session.Locked == 2123 && ResidentRegistry.Healthy && !DialogueProvider.Available &&
+                NetState.Instances.Count == 0 && AutoSave.SavesEnabled && AutoSave.BackupFailure == null &&
+                !ResidentStore.Writing && ResidentStore.Failure == null && !AutoRestart.Restarting);
+            if (cut == "started" || cut == "end")
+            {
+                Require(ResidentStore.Published == Environment.GetEnvironmentVariable("LW_PARENT") &&
+                    SaveBills.ReadBills != null && SaveBills.Frozen == null && Rotation == null);
+                Identities(cut);
+                Fingerprint(cut);
+                Growth.Fingerprint(cut);
+                if (cut == "started")
+                    File.WriteAllText("_lw/opening.tsv", SaveBills.ReadBills);
+            }
+            else
+            {
+                Require(cut == "saved" && SaveBills.Frozen != null && SaveBills.Frozen.Sequence == Parent + 1 &&
+                    Rotation != null && Rotation.Visible && Head == ResidentStore.Published &&
+                    Manifest != null && Receipt != null);
+                Row("published", Head, Manifest, Receipt, Rotation.RotatedBackups, Rotation.DeletedBackups);
+                File.WriteAllText("_lw/closing.tsv", SaveBills.Bills(SaveBills.Frozen));
+            }
+            File.AppendAllText("_lw/onward.tsv", Rows.ToString());
+            Rows.Length = 0;
+        }
+    }
+}

@@ -1,0 +1,105 @@
+"""Build-only adapters for the continuing synthetic world. No initializer can grant or seed a body."""
+import candidate_image
+import check_candidate
+import machine
+import world_store as store
+from world_store import need
+
+COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
+REGISTRY = "d1378646451074b4f94ce4bb4c0c0d5abcc0c796729091cbf598ce40f7e34e61"
+
+
+def program(lab,args,meta):
+    """Select the exact uninstrumented x64 program already used with a connected visitor."""
+    record,exe,configuration = candidate_image.inputs()
+    reference = check_candidate.evidence(432)
+    core = lab.stage/"Data/System/Source"
+    files = {p.relative_to(core).as_posix():lab.sha(lab.safe(p)) for p in core.rglob("*")
+             if p.is_file() and p.suffix in (".cs",".csproj",".ico",".config")
+             and not {"bin","obj"}.intersection(p.relative_to(core).parts)}
+    deps = {p.name:lab.sha(lab.safe(p)) for p in lab.stage.glob("*.dll")}
+    need(args.arch=="x64" and args.cpu=="six" and not args.overlay and not args.other_reader
+         and not meta["edits"] and meta["dataTree"]==reference["dataTree"]==record["data"]
+         and files==reference["coreInputs"] and len(files)==123 and deps==reference["dependencies"]
+         and len(deps)==4 and meta["hostProfile"]["selector"]=="native","candidate-inputs")
+    target = lab.safe(lab.stage/"_imagex64")
+    target.mkdir()
+    for name,data in ((candidate_image.PROGRAM,exe),(candidate_image.CONFIG,configuration)):
+        store.fresh(target/name,data)
+    info = dict(hostProfile=dict(meta["hostProfile"]),config=store.sha(configuration))
+    machine.image(lab,args,info,target/candidate_image.PROGRAM)
+    need(info["exe"]==reference["exe"] and info["config"]==reference["config"],"candidate-image")
+    meta.update(images={"x64":info},dependencies=deps,coreInputs=files,candidate=record["zip"])
+    machine.select(lab,meta,"x64")
+
+
+def install(lab,meta,env):
+    """Use the existing lab probes, stripped of every creation path."""
+    base = lab.stage/lab.SCRIPT
+    meta["onward"] = {}
+
+    def source(name):
+        path = lab.here/(name+".cs.txt")
+        meta["onward"][name] = lab.sha(path)
+        return path.read_text("utf-8-sig")
+
+    def edit(name,*pairs):
+        path = lab.safe(base/name)
+        before = lab.sha(path)
+        text = path.read_text("utf-8-sig")
+        for original,replacement in pairs:
+            need(text.count(original)==1, "anchor-"+name)
+            text = text.replace(original,replacement)
+        lab.atomic(path,text.encode())
+        after = lab.sha(path)
+        meta["onward"][name] = [before,after]
+        if name.startswith("LW"):
+            meta["probes"][name[2:-3]] = after
+
+    def span(text,start,end):
+        return text[text.index(start):text.index(end,text.index(start)+len(start))]
+
+    # Keep the prior slot validity checks. No creating, assigning or editing accounts.
+    slots = source("Slots")
+    start = '            bool create = Environment.GetEnvironmentVariable'
+    loop = '            foreach (Mobile actor in World.Mobiles.Values)'
+    old = '                if (create)'
+    existing = '                Account account = actor.Account as Account;'
+    edit("LWSlots.cs",(span(slots,start,loop),"""            if (Environment.GetEnvironmentVariable("LW_LOCKED") != "1" ||
+                !File.Exists("Saves/Accounts/accounts.xml") || Accounts.Count != 2123)
+                throw new InvalidOperationException("Existing locked bindings required");
+            Growth.Prepare();
+"""),(span(slots,old,existing),""))
+
+    lab.install(meta,"Growth")
+    growth = source("Growth")
+    head = growth[:growth.index("        private static void Dress")]
+    read = span(growth,"                using (BinaryReader reader","            }\n            if (Profiles.Count")
+    read = read.replace("_lw0/synthetic.bin","lw431-cohort.bin")
+    tail = span(growth,"            if (Profiles.Count","    internal static class CivicTrace")
+    keep = head+"        internal static void Prepare()\n        {\n"+read+tail+"}\n"
+    need("new PlayerMobile" not in keep and "FileMode.Create" not in keep and "LWPermitted" not in keep,
+         "no-seeding")
+    edit("LWGrowth.cs",(growth,keep))
+
+    people = span(source("SaveTown"),"        private static void Identities","        private static void Observe(")
+    links = span(source("Crowd"),"        private static void Enumerate","        private static void VisitSites")
+    links = links.replace("Local.ContainsKey(c)","Growth.Added(c)")
+    edit("LWOnward.cs",("        // INSERT EXISTING IDENTITY READERS",people+links))
+
+    lab.install(meta,"SaveBills")
+    edit("LWSaveBills.cs",("state.Sequence != 31","state.Sequence < 31"))
+    env["LW_WRITER"] = "1"
+    meta["manualWriter"] = 1
+    edit("LWSession.cs",("            World.Save(false, false);","            Server.Misc.AutoSave.Save();"))
+    pin = "            ResidentStore.Text(pin, header + contents);"
+    edit("System/Misc/AutoSave.cs",(pin,"            LW.Onward.Sealing(report, header + contents);\n"+pin))
+    opening = "            ResidentState state = ReadPair(pointer, true);"
+    snapshot = "            m_Frozen = state.Snapshot();"
+    publish = "                m_Published = name;"
+    edit("Custom/Shardfolk/ResidentStore.cs",
+         (opening, opening+"\n            LW.SaveBills.ReadBills = LW.SaveBills.Bills(state);"),
+         (snapshot,snapshot+"\n            LW.SaveBills.Frozen = m_Frozen;"),
+         ("                bool rotated;","                bool rotated;\n                string digest;"),
+         ("                    string digest = Digest(file);","                    digest = Digest(file);"),
+         (publish, publish+"\n                LW.Onward.Publishing(name, digest);"))

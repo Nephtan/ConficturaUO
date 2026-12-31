@@ -3012,3 +3012,7 @@ Checked both Git source scopes, assembled a local 605-file change archive, regen
 ## 2026-12-31 18:58 UTC · M4-173 · Keep the evolving private world across test sessions
 
 Recorded Jeremy’s continuity rule, captured G9 and G10 during normal operation and verified both independent readbacks. Checked all 440 paths, eight profile identities and 30 adverse controls. The server still owns the world. Keep boot zero authoritative even when the pre-existing sequence reads a side recovery.
+
+## 2026-12-31 19:14 UTC · M4-174 · Prepare to keep the same world on the next start
+
+Checked the exact x64 program, isolated continuation scripts, first and subsequent program environments, the retained growth index and 55 adverse controls. Verified G9 to G11 progress on the original service without opening another shard. Normal forward operation remains unverified.
