@@ -8,7 +8,7 @@ import sys
 
 import umbra
 
-ARGS = ["lw394", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "480",
+ARGS = ["lw394", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
         "--cpu", "six", "--arch", "x86", "--visit-aid", "resident"]
 TREE = "9898e9d9648b92a24c1c49d33b15b4d69b4dae04"
 REGISTRY = "35201afa5252136c8cdbca886e70c58a0b03b2feba2c71c2bff014341f53a576"

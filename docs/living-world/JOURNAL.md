@@ -2710,3 +2710,5 @@ lw393 on f1dd368b reached all 25, with 6,583 observed decisions and 101 arrivals
 ## 2026-12-31 06:56 UTC · M4-98 · Bind resident rescue to one death and preserve finite belongings
 
 The first overlay compile required the real long death counter. The legacy compiler accepted the corrected scripts. Registered a synthetic G1 fall, lawful fallback, second prepared fall, native player aid and G2 cold check. No runtime result yet.
+
+The first lw394 command at ea2f3c40 stopped at argument validation. The ordinary non-market Visit takes a 300s study setting. I had specified the market study value of 480. No stage, guest or receipt was created. Corrected the caller only, retaining the exact published 6,773-script compilation and register input 35201afa5252136c8cdbca886e70c58a0b03b2feba2c71c2bff014341f53a576 for admission verification.
