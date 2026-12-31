@@ -2976,3 +2976,7 @@ The connected Player path precedes the longer lw431 observation. Prepared 6,777 
 ## 2026-12-31 17:13 UTC · M4-164 · Confirm ClassicUO replies, one connected x64 save and cold G2
 
 lw432 on d8b76cbf confirmed before/after Statistics replies and a 427.25 ms directed save with 53 intervening updates before observed idle. In 66 seconds, 400 planned and 73 doubles ran active AI. All 66 files matched through cold G2. All 11 source fingerprints intact, listener and stage released.
+
+## 2026-12-31 17:46 UTC · M4-165 · Check the three-visitor comparison offline
+
+Built both instrumented source sets in separate temporary directories without launching a game or staging saves. Matched the fixed dialogue, update and request timeline through component controls. Keep the isolated launcher unchanged through lw431. Refer to M4.md for scope and exact source pins.

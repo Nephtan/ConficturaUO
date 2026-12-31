@@ -1,0 +1,428 @@
+// Staged only. Three fresh ordinary Players on the account-free projection.
+// Time the unmodified public OnTick body and inputs. No packet, name or speech dump.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+#if !NATIVE_CONTROL
+using Server.Custom.Confictura.Shardfolk;
+using Request = Server.Custom.Confictura.Shardfolk.DialogueProvider.Request;
+#endif
+
+namespace LW
+{
+    internal static class Wave
+    {
+        private sealed class Tick : Server.Misc.AutoSave
+        {
+            internal void Run() { base.OnTick(); }
+        }
+
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Players = new Mobile[3];
+        private static readonly int[] Visits = new int[3], Exits = new int[3];
+        private static readonly StringBuilder Log = new StringBuilder();
+        private static readonly Tick Clock = new Tick();
+        private static readonly Point3D[] Sites = {
+            new Point3D(2975, 1015, 0), new Point3D(2977, 1015, 0), new Point3D(2975, 1017, 0)
+        };
+        private static long Horizon, Start, Returned, LastSignal, NeedRoom, Earliest;
+        private static int Index, Target, Series, Act, Count, Pass, Saved, Witness, Branch;
+        private static bool Busy, Asked, Final;
+        private static readonly HashSet<int> Worked = new HashSet<int>();
+        private static readonly HashSet<int> Thought = new HashSet<int>();
+        private static int Actions, Thinks;
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                File.AppendAllText("_lw/wave-fault", reason + Environment.NewLine);
+                throw new InvalidOperationException("Player visit " + reason);
+            }
+        }
+
+        private static void Row(params object[] data)
+        {
+            Log.AppendLine(String.Join("\t", data));
+        }
+
+        internal static bool Seat(Mobile m)
+        {
+            if (m == null || m.Account == null)
+                return false;
+            for (int i = 0; i < Roles.Length; ++i)
+                if (m.Account.Username == Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]))
+                    return true;
+            return false;
+        }
+
+        internal static void Bind(int locked)
+        {
+            Need(Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Index) &&
+                (Index == 0 || Index == 1) && locked == 1490 &&
+                Environment.GetEnvironmentVariable("LW_PROJECTED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0" &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "0" &&
+                Int64.TryParse(Environment.GetEnvironmentVariable("LW_BUDGET"), out NeedRoom) &&
+                NeedRoom > 0 && NeedRoom < 6L * 1024 * 1024 * 1024 &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_TARGET"), out Target) &&
+                (Target == 0 || Target == 400) && Core.Service && IntPtr.Size == 8 &&
+                NetState.Instances.Count == 0 && Accounts.Count == locked + (Index == 0 ? 0 : 3), "scope");
+#if NATIVE_CONTROL
+            Need(Target == 0, "control");
+#endif
+            for (int i = 0; i < Roles.Length; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string key = Environment.GetEnvironmentVariable("LW_SEAT_" + Roles[i]);
+                Need(id != null && id.StartsWith("lw-", StringComparison.Ordinal) && id.Length == 19,
+                    "seat-name");
+                Account a = Accounts.GetAccount(id) as Account;
+                if (Index == 0)
+                {
+                    Need(a == null && key != null && key.Length == 24, "fresh");
+                    a = new Account(id, key);
+                    a.Young = false;
+                    PlayerMobile m = new PlayerMobile();
+                    a[0] = m;
+                    m.Player = true;
+                    m.Name = Names[i];
+                    m.Race = Race.Human;
+                    m.Body = 400;
+                    m.Hunger = m.Thirst = 20;
+                    m.InitStats(60, 10, 10);
+                    m.AddItem(new Shirt());
+                    m.AddItem(new LongPants());
+                    m.AddItem(new Shoes());
+                    Backpack pack = new Backpack();
+                    pack.Movable = false;
+                    m.AddItem(pack);
+                    pack.AddItem(new Gold(100));
+                    m.BankBox.DropItem(new Gold(11));
+                    m.LogoutLocation = Sites[i];
+                    m.LogoutMap = Map.Sosaria;
+                }
+                else
+                    Need(String.IsNullOrEmpty(key), "cold-secret");
+                Environment.SetEnvironmentVariable("LW_SEAT_" + Roles[i], null);
+                Need(a != null && !a.Banned && a.AccessLevel == AccessLevel.Player && a.Count == 1 &&
+                    a[0] is PlayerMobile && a[0].Account == a && a[0].Player && !a[0].Deleted &&
+                    a[0].AccessLevel == AccessLevel.Player && a[0].Name == Names[i] && a[0].NetState == null &&
+                    a[0].Backpack != null && a[0].BankBox != null, "slot");
+                Players[i] = a[0];
+                GoldRow("opened", i);
+            }
+            Need(Accounts.Count == locked + 3, "accounts");
+            Session.Locked = locked + 3;
+            Session.Observed += Cut;
+            EventSink.Login += delegate(LoginEventArgs e) { Joined(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Left(e.Mobile); };
+            EventSink.WorldSave += delegate { ++Saved; };
+            Core.LWInbound = Received;
+        }
+
+        private static void GoldRow(string kind, int i)
+        {
+            Mobile m = Players[i];
+            Row("purse", kind, i, m.Serial.Value, m.Backpack.Serial.Value, m.BankBox.Serial.Value,
+                m.Backpack.GetAmount(typeof(Gold)), m.BankBox.GetAmount(typeof(Gold)));
+        }
+
+        private static void Joined(Mobile m)
+        {
+            int i = Array.IndexOf(Players, m);
+            Need(Index == 0 && i >= 0 && Visits[i] == Exits[i] && Series == ++Visits[i] &&
+                m.Player && m.AccessLevel == AccessLevel.Player && m.Account.AccessLevel == AccessLevel.Player &&
+                m.Account[0] == m && m.NetState != null && m.NetState.Running && m.NetState.Unpack &&
+                m.Map == Map.Sosaria && m.InRange(Sites[i], 2), "entry");
+            ++Act;
+            Row("login", i, Visits[i], Stopwatch.GetTimestamp(), Core.LWCompleted, Act, m.X, m.Y, m.Z);
+        }
+
+        private static void Left(Mobile m)
+        {
+            int i = Array.IndexOf(Players, m);
+            Need(Index == 0 && i >= 0 && Act > 0 && ++Exits[i] == Visits[i], "disconnect");
+            --Act;
+            Row("leave", i, Exits[i], Stopwatch.GetTimestamp(), Core.LWCompleted, Act, m.X, m.Y, m.Z);
+        }
+
+        private static void Received(Mobile actor, int kind, int code)
+        {
+            int i = Array.IndexOf(Players, actor);
+            Need(i >= 0 && Visits[i] == Series && Exits[i] < Series, "unbound");
+            Row("input", i, Series, kind, code, Core.LWCompleted, Stopwatch.GetTimestamp(),
+                actor.X, actor.Y, actor.Z, (int)actor.Direction & 7);
+        }
+
+        private static void Census(string label)
+        {
+            int copies = 0, nearby = 0, creatures = 0, seats = 0;
+            HashSet<int> owners = new HashSet<int>();
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                if (m == null || m.Deleted)
+                    continue;
+                CharacterClone c = m as CharacterClone;
+                if (c == null)
+                {
+                    if (m is BaseCreature)
+                        ++creatures;
+                    continue;
+                }
+                if (Array.IndexOf(Players, c.Original) >= 0)
+                {
+                    ++seats;
+                    continue;
+                }
+                ++copies;
+                if (c.Original != null && !c.Original.Deleted)
+                    owners.Add(c.Original.Serial.Value);
+                if (m.Map != null && m.Map != Map.Internal && m.Map.GetSector(m).Active)
+                    ++nearby;
+            }
+            Row("roster", label, Stopwatch.GetTimestamp(), Core.LWCompleted, Target, copies,
+                owners.Count, nearby, seats, creatures, Worked.Count, Actions, Thought.Count, Thinks);
+        }
+
+        private static void Mark(string name)
+        {
+            File.WriteAllText("_lw/" + name, "1", Encoding.ASCII);
+        }
+
+        private static void Cut(string cut)
+        {
+            Row("sample", cut, Stopwatch.GetTimestamp(), Core.LWCompleted, Act, Count, Busy ? 1 : 0,
+                Worked.Count, Actions, Thought.Count, Thinks);
+            if (cut == "started")
+            {
+                Need(!Server.Misc.MyServerSettings.SaveOnCharacterLogout() && Server.Misc.AutoSave.SavesEnabled,
+                    "settings");
+#if !NATIVE_CONTROL
+                Need(ResidentRegistry.Healthy && ResidentRegistry.Count == (Index == 0 ? 0 : Target) &&
+                    !DialogueProvider.Available, "registry");
+                if (Target > 0 && Index == 0)
+                {
+                    ResidentRegistry.Pause(false);
+                    ResidentRegistry.FairDistricts();
+                }
+                if (Target == 0)
+                    ResidentRegistry.Pause(true);
+                Need(ResidentRegistry.ActiveCount == Target && ResidentRegistry.Paused == (Target == 0), "load");
+                ActorRoutine.Observed += delegate(Mobile actor, BaseAI ai, string result, DateTime now)
+                {
+                    if (actor is ResidentMobile)
+                    {
+                        Worked.Add(actor.Serial.Value);
+                        ++Actions;
+                    }
+                };
+#endif
+                ReadIdentities();
+                Census("start");
+                if (Index == 0)
+                {
+                    Core.Slice += Service;
+                    Horizon = Stopwatch.GetTimestamp() + 35 * Stopwatch.Frequency;
+                    Session.EarlyFinish = delegate { return Final; };
+                    Timer.DelayCall(TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(250), Issue);
+                }
+            }
+            if (cut == "end")
+            {
+                Need(!Busy && NetState.Instances.Count == 0 && Act == 0 && Final == (Index == 0) &&
+                    Saved == Count && Count == (Index == 0 ? 31 : 0), "unfinished");
+                Census("end");
+                for (int i = 0; i < 3; ++i)
+                    GoldRow("end", i);
+                Core.LWExport();
+                File.WriteAllText("_lw/wave.tsv", Log.ToString());
+            }
+        }
+
+        internal static void ThoughtOnce(Mobile actor)
+        {
+            CharacterClone c = actor as CharacterClone;
+            if (c != null && Array.IndexOf(Players, c.Original) < 0)
+            {
+                ++Thinks;
+                Thought.Add(c.Serial.Value);
+            }
+        }
+
+        private static void ReadIdentities()
+        {
+#if !NATIVE_CONTROL
+            int seen = 0;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord r = ResidentRegistry.ActiveProfile(body);
+                Need(r != null && !r.Retired && r.Serial == body.Serial.Value && body.ProfileKey == r.Id &&
+                    body.Incarnation == r.Incarnation && body.Account == null && !body.Player &&
+                    body.Kit != null && body.Kit.Valid(body, r) && TradeBook.Funded(r) == 1000, "profile");
+                Row("actor", r.Id, r.Incarnation, r.Serial, r.MapIndex, r.X, r.Y, r.Z,
+                    body.Backpack.Serial.Value, body.Kit.Basis);
+                ++seen;
+            }
+            Need(seen == Target, "active");
+#endif
+        }
+
+        private static void Service()
+        {
+            long now = Stopwatch.GetTimestamp();
+            if (Series == 0 && now >= Horizon)
+            {
+                Series = 1;
+                Census("opening");
+                Mark("arrival-1");
+            }
+            else if (Series == 1 && Exits[0] == 1 && Exits[1] == 1 && Exits[2] == 1 &&
+                NetState.Instances.Count == 0)
+            {
+                if (Earliest == 0)
+                    Earliest = now + 3 * Stopwatch.Frequency;
+                if (now >= Earliest)
+                {
+                    Series = 2;
+                    Mark("arrival-2");
+                }
+            }
+            if (Series != 2)
+                return;
+            if (Act == 3 && !Asked)
+            {
+                Asked = true;
+                Census("logged");
+                Earliest = Stopwatch.GetTimestamp() + 6 * Stopwatch.Frequency;
+                Row("armed", Earliest);
+            }
+            if (!Asked)
+                return;
+            Finish();
+            Answers();
+            if (Count != 31 || Busy || Branch != 0)
+                return;
+            if (Witness == 0)
+            {
+                Need(Act == 3, "early-close");
+                Witness = 1;
+                Mark("depart");
+            }
+            else if (Act == 0 && NetState.Instances.Count == 0)
+                Final = true;
+        }
+
+        private static void Issue()
+        {
+            if (!Asked || Busy || Count >= 31 || Branch != 0 || Stopwatch.GetTimestamp() < Earliest)
+                return;
+            Need(Act == 3 && NetState.Instances.Count == 3 && !World.Saving &&
+                !Server.Misc.AutoRestart.Restarting && Server.Misc.AutoSave.SavesEnabled &&
+                Core.LWSignalCount == Count && Saved == Count, "overlap");
+#if !NATIVE_CONTROL
+            Need(!ResidentStore.Writing && ResidentStore.Failure == null && ResidentRegistry.Healthy &&
+                ResidentRegistry.ActiveCount == Target && Server.Misc.AutoSave.BackupFailure == null, "before");
+#endif
+            Need(NeedRoom > 17L * 144 * 1024 * 1024, "disk");
+            ++Count;
+            Busy = true;
+            Pending();
+            Pass = Core.LWCompleted;
+            Start = Stopwatch.GetTimestamp();
+            Clock.Run();
+            Returned = Stopwatch.GetTimestamp();
+            Need(Saved == Count, "veto");
+            Earliest = Start + 8 * Stopwatch.Frequency;
+        }
+
+        private static void Finish()
+        {
+            if (!Busy || Core.LWCompleted <= Pass || Core.LWSignalCount != Count)
+                return;
+            long writer = 0, capture = 0;
+#if !NATIVE_CONTROL
+            if (ResidentStore.Writing)
+                return;
+            Need(ResidentStore.Failure == null && ResidentRegistry.Healthy && !World.WriteFailed &&
+                Server.Misc.AutoSave.BackupFailure == null, "publication");
+            ResidentStore.SaveTime[] recent = ResidentStore.History();
+            Need(recent.Length > 0 && recent[0].Written && recent[0].Number == Count &&
+                recent[0].Residents == Target && ResidentStore.Published != null, "generation");
+            capture = (long)Math.Round(recent[0].CaptureMs * 1000);
+            writer = (long)Math.Round(recent[0].WriterMs * 1000);
+#endif
+            long when = Stopwatch.GetTimestamp();
+            Need(Core.LWSignal > LastSignal && Act == 3 && Saved == Count, "signal");
+            LastSignal = Core.LWSignal;
+            Row("save", Count, Pass, Start, Returned, LastSignal, Core.LWCompleted, when, capture,
+                writer, Worked.Count, Actions, Thought.Count, Thinks);
+            Busy = false;
+        }
+
+        // Only the fixed public sentence is used. No provider setup, worker, file or outbound traffic.
+#if !NATIVE_CONTROL
+        private static readonly FieldInfo Slot = typeof(DialogueProvider).GetField("Active",
+            BindingFlags.Static | BindingFlags.NonPublic);
+        private static Request Question;
+#endif
+        private const string Rain = "I enjoy the sound of rain on the roof.";
+        private static long AskedAt;
+
+        private static void Pending()
+        {
+            Branch = Count % 2 == 0 ? 1 : 2;
+            AskedAt = Stopwatch.GetTimestamp();
+#if !NATIVE_CONTROL
+            Need(!DialogueProvider.Available && Slot.GetValue(null) == null, "pending");
+            Question = new Request { Start = AskedAt, Epoch = DialogueProvider.Revision };
+            Slot.SetValue(null, Question);
+#endif
+        }
+
+        private static void Answers()
+        {
+            if (Branch == 0)
+                return;
+            long elapsed = Stopwatch.GetTimestamp() - AskedAt;
+            bool ordinary = Branch == 1;
+            if (elapsed < Stopwatch.Frequency / 2)
+                return;
+#if !NATIVE_CONTROL
+            if (ordinary)
+                Question.Result = "ok|" + Rain;
+            string line;
+            if (!DialogueProvider.Poll(Question, LocalTalk.Topic.Sound, "-", out line))
+                return;
+            bool accepted = line == Rain;
+            if (!ordinary)
+            {
+                Need(!accepted && Question.Cancelled && Slot.GetValue(null) == Question, "timeout");
+                Question.Result = "ok|" + Rain;
+                DialogueProvider.Sweep();
+                Need(DialogueProvider.Poll(Question, LocalTalk.Topic.Sound, "-", out line) && line == null,
+                    "late");
+            }
+            Need(Slot.GetValue(null) == null, "retained");
+            int answer = accepted ? 1 : 0;
+#else
+            if (!ordinary && elapsed < 4 * Stopwatch.Frequency)
+                return;
+            int answer = -1;
+#endif
+            Row("answer", Count, Branch, AskedAt, Stopwatch.GetTimestamp(), answer, Core.LWCompleted);
+            Branch = 0;
+        }
+    }
+}
