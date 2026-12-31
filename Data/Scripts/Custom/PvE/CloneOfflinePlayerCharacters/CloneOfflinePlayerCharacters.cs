@@ -172,6 +172,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return false;
             if (keep != null)
             {
+                keep.RestoreRaceBody();
                 if (!keep.Fallen && keep.RaceID != 0)
                     keep.HueMod = 0;
                 return false;
@@ -185,6 +186,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             try
             {
                 CloneThings.CloneMobileProperties(player, clone, site, map);
+                clone.RestoreRaceBody();
                 CloneThings.CloneMobileItems(player, clone);
                 CloneThings.CloneMobileBackpack(player, clone);
                 CloneThings.CloneMobileMount(player, clone);

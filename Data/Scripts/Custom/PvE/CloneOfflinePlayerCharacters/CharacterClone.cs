@@ -88,6 +88,27 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
         }
 
+        // A loaded player can still have a human base body until the first location
+        // change reapplies the racial costume. Resolve its appearance on the double only.
+        internal void RestoreRaceBody()
+        {
+            if (!OfflineDouble || Original.RaceID <= 0 || !Original.Alive)
+                return;
+
+            BaseRace skin = Original.FindItemOnLayer(Layer.Special) as BaseRace;
+            int form = skin == null ? Original.RaceID : skin.SpeciesID;
+            if (BaseRace.GetID(form) == 0)
+                return;
+
+            if (Fallen)
+                m_LiveBody = form;
+            else if (!IsBodyMod)
+            {
+                BodyValue = form;
+                HueMod = 0;
+            }
+        }
+
         public void FinalizeClone()
         {
             SetHits(Str * 2);
