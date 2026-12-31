@@ -2812,3 +2812,7 @@ Compare separate disposable copies with six-processor affinity, keeping the actu
 ## 2026-12-31 11:05 UTC · M4-123 · Register an ordinary ClassicUO seller at a resident bid
 
 Stage the empty public counter visit in M4-123. Record separate evidence for the visitor’s quote, refused short stack, zero-button cancellation, actual item and price settled, and cold custody. No forced transaction.
+
+## 2026-12-31 11:09 UTC · M4-124 · Complete a player sale at Mira's live bid after refusal and decline
+
+[lw411](evidence/lw411.json.gz) on bcae3b04. Normal ClassicUO speech and Sell. One clean bandage refused, four reviewed and declined, then the same stack sold for 8g once. The 60g potion bill remained separate. Matched 48 custody cuts and 66/66 on the final read. See M4-124.

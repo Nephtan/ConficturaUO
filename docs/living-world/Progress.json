@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T11:05:09Z",
-  "resume": "Check the registered lw411 player sale, then split native time inside direct saves on an unpopulated disposable copy.",
+  "updated": "2026-12-31T11:09:59Z",
+  "resume": "Measure direct native save, archive, queue and flush times separately without sacrificing recovery. Continue adjacent rescue and companion paths.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -73,7 +73,8 @@
         "M4-116",
         "M4-118",
         "M4-120",
-        "M4-122"
+        "M4-122",
+        "M4-124"
       ]
     },
     {
@@ -577,7 +578,8 @@
         "M4-114",
         "M4-115",
         "M4-116",
-        "M4-118"
+        "M4-118",
+        "M4-124"
       ]
     },
     {
@@ -768,7 +770,8 @@
         "M4-116",
         "M4-119",
         "M4-120",
-        "M4-123"
+        "M4-123",
+        "M4-124"
       ]
     },
     {
@@ -857,7 +860,8 @@
         "M4-117",
         "M4-118",
         "M4-121",
-        "M4-122"
+        "M4-122",
+        "M4-124"
       ]
     }
   ],
@@ -954,7 +958,8 @@
         "M4-116",
         "M4-118",
         "M4-120",
-        "M4-122"
+        "M4-122",
+        "M4-124"
       ]
     },
     "projectTruth": {
@@ -2066,7 +2071,8 @@
         "M4-40",
         "M4-41",
         "M4-42",
-        "M4-110"
+        "M4-110",
+        "M4-124"
       ]
     },
     "residentHomeVendors": {
@@ -2300,7 +2306,8 @@
         "M4-112",
         "M4-119",
         "M4-120",
-        "M4-123"
+        "M4-123",
+        "M4-124"
       ]
     },
     "regressionSuites": {
@@ -2365,7 +2372,8 @@
         "M2-M25",
         "M3-7",
         "M4-111",
-        "M4-112"
+        "M4-112",
+        "M4-124"
       ]
     },
     "scaleAndSoak": {
@@ -2698,7 +2706,8 @@
         "M4-115",
         "M4-116",
         "M4-121",
-        "M4-122"
+        "M4-122",
+        "M4-124"
       ]
     },
     "cleanShutdown": {
@@ -15426,6 +15435,13 @@
       "utc": "2026-12-31T11:05:09Z",
       "summary": "Register an ordinary ClassicUO seller at a resident bid",
       "receipts": []
+    },
+    "M4-124": {
+      "utc": "2026-12-31T11:09:59Z",
+      "summary": "Complete a player sale at Mira's live bid after refusal and decline",
+      "receipts": [
+        "lw411.json.gz"
+      ]
     }
   }
 }
