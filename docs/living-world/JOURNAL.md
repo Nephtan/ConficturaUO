@@ -2912,3 +2912,7 @@ Registered one disposable population with the two page-start choices alternating
 ## 2026-12-31 14:16 UTC · M4-148 · Queued starts shortened 14 of 15 paired save callbacks
 
 lw424 at 2380c0c4 finished with 31 drained saves, a matched cold G31 and six verified slots. The two longest cycles were adjacent and used different initiation paths. Account for a 40g gap between later snapshots of the transaction list with exact capture cuts on the next populated series. Proceed to an uninstrumented core build check. No client, production change or release decision.
+
+## 2026-12-31 14:21 UTC · M4-149 · Pin the native Release image check for queued pages
+
+Verified two source digests, uninstrumented source inventory and offline script input digest. Ten queue controls and eighteen closure cases passed. The two candidate core edits remain beside this test registration for the matching build. No runtime or release credit yet.

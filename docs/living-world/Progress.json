@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T14:16:21Z",
-  "resume": "Verify the two-file queued-page candidate with the actual uninstrumented core, real compile, background and inline writes and cold read. Compare capture and cold bills in the next matched 0/25 timing series. Keep client work, mixed towns and extended proof separate.",
+  "updated": "2026-12-31T14:21:47Z",
+  "resume": "Run lw425 as recorded in M4.md. If the two real saves and read-only third boot pass, verify retained native exe, all core inputs and absence of a root process. Commit the exact source, binary and evidence together. Capture bills before the next timed G31 and on cold entry.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -83,7 +83,8 @@
         "M4-138",
         "M4-144",
         "M4-146",
-        "M4-148"
+        "M4-148",
+        "M4-149"
       ]
     },
     {
@@ -930,7 +931,8 @@
         "M4-145",
         "M4-146",
         "M4-147",
-        "M4-148"
+        "M4-148",
+        "M4-149"
       ]
     }
   ],
@@ -968,7 +970,8 @@
         "M4-76",
         "M4-105",
         "M4-106",
-        "M4-132"
+        "M4-132",
+        "M4-149"
       ]
     },
     "runtimeCompile": {
@@ -1038,7 +1041,8 @@
         "M4-138",
         "M4-144",
         "M4-146",
-        "M4-148"
+        "M4-148",
+        "M4-149"
       ]
     },
     "projectTruth": {
@@ -2646,7 +2650,8 @@
         "M4-145",
         "M4-146",
         "M4-147",
-        "M4-148"
+        "M4-148",
+        "M4-149"
       ]
     },
     "restoreRollback": {
@@ -2860,7 +2865,8 @@
         "M4-145",
         "M4-146",
         "M4-147",
-        "M4-148"
+        "M4-148",
+        "M4-149"
       ]
     },
     "cleanShutdown": {
@@ -15741,6 +15747,11 @@
       "receipts": [
         "lw424.json.gz"
       ]
+    },
+    "M4-149": {
+      "utc": "2026-12-31T14:21:47Z",
+      "summary": "Pin the native Release image check for queued pages",
+      "receipts": []
     }
   }
 }

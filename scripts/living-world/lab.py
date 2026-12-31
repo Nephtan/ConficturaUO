@@ -295,6 +295,7 @@ def prepare(meta, args, predecessor=None):
             require(((name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))) or
                      (args.probe == "MarkerFit" and name == "Data/System/Source/Map.cs") or
                      (close_candidate(args) and name.startswith("Data/System/Source/")) or
+                     (args.probe == "PageImage" and name.startswith("Data/System/Source/Persistence/")) or
                      (args.probe == "CatalogCases" and tuple(args.overlay) in (SELL_PACKET, SALE_CUSTODY)))
                     and (root / name).resolve() == root / name, "Unreviewed candidate path")
             dest = safe(stage / name)
@@ -337,6 +338,9 @@ def prepare(meta, args, predecessor=None):
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
+    if args.probe == "PageImage":
+        import page_image
+        page_image.bind(sys.modules[__name__], meta)
     machine.build(sys.modules[__name__], args, meta, env)
     print("Built Release", args.arch, args.cpu, source[:10], "with", len(delta), "edits", flush=True)
     install(meta, "Session")
@@ -344,7 +348,7 @@ def prepare(meta, args, predecessor=None):
     if args.drain:
         install(meta, "Drain")
     env["LW_LOCKED"] = str(int(args.slots or args.probe in ("KitBridge", "ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit")))
-    measure = (args.probe in ("KitBridge", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
+    measure = (args.probe in ("PageImage", "KitBridge", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
                or (args.probe in ("EstateBridge", "QuestBridge") and not native_control)
                or args.trade_audit or "nativeGate" in meta)
@@ -390,6 +394,8 @@ def prepare(meta, args, predecessor=None):
             native_reservation.install(sys.modules[__name__], meta, env)
         else:
             reservation_fixture.install(sys.modules[__name__], meta, env)
+    elif args.probe == "PageImage":
+        page_image.install(sys.modules[__name__], meta)
     elif args.probe:
         install(meta, args.probe)
     if args.probe == "CatalogCases":
@@ -658,6 +664,8 @@ def prepare(meta, args, predecessor=None):
     observe_growth(meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
+    if args.probe == "PageImage":
+        require(meta["registryProof"]["inputs"] == page_image.REGISTRY, "Changed save-image scripts")
     if getattr(args, "visit_watch", False):
         require(meta["registryProof"]["inputs"] == "8052c09c6ce68cbd939a9b87e855943f19c2cd69846c1f1db6cb22f08f8e1fb2",
                 "Different observer inputs")
@@ -721,7 +729,7 @@ def prepare(meta, args, predecessor=None):
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
     elif args.world == "frozen":
-        meta["input"] = restore(world_only=args.probe in ("StreetMemory", "LoopTown", "SaveTown", "SavePhase"))
+        meta["input"] = restore(world_only=args.probe in ("PageImage", "StreetMemory", "LoopTown", "SaveTown", "SavePhase"))
     elif args.world == "legacy":
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
@@ -1957,7 +1965,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
+                                             "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "PageImage", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
@@ -2201,7 +2209,7 @@ def main():
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and
                                ((args.probe in ("StreetMemory", "LoopTown") and not args.cold) or
-                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "SaveTown", "SavePhase",
+                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "SaveTown", "SavePhase", "PageImage",
                                                               "VendorCensus", "CatalogPair") or args.cycle)))),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
@@ -2434,6 +2442,9 @@ def main():
                 args.source == "HEAD" and args.arch == "x86" and args.cpu == "six" and not args.slots and
                 not args.people and not args.profile and not args.color_audit and not args.other_reader and
                 (not args.overlay or tuple(args.overlay) == IRON_SCRIPTS), "Sterile iron saves only")
+    elif args.probe == "PageImage":
+        import page_image
+        page_image.lock(sys.modules[__name__])
     elif args.probe not in ("Bags", "Dressings", "KitTown", "Legacy", "Progression", "ContractSave", "Openings", "Supplies"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
@@ -2445,7 +2456,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or
@@ -2453,7 +2464,9 @@ def main():
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
-            if args.probe in ("SaveTown", "SavePhase"):
+            if args.probe == "PageImage":
+                page_image.series(sys.modules[__name__], args, meta, used)
+            elif args.probe in ("SaveTown", "SavePhase"):
                 save_town.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "LoopTown":
                 loop_town.series(sys.modules[__name__], args, meta, used)
@@ -2479,7 +2492,9 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe in ("SaveTown", "SavePhase"):
+            if args.probe == "PageImage":
+                page_image.retain(sys.modules[__name__], meta, out)
+            elif args.probe in ("SaveTown", "SavePhase"):
                 require(meta.get("saveSeriesClosed"), "Incomplete save series")
             elif args.probe == "LoopTown":
                 require(meta.get("loopClosed"), "Incomplete loop comparison")

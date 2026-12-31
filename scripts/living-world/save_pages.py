@@ -337,7 +337,10 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--controls"]:
         controls()
         crossover_controls()
-        exercise()
+        from page_image import INPUTS
+        base = Path(__file__).resolve().parents[2]
+        exercise(native=all(sha256((base/name).read_text("utf-8-sig").encode()).hexdigest() == pin
+                            for name, pin in INPUTS.items()))
     elif sys.argv[1:] == ["--mixed-controls"]:
         crossover_controls()
     elif sys.argv[1:] == ["--preflight"]:
