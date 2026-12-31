@@ -134,6 +134,7 @@ def period(t, saves, trace, stage):
                    retriedButNeverServed=sum(r[6]>0 and r[5]==0 for r in plans),
                    actorsWithClosedWait=sum(r[5]>0 for r in plans),
                    actorsRetried=sum(r[6]>0 for r in plans),
+                   retriersOverTwoSeconds=sum(r[6]>0 and r[12]>2*hz for r in plans),
                    longestPerActorMs=ranks(r[12]*1000/hz for r in plans if r[12]),
                    unfinishedMs=ranks(r[13]*1000/hz for r in plans if r[13]))
     assert planner["waited"] == (planner["changed"]+planner["served"]+planner["ended"]+

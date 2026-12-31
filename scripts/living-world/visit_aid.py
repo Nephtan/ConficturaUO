@@ -27,6 +27,9 @@ def lock(lab):
     if sys.argv[-2:] == ["--visit-aid", "clinic"]:
         import visit_clinic
         return visit_clinic.lock(lab)
+    if sys.argv[-2:] == ["--visit-aid", "fair"]:
+        import visit_fair
+        return visit_fair.lock(lab)
     if sys.argv[-2:] == ["--visit-aid", "bid"]:
         import visit_bid
         return visit_bid.lock(lab)
@@ -61,6 +64,9 @@ def pin(meta):
     if meta["args"].get("visit_aid") == "clinic":
         import visit_clinic
         return visit_clinic.pin(meta)
+    if meta["args"].get("visit_aid") == "fair":
+        import visit_fair
+        return visit_fair.pin(meta)
     if meta["args"].get("visit_aid") == "bid":
         import visit_bid
         return visit_bid.pin(meta)
@@ -83,6 +89,7 @@ def install(lab, meta):
         import visit_arcana as spec
     resident = meta["args"].get("visit_aid") == "resident"
     quiet = meta["args"].get("visit_aid") == "quiet"
+    fair = meta["args"].get("visit_aid") == "fair"
     bid = meta["args"].get("visit_aid") == "bid"
     clinic = meta["args"].get("visit_aid") == "clinic"
     sacrifice = meta["args"].get("visit_aid") == "sacrifice"
@@ -100,6 +107,8 @@ def install(lab, meta):
         import visit_sacrifice as spec
     if clinic:
         import visit_clinic as spec
+    if fair:
+        import visit_fair as spec
     if bid:
         import visit_bid as spec
     if quiet:
@@ -112,7 +121,7 @@ def install(lab, meta):
     sources = {}
     meta["aidInputs"] = dict(tree=spec.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","check_visit_doubles.py","visit_tailor.py","umbra.py","visit_aid.py","check_visit_aid.py","lab.py")}, observe=sources)
-    lab.install(meta, "VisitClinic" if clinic else "VisitBid" if bid else "VisitQuiet" if quiet else "VisitResident" if resident else "VisitAid")
+    lab.install(meta, "VisitFair" if fair else "VisitClinic" if clinic else "VisitBid" if bid else "VisitQuiet" if quiet else "VisitResident" if resident else "VisitAid")
     lab.install(meta, "UmbraGuard")
     lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unexpected guard")
     base = lab.stage / lab.SCRIPT
@@ -127,6 +136,9 @@ def install(lab, meta):
         sources[file] = [before, lab.sha(path)]
         if file.startswith("LW"):
             meta["probes"][path.stem[2:]] = lab.sha(path)
+    if fair:
+        spec.install(lab, meta, edit)
+        return guard(lab, base, edit, False, desk=True, fair=True)
     if resident or quiet or bid or clinic:
         spec.install(lab, meta, edit)
         return guard(lab, base, edit, True, quiet or bid or clinic, bid=bid, clinic=clinic)
@@ -176,7 +188,7 @@ def install(lab, meta):
     guard(lab, base, edit, False)
 
 
-def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=False, sacrifice=False):
+def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=False, sacrifice=False, fair=False):
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -200,6 +212,8 @@ def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=
         bound = "expected" if desk else "1"
         check = umbra.one(check, "r != 0 || h != 0;",
                           f"r < 0 || r > {bound} || h < 0 || h > {bound};\n                StandingSpots.VisitClaims();")
+    if fair:
+        check = umbra.one(check, "w < 0 || w > expected", "!ActorRoutine.FairRoster(w, expected)")
     town = (lab.here/"Town.cs.txt").read_text("utf-8-sig")
     size = town[town.index('        private static int Size('):town.index('        private static int Amount(')]
     site = '        internal static void Record(object[] line)'
@@ -209,7 +223,7 @@ def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    before = 'VisitAid' if sacrifice else 'VisitClinic' if clinic else 'VisitBid' if bid else 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
+    before = 'VisitFair' if fair else 'VisitAid' if sacrifice else 'VisitClinic' if clinic else 'VisitBid' if bid else 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
     edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            ' + before + '.BeforeWrite();')])
 
 
@@ -217,6 +231,9 @@ def collect(lab, event, folder):
     if (folder/"clinic.tsv").exists():
         import visit_clinic
         return visit_clinic.collect(lab, event, folder)
+    if (folder/"fair.tsv").exists():
+        import visit_fair
+        return visit_fair.collect(lab, event, folder)
     if (folder/"bid.tsv").exists():
         import visit_bid
         return visit_bid.collect(lab, event, folder)
@@ -251,6 +268,8 @@ def series(lab, args, meta, env):
         import visit_sacrifice as check
     elif getattr(args,"visit_aid",None) == "clinic":
         import visit_clinic as check
+    elif getattr(args,"visit_aid",None) == "fair":
+        import visit_fair as check
     elif getattr(args,"visit_aid",None) == "bid":
         import visit_bid as check
     elif getattr(args,"visit_aid",None) == "quiet":

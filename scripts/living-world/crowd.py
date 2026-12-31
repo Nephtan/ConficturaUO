@@ -94,6 +94,10 @@ def install(lab, meta, edit, clock):
     # The first sixteen saves include G1. Change sectors outside the measured save and before G17.
     done = "            Largest = Math.Max(Largest, NativeBytes);"
     clock.append((done, done+'\n            if (Number == 16) Crowd.Change(2);'))
+    activity(edit, growth)
+
+
+def activity(edit, growth):
     tick = "            CompanionParty.Check();\n            ResidentRegistry.Settle();"
     planned = "                        DailyLife.Plan(body, profile, now, out retry, borrowed);"
     edit("Custom/Shardfolk/ActorRoutine.cs", [

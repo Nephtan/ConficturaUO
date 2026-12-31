@@ -1,0 +1,352 @@
+// Isolated connected town. Ordinary resident decisions and untouched stock, prices and money paths.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    internal static class VisitFair
+    {
+        private const string Log = "_lw/fair.tsv";
+        private static readonly Map Land = Map.Sosaria;
+        private static PlayerMobile Visitor;
+        private static PlayerVendor Stall;
+        private static Citizens Neighbor;
+        private static int Boot, Parcel, RosterReads;
+        private static long Previous;
+        internal static int Updates;
+        private static readonly List<int> Gaps = new List<int>();
+        private static readonly Point3D Market = new Point3D(2976, 1016, 0);
+
+        private static void Record(params object[] values)
+        {
+            File.AppendAllText(Log, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static void Need(bool ok, string reason)
+        {
+            if (!ok)
+            {
+                Record("fault", reason);
+                throw new InvalidOperationException("Britain market: " + reason);
+            }
+        }
+
+        private static Point3D Place(Point3D center, int reach, Mobile from)
+        {
+            for (int radius = 0; radius <= reach; ++radius)
+                for (int x = -radius; x <= radius; ++x)
+                    for (int y = -radius; y <= radius; ++y)
+                    {
+                        if (Math.Max(Math.Abs(x), Math.Abs(y)) != radius)
+                            continue;
+                        Point3D point = new Point3D(center.X + x, center.Y + y, center.Z);
+                        if (Land.CanSpawnMobile(point) && RoadGraph.PublicFloor(Land, point) &&
+                            (from == null || (point != from.Location && from.InLOS(point))))
+                            return point;
+                    }
+            return Point3D.Zero;
+        }
+
+        private static void Shop(BaseVendor vendor, int x, int y, int z)
+        {
+            Point3D position = Place(new Point3D(x, y, z), 4, null);
+            if (position == Point3D.Zero)
+            {
+                Record("unplaced", vendor.GetType().Name);
+                vendor.Delete();
+                return;
+            }
+            vendor.Home = position;
+            vendor.RangeHome = 1;
+            vendor.MoveToWorld(position, Land);
+            vendor.OnAfterSpawn();
+            Record("shop", vendor.GetType().Name, vendor.Serial.Value, vendor.X, vendor.Y, vendor.Z);
+        }
+
+        private static void SetUp(Account account)
+        {
+            Need(account.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            account.Young = false;
+            Visitor = new PlayerMobile();
+            account[0] = Visitor;
+            using (new Server.Misc.RegenRates.RatePreview(Visitor))
+                Visitor.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Visitor);
+            Visitor.Name = "Alric";
+            Visitor.Race = Race.Human;
+            Visitor.Body = 400;
+            Visitor.Hunger = Visitor.Thirst = 20;
+            Visitor.InitStats(60, 10, 10);
+            Visitor.AddItem(new Shirt());
+            Visitor.AddItem(new LongPants());
+            Visitor.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Visitor.AddItem(pack);
+            pack.AddItem(new Gold(100) { Location = new Point3D(115, 110, 0) });
+            Visitor.BankBox.DropItem(new Gold(11));
+            IronIngot goods = new IronIngot(10);
+            goods.Location = new Point3D(55, 65, 0);
+            pack.AddItem(goods);
+            Parcel = goods.Serial.Value;
+            File.WriteAllText("_lw/fair-stock.tsv", Parcel.ToString());
+
+            Shop(new Carpenter(), 3042, 1049, 5);
+            Shop(new Blacksmith(), 2977, 1020, 0);
+            Shop(new Tinker(), 2991, 1096, 5);
+            Shop(new Tailor(), 3037, 1100, 0);
+            Shop(new Weaponsmith(), 2974, 1012, 0);
+            Shop(new LeatherWorker(), 3024, 1025, 5);
+            Shop(new Weaver(), 3034, 1103, 1);
+            Shop(new Provisioner(), 3008, 1105, 0);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                Point3D post = Place(Market, 5, null);
+                Need(post != Point3D.Zero, "market");
+                staff.MoveToWorld(post, Land);
+                Visitor.LogoutMap = Land;
+                Visitor.LogoutLocation = post;
+                Point3D seller = Place(new Point3D(post.X + 1, post.Y - 1, post.Z), 1, staff);
+                Need(seller != Point3D.Zero, "stall");
+                PlayerVendor shop = new PlayerVendor(Visitor, null);
+                shop.Name = "Lydia";
+                shop.MoveToWorld(seller, Land);
+                Point3D local = Place(new Point3D(post.X - 1, post.Y + 1, post.Z), 2, staff);
+                Need(local != Point3D.Zero, "neighbor");
+                Citizens person = new Citizens();
+                person.Name = "Nora";
+                person.CitizenService = 0;
+                person.Home = local;
+                person.RangeHome = 0;
+                person.CantWalk = true;
+                person.MoveToWorld(local, Land);
+            }
+            finally
+            {
+                staff.Delete();
+            }
+        }
+
+        internal static void Trade(string action, Mobile from, Mobile shop, Item stock, int price, int tax)
+        {
+            if (Boot != 1 || Visitor == null || (shop != Stall && from != Visitor))
+                return;
+            Record("trade", action, DateTime.UtcNow.Ticks, Updates, from.Serial.Value, shop.Serial.Value,
+                stock == null ? 0 : stock.Serial.Value, price, tax, Stall.HoldGold,
+                Cash(Visitor.Backpack), Cash(Visitor.FindBankNoCreate()), from is ResidentMobile);
+        }
+
+        private static void Update()
+        {
+            ++Updates;
+            if (Visitor.NetState == null || Boot != 1)
+            {
+                Previous = 0;
+                return;
+            }
+            long stamp = Stopwatch.GetTimestamp();
+            if (Previous != 0)
+                Gaps.Add((int)((stamp - Previous) * 1000000L / Stopwatch.Frequency));
+            Previous = stamp;
+        }
+
+        private static void Roster(string cut)
+        {
+            List<string> roster = new List<string>();
+            int value = 0;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                Need(p != null && body.Account == null && !body.Player && body.NetState == null && !body.Deleted &&
+                    body.Serial.Value == p.Serial && body.Incarnation == p.Incarnation && body.ProfileKey == p.Id &&
+                    p.Request != null && p.Request.StartsWith("fair-") && body.Kit != null &&
+                    body.Kit.Valid(body, p) && body.Backpack != null && TradeBook.Funded(p) == 1000, "custody");
+                int grants = 0;
+                foreach (SettlementRecord bill in p.Transactions)
+                    if (bill.Kind == "Grant")
+                    {
+                        Need(bill.Gold == 1000 && bill.State == "Settled", "grant");
+                        ++grants;
+                    }
+                Need(grants == 1, "issue");
+                roster.Add(String.Join(" ", p.Request, p.Id, p.Incarnation, p.Serial, p.X, p.Y, p.Z,
+                    p.MapIndex, SettlementPlan.Career(p), body.Backpack.Serial.Value, body.Kit.Basis));
+                value += body.Kit.Basis;
+            }
+            roster.Sort(StringComparer.Ordinal);
+            using (SHA256 hash = SHA256.Create())
+                Record("roster", cut, ++RosterReads, roster.Count, value,
+                    BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(String.Join("\n", roster)))).Replace("-", ""));
+        }
+
+        private static int Cash(Container pack)
+        {
+            return pack == null ? -1 : pack.GetAmount(typeof(Gold));
+        }
+
+        private static void Cut(string cut)
+        {
+            Need(ResidentRegistry.Healthy && !DialogueProvider.Available && ResidentRegistry.ActiveCount == 400 &&
+                ResidentRegistry.Count == 400 && Accounts.Count == 872 && !Visitor.Deleted &&
+                Stall.Owner == Visitor && !Stall.Deleted && !Neighbor.Deleted, "fixture");
+            Item item = World.FindItem((Serial)Parcel);
+            Mobile actor = item == null ? null : item.RootParent as Mobile;
+            VendorItem offer = item == null ? null : Stall.GetVendorItem(item);
+            int hour, minute;
+            Server.Items.Clock.GetTime(Land, Market.X, Market.Y, out hour, out minute);
+            Record("cut", cut, DateTime.UtcNow.Ticks, Updates, Visitor.Serial.Value, Visitor.NetState != null,
+                Visitor.Map.MapIndex, Visitor.X, Visitor.Y, Visitor.Z, Visitor.InRange(Stall, 3),
+                Visitor.CanSee(Neighbor), Visitor.Backpack.Serial.Value, Cash(Visitor.Backpack), Cash(Visitor.FindBankNoCreate()),
+                Stall.Serial.Value, Stall.HoldGold, Parcel, item == null ? 0 : item.Amount,
+                actor == null ? 0 : actor.Serial.Value, actor is ResidentMobile, offer == null ? -1 : offer.Price,
+                StallOrder.Mature(offer), ResidentRegistry.Paused, hour, minute);
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Boot >= 0 && Boot <= 2 && Core.Service && account != null && !account.Banned &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && NetState.Instances.Count == 0 &&
+                Accounts.Count == 872 && ResidentRegistry.Healthy && !DialogueProvider.Available, "startup");
+            if (Boot == 0)
+            {
+                SetUp(account);
+                ResidentRegistry.Pause(false);
+                ResidentRegistry.FairDistricts();
+                ResidentRegistry.Pause(true);
+            }
+            else
+            {
+                Visitor = account[0] as PlayerMobile;
+                Parcel = Int32.Parse(File.ReadAllText("_lw0/fair-stock.tsv"));
+            }
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                if (m is PlayerVendor && ((PlayerVendor)m).Owner == Visitor)
+                {
+                    Need(Stall == null, "two-stalls");
+                    Stall = (PlayerVendor)m;
+                }
+                if (m.GetType() == typeof(Citizens))
+                {
+                    Need(Neighbor == null, "two-citizens");
+                    Neighbor = (Citizens)m;
+                }
+            }
+            Need(account.Count == 1 && Visitor != null && Visitor.Account == account && Visitor.Player &&
+                Visitor.AccessLevel == AccessLevel.Player && Visitor.NetState == null && Visitor.Backpack != null &&
+                Stall != null && Neighbor != null && ResidentRegistry.Paused, "visitor");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && NetState.Instances.Count == 1 &&
+                    Visitor.Map == Stall.Map && Visitor.InRange(Stall, 3), "login");
+                ResidentRegistry.Pause(false);
+                Cut("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(e.Mobile == Visitor && Boot == 1, "disconnect");
+                ResidentRegistry.Pause(true);
+                Cut("disconnect");
+            };
+            LocalTalk.Observed += delegate(Mobile listener, Mobile speaker, string kind)
+            {
+                if (listener == Visitor)
+                    Record("reply", DateTime.UtcNow.Ticks, Updates, speaker.Serial.Value, kind.Replace('/', '-'),
+                        listener.CanSee(speaker), listener.InRange(speaker, 3));
+            };
+            Core.Slice += Update;
+            Session.Observed += delegate(string cut)
+            {
+                Cut(cut);
+                if (cut == "started" || cut == "end")
+                    Roster(cut);
+                if (cut != "saved")
+                    Crowd.Observe(cut, Boot);
+                if (cut == "end")
+                {
+                    Gaps.Sort();
+                    Record("loop", Gaps.Count, Gaps.Count == 0 ? 0 : Gaps[(95 * Gaps.Count - 1) / 100],
+                        Gaps.Count == 0 ? 0 : Gaps[Gaps.Count - 1], Gaps.FindAll(n => n > 500000).Count);
+                }
+            };
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(Boot < 2 && Visitor.NetState == null && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Paused && ResidentRegistry.Healthy && RosterReads == 2, "write");
+        }
+    }
+}
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static partial class ResidentRegistry
+    {
+        private static bool FairOpening(Map map, string district, Point3D p, string category)
+        {
+            if (Locality.Label(map, p) != district || !Locality.At(map, p).Offers(category) ||
+                !SiteScan.Home(map, p) || !HomeQuotas.Available(State.People, map, p) ||
+                !StandingSpots.Available(map, p, null, DateTime.UtcNow))
+                return false;
+            return map != Map.Sosaria || Math.Max(Math.Abs(p.X - 2976), Math.Abs(p.Y - 1016)) > 2;
+        }
+
+        // Re-use only artificial homes from the December world exercise. The sterile map
+        // has different obstacles. Check a public site in that same district before admission.
+        internal static void FairDistricts()
+        {
+            int index = 0;
+            StringBuilder placed = new StringBuilder();
+            foreach (string line in File.ReadAllLines("Data/Shardfolk/VisitRoster.tsv"))
+            {
+                string[] part = line.Split('\t');
+                Map map = Map.Maps[Int32.Parse(part[0])];
+                Point3D source = new Point3D(Int32.Parse(part[1]), Int32.Parse(part[2]), Int32.Parse(part[3]));
+                string district = part[4], job = part[5];
+                string category = CraftChoice.Requested(job) >= 0 ? "Crafter" : FieldWork.Requested(job) != null ? "Miner" : job;
+                Point3D site = Point3D.Zero;
+                for (int d = 0; d <= 18 && site == Point3D.Zero; ++d)
+                    for (int x = source.X - d; x <= source.X + d && site == Point3D.Zero; ++x)
+                        for (int y = source.Y - d; y <= source.Y + d && site == Point3D.Zero; ++y)
+                        {
+                            if (Math.Max(Math.Abs(x - source.X), Math.Abs(y - source.Y)) != d)
+                                continue;
+                            Point3D p = new Point3D(x, y, source.Z);
+                            if (FairOpening(map, district, p, category))
+                                site = p;
+                            else
+                            {
+                                p = new Point3D(x, y, map.GetAverageZ(x, y));
+                                if (p.Z != source.Z && FairOpening(map, district, p, category))
+                                    site = p;
+                            }
+                        }
+                string key = "fair-" + index;
+                if (site == Point3D.Zero || !CraftChoice.Enabled(job) ||
+                    !AdmitCareer(map, site, job, key, null).StartsWith("Created."))
+                    throw new InvalidDataException("Admission failure " + index);
+                ResidentRecord p0 = Requests[key];
+                if (p0.MapIndex != map.MapIndex || p0.X != site.X || p0.Y != site.Y || p0.Z != site.Z ||
+                    !String.Equals(SettlementPlan.Career(p0), job, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Admission mismatch " + index);
+                placed.AppendLine(String.Join("\t", "home", index, p0.Serial, p0.MapIndex, p0.X, p0.Y, p0.Z, job));
+                ++index;
+            }
+            File.AppendAllText("_lw/fair.tsv", placed.ToString());
+        }
+    }
+}

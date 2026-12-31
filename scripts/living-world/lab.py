@@ -829,8 +829,11 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         event["stepStates"] = steps
     dual_cadence |= first
     if stamped is not None or file.exists():
-        if meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
+        fair = meta["args"].get("visit_aid") == "fair"
+        if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
+            if fair:
+                require(count == 871, "Expected the synthetic market population")
             if meta["args"]["probe"] == "KitBridge":
                 require(count == 1, "Unexpected upgrade slot count")
             if meta["args"]["probe"] == "ContractSave":
@@ -860,7 +863,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                     record["clients"] <= visiting * int(staff_client(meta["args"]["label"], event["index"]) if meta["args"].get("visit_saves")
                                                        else event["index"] < 2) and
                     record["accounts"] == event.get("locked", 0) + visiting + int(
-                        meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic") and any(
+                        meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")

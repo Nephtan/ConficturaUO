@@ -2948,3 +2948,7 @@ lw428 uses the same December 23 copy with 633 new offline originals, all 32 anon
 ## 2026-12-31 15:53 UTC · M4-157 · Night activity and recovery at 400 plus 1,505
 
 The registered isolated test at 7457a720 gave every requesting double a turn in each interval (170/170 then 149/149). It recorded 1,905 quiet choices, no walks or visits. Of 2,864 holds, at least 956 went unused. Some doubles waited 40 s. All residents who retried received at least one offer in each interval. Individual waits remained open. Warm callback p95 424.41 ms, enclosing interval p95 483.18 ms, one over 500 ms. Virtual peak 1,757.4 MiB. Both link cohorts, 400 identities, all 1,716 transaction summaries, six slots and the 66-file G31 cold read reconciled. Daylight, connected play and endurance remain open. See M4.md and launch_activity.py.
+
+## 2026-12-31 16:02 UTC · M4-158 · Register the connected Britain market with 400 residents and 871 doubles
+
+Sterile ClassicUO case lw429. Prepared admissions and a player stall, ordinary conversation and any naturally chosen purchase, plus an independent count of double activity and paired reopen. Offline controls rejected seven bad records. Corrected the lab reserve and quantified widespread completed waits in M4-157.
