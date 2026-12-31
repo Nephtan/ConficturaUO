@@ -2968,3 +2968,7 @@ lw430 at acc0fb6f completed two x64 boots, 400 admissions and 1,505 linked doubl
 ## 2026-12-31 16:58 UTC · M4-162 · Prepare elapsed-day observations and service diagnostics without changing the game
 
 Reserved lw431 for a supervised wall-clock comparison at 400 residents after the connected x64 check. Source-only legacy build and sparse replay of the prior 31 measurements succeeded. The elapsed-day observation is for service, pressure and settlement across time, not an additional backup prerequisite. No new runtime evidence.
+
+## 2026-12-31 17:09 UTC · M4-163 · Register the uninstrumented x64 executable for a connected world save
+
+The connected Player path precedes the longer lw431 observation. Prepared 6,777 staged scripts, seven negative reader cases, and the unchanged lw429 historical read. No client or save credit yet.

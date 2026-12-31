@@ -611,7 +611,7 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "Visit":
         import viewer
         viewer.prepare(sys.modules[__name__], meta, env)
-    if args.probe in ("Progression", "Visit", "Census"):
+    if args.probe in ("Progression", "Visit", "Census") and not linked_visit(args):
         require(args.world == "empty", "No property records outside a synthetic fixture")
         install(meta, "BankWitness")
         mobile = safe(stage / SCRIPT / "Mobiles/Base/PlayerMobile.cs")
@@ -728,7 +728,8 @@ def prepare(meta, args, predecessor=None):
                 isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
-    elif args.world == "frozen" and args.probe == "SaveTown" and args.label in ("lw427","lw428","lw430","lw431"):
+    elif linked_visit(args) or (args.world == "frozen" and args.probe == "SaveTown"
+                                and args.label in ("lw427","lw428","lw430","lw431")):
         import crowd
         meta["input"] = crowd.project(sys.modules[__name__])
     elif args.world == "frozen":
@@ -802,6 +803,10 @@ def staff_client(label, index):
     return index in ((1, 2, 3) if label in ("lw392", "lw396") else (1, 2))
 
 
+def linked_visit(args):
+    return args.label == "lw432" and args.probe == "Visit" and getattr(args, "visit_aid", None) == "linked"
+
+
 def viewer_once(args):
     return any(getattr(args, k, False) for k in ("visit_tailor", "visit_display", "visit_plots", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_desk"))
 
@@ -829,11 +834,12 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         event["stepStates"] = steps
     dual_cadence |= first
     if stamped is not None or file.exists():
-        fair = meta["args"].get("visit_aid") == "fair"
+        linked = meta["args"].get("visit_aid") == "linked"
+        fair = linked or meta["args"].get("visit_aid") == "fair"
         if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
             if fair:
-                require(count == 871, "Expected the synthetic market population")
+                require(count == (2123 if linked else 871), "Expected the synthetic market population")
             if meta["args"]["probe"] == "KitBridge":
                 require(count == 1, "Unexpected upgrade slot count")
             if meta["args"]["probe"] == "ContractSave":
@@ -845,6 +851,8 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] in ("lw427","lw428","lw430","lw431"):
                 expected = 2123 if meta["args"]["label"] in ("lw428","lw430","lw431") else 1490
                 require(count == expected, "Expected exactly the locked cohort")
+            elif linked:
+                require(meta["args"]["label"] == "lw432" and count == 2123, "Incorrect connected population")
             else:
                 require(0 < count <= 1500, "Slot population bounds")
             require(count == meta.setdefault("locked", count), "Slot population drift")
@@ -863,7 +871,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                     record["clients"] <= visiting * int(staff_client(meta["args"]["label"], event["index"]) if meta["args"].get("visit_saves")
                                                        else event["index"] < 2) and
                     record["accounts"] == event.get("locked", 0) + visiting + int(
-                        meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair") and any(
+                        meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair", "linked") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
             require(record["carry"] == 0, "Unfinished timer batch")
@@ -992,7 +1000,7 @@ def launch(meta, args, env, index, write):
         seconds = 8
     if "nativeGate" in meta and index == 3:
         seconds = 6
-    automatic = (args.probe == "Cadence" and index == 1) or (args.probe in ("SaveTown", "SavePhase") and index == 0)
+    automatic = ((linked_visit(args) or args.probe == "Cadence") and index == 1) or (args.probe in ("SaveTown", "SavePhase") and index == 0)
     if args.probe in ("SaveTown", "SavePhase"):
         count = 3 if args.probe == "SaveTown" and args.label == "lw431" else 2
         require(index in range(count) and write == (index == 0), "Unexpected save series boot")
@@ -1157,7 +1165,9 @@ def launch(meta, args, env, index, write):
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
     action = "client visit" if client else "save" if write else "read"
-    if automatic:
+    if linked_visit(args) and automatic:
+        action = "connected save"
+    elif automatic:
         action = ("directed timer callbacks" if args.probe in ("SaveTown","SavePhase") and
                   args.label != "lw431" else "wait for configured timer")
     print("Starting", args.world, index, action, flush=True)
@@ -1181,7 +1191,7 @@ def launch(meta, args, env, index, write):
                 observer.start(sys.modules[__name__], folder, meta)
             check = 0
             ready = None
-            extended = args.probe == "SaveTown" and args.label in ("lw430","lw431")
+            extended = linked_visit(args) or (args.probe == "SaveTown" and args.label in ("lw430","lw431"))
             if extended:
                 import wide_world
                 event["commitSamples"] = []
@@ -1476,6 +1486,9 @@ def launch(meta, args, env, index, write):
     elif getattr(args, "visit_watch", False):
         import watch_britain
         watch_britain.seal(sys.modules[__name__], event, folder)
+    elif linked_visit(args):
+        import visit_linked
+        visit_linked.seal(sys.modules[__name__], event, index)
     elif args.probe == "Visit":
         viewer.seal(sys.modules[__name__], event, index, tailor=getattr(args, "visit_tailor", False),
                     display=getattr(args, "visit_display", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False),
@@ -1670,7 +1683,7 @@ def launch(meta, args, env, index, write):
         require(1 <= len(data) <= 150 and all(re.fullmatch(
             r"(?:begin|done|person|sample)(?:\t[-a-zA-Z0-9]+)+", s) for s in data), "Census evidence")
         event["census"] = data
-    if args.probe in ("Progression", "Visit", "Census"):
+    if args.probe in ("Progression", "Visit", "Census") and not linked_visit(args):
         data = safe(folder / "property.tsv").read_text("utf-8-sig").splitlines()
         require(1 <= len(data) <= 10000 and all(re.fullmatch(
             r"(?:bank|child|add|remove)(?:\t[-a-zA-Z0-9_.]+)+", s) for s in data), "Property evidence")
@@ -1762,6 +1775,8 @@ def launch(meta, args, env, index, write):
         require(write and not (folder / "save.tsv").exists(), "Unexpected manual cut")
         if args.probe in ("SaveTown", "SavePhase"):
             save_town.archive(sys.modules[__name__], meta, event)
+        elif linked_visit(args):
+            event.update(pair=verify_pair(), previous=verify_pair(True))
         else:
             cadence.archive(sys.modules[__name__], meta, event)
     elif write:
@@ -2309,10 +2324,12 @@ def main():
                 args.arch == "x86" and args.source == "HEAD" and not args.slots and not args.overlay and
                 not args.profile, "Sterile practice limits")
     if args.probe == "Visit":
-        require(args.world == "empty" and args.cold == (not getattr(args, "visit_watch", False)) and
+        require(args.world == ("frozen" if linked_visit(args) else "empty") and
+                args.cold == (not getattr(args, "visit_watch", False)) and
                 args.seconds == (480 if args.visit_party or markets else 300) and
                 args.cpu == "six" and
-                args.arch == "x86" and args.source == "HEAD" and (not args.overlay or close_candidate(args)) and
+                args.arch == ("x64" if linked_visit(args) else "x86") and args.source == "HEAD" and
+                (not args.overlay or close_candidate(args)) and
                 not args.people and args.periods == 1 and not args.slots, "Sterile player visit only")
     if args.probe == "Census":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.cpu == "six" and

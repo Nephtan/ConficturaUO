@@ -212,7 +212,7 @@ def series(lab, args, meta, used):
         verify(meta)
 
 
-def facts(boot, fixed, added=0, *, recovery=False):
+def facts(boot, fixed, added=0, *, recovery=False, single=False):
     rows = [x.split("\t") for x in boot["crowd"]]
     links = {}
     phases, periods, totals, plans = {}, {}, {}, {}
@@ -259,7 +259,7 @@ def facts(boot, fixed, added=0, *, recovery=False):
             assert n[0]>=n[3]+n[6] and n[0]>=n[1]>=n[4] and n[3]>=n[4] and n[6]>=n[7]
             assert n[7] == n[2]+n[5]+n[8]+(n[13]>0)
             plans[stage,actor] = n
-    cold = boot["index"]
+    cold = single or boot["index"]
     cuts = {"open","end"} if cold else {"open","snapshot","end"}
     if recovery and not cold:
         cuts.add("recovery")

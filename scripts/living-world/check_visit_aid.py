@@ -35,7 +35,9 @@ def preflight(spec=trial, observers=8):
         except StopSource:
             pass
     args, = options
-    assert args.arch == "x86" and args.source == "HEAD" and args.world == "empty" and args.cpu == "six"
+    linked = lab.linked_visit(args)
+    assert (args.arch,args.world) == (("x64","frozen") if linked else ("x86","empty"))
+    assert args.source == "HEAD" and args.cpu == "six"
     assert args.cold and args.periods == 1 and not args.people and not args.slots and not args.overlay
     meta = dict(args=vars(args), boots=[])
 
@@ -44,7 +46,7 @@ def preflight(spec=trial, observers=8):
         env["LW_LOCKED"] = "1"
 
     def stop(lab, args, meta, env):
-        assert env["LW_STERILE"] == env["LW_LOCKED"] == env["LW_WRITER"] == "1"
+        assert env["LW_STERILE"] == ("0" if linked else "1") and env["LW_LOCKED"] == env["LW_WRITER"] == "1"
         assert not (lab.stage/"Saves").exists() and len(meta["aidInputs"]["observe"]) == observers
         registry = register.proof(lab)["inputs"]
         print("Registry",registry,flush=True)

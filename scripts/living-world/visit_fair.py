@@ -172,10 +172,10 @@ def collect(lab, event, folder):
         event[name] = lines
 
 
-def pressure(event):
+def pressure(event, locked=871):
     import lab
     rows = event["rows"]
-    assert event["locked"] == 871 and not event.get("incomplete") and len(event["guard"]) == len(rows)
+    assert event["locked"] == locked and not event.get("incomplete") and len(event["guard"]) == len(rows)
     assert event["closedCounts"] == ["\t".join(str(row[k]) for k in lab.fields) for row in rows]
     q = []
     for ordinal, (line, row) in enumerate(zip(event["guard"], rows)):
@@ -183,7 +183,7 @@ def pressure(event):
         assert mark[:6] == list(map(str, (event["index"], ordinal, row["kind"], row["ms"],
                                              row["queue"], row["handles"])))
         poll = row["kind"] in ("pulse", "end")
-        assert row["accounts"] == 872 and row["residents"] == row["bodies"] == 400 and not row["carry"]
+        assert row["accounts"] == locked + 1 and row["residents"] == row["bodies"] == 400 and not row["carry"]
         assert 0 <= int(mark[6]) <= int(poll)*row["mobiles"]
         assert all(0 <= int(n) <= int(poll)*400 for n in mark[7:9])
         assert mark[9:] == [mark[8], "0", str(row["loops"] if poll else 0), "0", "-"]

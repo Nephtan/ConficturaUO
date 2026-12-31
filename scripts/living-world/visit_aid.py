@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:] == ["--visit-aid", "linked"]:
+        import visit_linked
+        return visit_linked.lock(lab)
     if sys.argv[-2:-1]==["--visit-aid"] and sys.argv[-1] in ("soul","magus"):
         import visit_school
         return visit_school.lock(lab)
@@ -49,6 +52,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") == "linked":
+        import visit_linked
+        return visit_linked.pin(meta)
     if meta["args"].get("visit_aid") in ("soul","magus"):
         import visit_school
         return visit_school.pin(meta)
@@ -89,7 +95,8 @@ def install(lab, meta):
         import visit_arcana as spec
     resident = meta["args"].get("visit_aid") == "resident"
     quiet = meta["args"].get("visit_aid") == "quiet"
-    fair = meta["args"].get("visit_aid") == "fair"
+    linked = meta["args"].get("visit_aid") == "linked"
+    fair = linked or meta["args"].get("visit_aid") == "fair"
     bid = meta["args"].get("visit_aid") == "bid"
     clinic = meta["args"].get("visit_aid") == "clinic"
     sacrifice = meta["args"].get("visit_aid") == "sacrifice"
@@ -107,7 +114,9 @@ def install(lab, meta):
         import visit_sacrifice as spec
     if clinic:
         import visit_clinic as spec
-    if fair:
+    if linked:
+        import visit_linked as spec
+    elif fair:
         import visit_fair as spec
     if bid:
         import visit_bid as spec
@@ -115,7 +124,8 @@ def install(lab, meta):
         import visit_quiet as spec
     if resident:
         import visit_resident as spec
-    lab.require(meta["args"]["visit_aid"] == spec.ARGS[-1] and not meta["edits"] and meta["args"]["world"] == "empty"
+    lab.require(meta["args"]["visit_aid"] == spec.ARGS[-1] and not meta["edits"]
+                and meta["args"]["world"] == ("frozen" if linked else "empty")
                 and meta["args"]["label"] == spec.ARGS[0] and lab.git("rev-parse", "HEAD:Data") == spec.TREE,
                 "One disposable player only")
     sources = {}
@@ -138,7 +148,10 @@ def install(lab, meta):
             meta["probes"][path.stem[2:]] = lab.sha(path)
     if fair:
         spec.install(lab, meta, edit)
-        return guard(lab, base, edit, False, desk=True, fair=True)
+        guard(lab, base, edit, False, desk=True, fair=True)
+        if linked:
+            spec.integrity(lab, meta, edit)
+        return
     if resident or quiet or bid or clinic:
         spec.install(lab, meta, edit)
         return guard(lab, base, edit, True, quiet or bid or clinic, bid=bid, clinic=clinic)
@@ -228,6 +241,9 @@ def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=
 
 
 def collect(lab, event, folder):
+    if (folder/"linked.tsv").exists():
+        import visit_linked
+        return visit_linked.collect(lab, event, folder)
     if (folder/"clinic.tsv").exists():
         import visit_clinic
         return visit_clinic.collect(lab, event, folder)
@@ -257,6 +273,9 @@ def collect(lab, event, folder):
 
 
 def series(lab, args, meta, env):
+    if lab.linked_visit(args):
+        import visit_linked
+        return visit_linked.series(lab, args, meta, env)
     if getattr(args,"visit_aid",None) in ("soul","magus"):
         import visit_school as check
         env = dict(env,LW_SPECIALTY=args.visit_aid)
