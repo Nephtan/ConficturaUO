@@ -3072,3 +3072,7 @@ lw433 failed before service. Identical source inputs reproduced CS0246. Both cor
 ## 2026-12-31 23:06 UTC · M4-188 · Carry actual G31 links into the next session
 
 A fallen double at G18 and its matching tombstone were gone at G19. The original character persisted. Use 871 plus 633, preserve the exact saved links, and retain the G31 career aggregate.
+
+## 2026-12-31 23:07 UTC · M4-189 · Matched x64 comparison with three connected players
+
+Three synthetic seats, two login waves, 30 warm saves and all three cold reads. The 400 case answered 2,265 of 2,265 scheduled requests in the common 220 seconds. The save callback p95 was 345.61 ms. The update p95 rose 37.70% and ping rose 12.63% over original. Check the timer work before changing it.

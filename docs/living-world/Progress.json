@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T23:06:15Z",
-  "resume": "Finish the controlled client comparison, synthetic estate, in-place G31 session and connected speech. Keep all evidence with the most recent generation. Reconcile the seven suites and final inventory on the release candidate.",
+  "updated": "2026-12-31T23:07:15Z",
+  "resume": "Use the synthetic estate, the next G31 continuation with timing, and the connected speech cases. Resolve the game-loop and ping issues before final inventory and seven suites. Preserve the newest checkpoint.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -658,7 +658,8 @@
         "M4-168",
         "M4-182",
         "M4-186",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     {
@@ -781,7 +782,8 @@
         "M4-181",
         "M4-183",
         "M4-186",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     {
@@ -834,7 +836,8 @@
         "M4-169",
         "M4-176",
         "M4-177",
-        "M4-178"
+        "M4-178",
+        "M4-189"
       ]
     },
     {
@@ -1059,7 +1062,8 @@
         "M4-183",
         "M4-186",
         "M4-187",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     }
   ],
@@ -1862,7 +1866,8 @@
         "M4-168",
         "M4-182",
         "M4-186",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     "professionLivelihoods": {
@@ -2526,7 +2531,8 @@
         "M4-181",
         "M4-183",
         "M4-186",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     "allHenchmen": {
@@ -2589,7 +2595,8 @@
         "M4-169",
         "M4-176",
         "M4-177",
-        "M4-178"
+        "M4-178",
+        "M4-189"
       ]
     },
     "normalClassicUO": {
@@ -2914,7 +2921,8 @@
         "M4-183",
         "M4-186",
         "M4-187",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     "restoreRollback": {
@@ -3150,7 +3158,8 @@
         "M4-175",
         "M4-179",
         "M4-186",
-        "M4-188"
+        "M4-188",
+        "M4-189"
       ]
     },
     "cleanShutdown": {
@@ -16282,6 +16291,15 @@
       "summary": "Carry actual G31 links into the next session",
       "receipts": [
         "m4-186-lifetime.json"
+      ]
+    },
+    "M4-189": {
+      "utc": "2026-12-31T23:07:15Z",
+      "summary": "Matched x64 comparison with three connected players",
+      "receipts": [
+        "lw439.json.gz",
+        "lw434.json.gz",
+        "lw435.json.gz"
       ]
     }
   }
