@@ -71,8 +71,9 @@ namespace Server.Custom.Confictura.Shardfolk
             return "Aye, we've spoken. Good to see a friendly face on the road.";
         }
 
-        internal static string Reply(Mobile actor, Mobile visitor, Voice role, Topic topic, DateTime now)
+        internal static string Reply(Mobile actor, Mobile visitor, Voice role, Topic topic, DateTime now, out bool personal)
         {
+            personal = topic == Topic.Memory;
             if (Identify(actor) != role || (role != Voice.Double && role != Voice.Henchman))
                 return null;
             CharacterClone copy = actor as CharacterClone;
@@ -81,7 +82,7 @@ namespace Server.Custom.Confictura.Shardfolk
             switch (topic)
             {
                 case Topic.Supplies:
-                    return copy == null ? null : CompanionLife.Supplies(copy, visitor);
+                    return copy == null ? null : CompanionLife.Supplies(copy, visitor, out personal);
                 case Topic.Memory:
                     if (copy == null && familiar)
                         return Remembered((BaseCreature)actor, CompanionMemory.LastGift(actor, visitor, now));
@@ -101,7 +102,10 @@ namespace Server.Custom.Confictura.Shardfolk
                         return master ? "I can use bandages for the road. Ask for a report to check my supplies." :
                             "My service is promised already.";
                     if (copy.CheckTeachingMatch(visitor))
+                    {
+                        personal = true;
                         return "We've a lesson pending. The next coins you hand me are for training.";
+                    }
                     return "I don't trade, but I can tell you about my work.";
                 case Topic.Day:
                     if (copy != null)
@@ -119,7 +123,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         "I haven't a lesson to offer you right now.";
             }
             // Directions and public color use the same floor and site checks as other speakers.
-            return LocalTalk.Reply(actor, visitor, role, topic, now);
+            return LocalTalk.Reply(actor, visitor, role, topic, now, out personal);
         }
     }
 }

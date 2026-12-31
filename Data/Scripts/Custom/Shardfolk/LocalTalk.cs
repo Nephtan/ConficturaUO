@@ -5,8 +5,8 @@ using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // Only the final, unclaimed utterance may start one exchange. Authored
-    // answers are private to the questioner and never execute a game command.
+    // Only the final, unclaimed utterance may start one exchange. Delivering
+    // a reply never submits another command or speech event.
     internal static partial class LocalTalk
     {
         internal enum Topic { None, Place, Work, Day, Memory, Local, News, Study, Greeting, Thanks, Farewell, Trade, Origin, Banking, Shopping, Healer, Forge, Anvil, Supplies,
@@ -428,8 +428,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal static string Reply(Mobile actor, Mobile listener, Voice role, Topic topic, DateTime utc)
+        internal static string Reply(Mobile actor, Mobile listener, Voice role, Topic topic, DateTime utc, out bool personal)
         {
+            personal = topic == Topic.Memory;
             if (role == Voice.None || topic == Topic.None)
                 return null;
             if (topic == Topic.Origin && role != Voice.Resident)
@@ -482,7 +483,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (role == Voice.Traveler)
                         return PersonalReply(actor, TravelerTrade);
                     if (person != null)
-                        return ResidentEconomy.TradeReply(listener, resident);
+                        return ResidentEconomy.TradeReply(listener, resident, out personal);
                     return Work(role, null, actor);
                 case Topic.Memory:
                     if (resident != null)
@@ -658,7 +659,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 String.Equals(address, "folks", StringComparison.OrdinalIgnoreCase);
         }
 
-        // A greeting to the room can get one private, authored reply. Prefer a
+        // A greeting to the room can get one spoken reply. Prefer a
         // nearby sociable resident. Leave ambiguous personal addresses alone.
         private static Mobile InTheRoom(Mobile visitor, string name, DateTime now)
         {
@@ -900,15 +901,16 @@ namespace Server.Custom.Confictura.Shardfolk
                     Delay = Timer.DelayCall(TimeSpan.FromMilliseconds(75), Finish);
                     return;
                 }
+                bool personal = false;
                 bool assisted = reply != null && (Role != Voice.Double || reply.Length <= 103);
                 if (!assisted)
                     reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now, Noun) :
-                        CompanionTalk.Reply(actor, visitor, Role, Subject, now);
+                        CompanionTalk.Reply(actor, visitor, Role, Subject, now, out personal);
                 if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
                     reply = "[Offline double] " + reply;
                 bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
                 if (Close(valid) && valid)
-                    Deliver(visitor, actor, Role, Subject, reply, now, Range, Noun, assisted);
+                    Deliver(visitor, actor, Role, Subject, reply, now, Range, Noun, personal, assisted);
             }
 
             internal bool Close(bool answered)
@@ -1030,13 +1032,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (voice == Voice.None || (topic == Topic.Supplies && voice != Voice.Double) || !Eligible(visitor, actor, range))
                 return;
 
+            bool personal = false;
             if (topic == Topic.Performance)
             {
                 if (voice != Voice.Resident || visitor.AccessLevel != AccessLevel.Player)
                     return;
-                string offer = Recital.Ask((ResidentMobile)actor, visitor, range, now);
+                string offer = Recital.Ask((ResidentMobile)actor, visitor, range, now, out personal);
                 Begin(e, actor, now);
-                Deliver(visitor, actor, voice, topic, offer, now, range, noun);
+                Deliver(visitor, actor, voice, topic, offer, now, range, noun, personal);
                 return;
             }
 
@@ -1092,14 +1095,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 return;
             }
 
-            string reply = social ? Flavor(actor, visitor, voice, topic, now, noun) : Reply(actor, visitor, voice, topic, now);
+            string reply = social ? Flavor(actor, visitor, voice, topic, now, noun) : Reply(actor, visitor, voice, topic, now, out personal);
             if (String.IsNullOrEmpty(reply) || reply.Length > 120)
                 return;
 
             Pause turn = Begin(e, actor, now);
             if (group)
                 turn.RoomUntil = now.AddSeconds(20);
-            Deliver(visitor, actor, voice, topic, reply, now, range, noun);
+            Deliver(visitor, actor, voice, topic, reply, now, range, noun, personal);
         }
 
         private static Pause Begin(SpeechEventArgs e, Mobile actor, DateTime now)
@@ -1114,14 +1117,48 @@ namespace Server.Custom.Confictura.Shardfolk
             return pause;
         }
 
-        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply, DateTime now, int range, string noun, bool assisted = false)
+        // Mirror the audience of Mobile.DoSpeech, without re-entering its speech handlers.
+        // Say and Whisper use the general overhead range, which is wider for both channels.
+        internal static void Speak(Mobile actor, string text, bool whisper)
+        {
+            MessageType type = whisper ? MessageType.Whisper : MessageType.Regular;
+            int hue = whisper ? actor.WhisperHue : actor.SpeechHue;
+            IPooledEnumerable listeners = actor.GetClientsInRange(whisper ? 1 : 15);
+            Packet packet = null;
+            try
+            {
+                foreach (NetState client in listeners)
+                {
+                    Mobile listener = client.Mobile;
+                    if (listener == null || listener.NetState != client || !listener.CanSee(actor) ||
+                        (!Mobile.NoSpeechLOS && listener.Player && !listener.InLOS(actor)))
+                        continue;
+
+                    if (packet == null)
+                        packet = Packet.Acquire(new UnicodeMessage(actor.Serial, actor.Body, type, hue,
+                            3, actor.Language, actor.Name, text));
+                    client.Send(packet);
+                }
+            }
+            finally
+            {
+                Packet.Release(packet);
+                listeners.Free();
+            }
+        }
+
+        private static void Deliver(Mobile visitor, Mobile actor, Voice voice, Topic topic, string reply,
+            DateTime now, int range, string noun, bool personal, bool assisted = false)
         {
             NetState session = visitor.NetState;
             if (session == null || !session.Running || session.Socket == null || session.Mobile != visitor)
                 return;
             bool gesture = voice == Voice.Animal || voice == Voice.Hostile;
-            actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
-                gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, session);
+            if (!personal && (voice == Voice.Resident || voice == Voice.Double))
+                Speak(actor, reply, range == 1);
+            else
+                actor.PrivateOverheadMessage(gesture ? MessageType.Emote : MessageType.Regular,
+                    gesture ? actor.EmoteHue : actor.SpeechHue, false, reply, session);
             ResidentStats.Add(ResidentEvent.Answered);
             ResidentStats.Add(assisted ? ResidentEvent.Assisted : ResidentEvent.Authored);
             if (topic == Topic.Greeting)

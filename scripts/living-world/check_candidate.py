@@ -67,7 +67,7 @@ def catalogue(blob):
     return hashes, uses
 
 
-def analyze(files, data):
+def analyze(files, data, *, replaced=108):
     rows, uses = catalogue(data)
     previous, formerly = catalogue(git("show", BEFORE+":"+CSV))
     hashes = {path:sha256(canonical(blob).encode("utf-8")).hexdigest().upper()
@@ -79,7 +79,7 @@ def analyze(files, data):
     assert set(rows) == found
     assert len(uses) == 9869 and len(formerly) == 9857
     assert not previous.keys()-rows.keys() and len(rows)-len(previous) == 9
-    assert sum(hashes[k]!=v for k,v in previous.items()) == 108
+    assert sum(hashes[k]!=v for k,v in previous.items()) == replaced
     assert not any(formerly[k]!=uses[k] for k in uses.keys() & formerly.keys())
     assert len(uses.keys()-formerly.keys()) == 15 and len(formerly.keys()-uses.keys()) == 3
     blocked = lambda x: {k for k,v in x.items() if v == "BlockedInCombat"}
@@ -93,8 +93,8 @@ def analyze(files, data):
         print(project, n, "project entries matched")
 
 
-def material():
-    assert git("rev-parse","HEAD:Data").decode().strip() == DATA
+def material(expected=DATA):
+    assert git("rev-parse","HEAD:Data").decode().strip() == expected
     assert not git("status","--porcelain","--untracked-files=all","--","Data","ConficturaServer.exe")
     stems = ("Data/Scripts", "Data/System/Source", "Data/System/CFG/Assemblies.cfg", "Data/TurnBasedCombat")
     raw = git("archive","--format=zip","-0","HEAD",*stems)
@@ -160,7 +160,7 @@ public static class ReadCompatibility
 """
 
 
-def component(files, linked, csv_bytes):
+def component(files, linked, csv_bytes, *, hearing=False):
     # Build only the stock script library and a reader entry point. No Core.Main, Initialize or world.
     compiler = Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework/v4.0.30319/csc.exe"
     base = ROOT/"output"
@@ -186,9 +186,13 @@ def component(files, linked, csv_bytes):
         refs = ["ConficturaServer.exe","System.Core.dll"]+[x.strip() for x in
             files["Data/System/CFG/Assemblies.cfg"].decode("utf-8-sig").splitlines() if x.strip().endswith(".dll")]
         sources = sorted(name for name in files if name.startswith("Data/Scripts/") and name.endswith(".cs"))
-        for target, source, options, libraries in (
-            ("Scripts.dll", sources, ["/target:library", "/define:Framework_2_0"], refs),
-            ("Read.exe", ["Read.cs"], ["/target:exe"], refs+["Scripts.dll"])):
+        tasks = [("Scripts.dll", sources, ["/target:library", "/define:Framework_2_0"], refs),
+                 ("Read.exe", ["Read.cs"], ["/target:exe"], refs+["Scripts.dll"])]
+        if hearing:
+            (stage/"Data/System/CFG/body.cfg").write_bytes(git("show","HEAD:Data/System/CFG/body.cfg"))
+            (stage/"Hearing.cs").write_bytes((lab.here/"CheckHearing.cs.txt").read_bytes())
+            tasks.append(("Hearing.exe", ["Hearing.cs"], ["/target:exe"], refs+["Scripts.dll"]))
+        for target, source, options, libraries in tasks:
             rsp = ["/platform:x64","/nologo","/unsafe","/optimize+","/warn:4","/out:"+target]+options
             rsp += ['/reference:"'+name+'"' for name in libraries]+['"'+str(Path(name))+'"' for name in source]
             (stage/"verify.rsp").write_text("\n".join(rsp),encoding="utf-8-sig")
@@ -200,6 +204,11 @@ def component(files, linked, csv_bytes):
                   log.count("error CS"), "errors", flush=True)
             if result.returncode:
                 raise ValueError([x[:150] for x in log.splitlines() if "error CS" in x][:3])
+        if hearing:
+            result = subprocess.run([str(stage/"Hearing.exe")], cwd=stage, env=env,
+                        creationflags=subprocess.CREATE_NO_WINDOW, capture_output=True, timeout=30)
+            print(result.stdout.decode("utf-8","replace").strip(),flush=True)
+            assert result.returncode == 0, result.stderr.decode("utf-8","replace")[:1200]
         register = stage/CSV
         register.parent.mkdir(parents=True)
         old = git("show",BEFORE+":"+CSV)

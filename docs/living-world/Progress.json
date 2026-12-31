@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T19:23:04Z",
-  "resume": "Keep lw431 active and bind its G31 before the continuing session. Add the matched comparison, sterile estate and continued-session launcher changes at that handoff. Exercise the remaining staff revival button and repeated Player speech after an AccessLevelStone switch together, without resetting the continuing world. Preserve the seven-suite controls.",
+  "updated": "2026-12-31T19:35:26Z",
+  "resume": "Verify the speech change against the new source and package, update all prospective registrations and give it the matched, connected and estate tests. Keep the running save series and original G31 intact. Start the next operational session from that actual cut. Retain the pending player guide wording until the connected result.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -132,7 +132,8 @@
         "M4-150",
         "M4-167",
         "M4-170",
-        "M4-172"
+        "M4-172",
+        "M4-176"
       ]
     },
     {
@@ -278,7 +279,8 @@
         "M4-159",
         "M4-161",
         "M4-166",
-        "M4-174"
+        "M4-174",
+        "M4-176"
       ]
     },
     {
@@ -754,7 +756,8 @@
         "M4-160",
         "M4-161",
         "M4-164",
-        "M4-170"
+        "M4-170",
+        "M4-176"
       ]
     },
     {
@@ -804,7 +807,8 @@
         "M4-43",
         "M4-112",
         "M4-165",
-        "M4-169"
+        "M4-169",
+        "M4-176"
       ]
     },
     {
@@ -1173,7 +1177,8 @@
         "M4-150",
         "M4-167",
         "M4-170",
-        "M4-172"
+        "M4-172",
+        "M4-176"
       ]
     },
     "upstreamParity": {
@@ -1379,7 +1384,8 @@
         "M4-39",
         "M4-40",
         "M4-41",
-        "M4-42"
+        "M4-42",
+        "M4-176"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -2456,7 +2462,8 @@
         "M4-160",
         "M4-161",
         "M4-164",
-        "M4-170"
+        "M4-170",
+        "M4-176"
       ]
     },
     "allHenchmen": {
@@ -2516,7 +2523,8 @@
         "M4-43",
         "M4-112",
         "M4-165",
-        "M4-169"
+        "M4-169",
+        "M4-176"
       ]
     },
     "normalClassicUO": {
@@ -16100,6 +16108,11 @@
     "M4-175": {
       "utc": "2026-12-31T19:23:04Z",
       "summary": "Prepare a synthetic estate across both builds and both rollback boundaries",
+      "receipts": []
+    },
+    "M4-176": {
+      "utc": "2026-12-31T19:35:26Z",
+      "summary": "Apply native hearing rules to spoken replies and neighboring residents",
       "receipts": []
     }
   }

@@ -282,6 +282,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Supplies(CharacterClone body, Mobile visitor)
         {
+            bool personal;
+            return Supplies(body, visitor, out personal);
+        }
+
+        internal static string Supplies(CharacterClone body, Mobile visitor, out bool personal)
+        {
+            personal = false;
             Interest other;
             Interest trade = Best(body, out other);
             CompanionLife plan = body.Outing;
@@ -297,6 +304,7 @@ namespace Server.Custom.Confictura.Shardfolk
             int needed = trade.Requirement(out advice);
             if (CompanionParty.Guide(body) == visitor && visitor.Backpack != null && visitor.Backpack.Parent == visitor)
             {
+                personal = true;
                 long held = Loose(visitor, trade.Supply);
                 advice += " I count " + held + " loose in your pack.";
                 if (held < needed)

@@ -246,7 +246,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     return;
                 Note(host, traveler, "company");
                 if (meeting != null && meeting.Subject == first.Serial && meeting.Value == second.Serial &&
-                    Neighborhood.Welcome(host, first, second, now))
+                    Neighborhood.Welcome(host, now))
                     Note(host, traveler, "welcome");
                 return;
             }

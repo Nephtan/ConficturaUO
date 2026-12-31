@@ -47,7 +47,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 from.SendMessage(Muted.Contains(from) ? "Personal conversation is muted." :
                     Opted(from) ? "Assisted conversation is on for this login." : "Personal conversation is local.");
                 from.SendMessage("Use [FolkTalk on, local, mute, share or forget. Ask someone by name, for example Mira, what brings you joy?");
-                from.SendMessage("Only you see the answer. People nearby can still hear what you say.");
+                from.SendMessage("People nearby can hear you and spoken replies from Shardfolk and offline doubles. Whisper at close range.");
+                from.SendMessage("Use the full name each time. Wait six seconds between questions or twenty before greeting the room again.");
                 from.SendMessage("On allows a fictional role, mood and question topic. Share adds one approved word for one question.");
                 return;
             }

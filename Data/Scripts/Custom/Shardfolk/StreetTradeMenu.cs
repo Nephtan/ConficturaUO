@@ -391,8 +391,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // An answer describes the same public visit as the context menu.
         // A request or sale still requires a separate, confirmed response.
-        internal static string TradeReply(Mobile from, ResidentMobile worker)
+        internal static string TradeReply(Mobile from, ResidentMobile worker, out bool personal)
         {
+            personal = false;
             StreetOffer offer = OpenOffer(worker, DateTime.UtcNow);
             if (offer != null)
             {
@@ -409,7 +410,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             BowEnquiry pending;
             if (Requests.TryGetValue(worker, out pending) && pending.Buyer == from && pending.Valid(DateTime.UtcNow))
+            {
+                personal = true;
                 return "I'm considering your bow request. Stay nearby. You haven't paid anything yet.";
+            }
             BowEnquiry enquiry = BowVisit(from, worker);
             if (enquiry != null)
                 return "I can try to make a plain bow. About " + enquiry.Estimate + " gold. Choose Buy to request one. No deposit.";

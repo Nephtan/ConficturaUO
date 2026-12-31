@@ -79,8 +79,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        internal static string Ask(ResidentMobile body, Mobile visitor, int range, DateTime now)
+        internal static string Ask(ResidentMobile body, Mobile visitor, int range, DateTime now, out bool personal)
         {
+            personal = false;
             ResidentRecord person = ResidentRegistry.ActiveProfile(body);
             PlayerMobile customer = visitor as PlayerMobile;
             if (person == null || person.Job != "Socialite" || customer == null)
@@ -96,9 +97,15 @@ namespace Server.Custom.Confictura.Shardfolk
             if (book == null)
                 return "I'm not ready to play yet. I need practice, music and a lute.";
             if (Active(customer))
+            {
+                personal = true;
                 return "You can still hear Knight's Minne. Wait for it to fade.";
+            }
             if (customer.PhysicalResistance >= customer.GetMaxResistance(ResistanceType.Physical))
+            {
+                personal = true;
                 return "My song can't raise your resistance any higher.";
+            }
             Recital song = new Recital(body, person, customer, book, range, now);
             if (!song.Current(now, false))
                 return "I can't perform here just now.";

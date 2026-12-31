@@ -3020,3 +3020,7 @@ Checked the exact x64 program, isolated continuation scripts, first and subseque
 ## 2026-12-31 19:23 UTC · M4-175 · Prepare a synthetic estate across both builds and both rollback boundaries
 
 Dry preparation only. The legacy compiler accepted the two staged script sets with the launcher edits exercised in memory. Ran check_estate_bridge.py --closed-376, original_estate.py --closed and estate_release.py --controls under scripts/living-world. All earlier outcomes stand. Preserve the 20-file original and the 43-file first paired cut in this empty synthetic fixture for the explicit rollback demonstration. It has no access to the operational test world. The sole native service continues to write normally. Verified all 440 references at its twelfth save with check_world_store.py --controls.
+
+## 2026-12-31 19:35 UTC · M4-176 · Apply native hearing rules to spoken replies and neighboring residents
+
+Owner-approved local gameplay candidate. Compared native 0xAE recipients and bytes with independent capture endpoints and both speech callbacks. Used check_hearing.py logic with the eight working script inputs over the frozen source. Regenerated the compatibility register in output/compat-m4-talk. Original component failures were a test-only symbol collision and a detached fixture. Full script library compiled, no server start. Real speech after an access change and the staff interface action remain for a combined connected visit. Earlier connected private-answer results keep their original scope. No provider or live connection.

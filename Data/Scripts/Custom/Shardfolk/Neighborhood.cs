@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Server.Network;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
@@ -175,14 +174,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 ResidentTravel.CanTravel(speaker, record) && RoadGraph.PublicFloor(speaker.Map, speaker.Location);
         }
 
-        internal static bool Witness(Mobile viewer, Mobile first, Mobile second)
-        {
-            return ResidentRegistry.IsHumanOnline(viewer) && viewer.Alive && !viewer.Hidden &&
-                ActorRoutine.Perceives(viewer, first, 10) && ActorRoutine.Perceives(viewer, second, 10);
-        }
-
-        // Neighbors can know each other even on a quiet shard. Speak checks
-        // each human listener independently before delivering either line.
+        // The speakers must perceive each other. Each listener hears only the speaker in range.
         private static bool CanConverse(ResidentMobile first, ResidentMobile second)
         {
             return Available(first) && Available(second) && first.Region == second.Region &&
@@ -192,19 +184,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Speak(ResidentMobile from, ResidentMobile to, string text)
         {
             from.Direction = from.GetDirectionTo(to);
-            // Say uses noLineOfSight=true. A single eligible spectator must not
-            // let others hear a conversation through a wall or from another room.
-            IPooledEnumerable viewers = from.GetClientsInRange(10);
-            try
-            {
-                foreach (NetState client in viewers)
-                    if (Witness(client.Mobile, from, to))
-                        from.PrivateOverheadMessage(MessageType.Regular, from.SpeechHue, false, text, client);
-            }
-            finally
-            {
-                viewers.Free();
-            }
+            LocalTalk.Speak(from, text, false);
             Action<ResidentMobile, ResidentMobile, string> report = Spoken;
             if (report != null)
                 report(from, to, text);
@@ -240,7 +220,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
-        internal static bool Welcome(ResidentMobile host, Mobile first, Mobile second, DateTime utc)
+        internal static bool Welcome(ResidentMobile host, DateTime utc)
         {
             const string line = "Two familiar faces. Good to see you together again.";
             int period;
@@ -259,8 +239,7 @@ namespace Server.Custom.Confictura.Shardfolk
             greeting.Quiet = utc.AddSeconds(interval);
             greeting.Forget = utc.AddSeconds(Math.Max(360, interval));
             Recent.Add(greeting);
-            host.PrivateOverheadMessage(MessageType.Regular, host.SpeechHue, false, line, first.NetState);
-            host.PrivateOverheadMessage(MessageType.Regular, host.SpeechHue, false, line, second.NetState);
+            LocalTalk.Speak(host, line, false);
             return true;
         }
 
