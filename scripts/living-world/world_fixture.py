@@ -11,7 +11,7 @@ from world_store import need
 # Only the unpaired input kept *within* the current chain is eligible here.
 # The identical original world is necessary for a comparison to a reader
 # without resident support and for the independent stable migration fixture.
-PURPOSE = {"lw433":"matched-original","lw434":"matched-400","lw435":"matched-idle",
+PURPOSE = {"lw439":"matched-original","lw434":"matched-400","lw435":"matched-idle",
            "reg29":"stable-upgrade"}
 PIN = "6c7b8217afb1a04a9cd3ca00bfe312dfc8b21f39457201be4f7c7f0fcb1f2460"
 

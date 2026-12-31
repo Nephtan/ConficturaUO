@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T22:36:02Z",
-  "resume": "Use the same G31 checkpoint projection for lw433, lw434 and lw435. Run the independent synthetic estate and resume G31 in place via lw437. Verify audience and staff actions through lw438, then the seven candidate suites and exact registration delta. Do not reset this world.",
+  "updated": "2026-12-31T22:44:30Z",
+  "resume": "Use the same G31 controlled projection for lw439, lw434 and lw435. Continue G31 in place after exact cohort reconciliation. Complete the synthetic estate, connected voices, seven candidate suites and discovery. No world reset.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -105,7 +105,8 @@
         "M4-177",
         "M4-179",
         "M4-185",
-        "M4-186"
+        "M4-186",
+        "M4-187"
       ]
     },
     {
@@ -1054,7 +1055,8 @@
         "M4-179",
         "M4-181",
         "M4-183",
-        "M4-186"
+        "M4-186",
+        "M4-187"
       ]
     }
   ],
@@ -1190,7 +1192,8 @@
         "M4-167",
         "M4-172",
         "M4-179",
-        "M4-186"
+        "M4-186",
+        "M4-187"
       ]
     },
     "projectTruth": {
@@ -2904,7 +2907,8 @@
         "M4-179",
         "M4-181",
         "M4-183",
-        "M4-186"
+        "M4-186",
+        "M4-187"
       ]
     },
     "restoreRollback": {
@@ -16257,6 +16261,13 @@
       "receipts": [
         "lw431.json.gz",
         "m4-186-stock.json"
+      ]
+    },
+    "M4-187": {
+      "utc": "2026-12-31T22:44:30Z",
+      "summary": "Fix comparison-only counters for the actual runtime compiler",
+      "receipts": [
+        "lw433.json.gz"
       ]
     }
   }

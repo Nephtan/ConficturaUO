@@ -3064,3 +3064,7 @@ Updated the source comparison through the speech package. Both registers check, 
 ## 2026-12-31 22:36 UTC · M4-186 · Preserve G31 after 30 warm saves and verify the stock x64 compiler
 
 The protected handoff matches lw431, all 400 identities, 66 paired files and six slots. Keep G25 as the separate recovery witness. The later x64 package compiled 6,770 scripts. Baseline doubles had 55,416 distance-gated turns. The onward probe checks actual local eligibility.
+
+## 2026-12-31 22:44 UTC · M4-187 · Fix comparison-only counters for the actual runtime compiler
+
+lw433 failed before service. Identical source inputs reproduced CS0246. Both corrected x64 script sets passed native compile-only. The failed control remains closed.

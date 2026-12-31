@@ -38,8 +38,8 @@ namespace LW
         private static long Horizon, Start, Returned, LastSignal, NeedRoom, Earliest;
         private static int Index, Target, Series, Act, Count, Pass, Saved, Witness, Branch;
         private static bool Busy, Asked, Final;
-        private static readonly HashSet<int> Worked = new HashSet<int>();
-        private static readonly HashSet<int> Thought = new HashSet<int>();
+        private static readonly Dictionary<int, byte> Worked = new Dictionary<int, byte>();
+        private static readonly Dictionary<int, byte> Thought = new Dictionary<int, byte>();
         private static int Actions, Thinks;
 
         private static void Need(bool ok, string reason)
@@ -169,7 +169,7 @@ namespace LW
         private static void Census(string label)
         {
             int copies = 0, nearby = 0, creatures = 0, seats = 0;
-            HashSet<int> owners = new HashSet<int>();
+            Dictionary<int, byte> owners = new Dictionary<int, byte>();
             foreach (Mobile m in World.Mobiles.Values)
             {
                 if (m == null || m.Deleted)
@@ -188,7 +188,7 @@ namespace LW
                 }
                 ++copies;
                 if (c.Original != null && !c.Original.Deleted)
-                    owners.Add(c.Original.Serial.Value);
+                    owners[c.Original.Serial.Value] = 1;
                 if (m.Map != null && m.Map != Map.Internal && m.Map.GetSector(m).Active)
                     ++nearby;
             }
@@ -224,7 +224,7 @@ namespace LW
                 {
                     if (actor is ResidentMobile)
                     {
-                        Worked.Add(actor.Serial.Value);
+                        Worked[actor.Serial.Value] = 1;
                         ++Actions;
                     }
                 };
@@ -257,7 +257,7 @@ namespace LW
             if (c != null && Array.IndexOf(Players, c.Original) < 0)
             {
                 ++Thinks;
-                Thought.Add(c.Serial.Value);
+                Thought[c.Serial.Value] = 1;
             }
         }
 

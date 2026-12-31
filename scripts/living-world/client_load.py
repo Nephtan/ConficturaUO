@@ -17,9 +17,9 @@ from matched import stage_files
 MAIN = "4a549cf5dc08db817eb39f424c0ec8e9baabe149"
 BASE_TREE = "ad45509ce2c0a4fcf73b0d8ad6730ceefece6f65"
 TREE = "073e097aab7b9c021479f039379b47cd805c79e9"
-ARMS = {"lw433": ("control", 0), "lw434": ("distributed", 400), "lw435": ("disabled", 0)}
-REGISTRY = {"control": "d4eec81359d8f8c7de9db76184e410cba7418e0a2bbbb4f1c1993ad0c8c3f923",
-            "integrated": "69816be0e99e1d0e48b41746d8bd6761ab0ded87439edc7b876e1b582c1a6851"}
+ARMS = {"lw439": ("control", 0), "lw434": ("distributed", 400), "lw435": ("disabled", 0)}
+REGISTRY = {"control": "73a80e2d8386d988a2b31d01e13dcc38bd40c7d039c6c736dba50d96fa2d9077",
+            "integrated": "8d8bd005d4d06c50c6b80826592e74d5f1e24facdced23ad006800d2be0c77c8"}
 SIGNAL = """        public static System.Action<Mobile, int, int> LWInbound;
         public static long LWSignal;
         public static int LWSignalCount;

@@ -15,8 +15,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Sample
         {
             internal int Tests, Passed;
-            internal HashSet<int> All = new HashSet<int>();
-            internal HashSet<int> Yes = new HashSet<int>();
+            internal Dictionary<int, byte> All = new Dictionary<int, byte>();
+            internal Dictionary<int, byte> Yes = new Dictionary<int, byte>();
         }
 
         private static readonly Sample[,] Entries = new Sample[4, 16];
@@ -29,11 +29,11 @@ namespace Server.Custom.Confictura.Shardfolk
             if (sample == null)
                 Entries[group, stage] = sample = new Sample();
             ++sample.Tests;
-            sample.All.Add(resident.Serial);
+            sample.All[resident.Serial] = 1;
             if (result)
             {
                 ++sample.Passed;
-                sample.Yes.Add(resident.Serial);
+                sample.Yes[resident.Serial] = 1;
             }
             return result;
         }
