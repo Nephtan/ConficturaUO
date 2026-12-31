@@ -102,9 +102,14 @@ def feed(path,trace):
 def host(folder, trace):
     args,meta = study.enrollment()
     meta["addressLimit"] = 2147483648
-    boot = dict(index=1, mixedTown="M4-2", observer={"active":True}, firstStep=study.STUDY,
-                save=True, workSeconds=480, locked=1486)
-    reader = publication.Publications(boot)
+    boot = dict(index=1, save=True, locked=1486)
+    reader = study.observe(boot,study.SECONDS[1])
+    assert boot["workshops"] and boot["openingSkills"] and boot["toolTown"]=="Britain"
+    skills = ["0\topening-skills\t1\tend\t1\t400\t1800\t400"]
+    lab.town_observations(boot,folder,data=skills,ticks=[])
+    assert boot["town"]==skills
+    refused(lab.town_observations,dict(boot,toolTown=None),folder,data=skills,ticks=[])
+    refused(lab.town_observations,dict(boot),folder,data=[skills[0].rsplit("\t",1)[0]],ticks=[])
     published = publication.publication_files(lab,folder)
     pending, = [i for i,m in enumerate(published) if "\tPENDING\t" in m]
     assert pending==sum(mixed.SAMPLES[:3])

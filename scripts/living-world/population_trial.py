@@ -153,7 +153,14 @@ def pin(meta,event,env,seconds):
             all(env.get("LW_"+k)==str(v) for k,v in dict(OWNER=1,ROSTER="staged",CYCLE=1,PEOPLE=25,
                 INDEX=i,SAVE=int(i<2),SECONDS=seconds,TWICE=0,STERILE=0,WRITER=1,LOCKED=1,ARCH="x86",DELAY=1).items()),
             "Unexpected mixed work")
-    event.update(firstStep=STUDY,mixedTown="M4-2",workshops=True,openingSkills=True,workSeconds=seconds,
+    return observe(event,seconds)
+
+
+def observe(event,seconds):
+    # Britain identifies the workshop reader with the Carpentry column as in lw356.
+    # Origin and profession for every resident come from Bind and registration().
+    event.update(firstStep=STUDY,mixedTown="M4-2",toolTown=mixed.SITES[0][1],workshops=True,
+                 openingSkills=True,workSeconds=seconds,
                  timed=True,observer={"active":True,"passive":True})
     return step_publication.Publications(event)
 
@@ -196,6 +203,11 @@ def preflight():
             opening = dict(env,LW_ARCH="x86",LW_INDEX=str(index),LW_SAVE=str(int(index<2)),LW_SECONDS=str(seconds))
             event = dict(index=index,save=index<2,batchSurplus=10)
             pin(meta,event,opening,seconds)
+            # Use the registered boot flags on the actual observation reader before launch.
+            sample = [] if index == 0 else ["0\topening-skills\t1\t%s\t1\t400\t1800\t400" %
+                                           ("end" if index == 1 else "opening")]
+            lab.town_observations(event,lab.stage,data=sample,ticks=[])
+            require(event["town"]==sample, "Unrecognized workshop evidence")
             for bad in (dict(opening,LW_OWNER="0"),dict(opening,LW_SAVE=str(int(index==2)))):
                 try:
                     pin(meta,event,bad,seconds)
