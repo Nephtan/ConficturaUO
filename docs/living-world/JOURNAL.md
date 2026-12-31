@@ -3092,3 +3092,7 @@ lw438. Nola answered the same named question after the pause. Both listeners rec
 ## 2026-12-31 23:39 UTC · M4-193 · Yield spare path searches to player input
 
 Preserved the first route allowance. Checked the eff57711 x64 script compile, project and compatibility registers, unchanged comparison controls, and the staged lw440 script pin. Historical performance failures stand until measured on the revised path. G32 remains the protected continuing save.
+
+## 2026-12-31 23:49 UTC · M4-194 · Route work and player response under load
+
+Closed the 400-resident retest against existing controls. Ping p95 5.07 ms. All 30 warm save callbacks and updates below 500 ms. Overall update p95 32.28 ms still fails. Read the wait component before changing service again. Continuing world unchanged at G32.
