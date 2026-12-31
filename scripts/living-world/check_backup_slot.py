@@ -94,6 +94,9 @@ def pinned_world(folder, files, receipt_sha256):
     match = re.fullmatch(r"(?:Most Recent|(?:Second|Third|Fourth|Fifth|Sixth) Backup) "
                          r"\(([1-9]\d?)-([1-9]\d?)-(\d{4}) (0|[1-9]\d?)-(\d\d)-(\d\d)\)", folder.name, re.ASCII)
     require(match and folder.parent.name == "Paired" and backups.name == "Backups", "unpublished slot")
+    # Windows can resolve a canonical spelling to a differently named directory.
+    # Match the label actually enumerated by AutoSave.Slots before trusting the receipt.
+    require(any(entry.name == folder.name for entry in folder.parent.iterdir()), "stored slot label")
     day, month, year, hour, minute, second = map(int, match.groups())
     datetime(year, month, day, hour, minute, second)
     key = generations(files)[0]
@@ -155,6 +158,26 @@ def receipt_cases(write, files, head, prev=None):
     pin.write_bytes(raw)
     slot(folder, head, prev, sha(raw).upper())
     refused(slot, folder, head, prev, "0"*64)
+    import stage_recovery as recovery
+    output = folder.parent.parent.parent/("readback" if prev else "first")
+    refused(recovery.unpack, folder, output, head, prev, "0"*64)
+    refused(recovery.unpack, folder, output, head, None if prev else head, sha(raw))
+    require(not output.exists() and not output.with_name(output.name+".writing").exists(), "partial copy")
+    count, n, size = recovery.unpack(folder, output, head, prev, sha(raw))
+    refused(recovery.unpack, folder, output, head, prev, sha(raw))
+    actual = {p.relative_to(output).as_posix():p.read_bytes() for p in output.rglob("*") if p.is_file()}
+    expected = {p:v for p,v in files.items() if p.startswith((STATE,"Info/"))}
+    for path in NATIVE:
+        expected[path] = expected[STATE+pointer.split()[0]+"/"+path] = files[path[6:]]
+    require(actual == expected and count == (66 if prev else 43) and count+n == len(actual)
+            and size == sum(map(len,actual.values())) and (output/"Info/Articles").is_dir()
+            and (output/"Info/Custom").is_dir() and all((folder/p).read_bytes()==v for p,v in files.items()),
+            "recovery copy mismatch")
+    spelling = label + " (1-7-2026 0-01-03)"
+    wrong = write("Backups/Paired/" + spelling.lower(), files)
+    refused(slot, wrong, head, prev, sha(raw))
+    # Case-sensitive filesystems already reject the canonical alias as missing.
+    refused(slot, wrong.with_name(spelling), head, prev, sha(raw))
     if prev is None:
         (folder/"Info/Articles").rmdir()
         refused(slot, folder, head, prev, sha(raw))
@@ -252,7 +275,7 @@ def offline():
         refused(slot, write("foreign", info | current | foreign), head, pin)
         wrong, pin = fixture(3, sequence=2)
         refused(slot, write("identity", info | wrong | prior), pin, prev)
-    print("Matched synthetic G1/G3, pinned receipts and recombined lw381 G1/G2 hashes. Broken slots refused. No startup.")
+    print("Matched synthetic G1/G3, pinned receipts and recombined lw381 G1/G2 hashes. Expanded G1 and G3 inspection copies. Broken slots and label aliases refused. No startup.")
 
 
 if __name__ == "__main__":
