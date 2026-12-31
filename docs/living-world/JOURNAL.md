@@ -2690,3 +2690,11 @@ Console, Administrator menu, scheduled restart and the legacy conversion command
 ## 2026-12-31 06:06 UTC · M4-93 · Register the sixth-slot recovery sequence
 
 On 087e3570 the compiler-only preflight collected the script input digest and stopped on the placeholder as intended. Pinning that digest and repeating offline matched 120 x86 core inputs and 6,773 staged script files. Nine offline cuts and 80 damaged sequences checked. The older lw381 acceptance, plus its five synthetic cuts, twelve row controls and ten receipt controls, still pass. See [M4-93](M4.md#m4-93--recover-the-sixth-slot-after-an-ordinary-staff-save). No new server or client result from registration.
+
+## 2026-12-31 06:16 UTC · M4-94 · Preserve the first staff login and the stop before any command
+
+[lw392](evidence/lw392.json.gz) reopened all eight boards after one drained write. The staff client entered with seven after the fixture debit. Automatic approval review blocked Enter with an open referral form. Before I could confirm dismissal, the former P13 handle rule ended the visit. Preserve the failure and no further native credit. [Details](M4.md#m4-94--the-staff-visit-stopped-before-the-first-command).
+
+## 2026-12-31 06:16 UTC · M4-95 · Separate measured trends from safety faults
+
+Jeremy retired artificial stops and retry ceilings for future local experiments at 00:12:40 CT on December 31 via Scout. [New scope](M4.md#m4-95--observe-healthy-tests-through-ordinary-fluctuations). Record prior alarm windows without aborting ordinary activity. Keep genuine host protections, isolation, evidence, real integrity faults and workload observations. All prior stops remain stopped.

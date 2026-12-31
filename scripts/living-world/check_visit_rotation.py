@@ -150,15 +150,44 @@ def offline():
 
 
 def closed():
-    path = lab.root/"docs/living-world/evidence"/(trial.ARGS[0]+".json.gz")
-    raw = gzip.decompress(path.read_bytes()) if path.exists() else (lab.scratch/(trial.ARGS[0]+".json")).read_bytes()
+    """The original P13 stop is immutable, including the interrupted second boot."""
+    import subprocess
+    import umbra
+    path = lab.root/"docs/living-world/evidence/lw392.json.gz"
+    raw = gzip.decompress(path.read_bytes())
+    assert sha256(raw).hexdigest() == "a01fa3842cd578f2cef4926614210c9cd119df64803fbefccf884d1f15186994"
     meta = json.loads(raw)
-    assert meta["success"] and meta["head"] == meta["source"] and not meta["edits"]
-    assert meta["dataTree"] == trial.TREE == lab.git("rev-parse",meta["source"]+":Data")
-    identity = verify(meta)
-    print(sha256(raw).hexdigest(), identity, "G8 slot generations", [s["generation"] for s in meta["rotations"][7]])
-    for b in meta["boots"][:8]:
-        print("G", b["pair"]["sequence"], "cumulative through drain ms", b["drainMs"], "writer us", b["publication"]["writerUs"])
+    revision = "4d28ab4f52408fe69bb1f86c9c6d51972b7186bb"
+    assert not meta["success"] and meta["head"] == meta["source"] == revision and not meta["edits"]
+    assert meta["dataTree"] == trial.TREE == lab.git("rev-parse",revision+":Data")
+    assert meta["registryProof"]["inputs"] == trial.REGISTRY and meta["args"]["label"] == "lw392"
+    assert meta["stop"] == "Growth of handles" and meta["failure"] == "RuntimeError"
+    for name,h in meta["savesInputs"]["drivers"].items():
+        blob = subprocess.check_output(["git","show",revision+":scripts/living-world/"+name],cwd=lab.root)
+        assert sha256(blob).hexdigest() == h
+    first, second = meta["boots"]
+    original = cut(first)
+    assert published(first) and first["pair"]["sequence"] == 1 and meta["rotations"] == [[]]
+    files, = meta["saveImages"]
+    assert len(files) == 43 and len(package.verify(files, first["pair"]["manifest"])) == 1
+    assert not second["writeReturned"] and "pair" not in second and not second["strategies"]
+    assert not any(r.startswith("save\t") for r in second["steps"])
+    assert second["client"]["watchdog"] and second["client"]["established"] > 0 and second["client"]["closed"]
+    cuts = [row.split("\t") for row in second["staff"]]
+    assert [(r[1],int(r[8]),r[10]) for r in cuts] == [
+        ("opening",8,"False"),("mark",7,"False"),("login",7,"True")]
+    assert all(tuple(map(int,r[5:8])) == original for r in cuts)
+    assert [r.split("\t")[0] for r in second["visit"] if not r.startswith("pulse\t")] == ["started","connect","login"]
+    rows = second["rows"]
+    assert len(rows) == 13 and rows[-1]["ms"] == 61898 and rows[-1]["clients"] == 1
+    assert second["queues"] == [[r["ms"],0,0,0] for r in rows[1:]]
+    for j,(r,mark) in enumerate(zip(rows,second["guard"],strict=True)):
+        assert r["accounts"] == 1 and r["healthy"] == "True" and r["saves"] == r["bodies"] == r["carry"] == 0
+        expected = [1,j,r["kind"],r["ms"],r["queue"],r["handles"],0,0,0,0,0,
+                    r["loops"] if j else 0,0,"handles" if j == 12 else "-"]
+        assert mark.split("\t") == list(map(str,expected))
+    assert list(umbra.alarms(second)) == [dict(metric="handles",end=12,stride=3,values=[429,447,459,464,467])]
+    print("lw392 STOP. G1 published and reopened. Eight boards, then seven at login. No staff write.")
 
 
 if __name__ == "__main__":
