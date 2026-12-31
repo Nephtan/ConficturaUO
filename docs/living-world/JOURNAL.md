@@ -2804,3 +2804,7 @@ At 578419e0 the real staff toolbar appeared. Cancel, ordinary nearby addition, c
 ## 2026-12-31 10:41 UTC · M4-121 · Register full-world automatic save timings with zero and 25 residents
 
 Compare separate disposable copies with six-processor affinity, keeping the actual selected strategy. Check each drained generation, 30 warm callbacks, publication, six retained slots and a cold active pair. The 6 GiB scope is local to this study. Staged compile and offline controls passed before runtime.
+
+## 2026-12-31 11:01 UTC · M4-122 · Verify two 31-save series and isolate five multi-second native stalls
+
+[lw410](evidence/lw410.json.gz) on 52f09d05 completed 0/25 full-world comparisons under compressed timing. The 66-file pairs, 12 automatic slots and 25 residents matched. Both warm callback p95 values exceeded 5.8 seconds, with 98.5–99.0% of each of the five slowest callbacks before the native completion signal after capture. Both worlds had stalls, and neither diagnosis nor release acceptance follows. See M4-122 in M4.md for phases and activity.
