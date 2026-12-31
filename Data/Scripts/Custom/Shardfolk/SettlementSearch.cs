@@ -23,6 +23,7 @@ namespace Server.Custom.Confictura.Shardfolk
         private readonly Dictionary<Point3D, bool> m_Visited = new Dictionary<Point3D, bool>();
         private static readonly int[] Turns = { 0, 2, 6, 4 };
         private readonly StreetSurvey m_Street;
+        private readonly string m_Career;
         private BaseVendor m_Anchor;
         private Point3D m_Start;
         private const int DirectionsPerShop = 192;
@@ -32,8 +33,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal int Furthest { get; private set; }
         internal Point3D Origin { get { return m_Start; } }
 
-        internal SettlementSearch(SettlementPlan.Town town)
+        internal SettlementSearch(SettlementPlan.Town town) : this(town, null)
         {
+        }
+
+        internal SettlementSearch(SettlementPlan.Town town, string career)
+        {
+            m_Career = career;
             Town = town;
             Facet = Map.Maps[town.Facet];
             if (!WorldActors.Playable(Facet) || town.Center.X >= Facet.Width || town.Center.Y >= Facet.Height)
@@ -76,6 +82,65 @@ namespace Server.Custom.Confictura.Shardfolk
                 (shop.IsActiveBuyer || shop.IsActiveSeller) && Math.Abs(shop.Z - Town.Center.Z) <= 32 &&
                 (WorldActors.Resolve(shop, out binding) & (Capability.Trade | Capability.PlayerShop)) == Capability.Trade &&
                 RoadGraph.Standing(Facet, shop.Location);
+        }
+
+        // These are public leads, never a promise of stock, work or a sale.
+        internal static bool Related(string career, Mobile host)
+        {
+            switch (career)
+            {
+                case "blacksmith": return host is Blacksmith || host is Armorer || host is Weaponsmith;
+                case "tailor": return host is Tailor;
+                case "carpenter": return host is Carpenter;
+                case "tinker": return host is Tinker;
+                case "bowyer": return host is Bowyer;
+                case "Miner": return host is Miner || host is Blacksmith;
+                case "Woodcutter": return host is Carpenter || host is Bowyer;
+                case "Adventurer": return host is Weaponsmith || host is Armorer || host is Bowyer;
+                case "Mage": return host is Mage || host is Scribe;
+                case "Socialite": return host is Bard || Waypoint.GatheringHost(host);
+                case "Merchant": return host is Banker || host is Provisioner;
+            }
+            return false;
+        }
+
+        private bool Neighbors(List<ResidentRecord> people, Point3D point, int range)
+        {
+            foreach (ResidentRecord person in people)
+                if (!person.Retired && person.MapIndex == Facet.MapIndex &&
+                    Math.Abs(person.X - point.X) <= range && Math.Abs(person.Y - point.Y) <= range &&
+                    Math.Abs(person.Z - point.Z) < 16)
+                    return true;
+            return false;
+        }
+
+        private int Pick(List<ResidentRecord> people)
+        {
+            int chosen = -1, best = -1, ties = 0;
+            for (int i = 0; i < m_Shops.Count; ++i)
+            {
+                BaseVendor shop = m_Shops[i];
+                int rank = Related(m_Career, shop) ? 4 : 0;
+                if (!Neighbors(people, shop.Location, 12))
+                    rank += 2;
+                // Prefer another kind of public service nearby. Only the anchor
+                // is certified by the street walk below.
+                foreach (BaseVendor other in m_Shops)
+                    if (shop.GetType() != other.GetType() && other.Region == shop.Region &&
+                        Math.Abs(shop.Z - other.Z) < 16 && shop.InRange(other.Location, 12))
+                    {
+                        ++rank;
+                        break;
+                    }
+                if (rank > best)
+                {
+                    best = rank;
+                    ties = 0;
+                }
+                if (rank == best && Utility.Random(++ties) == 0)
+                    chosen = i;
+            }
+            return chosen;
         }
 
         private bool BothWays(Point3D from, int facing, out Point3D point)
@@ -146,11 +211,20 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private bool StillOpen()
         {
+            Waypoint service = Waypoint.For(m_Anchor);
+            if (service == null)
+                return false;
             Point3D next;
+            bool counter = false;
             for (int i = 1; i < m_Path.Count; ++i)
+            {
                 if (!BothWays(m_Path[i - 1].At, m_Path[i].Heading, out next) || next != m_Path[i].At)
                     return false;
-            return true;
+                if (!counter && StandingSpots.Near(Facet, next, m_Start, service.Reach) &&
+                    RoadGraph.PublicFloor(Facet, next) && RoadGraph.Standing(Facet, next))
+                    counter = true;
+            }
+            return counter;
         }
 
         // Return true when the search is over. An exhausted search provides no home.
@@ -172,7 +246,7 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (m_Shops.Count == 0 || m_Remaining == 0)
                     return true;
-                int pick = Utility.Random(m_Shops.Count);
+                int pick = Pick(people);
                 BaseVendor vendor = m_Shops[pick];
                 m_Shops.RemoveAt(pick);
                 if (!Suitable(vendor))
@@ -199,7 +273,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Furthest = Math.Max(Furthest, distance);
                 if (distance < 6)
                     continue;
-                if (Clear(p) && HomeQuotas.Available(people, Facet, p))
+                if (!Neighbors(people, p, 3) && Clear(p) && HomeQuotas.Available(people, Facet, p))
                 {
                     string open = Locality.At(Facet, p).Profession(people, Facet, p, exclude);
                     if (open != null && StillOpen())

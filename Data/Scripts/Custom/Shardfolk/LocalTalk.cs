@@ -512,6 +512,9 @@ namespace Server.Custom.Confictura.Shardfolk
                     {
                         if (RoadDanger.Withdrew(person, utc))
                             return "I had to turn back from a fight. I'll give that stretch a wide berth for a while.";
+                        string pause = DailyLife.QuietReply(resident, person, utc);
+                        if (pause != null)
+                            return pause;
                         int period;
                         DailyLife.Shift shift = DailyLife.Current(person, out period);
                         switch (shift)

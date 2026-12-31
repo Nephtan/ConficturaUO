@@ -2748,3 +2748,7 @@ One 1,000g grant per new resident covers the kit and remaining cash. The v3 body
 ## 2026-12-31 08:24 UTC · M4-107 · Retire new house purchases while preserving paid property
 
 Removed the resident-only architect survey, placement tool purchase and unpaid cottage route. Kept title and original paid-paper checks, home use, bank and tool property, and return to town. No asset or schema rewrite. lw401 passed startup with six script changes over 9b31be13, no clients or saved data. Integrated and checked the opening cash and allowance observations from 9ab6535d for future community work.
+
+## 2026-12-31 08:41 UTC · M4-108 · Trade-aware service streets and quiet turns
+
+Both source reviews agreed on a single verified counter and a neighborhood preference. lw402 verified a fresh x86 script startup and cleanup, with 6,771 scripts including the session observer. The proposed resident count is 6 Britain, 6 Kuldara, 4 Umbra, 5 Lodoria and 4 Ravendark. No population or client credit from this check.

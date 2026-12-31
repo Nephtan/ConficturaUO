@@ -88,6 +88,10 @@ namespace Server.Custom.Confictura.Shardfolk
         private sealed class Outing
         {
             internal int Period, Choice, Slices, Visits;
+            internal string Quiet;
+            internal Map QuietMap;
+            internal Point3D QuietHere;
+            internal long QuietUntil;
             internal SiteUse[] VisitOrder;
             internal bool ChoosingVisit
             {
@@ -655,7 +659,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 return area.Errand;
             if (shift == Shift.Lunch || shift == Shift.Evening || profile.Job == "Socialite" || choice >= 2)
             {
-                int first = Trait(profile, 9, 3);
+                int first = Trait(profile, 9 + trip.Period, 3);
                 if (shift == Shift.Lunch)
                     first = 0;
                 // A memory expiring mid-walk must not change an active search or destination.
@@ -801,6 +805,65 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static void Wait(ResidentRecord profile, DateTime now, int seconds)
         {
             profile.ResumeUtc = now.AddSeconds(seconds).Ticks;
+        }
+
+        private static string Reflection(string career)
+        {
+            switch (career)
+            {
+                case "blacksmith": return "I'm going over the hammer strokes. A crooked edge is hard to put right.";
+                case "tailor": return "I'm working out how to cut two sleeves from one length of cloth.";
+                case "carpenter": return "I'm figuring the angle for a chair back. Too straight and nobody sits long.";
+                case "tinker": return "I'm puzzling out a catch you could open with one hand.";
+                case "bowyer": return "I'm thinking about how far to taper the ends of a bow.";
+                case "Miner": return "I'm looking for a different way up to the rock face.";
+                case "Woodcutter": return "I'm thinking where to make the first cut so a tree falls clear.";
+                case "Mage": return "I'm going over the words of a spell under my breath.";
+                case "Adventurer": return "I'm practicing my footing. I nearly crossed my feet that time.";
+                case "Socialite": return "I'm trying to remember the last verse of a song.";
+                case "Merchant": return "I'm figuring what I could afford to pay for my next lot.";
+            }
+            return null;
+        }
+
+        // A short pause on an ordinary free turn. No item use, craft, casting,
+        // skill check or trip to the counter. A real commitment always comes first.
+        private static bool QuietTurn(ResidentMobile body, ResidentRecord profile, Outing trip, DateTime now, int delay)
+        {
+            if (body.OnBreak || !ActorRoutine.OwnsStep(body) || !ResidentTravel.CanTravel(body, profile) ||
+                ResidentTravel.Busy(body) || !RoadGraph.PublicFloor(body.Map, body.Location) ||
+                trip.Appointment != null || trip.Workshop != null || trip.Counter != null ||
+                trip.ToolSearch != WorkRoute.Need.None || HuntingTrip.Underway(profile) ||
+                TextileWork.Busy(body) || Errands.Hungry(body, profile, now) ||
+                ResidentEconomy.OpenOffer(body, now) != null || WorkRoute.SaleItem(body, profile) != null)
+                return false;
+            string career = SettlementPlan.Career(profile);
+            string thought = Reflection(career);
+            if (thought == null)
+                return false;
+
+            profile.Intent = "Rest";
+            Wait(profile, now, delay);
+            trip.Quiet = thought;
+            trip.QuietMap = body.Map;
+            trip.QuietHere = body.Location;
+            trip.QuietUntil = profile.ResumeUtc;
+            if (body.Body.IsHuman && Nearby(body))
+                body.Animate(career == "Adventurer" ? 31 : 5, 5, 1, true, false, 0);
+            Notice(body, "quiet", career);
+            FinishOuting(body, profile, "quiet");
+            return true;
+        }
+
+        internal static string QuietReply(ResidentMobile body, ResidentRecord profile, DateTime now)
+        {
+            Outing trip;
+            if (body == null || !Days.TryGetValue(body, out trip) || trip.Quiet == null ||
+                trip.QuietMap != body.Map || trip.QuietHere != body.Location || trip.Epoch != profile.IntentEpoch ||
+                trip.QuietUntil <= now.Ticks || trip.QuietUntil != profile.ResumeUtc || profile.Intent != "Rest" ||
+                !ResidentTravel.CanTravel(body, profile) || ResidentTravel.Busy(body))
+                return null;
+            return trip.Quiet;
         }
 
         internal static bool CanHearBow(ResidentMobile body)
@@ -1193,7 +1256,14 @@ namespace Server.Custom.Confictura.Shardfolk
             if (trip.Choice > 4)
             {
                 trip.Choice = 0;
-                Wait(profile, now, 45 + Trait(profile, 15, 30));
+                int pause = 45 + Trait(profile, 15, 30);
+                if (QuietTurn(body, profile, trip, now, pause))
+                {
+                    Notice(body, "alternate", "0");
+                    Notice(body, "no-route", "quiet");
+                    return true;
+                }
+                Wait(profile, now, pause);
                 FinishOuting(body, profile, "no-route");
             }
             else if (anotherVisit && trip.ChoosingVisit)
@@ -1904,6 +1974,12 @@ namespace Server.Custom.Confictura.Shardfolk
                 trip.Prospect = null;
             }
             bool working = work != WorkRoute.Need.None;
+            // Alternate a local pause with the existing social visits only after
+            // the two work choices have run out. Never cut short a walk or scan.
+            if (!working && trip.Choice == 2 && !trip.Walking && trip.Scan == null && trip.Target == null &&
+                Trait(profile, 83 + period, 3) == 0 &&
+                QuietTurn(body, profile, trip, now, 20 + Trait(profile, 91 + period, 19)))
+                return true;
             SiteUse use = working ? WorkRoute.Purpose(work) : Stop(body, profile, shift, trip, area, now);
             if (shift == Shift.Night && trip.Choice == 0 && HomeLife.ReturnTonight(body, profile, now))
                 use = SiteUse.Plot;

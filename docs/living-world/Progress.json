@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T08:24:56Z",
-  "resume": "Use ordinary residence admission with accessible varied sites, credible fallback, then check 25 mixed people, cold custody and real interactions.",
+  "updated": "2026-12-31T08:41:46Z",
+  "resume": "Prepare the new community with the same 25 requested trades, real service openings and full cold comparison. Verify ordinary Day replies, item use and trade boundaries through the client.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -65,7 +65,8 @@
         "M4-64",
         "M4-105",
         "M4-106",
-        "M4-107"
+        "M4-107",
+        "M4-108"
       ]
     },
     {
@@ -146,7 +147,8 @@
         "M4-31",
         "M4-32",
         "M4-33",
-        "M4-34"
+        "M4-34",
+        "M4-108"
       ]
     },
     {
@@ -166,7 +168,8 @@
         "R4",
         "R5",
         "M4-59",
-        "M4-60"
+        "M4-60",
+        "M4-108"
       ]
     },
     {
@@ -539,7 +542,8 @@
         "M4-97",
         "M4-105",
         "M4-106",
-        "M4-107"
+        "M4-107",
+        "M4-108"
       ]
     },
     {
@@ -891,7 +895,8 @@
         "M4-76",
         "M4-105",
         "M4-106",
-        "M4-107"
+        "M4-107",
+        "M4-108"
       ]
     },
     "projectTruth": {
@@ -983,7 +988,8 @@
         "M4-31",
         "M4-32",
         "M4-33",
-        "M4-34"
+        "M4-34",
+        "M4-108"
       ]
     },
     "spawnsAndFacets": {
@@ -998,7 +1004,8 @@
         "R5",
         "HE1b",
         "M4-59",
-        "M4-60"
+        "M4-60",
+        "M4-108"
       ]
     },
     "nativeNPCs": {
@@ -1172,7 +1179,8 @@
         "M2-M22",
         "M2-M23",
         "M4-105",
-        "M4-106"
+        "M4-106",
+        "M4-108"
       ]
     },
     "earnedPrivateHomes": {
@@ -15209,6 +15217,13 @@
       "summary": "Retire new house purchases while preserving paid property",
       "receipts": [
         "lw401.json.gz"
+      ]
+    },
+    "M4-108": {
+      "utc": "2026-12-31T08:41:46Z",
+      "summary": "Trade-aware service streets and quiet turns",
+      "receipts": [
+        "lw402.json.gz"
       ]
     }
   }

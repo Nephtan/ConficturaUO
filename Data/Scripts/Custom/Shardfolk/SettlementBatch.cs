@@ -99,7 +99,15 @@ namespace Server.Custom.Confictura.Shardfolk
                     m_State = "No further verified openings";
                     return true;
                 }
-                m_Survey = new SettlementSearch(town);
+                // The selection at the actual home below remains authoritative.
+                Map map = Map.Maps[town.Facet];
+                string wanted = null;
+                if (town.Site == null && ResidentSpawn.InBounds(map, town.Center))
+                {
+                    string local = Locality.At(map, town.Center).Profession(people, map, town.Center, m_Plan.Excluded);
+                    wanted = m_Plan.Opening(people, map, town.Center, local, town);
+                }
+                m_Survey = new SettlementSearch(town, wanted);
                 return false;
             }
 
