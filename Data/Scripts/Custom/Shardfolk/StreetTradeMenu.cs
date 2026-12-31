@@ -398,7 +398,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (offer != null)
             {
                 if (!Visitor(from, offer))
+                {
+                    personal = true;
                     return "I can't trade with you here just now.";
+                }
                 if (offer.Parcel != null && WorkshopOrders.WorkTool(offer.Parcel.GetType()))
                     return "I have a " + ToolLabel(offer.Parcel) + " for " + offer.Price + " gold. Choose Buy to inspect it.";
                 if (offer.Parcel is Bow)
@@ -414,31 +417,41 @@ namespace Server.Custom.Confictura.Shardfolk
                 personal = true;
                 return "I'm considering your bow request. Stay nearby. You haven't paid anything yet.";
             }
-            BowEnquiry enquiry = BowVisit(from, worker);
-            if (enquiry != null)
-                return "I can try to make a plain bow. About " + enquiry.Estimate + " gold. Choose Buy to request one. No deposit.";
+            int retail;
+            StreetOffer estimate = BowTerms(worker, DateTime.UtcNow, out retail);
+            if (estimate != null)
+                return "A plain bow would be about " + estimate.Price + " gold. Check Buy at my counter for requests. No deposit.";
             return "I'm not selling anything just now.";
         }
 
-        private static BowEnquiry BowVisit(Mobile from, ResidentMobile worker)
+        // An audible estimate cannot depend on a particular customer's funds or permissions.
+        private static StreetOffer BowTerms(ResidentMobile worker, DateTime now, out int retail)
         {
+            retail = 0;
             if (worker.OnBreak)
                 return null;
             ResidentRecord person = ResidentRegistry.ActiveProfile(worker);
-            DateTime now = DateTime.UtcNow;
             if (person == null || person.Trade != "Bowcraft" || !DailyLife.CanHearBow(worker) ||
-                !Available(worker, person, now) || !AtMarket(from, worker) || Requested(worker, from, now))
+                !Available(worker, person, now))
                 return null;
             Server.Mobiles.BaseVendor shop = StopHere(worker);
             if (shop == null || !worker.InRange(shop, 2) || Math.Abs(shop.Z - worker.Z) > 16)
                 return null;
-            int retail = MerchantWork.Ask(typeof(Bow));
+            retail = MerchantWork.Ask(typeof(Bow));
             int price = CraftWork.BowEstimate(worker, person, retail);
-            if (price <= 0)
+            return price > 0 ? new StreetOffer(worker, person, shop, null, 1, price, retail, now) : null;
+        }
+
+        private static BowEnquiry BowVisit(Mobile from, ResidentMobile worker)
+        {
+            DateTime now = DateTime.UtcNow;
+            if (!AtMarket(from, worker))
                 return null;
-            StreetOffer visit = new StreetOffer(worker, person, shop, null, 1, price, retail, now);
-            if (from.Backpack != null && from.Backpack.GetAmount(typeof(Gold)) >= price && visit.CustomerAllowed(from))
-                return new BowEnquiry(from, visit, price, retail);
+            int retail;
+            StreetOffer visit = BowTerms(worker, now, out retail);
+            if (visit != null && !Requested(worker, from, now) && from.Backpack != null &&
+                from.Backpack.GetAmount(typeof(Gold)) >= visit.Price && visit.CustomerAllowed(from))
+                return new BowEnquiry(from, visit, visit.Price, retail);
             return null;
         }
     }

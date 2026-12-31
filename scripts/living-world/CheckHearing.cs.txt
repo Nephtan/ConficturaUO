@@ -129,6 +129,41 @@ internal static class CheckHearing
         ++Cases;
     }
 
+    private static void Separate(Mobile visitor)
+    {
+        Type talk = typeof(ResidentRegistry).Assembly.GetType("Server.Custom.Confictura.Shardfolk.LocalTalk", true);
+        MethodInfo delivery = talk.GetMethod("Deliver", BindingFlags.Static | BindingFlags.NonPublic);
+        ParameterInfo[] args = delivery.GetParameters();
+        object role = Enum.Parse(args[2].ParameterType, "Resident");
+        object subject = Enum.Parse(args[3].ParameterType, "Trade");
+        ResidentMobile worker = (ResidentMobile)FormatterServices.GetUninitializedObject(typeof(ResidentMobile));
+        Set<Mobile>(worker, "m_Serial", (Serial)100);
+        Set<Mobile>(worker, "m_Body", (Body)400);
+        Set<Mobile>(worker, "m_Name", "Worker");
+        Set<Mobile>(worker, "m_Language", "ENU");
+        Set<Mobile>(worker, "m_Location", visitor.Location);
+        Set<Mobile>(worker, "m_Map", Street);
+        Set<Mobile>(worker, "m_Region", Street.DefaultRegion);
+        Set<NetState>(visitor.NetState, "m_Running", true);
+        Mobile.NoSpeechLOS = true;
+        foreach (bool personal in new bool[] { true, false })
+        {
+            Reset();
+            delivery.Invoke(null, new object[] { visitor, worker, role, subject, Text, DateTime.UtcNow,
+                6, "-", personal, false });
+            int mask = 0;
+            foreach (Reader endpoint in Readers)
+            {
+                Require(endpoint.Messages.Count <= 1, "duplicate delivery");
+                if (endpoint.Messages.Count == 1)
+                    mask |= 1 << Readers.IndexOf(endpoint);
+            }
+            Require(mask == (personal ? 1 : 143), "trade audience " + mask);
+            Require(Heard == 0 && Events == 0 && Resolved == 0, "delivery re-entry");
+        }
+        Console.WriteLine("Delivery comparison. One private visitor, five eligible public listeners.");
+    }
+
     public static int Main()
     {
         try
@@ -163,6 +198,7 @@ internal static class CheckHearing
         Compare(speaker, true, true, 131);
         Compare(speaker, true, false, 129);
         Compare(speaker, false, false, 129);
+        Separate(speaker);
         Console.WriteLine("Native speech parity {0} cases, {1} exact packets, no repeated speech", Cases, Recipients);
     }
 }

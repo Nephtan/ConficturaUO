@@ -118,6 +118,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Topic.Study:
                     if (copy == null)
                         return Duty((BaseCreature)actor);
+                    personal = true;
                     return LocalTalk.LessonAvailable(copy, visitor) ?
                         "Look at my training options. Choose a lesson before handing over gold." :
                         "I haven't a lesson to offer you right now.";

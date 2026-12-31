@@ -9,11 +9,29 @@ BASE = earlier.COMMIT
 FOLDER = "Data/Scripts/Custom/Shardfolk/"
 NAMES = "Acquaintance CompanionLife CompanionTalk LocalTalk Neighborhood Recital SocialTalk StreetTradeMenu"
 CHANGED = {FOLDER+n+".cs" for n in NAMES.split()}
-REGISTER = "b344aeff5a175784297ec57ebb6f4f5491c2448deff7973dbf389d402463ef09"
+REGISTER = "64c630c6126e1a2d0a08c7a541d96bb25da633de67fccabfc6a6425a5ad88a0d"
+
+
+def privacy(files):
+    market = old.canonical(files[FOLDER+"StreetTradeMenu.cs"])
+    speech = market.split("internal static string TradeReply(",1)[1].split("private static StreetOffer BowTerms(",1)[0]
+    assert "BowTerms(worker, DateTime.UtcNow, out retail)" in speech and "BowVisit(" not in speech
+    assert all(key not in speech for key in ("GetAmount(", "Backpack", "Requested("))
+    for text in ("I can't trade with you here", "I'm considering your bow request"):
+        assert ('personal = true; return "'+text) in " ".join(speech.split())
+    terms,visit = market.split("private static StreetOffer BowTerms(",1)[1].split("private static BowEnquiry BowVisit(")
+    assert "CraftWork.BowEstimate(worker, person, retail)" in terms
+    assert all(key not in terms for key in (" from","buyer","Buyer","Customer","Requested(","Backpack","GetAmount("))
+    assert all(key in visit for key in ("AtMarket(from, worker)", "!Requested(worker, from, now)",
+                "from.Backpack.GetAmount(typeof(Gold)) >= visit.Price", "visit.CustomerAllowed(from)"))
+    companion = old.canonical(files[FOLDER+"CompanionTalk.cs"])
+    assert "personal = true; return LocalTalk.LessonAvailable(copy, visitor)" in " ".join(companion.split())
+    assert "role != Voice.Resident && LessonAvailable" in old.canonical(files[FOLDER+"LocalTalk.cs"])
 
 
 def verify(files, data):
     assert len(CHANGED)==8
+    privacy(files)
     before = old.git("show",BASE+":"+old.CSV)
     previous,conditions = old.catalogue(before)
     current,latest = old.catalogue(data)

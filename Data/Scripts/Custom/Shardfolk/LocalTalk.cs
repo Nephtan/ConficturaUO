@@ -528,7 +528,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     }
                     return Work(role, person, actor);
                 case Topic.Study:
-                    if (LessonAvailable(actor as BaseCreature, listener))
+                    if (role != Voice.Resident && LessonAvailable(actor as BaseCreature, listener))
                         return "Practice comes first. Look at my training options to see what I can teach.";
                     return "A little practice every day does more than one long lesson.";
                 default:

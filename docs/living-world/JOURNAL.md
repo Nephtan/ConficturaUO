@@ -3028,3 +3028,7 @@ Owner-approved local gameplay candidate. Compared native 0xAE recipients and byt
 ## 2026-12-31 19:43 UTC · M4-177 · Preserve the initial speech image before the privacy correction
 
 3e6424fc matched the retained executable, source and register. Ten changed or omitted fields rejected. Hold this image for source review only. A bow estimate and lesson reply can reveal customer-specific information. No connected launch or outside request.
+
+## 2026-12-31 19:46 UTC · M4-178 · Separate public terms from individual eligibility
+
+Guard private teaching and customer eligibility. Keep normal service and payment checks. Recording endpoints received one private and five public packets through the real Deliver branch. Synthetic source alterations rejected. No real service, contact or runtime claim.
