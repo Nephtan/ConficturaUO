@@ -752,7 +752,7 @@ def party_visit(args):
 
 
 def staff_client(label, index):
-    return index in ((1, 2, 3) if label == "lw392" else (1, 2))
+    return index in ((1, 2, 3) if label in ("lw392", "lw396") else (1, 2))
 
 
 def viewer_once(args):
@@ -996,7 +996,7 @@ def launch(meta, args, env, index, write):
         require(index in range(3) and write == (index < 2), "Unexpected expedition boot")
         seconds = visit_expedition.seconds[index]
     if getattr(args, "visit_saves", False):
-        if args.label == "lw392":
+        if args.label in ("lw392", "lw396"):
             require(index in range(9) and write == (index < 8), "Unexpected paired-save boot")
         else:
             require(index in range(5) and write == (index < 3), "Unexpected staff-save boot")

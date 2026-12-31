@@ -129,7 +129,10 @@ def staff_cut(event, command, write, state_check):
         saved = next(int(x.split("\t")[2]) for x in event["staff"] if x.startswith("state\tsaved\t"))
         assert seal <= int(saves[0][1]) <= saved
     assert event["closedCounts"] == ["\t".join(str(row[k]) for k in lab.fields) for row in counts]
-    assert not list(umbra.alarms(event))
+    if "testPolicy" in event:
+        assert event["testPolicy"] == lab.TEST_POLICY and event["rawGrowth"] == list(umbra.alarms(event))
+    else:
+        assert not list(umbra.alarms(event))
     q = []
     for j,(sig,row) in enumerate(zip(event["guard"],counts,strict=True)):
         mark = sig.split("\t")

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T07:08:23Z",
-  "resume": "Continue genuine staff save recovery, build-aware finite doubles, role-ready arrivals, personal kit and the improved mixed cohort. Apply current protections and preserve older trials.",
+  "updated": "2026-12-31T07:11:00Z",
+  "resume": "Inspect the actual staff command responses and restored sixth slot. Continue double life and role-ready work.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -705,7 +705,8 @@
         "M4-60",
         "M4-85",
         "M4-93",
-        "M4-94"
+        "M4-94",
+        "M4-101"
       ]
     },
     {
@@ -784,7 +785,8 @@
         "M4-94",
         "M4-95",
         "M4-96",
-        "M4-97"
+        "M4-97",
+        "M4-101"
       ]
     }
   ],
@@ -2155,7 +2157,8 @@
         "M4-79",
         "M4-85",
         "M4-93",
-        "M4-94"
+        "M4-94",
+        "M4-101"
       ]
     },
     "regressionSuites": {
@@ -2538,7 +2541,8 @@
         "M4-91",
         "M4-92",
         "M4-93",
-        "M4-94"
+        "M4-94",
+        "M4-101"
       ]
     },
     "cleanShutdown": {
@@ -2571,7 +2575,8 @@
         "M4-91",
         "M4-92",
         "M4-93",
-        "M4-94"
+        "M4-94",
+        "M4-101"
       ]
     }
   },
@@ -15116,6 +15121,11 @@
       "receipts": [
         "lw395.json.gz"
       ]
+    },
+    "M4-101": {
+      "utc": "2026-12-31T07:11:00Z",
+      "summary": "Resume local paired backup coverage under the current test policy",
+      "receipts": []
     }
   }
 }

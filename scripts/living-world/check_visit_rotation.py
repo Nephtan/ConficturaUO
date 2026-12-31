@@ -107,6 +107,7 @@ def prefix(meta):
 
 
 def verify(meta):
+    assert meta["testPolicy"] == "M4-95" and all(b["testPolicy"] == "M4-95" for b in meta["boots"])
     assert len(meta["boots"]) == 9 and meta["viewer"]["access"] == "Administrator"
     assert meta["args"]["label"] == trial.ARGS[0] and meta["args"]["visit_saves"]
     assert meta["registryProof"]["inputs"] == trial.REGISTRY and meta["savesInputs"]["tree"] == trial.TREE
@@ -159,8 +160,9 @@ def closed():
     meta = json.loads(raw)
     revision = "4d28ab4f52408fe69bb1f86c9c6d51972b7186bb"
     assert not meta["success"] and meta["head"] == meta["source"] == revision and not meta["edits"]
-    assert meta["dataTree"] == trial.TREE == lab.git("rev-parse",revision+":Data")
-    assert meta["registryProof"]["inputs"] == trial.REGISTRY and meta["args"]["label"] == "lw392"
+    assert meta["dataTree"] == "8f015d2f8756adc61a2a30927a1628064b2a74b3" == lab.git("rev-parse",revision+":Data")
+    assert meta["registryProof"]["inputs"] == "0df53c511e1bd7651879de990c5300d9fb0cfdeebfddf58eed171caa6db773f0"
+    assert meta["args"]["label"] == "lw392"
     assert meta["stop"] == "Growth of handles" and meta["failure"] == "RuntimeError"
     for name,h in meta["savesInputs"]["drivers"].items():
         blob = subprocess.check_output(["git","show",revision+":scripts/living-world/"+name],cwd=lab.root)

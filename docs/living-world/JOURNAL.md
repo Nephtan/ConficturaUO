@@ -2720,3 +2720,7 @@ lw394 at f0dc8796 stopped after G1. The live script compiler, one ordinary nativ
 ## 2026-12-31 07:08 UTC · M4-100 · A resident returned by district service and by a real player’s potion
 
 [Raoul’s two deaths](M4.md#m4-100--raoul-returned-after-a-cold-load-and-an-ordinary-player-rescue) preserved the exact equipment, bag and cash. The first marker survived a restart, the home service succeeded after 30.22s, and an ordinary ClassicUO potion restored the same body at its second marker. The controlled pause on the second patient tests availability after 45s. The party and deaths were prepared. Both writes and the final cold check agreed.
+
+## 2026-12-31 07:11 UTC · M4-101 · Resume local paired backup coverage under the current test policy
+
+Register lw396 to exercise the still unobserved staff save, background save and Admin menu Save, then actual native backup rotation and recovery. Earlier stop lw392 remains closed. The new host compares trend annotations without rejecting a complete healthy session. The current Data tree equals lw395, all accounts and actions are from the empty disposable fixture.

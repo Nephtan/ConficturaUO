@@ -10,9 +10,9 @@ from matched import stage_files
 import umbra
 import visit_saves
 
-ARGS = ["lw392", *visit_saves.ARGS[1:]]
-TREE = "8f015d2f8756adc61a2a30927a1628064b2a74b3"
-REGISTRY = "0df53c511e1bd7651879de990c5300d9fb0cfdeebfddf58eed171caa6db773f0"
+ARGS = ["lw396", *visit_saves.ARGS[1:]]
+TREE = "9898e9d9648b92a24c1c49d33b15b4d69b4dae04"
+REGISTRY = "8702aefd47bbad90e33a9ab4c4fa3d97df102c40faa1656ca3dfa282ffbac514"
 DRIVERS = ("visit_rotation.py", "check_visit_rotation.py", "check_backup_package.py", "check_backup_slot.py")
 LABELS = ("Most Recent", "Second Backup", "Third Backup", "Fourth Backup", "Fifth Backup", "Sixth Backup")
 

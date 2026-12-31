@@ -12,7 +12,7 @@ REGISTRY = "2a19dc7d1f4477b3a83c9eb70b9fd4d20cf400f5e8460ca75052bb3988d325ce"
 
 
 def driver(label):
-    if label == "lw392":
+    if label == "lw396":
         import visit_rotation
         return visit_rotation
     return sys.modules[__name__]
