@@ -2,6 +2,7 @@
 
 cases(stride) yields (label, Four, expected evidence). Feed Four.log and Four.q
 in publication order. The old reader must still stop, even with a good suffix.
+Use compare(factory) for a successor's independent native and host traces.
 """
 from copy import deepcopy
 
@@ -58,6 +59,10 @@ def cases(stride):
         overlap = rise(stride, overlap=True)
         for actor in (1, 2, 3):
             overlap.step(actor)
+        moving = deepcopy(overlap)
+        moving.step(4)
+        moving.poll()
+        yield "second rise despite motion", moving, "stop at next"
         overlap.close(4)
         overlap.claim(4)
         overlap.poll()
@@ -94,6 +99,83 @@ def cases(stride):
                          "reacquired": "retired then distinct claim"}.get(label, "stop at next")
 
 
+def compare(factory, fixtures=cases):
+    """factory() returns read(log, q) for one fresh synthetic history.
+
+    Each read receives complete prefixes and returns (new_native, new_host).
+    Each side emits one tuple per NEW town report, zero-based, excluding startup:
+    (ordinal, ms, state, admission_veto, write_veto). Only M4-67 vetoes count.
+    A reread emits nothing. Compare observations, never use this to decide a run.
+    """
+    for stride in (1, 3):
+        alarm = 4 * stride
+        for label, trace, expected in fixtures(stride):
+            # Missing peer publication has no paired decision to compare.
+            if label == "missed report":
+                continue
+            ends = [i+1 for i, line in enumerate(trace.log) if line.split("\t")[1] == "flush"]
+            states = ["NORMAL"] * alarm
+            states.append("STOP" if expected == "stop at rise" else "PENDING")
+            if len(trace.q) > alarm+1:
+                states.append("STOP" if expected == "stop at next" else "RESOLVED")
+            # Exercise a repeated prefix and delivery of both cuts together.
+            finish = len(trace.q)
+            for schedule in ((alarm, alarm+1, alarm+1, finish), (alarm, finish)):
+                read = factory()
+                start = 0
+                for end in schedule:
+                    native, host = read(trace.log[:ends[end-1]], deepcopy(trace.q[:end]))
+                    want = []
+                    for i in range(start, min(end, len(states))):
+                        veto = states[i] in ("PENDING", "STOP")
+                        want.append((i, trace.q[i][0], states[i], veto, veto))
+                    for side, rows in (("native", native), ("host", host)):
+                        got = list(rows)
+                        if got != want or any(tuple(map(type, row)) != (int, int, str, bool, bool)
+                                              for row in got):
+                            raise AssertionError((stride, label, side, start, end, want, got))
+                    start = end
+
+
+def adapter_controls():
+    # Scripted outputs test the comparison only. Neither side is a native run.
+    def motion(stride):
+        if stride == 3:
+            yield next(c for c in cases(stride) if c[0] == "second rise despite motion")
+
+    def scripted(fault=None):
+        start = 0
+        rows = [(i, (i+1)*PULSE, "NORMAL", False, False) for i in range(12)]
+        rows += [(12, 65000, "PENDING", True, True), (13, 70000, "STOP", True, True)]
+
+        def read(log, q):
+            nonlocal start
+            assert log[-1].startswith(str(q[-1][0]) + "\tflush\t")
+            native = rows[start:len(q)]
+            host = native.copy()
+            start = len(q)
+            if len(host) == 2 and fault == "collapsed pair":
+                host.pop(0)
+            if not host and fault == "reread":
+                host.append(rows[12])
+            if len(native) == 2 and fault in ("open admission", "open writes"):
+                native[0] = (12, 65000, "PENDING", fault != "open admission", fault != "open writes")
+            if start == 14 and fault == "motion clears overlap":
+                native[-1] = host[-1] = (13, 70000, "RESOLVED", False, False)
+            return native, host
+        return read
+
+    compare(scripted, motion)
+    for fault in ("collapsed pair", "reread", "open admission", "open writes", "motion clears overlap"):
+        try:
+            compare(lambda: scripted(fault), motion)
+        except AssertionError as ex:
+            assert ex.args[0][1] == "second rise despite motion"
+        else:
+            raise AssertionError(fault)
+    print("Synthetic trace adapter rejected five publication and decision errors")
+
+
 def check(stride):
     # Check fixture fidelity with the unmodified offline reader, never relax its veto.
     alarm = 4 * stride
@@ -111,7 +193,7 @@ def check(stride):
         elif expected == "stop at rise":
             assert cut["missing"] or len(cut["faults"]) > 1 or w.done, label
         else:
-            if label not in ("only one of two", "second rise with new claim"):
+            if label != "only one of two" and not label.startswith("second rise"):
                 assert trace.log[:len(reference.log)] == reference.log
             assert w.stop[2] == NO_STEP and not cut["missing"]
             pending = {3, 4} if label == "only one of two" else {4}
@@ -122,8 +204,12 @@ def check(stride):
             assert not w.invalid, (label, w.invalid)
             after = w.pulses[alarm+1]
             assert after["ms"] == cut["ms"] + PULSE
-            assert after["alarms"] == ((3,) if label == "second rise with new claim" else ())
-            if expected == "stop at next":
+            assert after["alarms"] == ((3,) if label.startswith("second rise") else ())
+            if label == "second rise despite motion":
+                assert not after["missing"] and not after["faults"]
+                assert after["watched"] == cut["watched"] and w.live[4].epoch == 1
+                assert set(after["status"].values()) == {"walking"}
+            elif expected == "stop at next":
                 actor = 3 if label == "only one of two" else 4
                 reason = {"wrong owner": "wrong owner or current intent",
                           "redirect only": "redirect without traversal",
@@ -146,3 +232,4 @@ if __name__ == "__main__":
         raise SystemExit("Assertions required")
     for step in (1, 3):
         check(step)
+    adapter_controls()
