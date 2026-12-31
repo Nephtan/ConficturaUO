@@ -2856,3 +2856,7 @@ Registered lw416 against the committed game in f7999fb2. The source-only compile
 ## 2026-12-31 12:40 UTC · M4-134 · Compared all 60 warm saves and reopened both worlds
 
 In [lw416](evidence/lw416.json.gz) the 25-resident p95 callback fell from 5,944 to 677 ms. All 60 warm closes overlapped later complete game updates. Empty and populated still missed 500 ms. The populated p95 through writer rose 12.2%. All 25 residents reached destinations, 15 sales settled for 131g and all 117 bill summaries matched through cold reopen. Six slots and 66 active files checked per arm. No clients, deployment, or claim of general performance clearance.
+
+## 2026-12-31 12:43 UTC · M4-135 · Registered the mixed Noble Sacrifice visit
+
+The seven staged observation edits compiled with 120 core files and 6,776 scripts. The prepared positive and 15 adverse transcripts passed. Prior clinic, quiet and bid evidence still reads. One ordinary cast through ClassicUO, actual spell payment, mixed markers and cold custody remain to be observed.

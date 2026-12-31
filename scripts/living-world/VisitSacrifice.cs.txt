@@ -1,0 +1,137 @@
+// Isolated mixed-patient case. VisitAid supplies the offline identities, stocks and visit cuts.
+using System;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitAid
+    {
+        private static readonly Point3D Post = new Point3D(3003,973,0);
+        private static readonly Point3D Site = new Point3D(3002,972,0);
+        private static ResidentMobile Patient;
+        private static TinkerTools Tool;
+        private static BookOfChivalry Book;
+
+        private static Point3D Open(int distance)
+        {
+            Map map = Map.Sosaria;
+            Point3D eye = new Point3D(Post.X, Post.Y, Post.Z + 14);
+            for (int i = -distance; i <= distance; ++i)
+                for (int j = -distance; j <= distance; ++j)
+                {
+                    if (Math.Max(Math.Abs(i), Math.Abs(j)) != distance)
+                        continue;
+                    Point3D p = new Point3D(Post.X + i, Post.Y + j, Post.Z);
+                    if (map.CanFit(p, 16, true, true) && RoadGraph.PublicFloor(map, p) &&
+                        map.LineOfSight(eye, new Point3D(p.X,p.Y,p.Z+14)) &&
+                        map.LineOfSight(eye, new Point3D(p.X,p.Y,p.Z+1)))
+                        return p;
+                }
+            throw new InvalidOperationException("No suitable test site");
+        }
+
+        private static void Knight(PlayerMobile p, Backpack pack)
+        {
+            p.Skills[SkillName.Knightship].Cap = 120;
+            p.Skills[SkillName.Knightship].Base = 120;
+            p.Karma = 10000;
+            p.TithingPoints = 60;
+            p.Hits = p.HitsMax;
+            p.Mana = p.ManaMax;
+            p.Stam = p.StamMax;
+            Put(pack, new BookOfChivalry(), 68);
+            Put(pack, new Gold(100), 144);
+        }
+
+        private static void PrepareMaker()
+        {
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(Site, Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Create(staff, "tinker", "vigil-maker").StartsWith("Created."), "create");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Patient = ResidentRegistry.DirectoryBodies()[0];
+            Patient.MoveToWorld(Site, Map.Sosaria);
+            Patient.Hunger = Patient.Thirst = 20;
+            Patient.Kill();
+            Need(!Patient.Alive && Patient.Memorial != null && Patient.Memorial.Current, "death");
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Bind()
+        {
+            Patient = ResidentRegistry.DirectoryBodies()[0];
+            Tool = Patient.Backpack.FindItemByType(typeof(TinkerTools)) as TinkerTools;
+            Book = Visitor.Backpack.FindItemByType(typeof(BookOfChivalry)) as BookOfChivalry;
+            Need(ResidentRegistry.Count == 1 && Patient.Location == Site && Patient.Map == Map.Sosaria &&
+                ResidentRegistry.ActiveProfile(Patient).Request == "vigil-maker" &&
+                (Boot == 2 || (!Patient.Alive && Patient.Memorial != null)) &&
+                Book != null && Book.HasSpell(207) && Tool != null, "bind");
+        }
+
+        private static void MakerCut()
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Patient);
+            Need(p != null && Patient.Kit != null && Patient.Kit.Valid(Patient, p) && !Patient.Deleted &&
+                Patient.Account == null && !Patient.Player && Patient.NetState == null && Patient.Corpse == null &&
+                Tool.Parent == Patient.Backpack && PersonalKit.Price(p, Tool) == 7 &&
+                Book.Parent == Visitor.Backpack && Visitor.AccessLevel == AccessLevel.Player, "maker");
+            int stones = 0;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is DoubleTombstone)
+                    ++stones;
+                Corpse c = item as Corpse;
+                Need(c == null || c.Owner != Patient, "corpse");
+                if (item.RootParent == Patient)
+                    Write("stock", Cuts, Id(item), Id(item.Parent as IEntity), item.GetType().Name,
+                        item.Amount, (int)item.Layer, item.ItemID, item.Hue);
+            }
+            Write("maker", Cuts, Id(Patient), p.Id, p.Incarnation, Id(Patient.Backpack), Id(Tool),
+                Tool.UsesRemaining, Patient.Kit.Basis, TradeBook.Funded(p), ResidentLoss.Purse(Patient),
+                Patient.FindBankNoCreate().GetAmount(typeof(Gold)), p.ReturnFees, p.Deaths, p.LostGold,
+                Patient.MemorialSerial, stones, Patient.Alive, Patient.Frozen, Patient.X, Patient.Y, Patient.Z,
+                Patient.Map.MapID, Id(Book), Visitor.TithingPoints, Visitor.Skills[SkillName.Knightship].BaseFixedPoint);
+        }
+
+        internal static void Requested(Mobile from, Spellbook via)
+        {
+            if (from == Visitor)
+            {
+                Need(via == Book && via.Parent == Visitor.Backpack, "book");
+                Witness("request", from, null, null);
+                foreach (Mobile target in new Mobile[] { Patient, Patients[0], Patients[1] })
+                {
+                    DoubleTombstone stone = target == Patient ? Patient.Memorial : ((CharacterClone)target).Memorial;
+                    Write("near", DateTime.UtcNow.Ticks, Id(target), Id(stone), target.X, target.Y, target.Z,
+                        from.InRange(target, 3), from.InRange(target, 4), from.InLOS(target), target.InLOS(from),
+                        stone != null && from.CanSee(stone), stone != null && from.InLOS(stone),
+                        stone != null && stone.Current, from.CanSee(target), target.Alive);
+                }
+            }
+        }
+
+        internal static void Witness(string phase, Mobile caster, Mobile target, DoubleTombstone stone)
+        {
+            if (Boot != 1 || caster != Visitor || caster.NetState == null)
+                return;
+            Write("rite", DateTime.UtcNow.Ticks, phase, Id(caster), caster.Karma, caster.TithingPoints,
+                caster.Hits, caster.Mana, caster.Stam, caster.Followers, Id(Book), Id(target), Id(stone),
+                stone != null && stone.Deleted, target != null && target.Alive,
+                target == null ? 0 : target.X, target == null ? 0 : target.Y, target == null ? 0 : target.Z,
+                caster.X, caster.Y, caster.Z);
+        }
+    }
+}

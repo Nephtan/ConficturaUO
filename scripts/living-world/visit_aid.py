@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:] == ["--visit-aid", "sacrifice"]:
+        import visit_sacrifice
+        return visit_sacrifice.lock(lab)
     if sys.argv[-2:] == ["--visit-aid", "clinic"]:
         import visit_clinic
         return visit_clinic.lock(lab)
@@ -34,6 +37,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") == "sacrifice":
+        import visit_sacrifice
+        return visit_sacrifice.pin(meta)
     if meta["args"].get("visit_aid") == "clinic":
         import visit_clinic
         return visit_clinic.pin(meta)
@@ -61,6 +67,9 @@ def install(lab, meta):
     quiet = meta["args"].get("visit_aid") == "quiet"
     bid = meta["args"].get("visit_aid") == "bid"
     clinic = meta["args"].get("visit_aid") == "clinic"
+    sacrifice = meta["args"].get("visit_aid") == "sacrifice"
+    if sacrifice:
+        import visit_sacrifice as spec
     if clinic:
         import visit_clinic as spec
     if bid:
@@ -103,6 +112,10 @@ def install(lab, meta):
         ("Accounts.Count == 1 && Account.Count <=", "Accounts.Count == 2 && Account.Count <="),
         (watch, "            VisitAid.Start(Account);\n" + watch)])
 
+    if sacrifice:
+        spec.install(lab, meta, edit)
+        return guard(lab, base, edit, True, True, sacrifice=True)
+
     full = '''            {
                 owner.SendLocalizedMessage(1008095);
                 return;
@@ -135,7 +148,7 @@ def install(lab, meta):
     guard(lab, base, edit, False)
 
 
-def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=False):
+def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=False, sacrifice=False):
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -168,7 +181,7 @@ def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False, clinic=
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    before = 'VisitClinic' if clinic else 'VisitBid' if bid else 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
+    before = 'VisitAid' if sacrifice else 'VisitClinic' if clinic else 'VisitBid' if bid else 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
     edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            ' + before + '.BeforeWrite();')])
 
 
@@ -189,14 +202,18 @@ def collect(lab, event, folder):
     if path.exists():
         rows = path.read_text("utf-8-sig").splitlines()
         lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-            r"(?:cut|double|action|loss|item|cast|magic|copy)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
+            r"(?:cut|double|action|loss|item|cast|magic|copy|maker|rite|near|stock)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
             or re.fullmatch(r"stop\t[0-9]+\t[a-z ]{1,40}", r) for r in rows),
             "Unexpected double evidence")
         event["aid"] = rows
+        if any(r.startswith("maker\t") for r in rows):
+            event["sacrifice"] = True
 
 
 def series(lab, args, meta, env):
-    if getattr(args,"visit_aid",None) == "clinic":
+    if getattr(args,"visit_aid",None) == "sacrifice":
+        import visit_sacrifice as check
+    elif getattr(args,"visit_aid",None) == "clinic":
         import visit_clinic as check
     elif getattr(args,"visit_aid",None) == "bid":
         import visit_bid as check

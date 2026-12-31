@@ -340,7 +340,10 @@ def seal(lab, event, index, *, tailor=False, display=False, care=False, communit
     if doubles:
         import visit_tailor
         import check_visit_doubles
-        if "quiet" in event or "bid" in event or "clinic" in event:
+        if "sacrifice" in event:
+            import visit_sacrifice
+            visit_tailor.session(event, index, guard=visit_sacrifice.pressure)
+        elif "quiet" in event or "bid" in event or "clinic" in event:
             import visit_quiet
             visit_tailor.session(event, index, guard=visit_quiet.pressure)
         elif "rescue" in event:

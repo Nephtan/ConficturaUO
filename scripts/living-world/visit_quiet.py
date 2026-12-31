@@ -60,7 +60,7 @@ def collect(lab, event, folder):
     event["quiet"] = rows
 
 
-def pressure(event):
+def pressure(event, *, accounts=1):
     import lab
     assert event["index"] in range(3) and not event.get("incomplete")
     rows = event["rows"]
@@ -74,7 +74,7 @@ def pressure(event):
         poll = row["kind"] in ("pulse", "end")
         assert all(0 <= int(n) <= int(poll) for n in mark[6:9])
         assert mark[9:] == [mark[8], "0", str(row["loops"] if poll else 0), "0", "-"]
-        assert row["residents"] == row["bodies"] == row["accounts"] == 1 and not row["carry"]
+        assert row["residents"] == row["bodies"] == 1 and row["accounts"] == accounts and not row["carry"]
         assert row["clients"] <= int(row["kind"] == "pulse" and event["index"] == 1)
         if poll:
             q.append([row["ms"], *map(int, mark[6:9])])
