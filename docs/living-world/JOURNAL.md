@@ -2984,3 +2984,7 @@ Built both instrumented source sets in separate temporary directories without la
 ## 2026-12-31 17:50 UTC · M4-166 · Distinguish repeated destination failures from movement
 
 Reconciled the three earlier 400-person cohorts and added independent per-destination and per-traveler checks for the registered terminal feed. No gameplay changes. See M4.md for counts, exposure and interpretation.
+
+## 2026-12-31 17:57 UTC · M4-167 · Match the compatibility register to the stock runtime sources
+
+Regenerated two derived files. The native configuration reader rejected stale and unknown records, then accepted all 6,770 paths with combat still disabled. The 123 clean x64 inputs matched the archive and lw429. Tracked x86 differed by line endings on four paths only. See M4.md for prior drift, compiler path failure and corrected component result. No core or gameplay edit.
