@@ -137,5 +137,5 @@ def seal(lab, meta, event):
                 and event["client"]["exit"] == 0 and event["rows"][-1]["clients"] == 0
                 and all(r["saves"] == 0 for r in event["rows"]) and not event.get("save"),
                 "Speech visitor did not exit normally")
-    event["dialogue"] = check_voices.observe(event)
+    event["dialogue"] = check_voices.settled(event)
     print("Speech and staff check", event["dialogue"], flush=True)

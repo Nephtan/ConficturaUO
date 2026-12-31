@@ -63,12 +63,22 @@ def speech(log, hearing, lower, upper):
     assert all(len(r)==6 and r[1] in (1,2) and r[2] in (3,4,5) for r in heard)
     # A name label is not a spoken response. Keep all other decodes for review.
     audience = Counter(tuple(r[1:]) for r in heard if r[4] in (0, 8))
-    expected = Counter()
+    assert all(u[0] <= v[0] for u,v in zip(heard,heard[1:]))
+    expected = {1:[], 2:[]}
+    positions = {id(row):i for i,row in enumerate(log)}
+
+    def sent(row, seat, actor, mode, fingerprint):
+        # Observed follows Send. The socket may be read even before Observed.
+        # Use the preceding native record as a lower bound and preserve FIFO
+        # per connection, including a social exchange during a conversation.
+        n = positions[id(row)]
+        expected[seat].append((n, log[n-1][1], (actor,0xAE,mode,fingerprint)))
+
     public = private = 0
     delayed = []
     for i,(speaker,topic,channel) in enumerate(QUESTIONS):
         request = asks[i]
-        assert int(request[3])==speaker and request[4:7]==[str(channel),topic,str(i!=1)]
+        assert int(request[2])==i+1 and int(request[3])==speaker and request[4:7]==[str(channel),topic,str(i!=1)]
         assert request[7:]==["Player","Owner","True","False"]
         if i==1:
             assert 0 <= request[1]-asks[0][1] < hz*6
@@ -100,20 +110,24 @@ def speech(log, hearing, lower, upper):
         fingerprint = one([v for v in options if (1,speaker,0xAE,mode,v) in audience])
         for seat in (1,2):
             if mask & (1<<seat):
-                expected[seat,speaker,0xAE,mode,fingerprint] += 1
+                sent(response,seat,speaker,mode,fingerprint)
     # A transcript alone could conceal duplicated or misplaced packets. Check
-    # the full two-seat multiset, including the room greeting and both pair lines.
+    # both listener streams, including the room greeting and both pair lines.
     pair = [r for r in log if r[0]=="pair"]
     assert [r[2:6] for r in pair]==[["1","3","4","7"],["2","4","3","3"]]
     assert one([r for r in log if r[0]=="approach"])[1] <= pair[0][1] < pair[1][1]
     assert len({r[6] for r in pair})==2
-    for seat in (1,2):
-        expected[seat,3,0xAE,0,pair[0][6].lower()] += 1
-        expected[seat,3,0xAE,0,digest(WELCOME)] += 1
-    expected[1,4,0xAE,0,pair[1][6].lower()] += 1
     welcome = one([r for r in log if r[0]=="welcome"])
     assert welcome[1]>pair[1][1] and welcome[2:]==["7"]
-    assert expected==audience
+    sent(pair[1],1,4,0,pair[1][6].lower())
+    for seat in (1,2):
+        sent(pair[0],seat,3,0,pair[0][6].lower())
+        sent(welcome,seat,3,0,digest(WELCOME))
+        stream = [r for r in heard if r[1]==seat and r[4] in (0,8,9)]
+        assert len(stream)==len(expected[seat])
+        for (_,prior,item),r in zip(sorted(expected[seat]),stream):
+            assert max(prior,hearing["joined"]) <= r[0] <= hearing["ended"]
+            assert tuple(r[2:])==item
     return dict(regular=public-4, whispers=4, private=private, delayedMs=delayed,
                 silenceMs=round((asks[1][1]-asks[0][1])*1000/hz,2),
                 resumedMs=round((asks[2][1]-asks[0][1])*1000/hz,2),
@@ -182,6 +196,18 @@ def observe(event):
     return result
 
 
+def settled(event):
+    # Session.End ends this disposable service via Core.Kill(false).
+    # A supervisor kill or a nonzero client exit is a different outcome.
+    assert event["audited"] and event["forceCompile"] and event["exit"]==0xFFFFFFFF and not event.get("forced")
+    assert event["client"]["exit"]==0 and not event["client"].get("watchdog")
+    assert event["client"]["established"] and not event["save"]
+    assert all(r["saves"]==0 and r["accounts"]==4 for r in event["rows"])
+    assert event["rows"][0]["kind"]=="started" and event["rows"][-1]["kind"]=="end"
+    assert event["rows"][-1]["clients"]==0
+    return observe(event)
+
+
 def closed():
     data = (Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(visit.LABEL+".json.gz"))
     raw = gzip.decompress(data.read_bytes())
@@ -190,11 +216,7 @@ def closed():
     assert meta["dataTree"]==candidate_image.SPEECH.tree and meta["candidate"]==candidate_image.SPEECH.archive
     assert meta["exe"]==candidate_image.SHA and meta["registryProof"]["inputs"]==visit.REGISTRY
     event = one(meta["boots"])
-    assert event["audited"] and event["forceCompile"] and event["exit"]==0 and not event.get("forced")
-    assert event["client"]["exit"]==0 and not event["client"].get("watchdog")
-    assert event["client"]["established"] and not event["save"]
-    assert all(r["saves"]==0 and r["accounts"]==4 for r in event["rows"])
-    assert event["rows"][-1]["clients"]==0 and event["dialogue"]==observe(event)
+    assert event["dialogue"]==settled(event)
     return sha256(raw).hexdigest(), event["dialogue"]
 
 
@@ -255,7 +277,11 @@ def controls():
         send("out",121500+n*800,n,rank,rank)
     send("cut",130000,"end",7,7,"Owner",False,True,0,True,True,True,False)
     event = dict(hearing=rec, voices=["\t".join(map(str,r)) for r in sorted(line,key=lambda r:r[1])])
-    assert observe(event)["received"]==[11,5]
+    rec["heard"].sort(key=lambda row:row[0])
+    event.update(audited=3, forceCompile=True, exit=0xFFFFFFFF, save=False,
+                 rows=[dict(saves=0,accounts=4,clients=0,kind=k) for k in ("started","end")],
+                 client=dict(established=True,exit=0))
+    assert settled(event)["received"]==[11,5]
     changes = []
     for pair in rec["heard"]:
         changes.extend([lambda e,r=pair:e["hearing"]["heard"].append(r),
@@ -266,11 +292,29 @@ def controls():
     for stray in ([3000,2,3,0xAE,8,digest(RAIN)], [5000,1,3,0xAE,0,digest("private")],
                   [6000,2,4,0xAE,0,digest(LINES[10][0])]):
         changes.append(lambda e,r=stray:e["hearing"]["heard"].append(r))
+    def swap(e):
+        heard = e["hearing"]["heard"]
+        a,b = [r for r in heard if r[1]==1][:2]
+        a[5],b[5] = b[5],a[5]
+
+    changes.extend([swap, lambda e:e["hearing"]["heard"][0].__setitem__(0,205),
+                    lambda e:e["hearing"]["heard"][-1].__setitem__(0,123001),
+                    lambda e:e["hearing"]["heard"][-1].__setitem__(4,9),
+                    lambda e:e.update(exit=0), lambda e:e.update(forced=True),
+                    lambda e:e["client"].update(exit=0xFFFFFFFF), lambda e:e["client"].update(watchdog=True),
+                    lambda e:e["rows"][-1].update(kind="sample"), lambda e:e["rows"][-1].update(clients=1)])
+    # The two streams can be read at different times. Only per-seat order matters.
+    slower = copy.deepcopy(event)
+    for r in slower["hearing"]["heard"]:
+        if r[1]==2:
+            r[0] += 6000
+    slower["hearing"]["heard"].sort(key=lambda r:r[0])
+    assert settled(slower)==settled(event)
     for mutate in changes:
         sample = copy.deepcopy(event)
         mutate(sample)
         try:
-            observe(sample)
+            settled(sample)
         except (ValueError,AssertionError,IndexError):
             continue
         raise AssertionError("changed evidence accepted")
