@@ -41,3 +41,7 @@ The original running instance keeps its private directory and the program it sta
 [Reviewing transaction history](../../scripts/living-world/check_turnover.py) reads the protected profiles and prints aggregate counts only. Two hours after a sale, its next eligible settlement may fold the old row into the owner's running total. Match the original grant, every retained ticket and each owner's prior total plus exactly the missing details, with the original tax and last recorded time. A changed detail count alone cannot show a lost sale. The tool compares adjacent recorded generations and does not alter them.
 
 Use `python -B -X utf8 scripts/living-world/check_turnover.py --roles` for the [career breakdown](M4.md#m4-182--following-a-sale-after-its-individual-receipt-expires). This view requires consecutive recorded generations, no earlier totals in the first one and the same 400 synthetic residents. It verifies that each folded entry was at least two hours old by the next saved snapshot. It does not infer profit or reveal a counterparty. Run during a stable checkpoint. If the pointer advances during the read, discard that report and read again.
+
+## First forward save
+
+[G32 succeeded](M4.md#m4-191--forward-from-g31-with-one-native-save). The installation now owns its saved world. Continue in place from the latest verified publication. The recorded G31 handoff and the separate controlled comparisons are historical. Keep the running installation even if an export or a later check fails.

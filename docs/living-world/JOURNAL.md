@@ -3080,3 +3080,7 @@ Three synthetic seats, two login waves, 30 warm saves and all three cold reads. 
 ## 2026-12-31 23:15 UTC · M4-190 · Upgrade and roll back an isolated estate
 
 Six boots and 30 custody cuts. The prepared six-board parcel settled once for 6g and survived reopening. Both the earlier x64 pair and the original x86 program with its original files restored the unsold listing. The original startup charged the known extra slot. Corrected the M4-189 duration labels and the disabled-arm request boundary.
+
+## 2026-12-31 23:21 UTC · M4-191 · First forward save and resident pulse timing
+
+lw437 advanced G31 to G32 in place. Verified 440 entries, 400 residents, 1,504 linked doubles and one native shutdown. All 231 folded receipts reconcile. Travel was the largest interval in 811 of 892 pulses. No double outing turns or connected latency evidence here.

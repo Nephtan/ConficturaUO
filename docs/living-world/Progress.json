@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T23:15:19Z",
-  "resume": "Continue G31 in place with timing, then check speech and staff access. Resolve game-loop and ping costs using the affected workload. Keep the latest native generation and rotation chain for forward use.",
+  "updated": "2026-12-31T23:21:44Z",
+  "resume": "Keep G32. Verify speech via the separate controlled visit. Shift spare route work after input and verify player latency and service at 400. Check existing doubles in an active sector.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -179,7 +179,8 @@
         "M4-116",
         "M4-170",
         "M4-182",
-        "M4-186"
+        "M4-186",
+        "M4-191"
       ]
     },
     {
@@ -786,7 +787,8 @@
         "M4-186",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-191"
       ]
     },
     {
@@ -1067,7 +1069,8 @@
         "M4-187",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-191"
       ]
     }
   ],
@@ -1281,7 +1284,8 @@
         "M4-116",
         "M4-170",
         "M4-182",
-        "M4-186"
+        "M4-186",
+        "M4-191"
       ]
     },
     "baseAndOmniAI": {
@@ -2539,7 +2543,8 @@
         "M4-186",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-191"
       ]
     },
     "allHenchmen": {
@@ -2929,7 +2934,8 @@
         "M4-186",
         "M4-187",
         "M4-188",
-        "M4-189"
+        "M4-189",
+        "M4-191"
       ]
     },
     "restoreRollback": {
@@ -3167,7 +3173,8 @@
         "M4-186",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-191"
       ]
     },
     "cleanShutdown": {
@@ -3203,7 +3210,8 @@
         "M4-94",
         "M4-101",
         "M4-102",
-        "M4-131"
+        "M4-131",
+        "M4-191"
       ]
     }
   },
@@ -16315,6 +16323,13 @@
       "summary": "Upgrade and roll back an isolated estate",
       "receipts": [
         "lw436.json.gz"
+      ]
+    },
+    "M4-191": {
+      "utc": "2026-12-31T23:21:44Z",
+      "summary": "First forward save and resident pulse timing",
+      "receipts": [
+        "lw437.json.gz"
       ]
     }
   }
