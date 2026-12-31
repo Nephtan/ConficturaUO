@@ -2880,3 +2880,7 @@ The test-only relic profile stages four dead copies and one fallen tinker. The p
 ## 2026-12-31 13:15 UTC · M4-140 · Both rods and Rebirth restored three patients, mixed schools blocked two
 
 Kept the failed five-target contract at 69bfc4fb. The original host assertion failed after all three boots and 11 of 15 expected events. The --stopped reader confirms 43 cuts, exact three restorations, two unchanged headstones, paid resources and all 66 cold paths. Raw SHA-256 411f574eef0b1f1a841d6949dd0d585c7fdfdf40f100a79f4ef3a77454c0b99f. Native CantMixSpell plus the actual client messages explain why unspent scroll and wand never aimed. Ship no change to spell rules.
+
+## 2026-12-31 13:20 UTC · M4-141 · Registered separate elementalist and mage controls
+
+Only the missing schools from lw419 and two additional ordinary activation routes each. Isolated compiler checks for soul then magus both built 6,777 staged scripts under 48c7820e with existing warnings and the same inputs 06bcd467e27975679861eb97132080f9790c4b21205e567f03a8c5a7c60a5afa. Initial empty pin rejected, second specialist matched. Both predicted positive rows and all 42 adverse mutations passed their reader checks. No runtime claim.

@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:-1]==["--visit-aid"] and sys.argv[-1] in ("soul","magus"):
+        import visit_school
+        return visit_school.lock(lab)
     if sys.argv[-2:] == ["--visit-aid", "relic"]:
         import visit_relic
         return visit_relic.lock(lab)
@@ -43,6 +46,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") in ("soul","magus"):
+        import visit_school
+        return visit_school.pin(meta)
     if meta["args"].get("visit_aid") == "relic":
         import visit_relic
         return visit_relic.pin(meta)
@@ -80,6 +86,10 @@ def install(lab, meta):
     bid = meta["args"].get("visit_aid") == "bid"
     clinic = meta["args"].get("visit_aid") == "clinic"
     sacrifice = meta["args"].get("visit_aid") == "sacrifice"
+    school = meta["args"].get("visit_aid") in ("soul","magus")
+    if school:
+        import visit_school
+        spec = visit_school.case(meta["args"]["visit_aid"])
     relic = meta["args"].get("visit_aid") == "relic"
     if relic:
         import visit_relic as spec
@@ -130,7 +140,7 @@ def install(lab, meta):
         ("Accounts.Count == 1 && Account.Count <=", "Accounts.Count == 2 && Account.Count <="),
         (watch, "            VisitAid.Start(Account);\n" + watch)])
 
-    if sacrifice or remedy or relic:
+    if sacrifice or remedy or relic or school:
         spec.install(lab, meta, edit)
         return guard(lab, base, edit, True, True, sacrifice=True)
 
@@ -221,7 +231,7 @@ def collect(lab, event, folder):
         rows = path.read_text("utf-8-sig").splitlines()
         maximum = 8500 if any(r.startswith("maker\t") for r in rows) else 5000
         lab.require(0 < len(rows) <= maximum and all(re.fullmatch(
-            r"(?:cut|double|action|loss|item|cast|magic|copy|maker|rite|near|stock|treat|relic|charge)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
+            r"(?:cut|double|action|loss|item|cast|magic|copy|maker|rite|near|stock|treat|relic|charge|school|reserve)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
             or re.fullmatch(r"stop\t[0-9]+\t[a-z ]{1,40}", r) for r in rows),
             "Unexpected double evidence")
         event["aid"] = rows
@@ -230,7 +240,10 @@ def collect(lab, event, folder):
 
 
 def series(lab, args, meta, env):
-    if getattr(args,"visit_aid",None) == "relic":
+    if getattr(args,"visit_aid",None) in ("soul","magus"):
+        import visit_school as check
+        env = dict(env,LW_SPECIALTY=args.visit_aid)
+    elif getattr(args,"visit_aid",None) == "relic":
         import visit_relic as check
     elif getattr(args,"visit_aid",None) == "remedy":
         import visit_remedy as check

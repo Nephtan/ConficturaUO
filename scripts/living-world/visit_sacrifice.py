@@ -29,7 +29,7 @@ def pin(meta):
         raise RuntimeError("Mixed patient registration mismatch")
 
 
-def install(lab, meta, edit, *, remedies=False, relics=False):
+def install(lab, meta, edit, *, remedies=False, relics=False, school=False):
     for key in ("visit_sacrifice.py","visit_quiet.py","check_backup_package.py"):
         meta["aidInputs"]["drivers"][key] = lab.sha(lab.here/key)
     lab.install(meta,"VisitSacrifice")
@@ -39,6 +39,10 @@ def install(lab, meta, edit, *, remedies=False, relics=False):
                  "                Sites[0] = Open(3);\n                Sites[1] = Open(4);")
     stats = 'p.InitStats(offline ? 60 : 30, 10, offline ? 10 : 40);'
     count = 5 if remedies else 2
+    if school:
+        assert not (remedies or relics)
+        positions = "                Sites[0] = new Point3D(3004,974,0);\n                Sites[1] = new Point3D(3004,972,0);"
+        stats = 'p.InitStats(offline ? 60 : 55, offline ? 10 : 90, offline ? 10 : 100);'
     if relics:
         assert not remedies
         names = '{ "Mira", "Nola", "Elsa", "Iris" }'
@@ -71,7 +75,7 @@ def install(lab, meta, edit, *, remedies=False, relics=False):
         ('ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 0 &&',
          'ResidentRegistry.Healthy && ResidentRegistry.Paused && ResidentRegistry.Count == 1 &&')])
 
-    if not relics:
+    if not (relics or school):
         watch_area(edit)
 
     claim = "        internal static int Count { get { return Claims.Count; } }"

@@ -1,0 +1,101 @@
+// Staged synthetic players only. The two specialties share code and never share a character.
+using System;
+using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitAid
+    {
+        private static readonly string School = Environment.GetEnvironmentVariable("LW_SPECIALTY");
+        private static bool Soul { get { return School == "soul"; } }
+        private static int Number { get { return Soul ? 330 : 58; } }
+        private static Item Focus;
+        private static Item[] Reagents = new Item[3];
+
+        private static void Study(PlayerMobile p, Backpack pack)
+        {
+            Skill skill = p.Skills[Soul ? SkillName.Elementalism : SkillName.Magery];
+            skill.Cap = 120;
+            skill.Base = 120;
+            if (Soul)
+            {
+                ElementalSpellbook manual = new ElementalSpellbook(1UL << 30);
+                manual.SetupBook(p);
+                Put(pack, manual, 93);
+                Put(pack, new Elemental_Soul_Scroll(), 46);
+            }
+            else
+            {
+                Put(pack, new Spellbook(1UL << 58), 93);
+                Need(p.EquipItem(new ResurrectionMagicStaff { Charges = 2 }), "equip");
+                Put(pack, new Bloodmoss(3), 42);
+                Put(pack, new Garlic(3), 61);
+                Put(pack, new Ginseng(3), 128);
+                Server.Misc.ToolBarUpdates.UpdateToolBar(p, 59, "SetupBarsMage1", 66);
+            }
+            Put(pack, new Gold(100), 156);
+            p.BankBox.DropItem(new Gold(7));
+        }
+
+        private static void Books()
+        {
+            Need(Soul || School == "magus", "school");
+            Book = Visitor.Backpack.FindItemByType(Soul ? typeof(ElementalSpellbook) : typeof(Spellbook)) as Spellbook;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item.RootParent != Visitor)
+                    continue;
+                if (Soul ? item is Elemental_Soul_Scroll : item is ResurrectionMagicStaff)
+                    Focus = item;
+                if (item is Bloodmoss)
+                    Reagents[0] = item;
+                if (item is Garlic)
+                    Reagents[1] = item;
+                if (item is Ginseng)
+                    Reagents[2] = item;
+            }
+            Need((Boot == 2 && Soul) || Focus != null, "item");
+        }
+
+        private static int Amount(int i)
+        {
+            Item item = Reagents[i];
+            return item == null || item.Deleted ? 0 : item.Amount;
+        }
+
+        private static int Balance()
+        {
+            if (Focus == null || Focus.Deleted)
+                return 0;
+            return Soul ? Focus.Amount : ((ResurrectionMagicStaff)Focus).Charges;
+        }
+
+        private static void Reserve()
+        {
+            Write("reserve", Cuts, School, Id(Book), Id(Focus), Balance(), Id(Visitor.Holding),
+                Id(Reagents[0]), Amount(0), Id(Reagents[1]), Amount(1), Id(Reagents[2]), Amount(2),
+                Visitor.Skills.Magery.BaseFixedPoint, Visitor.Skills[SkillName.Elementalism].BaseFixedPoint,
+                Visitor.Skills.Necromancy.BaseFixedPoint, Book.HasSpell(Number),
+                Soul ? -1 : Server.Misc.ToolBarUpdates.GetToolBarSetting(Visitor, 59, "SetupBarsMage1"));
+        }
+
+        internal static void SchoolCast(string phase, Mobile from, Item source, DoubleTombstone stone, Mobile body)
+        {
+            if (Boot != 1 || from != Visitor)
+                return;
+            bool loose = source != null;
+            Item item = loose ? source : Book;
+            Write("school", DateTime.UtcNow.Ticks, phase, School, Id(from), Id(item), item.GetType().Name,
+                item.Parent == from, item.Parent == from.Backpack, item.Deleted,
+                Id(stone), Id(body), stone != null && stone.Deleted, body != null && body.Alive,
+                from.Mana, from.Stam, Balance(), Amount(0), Amount(1), Amount(2),
+                from.NetState != null, from.AccessLevel, from.X, from.Y, from.Z,
+                body == null ? 0 : body.X, body == null ? 0 : body.Y, body == null ? 0 : body.Z,
+                from.Followers, from.TithingPoints, loose, from.Skills.Magery.Fixed,
+                from.Skills[SkillName.Elementalism].Fixed, from.Skills.Necromancy.Fixed);
+        }
+    }
+}
