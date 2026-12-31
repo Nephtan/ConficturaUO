@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T11:39:08Z",
-  "resume": "Use lw414 through the ordinary client. Complete the delayed aid and NPC comparison only if verified. Then assess background native stream closure.",
+  "updated": "2026-12-31T11:43:30Z",
+  "resume": "Prioritize the measured full-world game-thread save stall. Preserve actual durable writes, error propagation, native roles, all affected controls and honest player feedback. Other M4 gates stay open.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -75,7 +75,8 @@
         "M4-120",
         "M4-122",
         "M4-124",
-        "M4-126"
+        "M4-126",
+        "M4-130"
       ]
     },
     {
@@ -630,7 +631,8 @@
         "M4-100",
         "M4-127",
         "M4-128",
-        "M4-129"
+        "M4-129",
+        "M4-130"
       ]
     },
     {
@@ -778,7 +780,8 @@
         "M4-124",
         "M4-127",
         "M4-128",
-        "M4-129"
+        "M4-129",
+        "M4-130"
       ]
     },
     {
@@ -871,7 +874,8 @@
         "M4-124",
         "M4-125",
         "M4-126",
-        "M4-128"
+        "M4-128",
+        "M4-130"
       ]
     }
   ],
@@ -970,7 +974,8 @@
         "M4-120",
         "M4-122",
         "M4-124",
-        "M4-126"
+        "M4-126",
+        "M4-130"
       ]
     },
     "projectTruth": {
@@ -2140,7 +2145,8 @@
         "M4-100",
         "M4-127",
         "M4-128",
-        "M4-129"
+        "M4-129",
+        "M4-130"
       ]
     },
     "realHuntParity": {
@@ -2324,7 +2330,8 @@
         "M4-124",
         "M4-127",
         "M4-128",
-        "M4-129"
+        "M4-129",
+        "M4-130"
       ]
     },
     "regressionSuites": {
@@ -2729,7 +2736,8 @@
         "M4-124",
         "M4-125",
         "M4-126",
-        "M4-128"
+        "M4-128",
+        "M4-130"
       ]
     },
     "cleanShutdown": {
@@ -15493,6 +15501,13 @@
       "utc": "2026-12-31T11:39:08Z",
       "summary": "Separate the rescue marker from the visitor on screen",
       "receipts": []
+    },
+    "M4-130": {
+      "utc": "2026-12-31T11:43:30Z",
+      "summary": "Kimberly revived once by bandage and once by the healer",
+      "receipts": [
+        "lw414.json.gz"
+      ]
     }
   }
 }

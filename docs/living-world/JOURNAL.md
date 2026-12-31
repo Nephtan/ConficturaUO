@@ -2836,3 +2836,7 @@ lw413 failed at its action check after three boots. The visible NPC recovery, re
 ## 2026-12-31 11:39 UTC · M4-129 · Separate the rescue marker from the visitor on screen
 
 The geometric side view adds a passive observer after the real item-presentation call and keeps the native aid, service, and inventory checks. The separate --missed audit preserves the first visit as failed.
+
+## 2026-12-31 11:43 UTC · M4-130 · Kimberly revived once by bandage and once by the healer
+
+A sterile ordinary ClassicUO Player selected the actual resident markers twice. The first wrap restored her. The second completed after healer service with no additional effect. One wrap remained. The same 9 items, toolkit, purse, identity and 66 file hashes survived reload. Keep the silent late completion as a player feedback gap.
