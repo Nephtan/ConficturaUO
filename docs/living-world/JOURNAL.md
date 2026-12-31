@@ -2960,3 +2960,7 @@ lw429 closed at 3fd6ba18. One Player listed 10 iron at 6g on an owned stall with
 ## 2026-12-31 16:25 UTC · M4-160 · Register full-world x64 memory, packet and daytime diagnostics
 
 Retain the lw428 gameplay build and headroom cohort on the same Dec 23 projection. No new cap, live changes or client. The standalone compile and offline checks passed. The address-space check stays x86-specific, with process and host commit sampled separately on x64.
+
+## 2026-12-31 16:51 UTC · M4-161 · Check 64-bit save windows, actual daylight service and repeated travel failures
+
+lw430 at acc0fb6f completed two x64 boots, 400 admissions and 1,505 linked doubles. All 31 write windows sampled, 30 warm game callbacks 192/302/316 ms median/p95/max. Peak process commit 2,372 MiB. All six slots, 66 active files, G31 receipts and source pins match. Baseline doubles stayed in place on 892 nonlocal turns. The added cohort made four visits. Ravendark repeated 179 failures without a first step. Keep the distinction between loaded, active, granted and meaningful action. No client, deployment or sustained service claim.
