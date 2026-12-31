@@ -347,7 +347,6 @@ namespace Server.Mobiles
 
         public override void OnAfterDelete()
         {
-            Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             ReleaseDisplays();
             base.OnAfterDelete();
         }
@@ -380,7 +379,6 @@ namespace Server.Mobiles
                     CommonStock.Complete(SBInfos, ShelfLimit);
             }
 
-            Server.Custom.Confictura.Shardfolk.BuilderWork.Forget(this);
             m_ArmorBuyInfo.Clear();
             m_ArmorSellInfo.Clear();
 
@@ -394,7 +392,6 @@ namespace Server.Mobiles
                     terms.Counter = this;
                 m_ArmorSellInfo.Add(purchases);
                 Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
-                Server.Custom.Confictura.Shardfolk.BuilderWork.IndexOffice(this, sbInfo.BuyInfo);
             }
 
             if (reader != null && !restore)

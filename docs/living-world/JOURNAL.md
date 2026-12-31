@@ -2744,3 +2744,7 @@ The anonymous table matches all 32 grouped weights, medians and clothing cues. K
 ## 2026-12-31 08:18 UTC · M4-106 · Issue finite personal gear once and keep the real output
 
 One 1,000g grant per new resident covers the kit and remaining cash. The v3 body appends personal item bindings. Existing residents retain their property. ide14 passed at 6,770/6,770 with 51 warnings. Preserve lw399’s failed duplicate-funding assertion. In lw400 eleven admitted residents kept their clothes, cash and supplies across two cold boots. One archer re-equipped a stowed bow. Three prepared ingots yielded a sellable dagger and cost one tong use. The mage’s exhausted garlic stayed gone. The 66 final digests matched. No connected player, natural work rate or actual sale claimed.
+
+## 2026-12-31 08:24 UTC · M4-107 · Retire new house purchases while preserving paid property
+
+Removed the resident-only architect survey, placement tool purchase and unpaid cottage route. Kept title and original paid-paper checks, home use, bank and tool property, and return to town. No asset or schema rewrite. lw401 passed startup with six script changes over 9b31be13, no clients or saved data. Integrated and checked the opening cash and allowance observations from 9ab6535d for future community work.

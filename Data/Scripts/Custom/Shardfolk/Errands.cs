@@ -487,8 +487,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 return Supplies(body, person, site, shop);
             if (work == WorkRoute.Need.None && Hungry(body, person, now) && ServesFood(body, shop))
                 return Lunch(body, person, site, shop, now);
-            if (!leisure && work == WorkRoute.Need.Deed)
-                return BuilderWork.Buy(body, person, site, shop);
             if (!leisure && person.Job == "Crafter")
             {
                 string stock = WorkshopOrders.Buy(body, person, site, shop);

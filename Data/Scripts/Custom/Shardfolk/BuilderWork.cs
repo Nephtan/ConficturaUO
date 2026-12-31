@@ -243,8 +243,6 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (person.House != 0)
                     return "I built a little stone and plaster cottage. I look after it myself.";
-                if (person.PaidDeed == 0)
-                    return "I'm keeping an eye out for a good building site.";
                 if (body.Backpack != null && Paper(body, person) != null)
                     return "I've got the deed for a stone and plaster cottage. I still need to build it.";
             }
@@ -261,107 +259,6 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             return body.InRange(center, 96) &&
                 RoadGraph.Distance(new Point3D(person.X, person.Y, person.Z), center) <= DailyLife.WorkRadius;
-        }
-
-        // This is a transient inquiry at the contract counter. No gold, item or
-        // reservation changes hands while a route is being considered.
-        internal sealed class Inquiry
-        {
-            private readonly ResidentMobile Buyer;
-            private readonly Point3D Counter, Town;
-            private readonly Map Facet;
-            private readonly long Epoch;
-            private readonly List<Plot> Candidates;
-            private enum Leg { TownToSite, SiteToTown, CounterToSite, CounterToTown }
-            private Leg Stage;
-            internal bool ViaTown { get { return Choice != null && Stage == Leg.CounterToTown; } }
-            private RoadGraph.Search Route;
-            private Plot Choice;
-
-            internal Inquiry(ResidentMobile body, ResidentRecord person)
-            {
-                Buyer = body;
-                Facet = body.Map;
-                Counter = body.Location;
-                Town = new Point3D(person.X, person.Y, person.Z);
-                Epoch = person.IntentEpoch;
-                Candidates = Plots.FindAll(p => p.Facet == person.MapIndex);
-                Candidates.Sort(delegate(Plot a, Plot b)
-                {
-                    return RoadGraph.Distance(Town, a.Center).CompareTo(RoadGraph.Distance(Town, b.Center));
-                });
-            }
-
-            private bool Current(ResidentMobile body, ResidentRecord person)
-            {
-                return body == Buyer && body.Map == Facet && body.Location == Counter &&
-                    person.IntentEpoch == Epoch && person.MapIndex == Facet.MapIndex &&
-                    Town == new Point3D(person.X, person.Y, person.Z);
-            }
-
-            internal Point3D? Approved(ResidentMobile body, ResidentRecord person)
-            {
-                if (Choice == null || !Current(body, person) || !Plots.Contains(Choice) ||
-                    (ViaTown && RoadDanger.Avoid(person, Facet, Town, DateTime.UtcNow)) ||
-                    !Clear(Choice, body, person))
-                    return null;
-                return Choice.Center;
-            }
-
-            internal bool Finished(ResidentMobile body, ResidentRecord person, DateTime now)
-            {
-                if (!Current(body, person) || Candidates.Count == 0)
-                    return true;
-                Plot plot = Candidates[0];
-                if (Route == null)
-                {
-                    if (!Plots.Contains(plot) || !Clear(plot, body, person))
-                    {
-                        Candidates.RemoveAt(0);
-                        Stage = Leg.TownToSite;
-                        return Candidates.Count == 0;
-                    }
-                    if (Nearby(body, person, plot.Center))
-                    {
-                        Choice = plot;
-                        return true;
-                    }
-                    Point3D front = Front(Facet, plot.Center);
-                    // Check both work journeys before considering a detour from the shop.
-                    // Never route across the footprint of the future house.
-                    Point3D start = Stage == Leg.TownToSite ? Town : Stage == Leg.SiteToTown ? front : Counter;
-                    Point3D end = Stage == Leg.SiteToTown || Stage == Leg.CounterToTown ? Town : front;
-                    Route = RoadGraph.Search.Commute(body, start, end, plot.Center);
-                }
-                ResidentTravel.Survey(Route, now);
-                if (!Route.Finished)
-                    return false;
-                bool connected = Route.Path != null;
-                Route = null;
-                if (!connected)
-                {
-                    if (Stage == Leg.CounterToSite)
-                    {
-                        Stage = Leg.CounterToTown;
-                        return false;
-                    }
-                    Candidates.RemoveAt(0);
-                    Stage = Leg.TownToSite;
-                    return Candidates.Count == 0;
-                }
-                if (Stage == Leg.TownToSite)
-                {
-                    Stage = Leg.SiteToTown;
-                    return false;
-                }
-                if (Stage == Leg.SiteToTown && Counter != Town)
-                {
-                    Stage = Leg.CounterToSite;
-                    return false;
-                }
-                Choice = plot;
-                return true;
-            }
         }
 
         private static bool Permitted(ResidentMobile body, Point3D center)
@@ -441,22 +338,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static Plot Available(ResidentMobile body, ResidentRecord person)
         {
-            if (body.Map == null || body.Map.MapIndex != person.MapIndex || person.House != 0 ||
+            if (person.PaidDeed == 0 || body.Map == null || body.Map.MapIndex != person.MapIndex || person.House != 0 ||
                 !Title(body, person) || BaseHouse.HasAccountHouse(body))
                 return null;
             // Losing access to the surveyed site does not approve another one.
             foreach (Plot plot in Plots)
-                if ((person.PaidDeed == 0 || PaidSite(person, plot.Center)) && Clear(plot, body, person))
+                if (PaidSite(person, plot.Center) && Clear(plot, body, person))
                     return plot;
-            return null;
-        }
-
-        private static HousePlacementEntry Cottage()
-        {
-            foreach (HousePlacementEntry entry in HousePlacementEntry.ClassicHouses)
-                if (entry.Type == typeof(SmallOldHouse) && entry.MultiID == 0x64 &&
-                    entry.Offset == new Point3D(0, 4, 0) && entry.Cost > 0)
-                    return entry;
             return null;
         }
 
@@ -470,199 +358,21 @@ namespace Server.Custom.Confictura.Shardfolk
             return (HousePlacementTool)tool;
         }
 
-        private static bool Funded(ResidentMobile body, ResidentRecord person, int quote)
-        {
-            if (person.PaidDeed != 0 || person.House != 0 || quote < 0 || body.Backpack == null)
-                return false;
-            HousePlacementEntry entry = Cottage();
-            BankBox bank = body.FindBankNoCreate();
-            return entry != null && bank != null && bank.Owner == body && bank.Parent == body &&
-                Banker.GetBalance(body) >= entry.Cost &&
-                ResidentEconomy.HomeSavings(body, person) >= (long)entry.Cost + quote &&
-                body.Backpack.FindItemByType(typeof(HouseDeed)) == null && bank.FindItemByType(typeof(HouseDeed)) == null;
-        }
-
-        private static bool NeedsContract(ResidentMobile body, ResidentRecord person, int quote)
-        {
-            return person.BuildAfterUtc <= DateTime.UtcNow.Ticks && Funded(body, person, quote) &&
-                body.Backpack.FindItemByType(typeof(HousePlacementTool)) == null &&
-                body.FindBankNoCreate().FindItemByType(typeof(HousePlacementTool)) == null;
-        }
-
-        internal static bool CanPurchase(ResidentMobile body, ResidentRecord person, int quote, out Point3D center)
-        {
-            center = Point3D.Zero;
-            if (Busy || quote <= 0 || !NeedsContract(body, person, quote))
-                return false;
-            Inquiry inquiry = DailyLife.HousingInquiry(body);
-            if (inquiry != null)
-            {
-                Point3D? approved = inquiry.Approved(body, person);
-                if (!approved.HasValue || !Title(body, person) || BaseHouse.HasAccountHouse(body))
-                    return false;
-                center = approved.Value;
-                return true;
-            }
-            Plot plot = Available(body, person);
-            if (plot == null || !Nearby(body, person, plot.Center))
-                return false;
-            center = plot.Center;
-            return true;
-        }
-
-        // Register the same catalogues used for normal shopping, without
-        // constructing a vendor, forcing a restock or reserving the contract.
-        private static readonly Dictionary<Serial, BaseVendor> Offices = new Dictionary<Serial, BaseVendor>();
-
-        internal static void Forget(BaseVendor seller)
-        {
-            Offices.Remove(seller.Serial);
-        }
-
-        internal static void IndexOffice(BaseVendor seller, List<GenericBuyInfo> rows)
-        {
-            foreach (GenericBuyInfo row in rows)
-                if (row != null && row.Type == typeof(HousePlacementTool))
-                {
-                    Offices[seller.Serial] = seller;
-                    return;
-                }
-        }
-
-        // Look beyond the ordinary shopping area only after local options
-        // fail. Reuse the housing travel budget, in both directions. This
-        // search owns neither the plot nor a place at the counter.
-        internal sealed class OfficeTrip
-        {
-            private readonly Inquiry Site;
-            private readonly List<Waypoint> Sellers = new List<Waypoint>();
-            private readonly List<Point3D> Seats = new List<Point3D>();
-            private RoadGraph.Search Route;
-            private bool Surveyed, Returning;
-
-            internal OfficeTrip(ResidentMobile body, ResidentRecord person, List<Serial> missed)
-            {
-                Site = new Inquiry(body, person);
-                foreach (BaseVendor office in Offices.Values)
-                {
-                    if (office.Deleted || office.Map != body.Map || (missed != null && missed.Contains(office.Serial)) ||
-                        !Offered(body, person, office))
-                        continue;
-                    Waypoint candidate = Waypoint.For(office);
-                    if (candidate != null && candidate.Purpose == SiteUse.Shop)
-                        Sellers.Add(candidate);
-                }
-                Sellers.Sort(delegate(Waypoint a, Waypoint b)
-                {
-                    int order = RoadGraph.Distance(body.Location, a.Focus).CompareTo(RoadGraph.Distance(body.Location, b.Focus));
-                    return order != 0 ? order : a.Entity.Serial.Value.CompareTo(b.Entity.Serial.Value);
-                });
-            }
-
-            private static bool Usable(ResidentMobile body, ResidentRecord person, Waypoint office, DateTime now)
-            {
-                return DailyLife.Eligible(body, office) && !DailyLife.BusyCounter(body, office) &&
-                    !RoadDanger.Avoid(person, body.Map, office.Focus, now) &&
-                    Offered(body, person, (BaseVendor)office.Entity);
-            }
-
-            internal bool Finished(ResidentMobile body, ResidentRecord person, DateTime now, out Waypoint seller)
-            {
-                seller = null;
-                if (Sellers.Count == 0)
-                    return true;
-                if (!Surveyed)
-                {
-                    if (!Site.Finished(body, person, now))
-                        return false;
-                    if (!Site.Approved(body, person).HasValue)
-                        return true;
-                    Surveyed = true;
-                }
-
-                Waypoint office = Sellers[0];
-                if (Seats.Count == 0 && Usable(body, person, office, now))
-                {
-                    foreach (Point3D p in office.Approaches())
-                        if (RoadGraph.PublicFloor(body.Map, p) && StandingSpots.Available(body.Map, p, body, now))
-                            Seats.Add(p);
-                    Seats.Sort(delegate(Point3D a, Point3D b)
-                    {
-                        return RoadGraph.Distance(a, office.Focus).CompareTo(RoadGraph.Distance(b, office.Focus));
-                    });
-                }
-                if (Seats.Count == 0)
-                {
-                    Sellers.RemoveAt(0);
-                    return Sellers.Count == 0;
-                }
-
-                Point3D point = Seats[0];
-                Point3D town = new Point3D(person.X, person.Y, person.Z);
-                if (Route == null)
-                    Route = RoadGraph.Search.Commute(body, Returning ? point : body.Location,
-                        Returning ? town : point, Point3D.Zero);
-                ResidentTravel.Survey(Route, now);
-                if (!Route.Finished)
-                    return false;
-                bool reachable = Route.Path != null;
-                Route = null;
-                if (reachable && !Returning)
-                {
-                    Returning = true;
-                    return false;
-                }
-                Returning = false;
-                Seats.RemoveAt(0);
-                if (Seats.Count == 0)
-                    Sellers.RemoveAt(0);
-                if (!reachable || !StandingSpots.Available(body.Map, point, body, now) ||
-                    !Usable(body, person, office, now))
-                    return Sellers.Count == 0;
-
-                if (Site.Approved(body, person).HasValue && !RoadDanger.Avoid(person, body.Map, town, now) &&
-                    ResidentTravel.WalkHomeRoad(body, point, 0))
-                    seller = office;
-                return true;
-            }
-        }
-
-        internal static bool Offered(ResidentMobile body, ResidentRecord person, BaseVendor shop)
-        {
-            // Use the same visible stock at regular architects and real estate brokers.
-            GenericBuyInfo tool = TownTrade.Find(shop, typeof(HousePlacementTool));
-            return tool != null && NeedsContract(body, person, tool.Price);
-        }
-
         internal static WorkRoute.Need Next(ResidentMobile body, ResidentRecord person)
         {
             if (person.House != 0)
                 return person.TendedUtc <= DateTime.UtcNow.AddHours(-2).Ticks && Title(body, person) ?
                     WorkRoute.Need.Tend : WorkRoute.Need.None;
-            bool legacy = person.PaidDeed != 0;
-            bool buy = !legacy && Contract(body) == null;
-            if (person.BuildAfterUtc > DateTime.UtcNow.Ticks ||
-                (legacy ? Paper(body, person) == null : buy ? !NeedsContract(body, person, 0) : !Funded(body, person, 0)))
+            // Only a deed already paid for can proceed. A reusable placement
+            // tool or an old survey does not authorize a new housing charge.
+            if (person.PaidDeed == 0 || person.BuildAfterUtc > DateTime.UtcNow.Ticks || Paper(body, person) == null)
                 return WorkRoute.Need.None;
             if (Available(body, person) == null)
             {
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 return WorkRoute.Need.None;
             }
-            return buy ? WorkRoute.Need.Deed : WorkRoute.Need.Build;
-        }
-
-        internal static string Buy(ResidentMobile body, ResidentRecord person, Waypoint site, BaseVendor office)
-        {
-            if (site == null || office != site.Entity || !Offered(body, person, office))
-                return null;
-            GenericBuyInfo offer = TownTrade.Find(office, typeof(HousePlacementTool));
-            if (TownTrade.Buy(body, person, site, offer, 1, Deal.Purchase) == null)
-            {
-                person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
-                return "I couldn't buy the construction contract today.";
-            }
-            return "I bought a construction contract. The cottage will be paid for when I build it.";
+            return WorkRoute.Need.Build;
         }
 
         internal static Point3D Front(Map map, Point3D center)
@@ -671,36 +381,16 @@ namespace Server.Custom.Confictura.Shardfolk
             return new Point3D(x, y, map.GetAverageZ(x, y));
         }
 
-        internal static Waypoint Destination(ResidentMobile body, ResidentRecord person, Inquiry survey = null)
+        internal static Waypoint Destination(ResidentMobile body, ResidentRecord person)
         {
             Point3D center;
             if (person.House == 0)
             {
+                if (person.PaidDeed == 0 || Paper(body, person) == null)
+                    return null;
                 Plot plot = Available(body, person);
                 if (plot == null)
                     return null;
-                if (person.PaidDeed != 0)
-                {
-                    if (Paper(body, person) == null)
-                        return null;
-                }
-                else
-                {
-                    if (Contract(body) == null || !Funded(body, person, 0))
-                        return null;
-                    if (survey != null)
-                    {
-                        Point3D? chosen = survey.Approved(body, person);
-                        if (!chosen.HasValue)
-                            return null;
-                        plot = Plots.Find(p => p.Facet == person.MapIndex && p.Center == chosen.Value);
-                    }
-                    if (plot == null || (survey == null && !Nearby(body, person, plot.Center)))
-                        return null;
-                    person.PlotX = plot.Center.X;
-                    person.PlotY = plot.Center.Y;
-                    person.PlotZ = plot.Center.Z;
-                }
                 center = plot.Center;
                 plot.Worker = body;
                 plot.Until = DateTime.UtcNow.AddMinutes(Nearby(body, person, center) ? 3 : 35);
@@ -739,46 +429,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (person.House == 0)
             {
                 Plot plot = Held(body, goal);
-                return plot != null && PaidSite(person, plot.Center) &&
-                    (person.PaidDeed != 0 ? Paper(body, person) != null : Contract(body) != null);
+                return plot != null && person.PaidDeed != 0 && PaidSite(person, plot.Center) && Paper(body, person) != null;
             }
             SmallOldHouse house = Home(body, person);
             return house != null && house.Map == body.Map && Front(house.Map, house.Location) == goal.Focus;
-        }
-
-        private static string Construct(ResidentMobile body, ResidentRecord person, Plot plot)
-        {
-            HousePlacementEntry entry = Cottage();
-            HousePlacementTool tool = Contract(body);
-            if (entry == null || tool == null || !Funded(body, person, 0))
-                return "I still need the contract and enough savings in the bank.";
-            Point3D center = plot.Center;
-            int balance = Banker.GetBalance(body);
-            // Only a successful placement earns the housing receipt. The reusable
-            // contract remains in the pack and its purchase is an ordinary expense.
-            bool placed = ResidentEconomy.Settle(body, person, ResidentEconomy.Next(person), Deal.Deed,
-                body.Serial, tool.Serial, 1, entry.Cost, 0, delegate
-                {
-                    if (Contract(body) != tool || !Funded(body, person, 0) || !Title(body, person) ||
-                        BaseHouse.HasAccountHouse(body) || !Plots.Contains(plot) || !Clear(plot, body, person) ||
-                        !SiteScan.EmptyPlot(body, center))
-                        return false;
-                    BaseHouse house = entry.PlaceConfirmed(body, center);
-                    if (house == null)
-                    {
-                        if (Banker.GetBalance(body) != balance || !Title(body, person))
-                            throw new InvalidOperationException("Incomplete construction refusal.");
-                        return false;
-                    }
-                    person.House = house.Serial;
-                    person.PaidDeed = tool.Serial;
-                    if (!Title(body, person) || Contract(body) != tool || Banker.GetBalance(body) != balance - entry.Cost)
-                        throw new InvalidOperationException("Check the construction contract, bank and title together.");
-                    return true;
-                });
-            if (!placed)
-                return "I couldn't build there today. I kept the contract.";
-            return MoveIn(body, person);
         }
 
         private static string Raise(ResidentMobile body, ResidentRecord person, Plot plot)
@@ -839,7 +493,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Busy = true;
                 person.BuildAfterUtc = DateTime.UtcNow.AddMinutes(3).Ticks;
                 Plot plot = Held(body, goal);
-                return person.PaidDeed == 0 ? Construct(body, person, plot) : Raise(body, person, plot);
+                return Raise(body, person, plot);
             }
             catch (Exception)
             {

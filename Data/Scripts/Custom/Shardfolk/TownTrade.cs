@@ -155,9 +155,7 @@ namespace Server.Custom.Confictura.Shardfolk
             if (furnishing && (purpose != Deal.Purchase || units != 1 || !HomeLife.Furnishing(body, person) ||
                 HomeLife.FurnishingLine(person, shop) != row))
                 return null;
-            bool contract = row.Type == typeof(HousePlacementTool);
-            if (row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed) ||
-                (contract && (purpose != Deal.Purchase || units != 1)))
+            if (row.Type == typeof(Server.Multis.Deeds.StonePlasterHouseDeed) || row.Type == typeof(HousePlacementTool))
                 return null;
             int price = row.Price;
             shop.RefreshShop(body);
@@ -165,10 +163,6 @@ namespace Server.Custom.Confictura.Shardfolk
             int total = 0;
             if (Find(shop, row.Type) != row || price != row.Price ||
                 !ShopOrder.AddCost(price, units, ref total) || Balance(body) - total < TradeBook.Reserve(person))
-                return null;
-
-            Point3D center = Point3D.Zero;
-            if (contract && !BuilderWork.CanPurchase(body, person, total, out center))
                 return null;
 
             using (ShopOrder order = new ShopOrder(shop, body, true))
@@ -195,23 +189,13 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!ResidentEconomy.Settle(body, person, ticket, purpose, shop.Serial, bought.Serial, units, total, 0,
                     delegate
                     {
-                        Point3D current;
                         if (!Customer(body, site, true) || Balance(body) - total < TradeBook.Reserve(person) ||
-                            (contract && (row.Price != total || bought.GetType() != typeof(HousePlacementTool) ||
-                            !BuilderWork.CanPurchase(body, person, total, out current) || current != center)) ||
                             !order.Complete())
                             return false;
                         if (furnishing)
                             WorkLots.Record(body, person, bought, "Home", total);
                         if (purpose == Deal.Training)
                             WorkLots.Record(body, person, bought, "Lesson", total);
-                        if (contract)
-                        {
-                            // Only a survey. The tool confers no title or exclusive claim.
-                            person.PlotX = center.X;
-                            person.PlotY = center.Y;
-                            person.PlotZ = center.Z;
-                        }
                         return true;
                     }))
                     return null;

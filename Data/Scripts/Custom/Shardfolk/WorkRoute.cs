@@ -283,8 +283,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 case Need.Furnish:
                     return shop != null && HomeLife.Furnishing(body, person) &&
                         HomeLife.FurnishingLine(person, shop) != null;
-                case Need.Deed:
-                    return BuilderWork.Offered(body, person, shop);
+                case Need.Deed: // No new resident home purchases. Keep the old need number reserved.
+                    return false;
                 case Need.Build:
                 case Need.Tend:
                     return BuilderWork.Matches(body, person, site);
