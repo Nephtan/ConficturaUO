@@ -66,7 +66,14 @@ def core(lab, meta):
         tree, _ = save_town.registration(meta["args"]["label"])
     lab.require(meta["dataTree"] == tree and not meta["edits"], "Clock source")
     pins = meta["clock"] = dict(input=lab.sha(target), driver=lab.sha(Path(__file__)), clock=lab.sha(PROBE))
-    lab.atomic(target, instrument(target.read_bytes()))
+    code = instrument(target.read_bytes())
+    if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] == "lw431":
+        other = lab.here/"SteadyClock.cs.txt"
+        pins["longClock"] = lab.sha(other)
+        needle = PROBE.read_text("utf-8").encode("utf-8")
+        assert code.count(needle) == 1
+        code = code.replace(needle, other.read_text("utf-8").encode("utf-8"))
+    lab.atomic(target, code)
     pins["output"] = lab.sha(target)
 
 

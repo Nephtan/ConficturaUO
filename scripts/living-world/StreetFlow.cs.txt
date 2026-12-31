@@ -1,0 +1,159 @@
+// Temporary observation. Only artificial resident IDs, public service types and anonymous goal numbers leave memory.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static class StreetFlow
+    {
+        private sealed class Count
+        {
+            internal readonly int[] Mark = new int[9];
+            internal long First, Last, Started, FailedTicks;
+            internal int Steps, Streak, Longest, Errors, Still;
+            internal readonly Dictionary<string, int> Destinations = new Dictionary<string, int>();
+        }
+
+        private static readonly Dictionary<int, Count> Actors = new Dictionary<int, Count>();
+        private static readonly StringBuilder Misses = new StringBuilder();
+        private static int m_Missed, m_Omitted;
+        private static readonly StringBuilder PulseData = new StringBuilder();
+        private static readonly int[] Counts = new int[15];
+
+        internal static void Pulse()
+        {
+            int hour, minute;
+            Server.Items.Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute);
+            PulseData.AppendLine(String.Join("\t", "pulse", Core.LWCompleted, hour * 60 + minute,
+                Core.LWCounters(), String.Join("\t", Counts)));
+            Array.Clear(Counts, 0, Counts.Length);
+        }
+
+        // Only the first failed locality predicate. Never export the original's location or ID.
+        private static readonly int[,] LocalityCounts = new int[2, 5];
+
+        internal static void Locality(CharacterClone actor, int reason)
+        {
+            ++LocalityCounts[Growth.Added(actor) ? 1 : 0, reason];
+        }
+
+        internal static void Zones(int phase)
+        {
+            for (int g = 0; g < 2; ++g)
+                File.AppendAllText("_lw/zones.tsv", String.Join("\t", phase, g, LocalityCounts[g, 0],
+                    LocalityCounts[g, 1], LocalityCounts[g, 2], LocalityCounts[g, 3], LocalityCounts[g, 4]) +
+                    Environment.NewLine);
+            Array.Clear(LocalityCounts, 0, LocalityCounts.Length);
+        }
+
+        internal static void Double(int kind)
+        {
+            if (kind <= 7)
+                ++Counts[kind + 7];
+        }
+
+        private static Count State(int serial)
+        {
+            Count count;
+            if (!Actors.TryGetValue(serial, out count))
+                Actors.Add(serial, count = new Count());
+            return count;
+        }
+
+        internal static void Note(Mobile body, int kind)
+        {
+            Count c = State(body.Serial.Value);
+            ++c.Mark[kind];
+            if (kind <= 7)
+                ++Counts[kind - 1];
+            switch (kind)
+            {
+                case 1:
+                    if (c.First == 0)
+                        c.First = Stopwatch.GetTimestamp();
+                    c.Last = Stopwatch.GetTimestamp();
+                    break;
+                case 2:
+                    if (c.Started != 0)
+                        ++c.Errors;
+                    c.Started = Stopwatch.GetTimestamp();
+                    c.Steps = 0;
+                    break;
+                case 3:
+                case 4:
+                case 7:
+                    if (c.Started == 0)
+                        ++c.Errors;
+                    if (kind == 4)
+                    {
+                        c.Longest = Math.Max(c.Longest, ++c.Streak);
+                        if (c.Steps == 0)
+                            ++c.Still;
+                        c.FailedTicks += Stopwatch.GetTimestamp() - c.Started;
+                    }
+                    else
+                        c.Streak = 0;
+                    c.Started = 0;
+                    break;
+                case 5:
+                case 6:
+                    if (c.Started == 0)
+                        ++c.Errors;
+                    ++c.Steps;
+                    break;
+            }
+        }
+
+        internal static void Failed(ResidentMobile body, long epoch, Map map, Point3D goal, bool local,
+            string work, string purpose, string service, long generation, int outcome, int expanded, int memory,
+            Point3D spot, int reach, int retries, bool checkedAll, bool nearby, bool searchedSpot)
+        {
+            if (m_Missed >= 48000)
+            {
+                ++m_Omitted;
+                return;
+            }
+
+            int serial = body.Serial.Value;
+            Count c = State(serial);
+            string key = String.Join(":", map == null ? -1 : map.MapIndex, goal.X, goal.Y, goal.Z, generation, purpose);
+            int ordinal;
+            if (!c.Destinations.TryGetValue(key, out ordinal))
+            {
+                ordinal = c.Destinations.Count + 1;
+                c.Destinations.Add(key, ordinal);
+            }
+            ++m_Missed;
+            Misses.AppendLine(String.Join("\t", "miss", serial, epoch, c.Started, Stopwatch.GetTimestamp(),
+                c.Mark[2], c.Steps, local ? 1 : 0, body.Map == map ? goal.Z - body.Z : 999, ordinal,
+                work, purpose, service, outcome, expanded, memory,
+                reach, retries, checkedAll ? 1 : 0, nearby ? 1 : 0, searchedSpot ? 1 : 0,
+                spot == Point3D.Zero ? 999 : spot.Z - goal.Z,
+                spot == Point3D.Zero ? 999 : Math.Max(Math.Abs(spot.X - goal.X), Math.Abs(spot.Y - goal.Y))));
+        }
+
+        internal static void Export(List<ResidentMobile> people)
+        {
+            using (StreamWriter file = new StreamWriter("_lw/streets.tsv"))
+            {
+                foreach (ResidentMobile body in people)
+                {
+                    int id = body.Serial.Value;
+                    Count c = State(id);
+                    file.WriteLine(String.Join("\t", "actor", id, c.First, c.Last, c.Started, c.FailedTicks,
+                        c.Still, c.Longest, c.Errors, String.Join("\t", c.Mark)));
+                }
+                file.WriteLine(String.Join("\t", "counts", Actors.Count, m_Missed, m_Omitted));
+                file.Write(PulseData.ToString());
+                file.Write(Misses.ToString());
+            }
+        }
+    }
+}

@@ -1,0 +1,95 @@
+// Test-only clock. Keep full timestamps around writes and fixed-size counts elsewhere.
+        private static readonly long[] LWPass = new long[11];
+        private static readonly System.Collections.Generic.List<long[]> LWWindows =
+            new System.Collections.Generic.List<long[]>();
+        private static readonly long[] LWCounts = new long[5002];
+        private static readonly System.Text.StringBuilder LWRanks = new System.Text.StringBuilder();
+        private static bool LWWatching, LWClosingWindow;
+        private static long LWElapsed, LWWait, LWWork, LWTimers, LWMain, LWLongest, LWBusy, LWSlow;
+        private static int LWDropped;
+        public static int LWCompleted { get; private set; }
+
+        public static void LWTrack(bool begin)
+        {
+            if (begin == LWWatching || LWClosingWindow || LWCompleted == 0)
+                throw new InvalidOperationException("Incomplete observation");
+            if (begin)
+            {
+                LWKeep();
+                LWWatching = true;
+            }
+            else
+                LWClosingWindow = true;
+        }
+
+        private static void LWKeep()
+        {
+            if (LWWindows.Count < 131072)
+                LWWindows.Add((long[])LWPass.Clone());
+            else
+                ++LWDropped;
+        }
+
+        private static void LWRecord(long before, long awake, long mobile, long item, long timer,
+            long pump, long flush, long disposed, long slice, long end)
+        {
+            long gap = end - (LWCompleted == 0 ? before : LWPass[10]);
+            long work = end - awake;
+            long frequency = Stopwatch.Frequency;
+            ++LWCounts[Math.Min(5001L, (gap * 10000 + frequency - 1) / frequency)];
+            LWElapsed += gap;
+            LWWait += awake - before;
+            LWWork += work;
+            LWTimers += timer - item;
+            LWMain += slice - disposed;
+            LWLongest = Math.Max(LWLongest, gap);
+            LWBusy = Math.Max(LWBusy, work);
+            if (gap > frequency / 2)
+                ++LWSlow;
+
+            LWPass[0] = LWCompleted++;
+            LWPass[1] = before;
+            LWPass[2] = awake;
+            LWPass[3] = mobile;
+            LWPass[4] = item;
+            LWPass[5] = timer;
+            LWPass[6] = pump;
+            LWPass[7] = flush;
+            LWPass[8] = disposed;
+            LWPass[9] = slice;
+            LWPass[10] = end;
+            if (LWWatching)
+            {
+                LWKeep();
+                if (LWClosingWindow)
+                    LWClosingWindow = LWWatching = false;
+            }
+        }
+
+        public static string LWCounters()
+        {
+            string line = String.Join("\t", LWElapsed, LWWait, LWWork, LWTimers, LWMain, LWLongest, LWBusy, LWSlow);
+            LWElapsed = LWWait = LWWork = LWTimers = LWMain = LWLongest = LWBusy = LWSlow = 0;
+            return line;
+        }
+
+        public static void LWPeriod(int phase)
+        {
+            LWRanks.AppendLine(String.Join("\t", phase, LWCompleted, String.Join("\t", LWCounts)));
+            Array.Clear(LWCounts, 0, LWCounts.Length);
+        }
+
+        public static void LWExport()
+        {
+            using (System.IO.BinaryWriter output = new System.IO.BinaryWriter(
+                System.IO.File.Open("_lw/loops.bin", System.IO.FileMode.CreateNew, System.IO.FileAccess.Write)))
+                foreach (long[] pass in LWWindows)
+                    for (int i = 0; i < pass.Length; ++i)
+                        output.Write(pass[i]);
+        }
+
+        public static void LWRanges()
+        {
+            LWRanks.AppendLine(String.Join("\t", -1, LWDropped, LWWatching ? 1 : 0, LWClosingWindow ? 1 : 0));
+            System.IO.File.WriteAllText("_lw/ranks.tsv", LWRanks.ToString());
+        }

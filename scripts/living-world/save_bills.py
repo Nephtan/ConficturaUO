@@ -25,15 +25,16 @@ def bill(owner, row):
     return "\t".join(("bill", owner, fields[1], fields[2], *fields[6:9], signature(fields)))
 
 
-def ledger(path, files, key):
+def ledger(path, files, key, sequence=31):
     # Called only after the ordinary, pinned package and profile checks.
     name = package.STATE+key+"/profiles.xml"
     raw = (path/name).read_bytes()
     assert len(raw) <= 67108864 and sha256(raw).hexdigest() == files[name]
     assert b"<!DOCTYPE" not in raw and b"\0" not in raw
     state = ET.fromstring(raw.decode("utf-8-sig"))
-    assert state.tag == "ResidentState" and state.findtext("Sequence") == "31"
-    assert key == "0000000000000031-"+state.findtext("Generation")
+    assert sequence in (25, 31)
+    assert state.tag == "ResidentState" and state.findtext("Sequence") == str(sequence)
+    assert key == "%016d-" % sequence+state.findtext("Generation")
     people = state.find("People")
     rows = []
     count = 0
@@ -46,12 +47,12 @@ def ledger(path, files, key):
         count += len(tx)
     book = state.find("Ledger")
     rows.extend(bill("0", r) for r in book)
-    rows.append("\t".join(("ledger", "31", key[17:], state.findtext("SavedUtc"), str(len(people)),
+    rows.append("\t".join(("ledger", str(sequence), key[17:], state.findtext("SavedUtc"), str(len(people)),
                            str(count), str(len(book)))))
     return rows
 
 
-def validate(rows, fixed, key):
+def validate(rows, fixed, key, sequence=31):
     entries, actors = [], {}
     for line in rows[:-1]:
         k, serial, *data = line.split("\t")
@@ -65,7 +66,8 @@ def validate(rows, fixed, key):
             assert len(pin) == 64 and bytes.fromhex(pin).hex().upper() == pin
             entries.append((serial, kind, state, quantity, gold, tax))
     k, seq, generation, when, n, direct, total = rows[-1].split("\t")
-    assert k == "ledger" and seq == "31" and "0000000000000031-"+generation == key and int(when) > 0
+    assert sequence in (25, 31)
+    assert k == "ledger" and seq == str(sequence) and "%016d-" % sequence+generation == key and int(when) > 0
     assert set(map(int,actors)) == set(fixed) and int(n) == len(fixed)
     counts = Counter(r[0] for r in entries)
     assert all(counts[k] == v for k,v in actors.items())

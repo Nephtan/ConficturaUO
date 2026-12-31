@@ -216,13 +216,13 @@ def preflight(options_for_run=None):
             pass
     args, = options
     assert args.probe == "SaveTown" and args.slots and args.cold
-    assert args.arch == ("x64" if args.label == study.WIDE_LABEL else "x86")
+    assert args.arch == ("x64" if args.label in study.WIDE_RUNS else "x86")
     assert args.source == "HEAD" and not args.overlay and args.cpu == "six" and args.world == "frozen"
     meta = dict(args=vars(args),boots=[])
 
     def inspect(lab, args, meta, env):
         assert not (lab.stage/"Saves").exists() and meta["dataTree"] == tree
-        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (9 if args.label in study.EXPANDED else 6 if args.label == study.CROWD_LABEL else 3)
+        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (14 if args.label == study.LONG_LABEL else 9 if args.label in study.EXPANDED else 6 if args.label == study.CROWD_LABEL else 3)
         result = register.proof(lab)
         print("Inputs",result["files"],result["inputs"],flush=True)
         compile_stage(lab,env)

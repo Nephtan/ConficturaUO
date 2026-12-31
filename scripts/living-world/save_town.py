@@ -44,12 +44,19 @@ WIDE_LABEL = "lw430"
 WIDE_ARGS = [WIDE_LABEL, *GROWTH_ARGS[1:]]
 WIDE_ARGS[WIDE_ARGS.index("x86")] = "x64"
 WIDE_REGISTRY = "a9754e1d6d54de70b25db21303234ee33c1a0072c948beef1c3e3e027110c565"
-EXPANDED = (GROWTH_LABEL, WIDE_LABEL)
+LONG_LABEL = "lw431"
+LONG_ARGS = [LONG_LABEL, *WIDE_ARGS[1:]]
+LONG_ARGS[LONG_ARGS.index("1800")] = "43200"
+LONG_REGISTRY = "7b022838fdbb6a0367c4d7298509e3841952a8458e0b4b9ca1dbfa9e7b9f5136"
+WIDE_RUNS = (WIDE_LABEL, LONG_LABEL)
+EXPANDED = (GROWTH_LABEL, *WIDE_RUNS)
 CROWDS = (CROWD_LABEL, *EXPANDED)
 DIAGNOSTICS = (FEED_LABEL, PAGES_LABEL, MIX_LABEL)
 
 
 def registration(label):
+    if label == LONG_LABEL:
+        return GROWTH_TREE, LONG_REGISTRY
     if label == WIDE_LABEL:
         return GROWTH_TREE, WIDE_REGISTRY
     if label == GROWTH_LABEL:
@@ -72,7 +79,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {WIDE_LABEL:WIDE_ARGS, GROWTH_LABEL:GROWTH_ARGS, CROWD_LABEL:CROWD_ARGS, NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
+    expected = {LONG_LABEL:LONG_ARGS, WIDE_LABEL:WIDE_ARGS, GROWTH_LABEL:GROWTH_ARGS, CROWD_LABEL:CROWD_ARGS, NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
@@ -176,7 +183,7 @@ def install(lab, meta):
     disposal = []
     if meta["args"]["label"] == MIX_LABEL:
         disposal = save_pages.disposal()
-    if meta["args"]["label"] in CROWDS:
+    if meta["args"]["label"] in CROWDS and meta["args"]["label"] != LONG_LABEL:
         # Only the controlled OnTick source runs. Admission can exceed the ordinary ten minutes.
         disposal.append(("            new AutoSave().Start();", "            // Timer supplied by LWSaveTown."))
     edit("System/Misc/AutoSave.cs",disposal+[
@@ -203,6 +210,9 @@ def install(lab, meta):
         (filing,filing+"\n                LW.SaveTown.Publishing(name, digest);"),
         mark("            Check(backup.SavesMoved && rotated && File.ReadAllText(Previous) == backup.Head);",12),
         mark("                    Idle.Set();",15)])
+    if meta["args"]["label"] == LONG_LABEL:
+        import sustained
+        sustained.install(lab, meta, edit)
 
 
 def collect(lab, event, folder, *, maximum=256*1024):
@@ -210,7 +220,7 @@ def collect(lab, event, folder, *, maximum=256*1024):
     path = lab.safe(folder/"saves.tsv")
     if path.is_file() and 0 < path.stat().st_size < maximum:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts|oldslot|balance|bill|ledger)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|population|dispatch|stages|feed|served|posts|oldslot|balance|bill|ledger)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
 
 

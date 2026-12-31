@@ -728,7 +728,7 @@ def prepare(meta, args, predecessor=None):
                 isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
-    elif args.world == "frozen" and args.probe == "SaveTown" and args.label in ("lw427","lw428","lw430"):
+    elif args.world == "frozen" and args.probe == "SaveTown" and args.label in ("lw427","lw428","lw430","lw431"):
         import crowd
         meta["input"] = crowd.project(sys.modules[__name__])
     elif args.world == "frozen":
@@ -842,8 +842,8 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                 require(count == 5, "Unexpected pending contract count")
             if meta["args"]["probe"] in ("EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
                 require(count == 2, "Unexpected estate slot count")
-            if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] in ("lw427","lw428","lw430"):
-                expected = 2123 if meta["args"]["label"] in ("lw428","lw430") else 1490
+            if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] in ("lw427","lw428","lw430","lw431"):
+                expected = 2123 if meta["args"]["label"] in ("lw428","lw430","lw431") else 1490
                 require(count == expected, "Expected exactly the locked cohort")
             else:
                 require(0 < count <= 1500, "Slot population bounds")
@@ -994,7 +994,8 @@ def launch(meta, args, env, index, write):
         seconds = 6
     automatic = (args.probe == "Cadence" and index == 1) or (args.probe in ("SaveTown", "SavePhase") and index == 0)
     if args.probe in ("SaveTown", "SavePhase"):
-        require(index in (0, 1) and write == (index == 0), "Unexpected save series boot")
+        count = 3 if args.probe == "SaveTown" and args.label == "lw431" else 2
+        require(index in range(count) and write == (index == 0), "Unexpected save series boot")
         if not automatic:
             seconds = 8
     if args.probe == "Cadence" and not automatic:
@@ -1157,7 +1158,8 @@ def launch(meta, args, env, index, write):
     available(port)
     action = "client visit" if client else "save" if write else "read"
     if automatic:
-        action = "directed timer callbacks" if args.probe in ("SaveTown", "SavePhase") else "wait for configured timer"
+        action = ("directed timer callbacks" if args.probe in ("SaveTown","SavePhase") and
+                  args.label != "lw431" else "wait for configured timer")
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
     awake = awake_ms()
@@ -1179,7 +1181,7 @@ def launch(meta, args, env, index, write):
                 observer.start(sys.modules[__name__], folder, meta)
             check = 0
             ready = None
-            extended = args.probe == "SaveTown" and args.label == "lw430"
+            extended = args.probe == "SaveTown" and args.label in ("lw430","lw431")
             if extended:
                 import wide_world
                 event["commitSamples"] = []
@@ -1193,7 +1195,7 @@ def launch(meta, args, env, index, write):
                     footprint = wide_world.sample(proc)
                     if footprint is not None:
                         event["commitSamples"].append(footprint)
-                    next_memory = now + 0.5
+                    next_memory = now + (1.0 if args.label == "lw431" else 0.5)
                 if now >= check:
                     space()
                     event["host"].append(headroom())
@@ -1245,12 +1247,15 @@ def launch(meta, args, env, index, write):
                 kit_bridge.collect(sys.modules[__name__], event, folder)
             if args.probe in ("SaveTown", "SavePhase"):
                 save_town = save_series_probe(args.probe)
-                if args.probe == "SaveTown" and args.label in ("lw427","lw428","lw430"):
+                if args.probe == "SaveTown" and args.label in ("lw427","lw428","lw430","lw431"):
                     import crowd
                     crowd.collect(sys.modules[__name__], event, folder)
-                    if args.label == "lw430":
+                    if args.label in ("lw430","lw431"):
                         import wide_world
                         wide_world.collect(sys.modules[__name__], event, folder)
+                    if args.label == "lw431":
+                        import sustained
+                        sustained.collect(sys.modules[__name__], event, folder)
                 else:
                     save_town.collect(sys.modules[__name__], event, folder)
             if args.probe == "LoopTown":

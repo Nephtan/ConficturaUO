@@ -2964,3 +2964,7 @@ Retain the lw428 gameplay build and headroom cohort on the same Dec 23 projectio
 ## 2026-12-31 16:51 UTC · M4-161 · Check 64-bit save windows, actual daylight service and repeated travel failures
 
 lw430 at acc0fb6f completed two x64 boots, 400 admissions and 1,505 linked doubles. All 31 write windows sampled, 30 warm game callbacks 192/302/316 ms median/p95/max. Peak process commit 2,372 MiB. All six slots, 66 active files, G31 receipts and source pins match. Baseline doubles stayed in place on 892 nonlocal turns. The added cohort made four visits. Ravendark repeated 179 failures without a first step. Keep the distinction between loaded, active, granted and meaningful action. No client, deployment or sustained service claim.
+
+## 2026-12-31 16:58 UTC · M4-162 · Prepare elapsed-day observations and service diagnostics without changing the game
+
+Reserved lw431 for a supervised wall-clock comparison at 400 residents after the connected x64 check. Source-only legacy build and sparse replay of the prior 31 measurements succeeded. The elapsed-day observation is for service, pressure and settlement across time, not an additional backup prerequisite. No new runtime evidence.

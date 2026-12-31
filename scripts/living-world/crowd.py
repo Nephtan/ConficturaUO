@@ -60,7 +60,7 @@ def admission(lab, meta):
 def install(lab, meta, edit, clock):
     lab.install(meta, "Crowd")
     growth = meta["args"]["label"] in saves.EXPANDED
-    wide = meta["args"]["label"] == saves.WIDE_LABEL
+    wide = meta["args"]["label"] in saves.WIDE_RUNS
     if wide:
         lab.install(meta, "WideWorld")
         meta["timeDrivers"]["wide_world.py"] = lab.sha(lab.here/"wide_world.py")
@@ -159,13 +159,13 @@ def collect(lab, event, folder):
     added = lab.safe(folder/"growth.tsv")
     if added.is_file() and 0 < added.stat().st_size < 4096:
         lines = added.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:open|snapshot|end)\t633\t[0-9]{1,6}\t[A-F0-9]{64}(?:\t[0-9]{1,3}){32}", x)
+        if all(re.fullmatch(r"(?:open|recovery|snapshot|end)\t633\t[0-9]{1,6}\t[A-F0-9]{64}(?:\t[0-9]{1,3}){32}", x)
                for x in lines):
             event["growth"] = lines
     path = lab.safe(folder/"crowd.tsv")
     if path.is_file() and 0 < path.stat().st_size <= 4*lab.MiB:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:phase|period|sample|links|plans|totals)(?:\t(?:[0-9]{1,20}|[A-F0-9]{64}|snapshot|open|end)){3,28}", x) for x in lines):
+        if all(re.fullmatch(r"(?:phase|period|sample|links|plans|totals)(?:\t(?:[0-9]{1,20}|[A-F0-9]{64}|recovery|snapshot|open|end)){3,28}", x) for x in lines):
             event["crowd"] = lines
 
 
@@ -197,16 +197,22 @@ def series(lab, args, meta, used):
         meta["readBytes"] = saves.room(lab,used)
         meta["readImage"] = {p.as_posix():h for p,h in stage_files(lab).items()}
         lab.require(meta["readImage"] == meta["image"], "Cold write")
+        if args.label == saves.LONG_LABEL:
+            import sustained
+            sustained.recover(lab, meta, args, env)
         for key, pair in meta["admission"].items():
             assert lab.sha(lab.stage/"Data/Shardfolk"/(key+".cfg")) == pair[1]
         meta["saveSeriesClosed"] = True
     finally:
         meta["sourceUnchanged"] = source.inventory(source.SOURCE, True) == before
         assert meta["sourceUnchanged"]
-    verify(meta)
+    if args.label == saves.LONG_LABEL:
+        sustained.verify(meta)
+    else:
+        verify(meta)
 
 
-def facts(boot, fixed, added=0):
+def facts(boot, fixed, added=0, *, recovery=False):
     rows = [x.split("\t") for x in boot["crowd"]]
     links = {}
     phases, periods, totals, plans = {}, {}, {}, {}
@@ -254,7 +260,10 @@ def facts(boot, fixed, added=0):
             assert n[7] == n[2]+n[5]+n[8]+(n[13]>0)
             plans[stage,actor] = n
     cold = boot["index"]
-    assert set(links) == ({"open","end"} if cold else {"open","snapshot","end"})
+    cuts = {"open","end"} if cold else {"open","snapshot","end"}
+    if recovery and not cold:
+        cuts.add("recovery")
+    assert set(links) == cuts
     assert len(samples)==len(boot["rows"]) and samples[0][0]==0
     assert len(phases)==len(periods)==(1 if cold else 3)
     assert set(totals)=={(stage,g) for stage in phases for g in (0,1)}
@@ -341,9 +350,12 @@ def expected_cohort():
     return result
 
 
-def compare_groups(boots):
+def compare_groups(boots, *, recovery=False):
     observations = [line.split("\t") for cut in boots for line in cut["growth"]]
-    assert [row[0] for row in observations]==["open","snapshot","end","open","end"]
+    expected = ["open","snapshot","end","open","end"]
+    if recovery:
+        expected.insert(1,"recovery")
+    assert [row[0] for row in observations]==expected
     assert all(row[1:] == observations[0][1:] for row in observations)
     first = observations[0]
     assert first[1]=="633" and int(first[2])>=633*5 and re.fullmatch("[0-9A-F]{64}",first[3])
