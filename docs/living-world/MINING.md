@@ -1,6 +1,6 @@
 # M1 · One repeat mining livelihood
 
-**Current checkpoint · 29 December 2026.** [M2-M25](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) closes the mixed community MVP after both independent reviews. M1 remains closed 2/2. Next in the plan is a repeated lawful expedition. No active lab or release.
+**Historical checkpoint · 29 December 2026.** The [December 31 test policy](M4.md#m4-95--observe-healthy-tests-through-ordinary-fluctuations) supersedes the P13 and P14 automatic stops and revision ceilings here. [M2-M25](ECONOMY.md#m2-m25--a-player-purchase-leads-to-a-second-working-pair) closes the mixed community MVP after both independent reviews. M1 remains closed 2/2. Next in the plan is a repeated lawful expedition. No active lab or release.
 
 **Jeremy's priority decision during lw147, 25 December 2026.** That priority applied after the unchanged ClassicUO comparison until the December 27 pilot decision in [M1-122](#m1-122--fixed-umbra-lives-and-the-next-shared-change). It overrides the previous order of prerequisites in [the economy plan](ECONOMY.md) and the queued HE2f–h and HE3 work. The [master goal](DEVELOPMENT.md), approved hybrid economy, later milestones, [13 phases and 34 checks](COVERAGE.md), all budgets, permissions and rollback obligations continue. There is no release or deployment approval.
 

@@ -1,6 +1,6 @@
 # LivingWorld development journal
 
-Each entry records UTC, work on the dedicated worktree, source identity, method, observations, uncertainty and next action. Commit history retains the earlier ledger versions. Read from the end on restart.
+Each entry records UTC, work on the dedicated worktree, source identity, method, observations, uncertainty and next action. Commit history retains the earlier ledger versions. Read from the end on restart. Historical stop and fixture instructions, including the December 25 pause, yield to [current operating rules](DEVELOPMENT.md) and [world continuity](CONTINUITY.md).
 
 ## 2026-12-25 00:38–00:42 UTC · R1 · independent review
 
@@ -3052,3 +3052,7 @@ The G9–20 history retained 400 identities and grants. All 4,840 non-grant tick
 ## 2026-12-31 21:06 UTC · M4-183 · Count lawful local opportunities on the next ordinary save
 
 One test observer for the existing forward session. No gameplay edit. Rebuilt the Onward register against the stock x64 executable and checked anonymous activity controls. The distance mismatch in lw431 remains unexplained. Preserve its progress.
+
+## 2026-12-31 21:28 UTC · M4-184 · Reconcile the independent release findings
+
+Mapped the 34 checks, 16 additional obligations and six stories to the existing plan. Corrected milestone, fixture, retired controls and one receipt entry. Cash and digest checks preserve lw180, lw353 and lw355 as failed. All 512 referenced files exist. No rerun or change to the running shard.

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T21:06:28Z",
-  "resume": "Preserve the latest world, seal lw431 and verify the controlled comparison, estate, continuing save, connected speech and release suites. Use M4-183 for the continuing register.",
+  "updated": "2026-12-31T21:28:21Z",
+  "resume": "M4 remains active. Continue from the newest successful save under CONTINUITY.md. Seal lw431, complete controlled comparison, estate, onward, connected speech and suite work. Use M4-STATUS.md for remaining release evidence and scope.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -3387,12 +3387,12 @@
     "H48": "Withheld after matching and component. Recheck first failed guard.",
     "H49": "Withheld. Do not change deposit priority.",
     "H33": "Seafarer comparison only. No default.",
-    "fixture": "Only frozen dec13, existing account data excluded. Fresh synthetic logins.",
+    "fixture": "Continue the newest successful generation of the December 23 world-only test lineage under CONTINUITY.md. Retain progress, identities, custody, settings, synthetic links and rotating backups. Exclude original accounts and private chat. Never replace the continuing world with a comparison, upgrade or recovery demonstration. December 13 was the historical fixture.",
     "provider": "Use existing setup subject to free limits and synthetic-only check at freeze.",
     "P14": {
       "utc": "2026-12-25T14:44:00Z",
       "ownerPolicy": "Keep current stop until progress is verified (recommended).",
-      "scope": "Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
+      "scope": "Historical December 25 rule. Unconditional stop. Smaller ordinary runs only. Measure direct same-route traversal, arrival, service and release. Present evidence before proposing any change. No exception or continuation past the alarm.",
       "proof": "Open",
       "latestEvidence": {
         "study": "P14-P",
@@ -3482,7 +3482,8 @@
         "scope": "Sterile native save interlock only. No activation or ordinary launch.",
         "candidate": "82b5d575",
         "awaiting": []
-      }
+      },
+      "disposition": "Historical experimental rules. M4-95 supersedes automatic trend stops, arbitrary timeouts and attempt limits. Actual isolation, resource, integrity and write protections remain."
     },
     "milestones": {
       "source": "Jeremy, 25 December 2026, during lw147. Supersedes broad prerequisites and earlier generic first trade.",
@@ -3492,8 +3493,8 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Keep M3 open at lw353. Companion travel is demonstrated. Preserve the missing partnered resolution, interruption, handoff and final custody. No fourth attempt. Coordinate only the narrowly reviewed connection lifetime question, retaining P13 and P14. Changes to acceptance belong to Jeremy.",
-      "active": "M3",
+      "scope": "Jeremy accepted separate verified histories for functional M3 under M3-9. Both runs ended with success=false. No claim of one completed linked journey. Blinded observation and wider party coverage remain open for M4. No additional full expedition required to combine those histories.",
+      "active": "M4",
       "policy": "DEVELOPMENT.md",
       "completed": {
         "M1": [
@@ -3503,10 +3504,15 @@
         "M2": [
           "M2-M23",
           "M2-M25"
+        ],
+        "M3": [
+          "M3-7",
+          "M3-12"
         ]
       },
-      "next": "M3",
-      "latestEvidence": "EXPEDITIONS.md#m3-8--what-the-first-turn-could-do"
+      "next": "M4",
+      "latestEvidence": "EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects",
+      "acceptance": "M4-STATUS.md"
     },
     "hybridEconomy": {
       "ownerPolicy": "Approved for isolated incremental development",
@@ -3525,7 +3531,7 @@
         "One policy at a time, matched starts, independent repeats, losses and cold custody",
         "No restart reroll, new stock on reload, remote refresh, infinite buyer, closed money, free output or compulsory work",
         "All thirteen phases, 34 checks and four milestones retained",
-        "Unconditional P14 and all existing isolation, safety, privacy, recovery and failure ceilings"
+        "Follow M4-95. Preserve identity, custody, privacy, recovery and actual safety stops. Record rising measurements without automatic termination."
       ],
       "outstanding": "No decision needed to start. Unrelated fundamental changes and mechanisms beyond this scope remain with Jeremy.",
       "proof": "Open",
@@ -3940,7 +3946,9 @@
             "drained candidate write and cold read"
           ]
         }
-      }
+      },
+      "priorGuardrail": "Unconditional P14 and all existing isolation, safety, privacy, recovery and failure ceilings",
+      "sequenceScope": "Historical rollout plan. Later specific cases include Iron-76/78, M2-M23/25, M4-106, M4-110, M4-124 and M4-182. No conclusion of full HE2-7 coverage. Use the approved basic resident direction for new residents."
     },
     "mining": {
       "study": "M1-0",
@@ -4004,8 +4012,8 @@
         "independent same-candidate repeat"
       ],
       "noExposurePivot": 2,
-      "revisionCeiling": 3,
-      "safety": "P14 unconditional, all guards unchanged, no overlapping lab",
+      "revisionCeiling": null,
+      "safety": "M4-95. One isolated lab, native ownership, integrity, liveness and real resource protection. Earlier failed tests stay failed.",
       "deferred": [
         "HE2f0",
         "HE2g0",
@@ -5174,6 +5182,11 @@
         ],
         "report": "Iron-78",
         "verdict": "Pass both renewals under identical staged behavior"
+      },
+      "historicalLimits": {
+        "reason": "Historical experimental rules. M4-95 supersedes automatic trend stops, arbitrary timeouts and attempt limits. Actual isolation, resource, integrity and write protections remain.",
+        "revisionCeiling": 3,
+        "safety": "P14 unconditional, all guards unchanged, no overlapping lab"
       }
     },
     "startingSkills": {
@@ -7307,7 +7320,9 @@
     "M1-25": {
       "utc": "2026-12-26T05:55:11Z",
       "summary": "Trace the first two paid refills through an unconditional timer stop",
-      "receipts": 12,
+      "receipts": [
+        "lw180.json.gz"
+      ],
       "source": "f0daaf60",
       "verifiedGeneration": 1,
       "forced": 1,
@@ -7335,7 +7350,9 @@
       },
       "adopted": false,
       "confirmed": 0,
-      "predeclared": "lw181 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair"
+      "predeclared": "lw181 --world frozen --cold --probe Town --cpu dual --arch x86 --people 4 --slots --chain --cycle --checkout --continuity --journey --trade-audit --keep-register --periods 2 --seconds 480 --tool-access --ore-pair --pair-work reverse --common 2 --follow-miner --queue-audit --ore-banks --revisit-pair",
+      "receiptGold": 12,
+      "paymentCount": 2
     },
     "M1-26": {
       "utc": "2026-12-26T06:02:50Z",
@@ -16198,6 +16215,11 @@
     "M4-183": {
       "utc": "2026-12-31T21:06:28Z",
       "summary": "Count lawful local opportunities on the next ordinary save",
+      "receipts": []
+    },
+    "M4-184": {
+      "utc": "2026-12-31T21:28:21Z",
+      "summary": "Reconcile the independent release findings",
       "receipts": []
     }
   }

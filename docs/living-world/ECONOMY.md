@@ -2,6 +2,8 @@
 
 **Owner decision, 25 December 2026.** Jeremy approved this order for isolated implementation on LivingWorld. Read with [development and resume](DEVELOPMENT.md), [acceptance](COVERAGE.md), [ledger](Progress.json), [results](JOURNAL.md) and [production evidence](LIVELIHOODS.md). The decision authorizes work. Each change must earn adoption through its own evidence and pass all applicable release checks on the frozen revision.
 
+**Historical test limits.** Earlier P13 and P14 stops and attempt ceilings document the conditions of those studies. Follow the [current test policy](M4.md#m4-95--observe-healthy-tests-through-ordinary-fluctuations) for new work. Keep earlier failures, title and inventory protections and all real safety limits. Use the [resident decision](RESIDENT-DIRECTION.md) for new residents.
+
 ## How to choose what to fix in any system
 
 At every meaningful blocker, record what the player should experience and how an ordinary human would fare under the same conditions. Trace the first missing link, including people who never get to choose. Compare these explanations before choosing an intervention.
