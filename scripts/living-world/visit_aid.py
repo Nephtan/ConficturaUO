@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:] == ["--visit-aid", "bid"]:
+        import visit_bid
+        return visit_bid.lock(lab)
     if sys.argv[-2:] == ["--visit-aid", "quiet"]:
         import visit_quiet
         return visit_quiet.lock(lab)
@@ -28,6 +31,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") == "bid":
+        import visit_bid
+        return visit_bid.pin(meta)
     if meta["args"].get("visit_aid") == "quiet":
         import visit_quiet
         return visit_quiet.pin(meta)
@@ -47,6 +53,9 @@ def install(lab, meta):
         import visit_arcana as spec
     resident = meta["args"].get("visit_aid") == "resident"
     quiet = meta["args"].get("visit_aid") == "quiet"
+    bid = meta["args"].get("visit_aid") == "bid"
+    if bid:
+        import visit_bid as spec
     if quiet:
         import visit_quiet as spec
     if resident:
@@ -57,7 +66,7 @@ def install(lab, meta):
     sources = {}
     meta["aidInputs"] = dict(tree=spec.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","check_visit_doubles.py","visit_tailor.py","umbra.py","visit_aid.py","check_visit_aid.py","lab.py")}, observe=sources)
-    lab.install(meta, "VisitQuiet" if quiet else "VisitResident" if resident else "VisitAid")
+    lab.install(meta, "VisitBid" if bid else "VisitQuiet" if quiet else "VisitResident" if resident else "VisitAid")
     lab.install(meta, "UmbraGuard")
     lab.require(meta["probes"]["UmbraGuard"] == umbra.GUARD, "Unexpected guard")
     base = lab.stage / lab.SCRIPT
@@ -72,9 +81,9 @@ def install(lab, meta):
         sources[file] = [before, lab.sha(path)]
         if file.startswith("LW"):
             meta["probes"][path.stem[2:]] = lab.sha(path)
-    if resident or quiet:
+    if resident or quiet or bid:
         spec.install(lab, meta, edit)
-        return guard(lab, base, edit, True, quiet)
+        return guard(lab, base, edit, True, quiet or bid, bid=bid)
 
     watch = '            RegenRateHandler mana = Mobile.ManaRegenRateHandler;'
     edit("LWVisit.cs", [
@@ -117,7 +126,7 @@ def install(lab, meta):
     guard(lab, base, edit, False)
 
 
-def guard(lab, base, edit, resident, quiet=False, desk=False):
+def guard(lab, base, edit, resident, quiet=False, desk=False, bid=False):
     point = '            int[] values = { (int)line[16], (int)line[15], waiting, routes, reserved };'
     check = '''            string boot = Environment.GetEnvironmentVariable("LW_INDEX");
             const int expected = 0;
@@ -150,11 +159,14 @@ def guard(lab, base, edit, resident, quiet=False, desk=False):
         ('(int)line[5] != 0 || ', '')])
     session = lab.safe(base/"LWSession.cs").read_text("utf-8-sig")
     seal = '            UmbraGuard.BeforeWrite(name);'
-    before = 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
+    before = 'VisitBid' if bid else 'VisitDesk' if desk else 'VisitQuiet' if quiet else 'VisitResident' if resident else 'VisitAid'
     edit("LWSession.cs", [(session, umbra.session(session)), (seal, seal + '\n            ' + before + '.BeforeWrite();')])
 
 
 def collect(lab, event, folder):
+    if (folder/"bid.tsv").exists():
+        import visit_bid
+        return visit_bid.collect(lab, event, folder)
     if (folder/"quiet.tsv").exists():
         import visit_quiet
         return visit_quiet.collect(lab, event, folder)
@@ -172,7 +184,9 @@ def collect(lab, event, folder):
 
 
 def series(lab, args, meta, env):
-    if getattr(args,"visit_aid",None) == "quiet":
+    if getattr(args,"visit_aid",None) == "bid":
+        import visit_bid as check
+    elif getattr(args,"visit_aid",None) == "quiet":
         import visit_quiet as check
     elif getattr(args,"visit_aid",None) == "resident":
         import visit_resident as check

@@ -2808,3 +2808,7 @@ Compare separate disposable copies with six-processor affinity, keeping the actu
 ## 2026-12-31 11:01 UTC · M4-122 · Verify two 31-save series and isolate five multi-second native stalls
 
 [lw410](evidence/lw410.json.gz) on 52f09d05 completed 0/25 full-world comparisons under compressed timing. The 66-file pairs, 12 automatic slots and 25 residents matched. Both warm callback p95 values exceeded 5.8 seconds, with 98.5–99.0% of each of the five slowest callbacks before the native completion signal after capture. Both worlds had stalls, and neither diagnosis nor release acceptance follows. See M4-122 in M4.md for phases and activity.
+
+## 2026-12-31 11:05 UTC · M4-123 · Register an ordinary ClassicUO seller at a resident bid
+
+Stage the empty public counter visit in M4-123. Record separate evidence for the visitor’s quote, refused short stack, zero-button cancellation, actual item and price settled, and cold custody. No forced transaction.

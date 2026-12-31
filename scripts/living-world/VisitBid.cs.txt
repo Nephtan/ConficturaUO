@@ -1,0 +1,262 @@
+// Public medical counter and one ordinary visitor, only on the disposable Britain map.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Offer = Server.Custom.Confictura.Shardfolk.ResidentEconomy.StreetOffer;
+
+namespace LW
+{
+    public sealed class MedicineCounter : BaseVendor
+    {
+        private readonly List<SBInfo> m_Books = new List<SBInfo>();
+        protected override List<SBInfo> SBInfos { get { return m_Books; } }
+        public override void InitSBInfo() { m_Books.Add(new Goods()); }
+        public override int GetPriceScalar() { return 100; }
+
+        public MedicineCounter() : base("the apothecary") { }
+        public MedicineCounter(Serial serial) : base(serial) { }
+
+        public override void Serialize(GenericWriter writer)
+        {
+            base.Serialize(writer);
+            writer.Write((int)0);
+        }
+
+        public override void Deserialize(GenericReader reader)
+        {
+            base.Deserialize(reader);
+            if (reader.ReadInt() != 0)
+                throw new InvalidDataException("Counter version");
+        }
+
+        private sealed class Goods : SBInfo
+        {
+            private readonly List<GenericBuyInfo> m_List = new List<GenericBuyInfo>();
+            private readonly GenericSellInfo m_Bids = new GenericSellInfo();
+            public override List<GenericBuyInfo> BuyInfo { get { return m_List; } }
+            public override IShopSellInfo SellInfo { get { return m_Bids; } }
+
+            internal Goods()
+            {
+                // Ordinary prices, with a missing product and another real purchase available.
+                GenericBuyInfo wraps = new GenericBuyInfo(typeof(Bandage), 2, 10, 0xE21, 0);
+                wraps.Amount = 0;
+                m_List.Add(wraps);
+                m_List.Add(new GenericBuyInfo(typeof(CurePotion), 30, 2, 0xF07, 0));
+            }
+        }
+    }
+
+    internal static class VisitBid
+    {
+        private const string Log = "_lw/bid.tsv";
+        private static readonly Point3D Post = new Point3D(3003, 973, 0);
+        private static PlayerMobile Visitor;
+        internal static ResidentMobile Customer;
+        private static MedicineCounter Shop;
+        private static Bandage Kit, Goods, Short;
+        private static int Boot, Number;
+
+        private static void Write(params object[] values)
+        {
+            File.AppendAllText(Log, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static void Need(bool valid, string phase)
+        {
+            if (!valid)
+            {
+                Write("fault", phase);
+                throw new InvalidOperationException("Local market: " + phase);
+            }
+        }
+
+        private static void SetUp(Account account)
+        {
+            Need(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            account.Young = false;
+            Visitor = new PlayerMobile();
+            account[0] = Visitor;
+            using (new Server.Misc.RegenRates.RatePreview(Visitor))
+                Visitor.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Visitor);
+            Visitor.Name = "Alric";
+            Visitor.Race = Race.Human;
+            Visitor.Body = 400;
+            Visitor.Hunger = Visitor.Thirst = 20;
+            Visitor.InitStats(60, 10, 10);
+            Visitor.AddItem(new Shirt());
+            Visitor.AddItem(new LongPants());
+            Visitor.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Visitor.AddItem(pack);
+            pack.AddItem(new Gold(100) { Location = new Point3D(115, 110, 0) });
+            pack.AddItem(new Bandage(4) { Location = new Point3D(55, 65, 0) });
+            pack.AddItem(new Bandage(1) { Location = new Point3D(135, 65, 0) });
+            Visitor.LogoutMap = Map.Sosaria;
+            Visitor.LogoutLocation = Post;
+            Need(Visitor.Map == Map.Internal && Map.Sosaria.CanFit(Post, 16, true, true), "arrival");
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(Post, Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Named(staff, "Mira", "Adventurer", null).StartsWith("Created."), "admit");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Customer = ResidentRegistry.DirectoryBodies()[0];
+            Customer.Hunger = Customer.Thirst = 20;
+            Point3D point = new Point3D(3002, 973, 0);
+            if (!Map.Sosaria.CanFit(point, 16, true, true) || !RoadGraph.PublicFloor(Map.Sosaria, point))
+                point = new Point3D(3003, 972, 0);
+            Need(Map.Sosaria.CanFit(point, 16, true, true) && RoadGraph.PublicFloor(Map.Sosaria, point), "ground");
+            Shop = new MedicineCounter();
+            Shop.Home = point;
+            Shop.RangeHome = 0;
+            Shop.MoveToWorld(point, Map.Sosaria);
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Stacks(Mobile owner)
+        {
+            foreach (Item item in owner.Backpack.Items)
+            {
+                Bandage stack = item as Bandage;
+                if (stack == null)
+                    continue;
+                if (PersonalKit.Personal(stack))
+                {
+                    Need(Kit == null && owner == Customer, "kit");
+                    Kit = stack;
+                }
+                else if (stack.Amount == 4)
+                {
+                    Need(Goods == null, "parcel");
+                    Goods = stack;
+                }
+                else if (stack.Amount == 1)
+                {
+                    Need(Short == null && owner == Visitor, "short");
+                    Short = stack;
+                }
+            }
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "setup");
+            if (Boot == 0)
+                SetUp(account);
+            else
+            {
+                Visitor = (PlayerMobile)account[0];
+                Customer = ResidentRegistry.DirectoryBodies()[0];
+                foreach (Mobile m in World.Mobiles.Values)
+                    if (m is MedicineCounter)
+                    {
+                        Need(Shop == null, "duplicate");
+                        Shop = (MedicineCounter)m;
+                    }
+            }
+            Need(account.Count == 1 && Visitor.Account == account && Visitor.AccessLevel == AccessLevel.Player &&
+                Visitor.NetState == null && Visitor.Player && !Visitor.Blessed && !Customer.Player &&
+                Customer.Account == null && Customer.NetState == null && ResidentRegistry.Count == 1 &&
+                ResidentRegistry.ActiveProfile(Customer).Job == "Adventurer" && ResidentRegistry.Paused, "role");
+            Stacks(Visitor);
+            Stacks(Customer);
+            Need(Shop != null && Kit != null && Short != null && Goods != null && MerchantWork.Ask(typeof(Bandage)) == 2,
+                "stock");
+            if (Boot < 2)
+            {
+                GenericBuyInfo potion = TownTrade.Find(Shop, typeof(CurePotion));
+                Need(TownTrade.Find(Shop, typeof(Bandage)) == null && potion != null &&
+                    potion.Price == 30 && potion.Amount == 2 && Errands.Need(Customer, typeof(Bandage)) == 4,
+                    "opportunity");
+            }
+            Cut(Boot == 0 ? "prepared" : "loaded");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && NetState.Instances.Count == 1 &&
+                    Visitor.Map == Customer.Map && Visitor.Location == Post && Visitor.CanSee(Customer), "login");
+                ResidentRegistry.Pause(false);
+                Cut("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor, "exit");
+                ResidentRegistry.Pause(true);
+                Cut("disconnect");
+            };
+            ResidentEconomy.ObservedOffer += delegate(ResidentMobile actor, string action, Offer offer)
+            {
+                if (actor == Customer)
+                    Menu(action, Visitor, offer, null);
+            };
+            Session.Observed += Cut;
+        }
+
+        internal static void Menu(string phase, Mobile who, Offer offer, Item item)
+        {
+            Need(who == Visitor && offer != null && offer.Body == Customer, "identity");
+            Write("offer", DateTime.UtcNow.Ticks, phase, offer.Body.Serial.Value, offer.Stop.Serial.Value,
+                offer.Buying, offer.Units, offer.Price, offer.Opened.Ticks, offer.Expires.Ticks,
+                item == null ? 0 : item.Serial.Value, Number + 1);
+            Cut(phase);
+        }
+
+        internal static void Quote(Mobile visitor, Mobile actor, string text)
+        {
+            if (visitor == Visitor && actor == Customer)
+            {
+                Write("quote", DateTime.UtcNow.Ticks, text ==
+                    "I'll pay 8 gold for 4 plain bandages. Choose Sell and show me that exact stack.");
+                Cut("reply");
+            }
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(ResidentRegistry.Healthy && ResidentRegistry.Paused && NetState.Instances.Count == 0, "write");
+        }
+
+        internal static void Cut(string phase)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(Customer);
+            Need(person != null && Customer.Kit != null && Customer.Kit.Valid(Customer, person) && !Customer.Deleted &&
+                Kit.Parent == Customer.Backpack && PersonalKit.Price(person, Kit) == 12 &&
+                Short.Parent == Visitor.Backpack && !PersonalKit.Personal(Goods) &&
+                (Goods.Parent == Visitor.Backpack || Goods.Parent == Customer.Backpack), "custody");
+            GenericBuyInfo potion = TownTrade.Find(Shop, typeof(CurePotion));
+            long when = DateTime.UtcNow.Ticks;
+            ++Number;
+            Write("cut", phase, when, Visitor.Serial.Value, Customer.Serial.Value, person.Id, person.Incarnation,
+                Visitor.Backpack.Serial.Value, Customer.Backpack.Serial.Value, Shop.Serial.Value, Customer.Kit.Basis,
+                Kit.Serial.Value, Kit.Amount, Goods.Serial.Value, Goods.Amount, Short.Serial.Value, Short.Amount,
+                Goods.Parent == Visitor.Backpack ? "visitor" : "resident",
+                Visitor.Backpack.GetAmount(typeof(Gold)), Customer.Backpack.GetAmount(typeof(Gold)),
+                Customer.BankBox.GetAmount(typeof(Gold)), Customer.Backpack.GetAmount(typeof(Bandage)),
+                Customer.Backpack.GetAmount(typeof(CurePotion)), person.Transactions.Count,
+                Visitor.NetState != null, ResidentRegistry.Paused, Visitor.CanSee(Customer), Visitor.InRange(Customer, 2),
+                Customer.X, Customer.Y, Customer.Z, potion == null ? 0 : potion.Amount,
+                Errands.Need(Customer, typeof(Bandage)), Number);
+            foreach (SettlementRecord bill in person.Transactions)
+                Write("bill", Number, bill.Kind, bill.State, bill.Counterparty, bill.Item, bill.Quantity,
+                    bill.Gold, bill.Tax, bill.CreatedUtc);
+        }
+    }
+}
