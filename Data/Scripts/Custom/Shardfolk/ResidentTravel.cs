@@ -718,6 +718,8 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private static int RoadTurns;
+        private static long SpareTicks;
+        private static bool YieldAfterRound;
 
         private static bool MoreGeometry
         {
@@ -728,13 +730,27 @@ namespace Server.Custom.Confictura.Shardfolk
         // An actor still needs an ordinary turn to claim, open a door or move.
         private static void ContinueRoads()
         {
-            if (RoadTurns == 0 || !MoreGeometry || World.Loading || World.Saving ||
-                Core.Closing || ResidentRegistry.Paused)
+            // Let the decision round finish its update. Subsequent pumps spend
+            // the unused search time first, then the ordinary 24 road turns.
+            if (YieldAfterRound)
+            {
+                YieldAfterRound = false;
+                return;
+            }
+            if (!MoreGeometry || World.Loading || World.Saving || Core.Closing || ResidentRegistry.Paused)
+            {
+                SpareTicks = 0;
+                return;
+            }
+            bool spare = SpareTicks > 0;
+            if (!spare && RoadTurns == 0)
                 return;
 
             int saved = m_Budget;
-            int turns = Math.Min(4, RoadTurns);
-            long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 1000;
+            int turns = spare ? 4 : Math.Min(4, RoadTurns);
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            long slice = System.Diagnostics.Stopwatch.Frequency / 1000;
+            long until = start + (spare ? Math.Min(slice, SpareTicks) : slice);
             DateTime now = DateTime.UtcNow;
             try
             {
@@ -744,7 +760,8 @@ namespace Server.Custom.Confictura.Shardfolk
                     // One-off surveys still wait for their normal turn.
                     if (Pending.Count == 0)
                     {
-                        --RoadTurns;
+                        if (!spare)
+                            --RoadTurns;
                         m_Budget = 28;
                         SurveyTurn(true, now);
                         continue;
@@ -763,19 +780,24 @@ namespace Server.Custom.Confictura.Shardfolk
                             break;
                     }
 
-                    --RoadTurns;
+                    if (!spare)
+                        --RoadTurns;
                     m_Budget = 28;
                     PendingTurn(now);
                 }
             }
             finally
             {
+                if (spare)
+                    SpareTicks = Math.Max(0L, SpareTicks - (System.Diagnostics.Stopwatch.GetTimestamp() - start));
                 m_Budget = saved;
             }
         }
 
         internal static void Slice(bool populated)
         {
+            SpareTicks = 0;
+            YieldAfterRound = false;
             RoadTurns = populated ? 24 : 0;
             DateTime now = DateTime.UtcNow;
             StandingSpots.Expire(now);
@@ -795,22 +817,20 @@ namespace Server.Custom.Confictura.Shardfolk
             // Give unfinished searches a turn before a fresh request can spend the slice.
             // Only route geometry is computed here. ActorRoutine owns every world action.
             SurveyTurn(populated, now);
-            // Unfinished searches rejoin the tail. Give everyone ahead of them
-            // a turn before using spare time for another pass in the same slice.
+            // Keep the first 84 nodes here, including the survey. Keep the
+            // remaining FIFO work behind player input on the same game thread.
             long until = System.Diagnostics.Stopwatch.GetTimestamp() + System.Diagnostics.Stopwatch.Frequency / 250;
-            while (MoreGeometry)
+            while (m_Budget > 0 && MoreGeometry)
             {
-                if (m_Budget == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= until)
-                    break;
                 if (Pending.Count == 0)
-                {
-                    // Existing walkers get first use of spare time. Rotate the remaining previews.
-                    if (m_Budget == 0)
-                        m_Budget = 28;
                     SurveyTurn(populated, now);
-                    continue;
-                }
-                PendingTurn(now);
+                else
+                    PendingTurn(now);
+            }
+            if (populated && MoreGeometry)
+            {
+                SpareTicks = Math.Max(0L, until - System.Diagnostics.Stopwatch.GetTimestamp());
+                YieldAfterRound = SpareTicks > 0;
             }
         }
 
