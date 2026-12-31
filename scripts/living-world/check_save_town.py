@@ -59,7 +59,12 @@ def measure(row, n, loops, hz, last, dispatch=None):
         assert len(dispatch) == 6 and dispatch[0] == str(n) and dispatch[1] in ("0","1")
         produce, handed, hook, returned = map(int,dispatch[2:])
         assert a[4] <= produce <= handed <= hook <= returned <= a[5] and produce <= native
+        assert returned <= a[7]  # SnapshotWritten queues the publisher after the WorldSave event.
         assert dispatch[1]=="1" or native <= handed
+        # Remember records the publisher duration before the pre-Idle mark, rounded to microseconds.
+        visible = a[11] if n == 1 else a[14]
+        assert (visible-a[7])*1000000 <= (writer+1)*hz
+        assert (writer-1)*hz <= (a[15]-returned)*1000000
         # These intervals overlap. Never add worker latency to the game-thread duration.
         out.update(worker=int(dispatch[1]), strategy=ms(produce,handed), hooks=ms(hook,returned),
                    nativeAfterStrategy=ms(handed,max(handed,native)),
@@ -254,9 +259,25 @@ def controls():
     # The game dispatch may finish well before native close. Pass 2 fits entirely in this gap.
     off = ["8","1","135","136","137","138"]
     early = example(8)
+    early[11] = "68"
+    try:
+        measure(early,8,loops,1000000,130,off)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("Publisher entered before WorldSave returned")
+    early[20] = "138"
     late = early.copy()
     late[2:5] = ["294","372","3"]
     late[20:] = list(map(str,[140,295,296,297,298,300,305,310,338]))
+    for recorded in ("76","202"):
+        late[11] = recorded
+        try:
+            measure(late,8,loops,1000000,130,off)
+        except AssertionError:
+            continue
+        raise AssertionError("Impossible writer duration")
+    late[11] = "188"
     m = measure(late,8,loops,1000000,130,off)
     assert (m["nativeAfterCallback"],m["nativeAfterUpdate"],m["passesDuringClose"]) == (0.155,0.104,1)
     assert m["nativeWait"] == 0.155 and m["strategy"] == m["hooks"] == 0.001
@@ -276,7 +297,7 @@ def controls():
         except AssertionError:
             continue
         raise AssertionError(signal)
-    print("31 directed clocks, early, late and inline outcomes,",len(negatives)+11,"malformed records checked")
+    print("31 directed clocks, early, late and inline outcomes,",len(negatives)+14,"malformed records checked")
 
 
 def show(t, times):
