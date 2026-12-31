@@ -14,7 +14,7 @@ namespace LW
     internal static class VisitClinic
     {
         private const string Log = "_lw/clinic.tsv";
-        private static readonly Point3D Post = new Point3D(3003, 973, 0);
+        private static readonly Point3D Post = new Point3D(3001, 973, 0);
         private static PlayerMobile Visitor;
         internal static ResidentMobile Patient;
         private static Healer Medic;
@@ -73,7 +73,7 @@ namespace LW
             try
             {
                 staff.AccessLevel = AccessLevel.Administrator;
-                staff.MoveToWorld(Post, Map.Sosaria);
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
                 ResidentRegistry.Pause(false);
                 Need(ResidentRegistry.Create(staff, "tinker", "clinic-maker").StartsWith("Created."), "admit");
             }
@@ -181,6 +181,13 @@ namespace LW
             Cut("alive");
             if (Round == 1 && Started == 1 && Ended == 1 && FirstRescue)
                 Timer.DelayCall(TimeSpan.FromSeconds(12), Fall);
+        }
+
+        internal static void Described(Mobile recipient, DoubleTombstone marker)
+        {
+            if (recipient == Visitor)
+                Write("view", Round, DateTime.UtcNow.Ticks, recipient.Serial.Value, marker.Serial.Value,
+                    marker.ItemID, recipient.X, recipient.Y, recipient.Z, marker.X, marker.Y, marker.Z);
         }
 
         internal static void Applied(Mobile from, Mobile actor, DoubleTombstone marker, Item item)

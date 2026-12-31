@@ -2832,3 +2832,7 @@ Isolate one Player, healer and tinker. First try player restoration. Only after 
 ## 2026-12-31 11:37 UTC · M4-128 · Healer recovered Errol at 30 seconds, bandage visit incomplete
 
 lw413 failed at its action check after three boots. The visible NPC recovery, retirement, inventory and cold comparisons are separate evidence. No completed player cursor or competing timer. Preserve the failure and change the viewing angle for the next question.
+
+## 2026-12-31 11:39 UTC · M4-129 · Separate the rescue marker from the visitor on screen
+
+The geometric side view adds a passive observer after the real item-presentation call and keeps the native aid, service, and inventory checks. The separate --missed audit preserves the first visit as failed.

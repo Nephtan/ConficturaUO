@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T11:37:12Z",
-  "resume": "Distinguish item emission from the client's ability to select the stone. Use a side view and actual bandage timers. Preserve lw413.",
+  "updated": "2026-12-31T11:39:08Z",
+  "resume": "Use lw414 through the ordinary client. Complete the delayed aid and NPC comparison only if verified. Then assess background native stream closure.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -629,7 +629,8 @@
         "M4-99",
         "M4-100",
         "M4-127",
-        "M4-128"
+        "M4-128",
+        "M4-129"
       ]
     },
     {
@@ -776,7 +777,8 @@
         "M4-123",
         "M4-124",
         "M4-127",
-        "M4-128"
+        "M4-128",
+        "M4-129"
       ]
     },
     {
@@ -2137,7 +2139,8 @@
         "M4-99",
         "M4-100",
         "M4-127",
-        "M4-128"
+        "M4-128",
+        "M4-129"
       ]
     },
     "realHuntParity": {
@@ -2320,7 +2323,8 @@
         "M4-123",
         "M4-124",
         "M4-127",
-        "M4-128"
+        "M4-128",
+        "M4-129"
       ]
     },
     "regressionSuites": {
@@ -15484,6 +15488,11 @@
       "receipts": [
         "lw413.json.gz"
       ]
+    },
+    "M4-129": {
+      "utc": "2026-12-31T11:39:08Z",
+      "summary": "Separate the rescue marker from the visitor on screen",
+      "receipts": []
     }
   }
 }

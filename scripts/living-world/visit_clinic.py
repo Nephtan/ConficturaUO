@@ -9,10 +9,11 @@ import sys
 import check_backup_package as package
 from visit_quiet import pressure
 
-ARGS = ["lw413", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
+ARGS = ["lw414", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
         "--cpu", "six", "--arch", "x86", "--visit-aid", "clinic"]
 TREE = "16a2d5410d6e25c064a76ec34bb958d994ca1662"
-REGISTRY = "2bc706edfb8589770e1e5ab1a1901c867e6f326ea2977322cd9f7f61d6f13eb7"
+FIRST_REGISTER = "2bc706edfb8589770e1e5ab1a1901c867e6f326ea2977322cd9f7f61d6f13eb7"
+REGISTRY = "c5415d881fb3a595686ca3274683477a7c90ee41e5182e4ef977cb223f40c5aa"
 
 
 def lock(lab):
@@ -51,7 +52,15 @@ def install(lab, meta, edit):
             if (expired)
                 return;""")])
     restored = '                helper.SendMessage("The resident has been restored.");'
+    emit = "        internal void Place()"
     edit("Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",[
+        (emit, """        public override void SendInfoTo(Server.Network.NetState state, bool sendOplPacket)
+        {
+            base.SendInfoTo(state, sendOplPacket);
+            LW.VisitClinic.Described(state.Mobile, this);
+        }
+
+""" + emit),
         (restored, restored + "\n                LW.VisitClinic.Help(body, helper, 0);")])
     record = "            profile.ReturnFees += terms.Gold;"
     edit("Custom/Shardfolk/HealingPlace.cs",[
@@ -64,7 +73,7 @@ def install(lab, meta, edit):
 def collect(lab, event, folder):
     rows = lab.safe(folder/"clinic.tsv").read_text("utf-8-sig").splitlines()
     lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-        r"(?:cut|help|revived|service|owned|fault)(?:\t[-a-zA-Z0-9_]+)+", r) for r in rows), "Unexpected clinic record")
+        r"(?:cut|help|revived|service|view|owned|fault)(?:\t[-a-zA-Z0-9_]+)+", r) for r in rows), "Unexpected clinic record")
     event["clinic"] = rows
 
 
@@ -77,6 +86,8 @@ def read(event):
             lot = owned.setdefault(r[1],{})
             assert r[2] not in lot and int(r[4])>0
             lot[r[2]] = r[3:]
+        elif r[0]=="view":
+            assert len(r)==12 and r[5:]==[str(0x1167),"3001","973","0","3002","972","0"]
         elif r[0]=="cut":
             assert len(r)==48 and int(r[35])==len(cuts)+1 and r[35] in owned
             cuts.append(r)
@@ -172,6 +183,15 @@ def outcome(boot):
     print("Matched inventory",len(owned["1"]),"items across",len(cuts),"cuts")
 
 
+def side_view(boot):
+    cuts,_,_ = read(boot)
+    sent = [v.split("\t") for v in boot["clinic"] if v.startswith("view\t")]
+    for dead,paid in zip([c for c in cuts if c[1]=="death"],[c for c in cuts if c[1]=="paid"],strict=True):
+        assert any(s[1]==dead[31] and s[3:5]==[dead[3],dead[21]] and
+                   int(dead[19])<=int(s[2])<=int(paid[2]) for s in sent)
+    print("Marker presentations",len(sent))
+
+
 def verify(meta):
     pin(meta)
     assert meta["aidInputs"]["tree"] == TREE and meta["testPolicy"] == "M4-95"
@@ -183,6 +203,7 @@ def verify(meta):
     package.verify(images[0],first)
     package.verify(images[1],second,first)
     outcome(meta["boots"][1])
+    side_view(meta["boots"][1])
 
 
 
@@ -238,7 +259,42 @@ def controls():
     print("One synthetic timeline and",len(bad),"impossible or unproven outcomes distinguished")
 
 
-if __name__ == "__main__" and sys.argv[1:]==["--controls"]:
+def missed():
+    source = Path(__file__).resolve().parents[2]/"docs/living-world/evidence/lw413.json.gz"
+    raw = gzip.decompress(source.read_bytes())
+    assert sha256(raw).hexdigest()=="8726212238940a979c1bac7c949c854e324d8628b5ef8f9b944512830845fa72"
+    meta = json.loads(raw)
+    assert not meta["success"] and meta["failure"]=="AssertionError"
+    assert meta["args"]["label"]=="lw413" and meta["registryProof"]["inputs"]==FIRST_REGISTER
+    assert meta["dataTree"]==TREE and meta["viewer"]["access"]=="Player"
+    prefix(meta["boots"])
+    images = meta["aidImages"]
+    assert [len(x) for x in images]==[43,66,66] and images[1]==images[2]
+    first,second = (e["pair"]["manifest"] for e in meta["boots"][:2])
+    package.verify(images[0],first)
+    package.verify(images[1],second,first)
+    count = 0
+    for boot in meta["boots"]:
+        cuts,owned,events = read(boot)
+        count += len(cuts)
+        assert all(c[14:18]==["3","993","0","0"] and c[32:34]==["0","0"] for c in cuts)
+        assert len(owned["1"])==9 and all(items==owned["1"] for items in owned.values())
+    c,_,e = read(meta["boots"][1])
+    death, = [r for r in c if r[1]=="death"]
+    assert [r[0] for r in e]==["revived","help","service"]
+    assert e[0][3:]==[death[4],"True","1","0","True"]
+    assert e[1][3:]==[death[4],"True",death[9],"0","192"]
+    assert e[2][3:]==["return-healer",death[4],"True"]
+    assert int(death[20])-int(death[19])==30*10**7 and int(death[20])<=int(e[0][2])
+    assert c[-1][18:24]==["1","0","0","0","0","True"]
+    print("lw413 remains failed. One healer recovery at",(int(e[0][2])-int(death[19]))/1e7,
+          "seconds and no paid bandage. Total cuts",count)
+
+
+if __name__ == "__main__" and sys.argv[1:]==["--missed"]:
+    assert __debug__
+    missed()
+elif __name__ == "__main__" and sys.argv[1:]==["--controls"]:
     controls()
 elif __name__ == "__main__":
     assert __debug__ and sys.argv[1:]==["--closed"]
