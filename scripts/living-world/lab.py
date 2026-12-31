@@ -684,7 +684,7 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == visit_music.REGISTRY, "Changed music inputs")
     if getattr(args, "visit_doubles", False):
         import visit_doubles
-        require(meta["registryProof"]["inputs"] == visit_doubles.REGISTRY, "Changed double visit inputs")
+        require(meta["registryProof"]["inputs"] == visit_doubles.driver(args.label).REGISTRY, "Changed double visit inputs")
     if getattr(args, "visit_aid", False):
         import visit_aid
         visit_aid.pin(meta)

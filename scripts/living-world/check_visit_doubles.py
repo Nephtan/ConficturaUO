@@ -20,13 +20,13 @@ from base64 import b64decode
 import viewer
 
 
-def preflight():
+def preflight(spec=trial, observations=4):
     lab.preflight()
     old = argparse.ArgumentParser.parse_args
     options = []
 
     def parse(parser):
-        options.append(old(parser, trial.ARGS))
+        options.append(old(parser, spec.ARGS))
         raise StopSource()
 
     with patch.object(argparse.ArgumentParser,"parse_args",parse), patch.object(lab,"launch",no_io):
@@ -45,12 +45,12 @@ def preflight():
 
     def stop(lab, args, meta, env):
         assert env["LW_STERILE"] == env["LW_LOCKED"] == env["LW_WRITER"] == "1"
-        assert not (lab.stage/"Saves").exists() and len(meta["doublesInputs"]["observe"]) == 4
+        assert not (lab.stage/"Saves").exists() and len(meta["doublesInputs"]["observe"]) == observations
         registry = register.proof(lab)["inputs"]
         print("Registry",registry,flush=True)
         print("Observers",meta["probes"],flush=True)
         compile_stage(lab, env)
-        assert registry == trial.REGISTRY, "Pin exact compiled inputs"
+        assert registry == spec.REGISTRY, "Pin exact compiled inputs"
         raise StopSource()
 
     with lab.exclusive(), patch.object(machine,"build",sources), patch.object(register,"install",stop), \
@@ -69,7 +69,11 @@ def pressure(event):
     rows = event["rows"]
     assert i in (0, 1, 2) and rows and not event.get("incomplete")
     assert event["closedCounts"] == ["\t".join(str(row[k]) for k in lab.fields) for row in rows]
-    assert len(event["guard"]) == len(rows) and not list(umbra.alarms(event))
+    assert len(event["guard"]) == len(rows)
+    if event.get("testPolicy") == "M4-95":
+        assert event["rawGrowth"] == list(umbra.alarms(event))
+    else:
+        assert not list(umbra.alarms(event))
     q = []
     for j, (line, row) in enumerate(zip(event["guard"], rows, strict=True)):
         mark = line.split("\t")

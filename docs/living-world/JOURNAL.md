@@ -2728,3 +2728,7 @@ Register lw396 to exercise the still unobserved staff save, background save and 
 ## 2026-12-31 07:18 UTC · M4-102 · Recover the actual sixth slot after three in-client staff saves and four timer saves
 
 lw396 at c2a735af closed with eight generations and a read-only ninth boot. I used ClassicUO for [Save, [BGSave and button 2004. The Admin menu showed the saved notice. All six resident-aware backups and their ordered predecessors matched. Expanding the sixth restored G2 with its own G1, the same seven boards and 66 exact files before and after load. The seven long-window handle rises remained recorded. Empty world, directed OnTick, existing Info, fixture shutdown only. Preserve the separate lw392 failure.
+
+## 2026-12-31 07:33 UTC · M4-103 · Give temporary doubles a second interest, fallback routines and current speech
+
+40dfa5d6 adds local choices and equipment-aware answers to the existing idle turn. Design and Independent Review found a non-bow ammunition path and the actual spellbook layer. Both are covered by the 26 checks. Keep the historical lw383 result. Register lw397 for an ordinary visitor, prepared opportunities, actual decisions and preserved gear.

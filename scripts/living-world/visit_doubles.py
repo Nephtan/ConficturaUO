@@ -11,19 +11,28 @@ TREE = "7ec84ce73fb05412e644eb806445696f9c12cd74"
 REGISTRY = "20643308bac2aec512ed96ac46d0516bb8b95bae9e14fba7ad3d348eedc3ab2b"
 
 
+def driver(label):
+    if label == "lw397":
+        import visit_life
+        return visit_life
+    return sys.modules[__name__]
+
+
 def lock(lab):
-    receipt = lab.root / "docs/living-world/evidence" / (ARGS[0] + ".json.gz")
-    lab.require(__debug__ and sys.argv[1:] == ARGS and lab.git("rev-parse", "HEAD:Data") == TREE
+    spec = driver(sys.argv[1])
+    receipt = lab.root / "docs/living-world/evidence" / (spec.ARGS[0] + ".json.gz")
+    lab.require(__debug__ and sys.argv[1:] == spec.ARGS and lab.git("rev-parse", "HEAD:Data") == spec.TREE
                 and not receipt.exists() and not lab.git("status", "--porcelain"),
                 "Only the registered doubles visit")
 
 
 def install(lab, meta):
+    spec = driver(meta["args"]["label"])
     lab.require(meta["args"]["visit_doubles"] and not meta["edits"] and meta["args"]["world"] == "empty"
-                and meta["args"]["label"] == ARGS[0] and lab.git("rev-parse", "HEAD:Data") == TREE,
+                and meta["args"]["label"] == spec.ARGS[0] and lab.git("rev-parse", "HEAD:Data") == spec.TREE,
                 "One disposable player only")
     sources = {}
-    meta["doublesInputs"] = dict(tree=TREE, drivers={p:lab.sha(lab.here/p) for p in
+    meta["doublesInputs"] = dict(tree=spec.TREE, drivers={p:lab.sha(lab.here/p) for p in
                               ("viewer.py","check_visit_hire.py","visit_tailor.py","umbra.py","visit_doubles.py","check_visit_doubles.py","lab.py")}, observe=sources)
     lab.install(meta, "VisitDoubles")
     lab.install(meta, "UmbraGuard")
@@ -48,6 +57,9 @@ def install(lab, meta):
         ("Session.Locked = 1;", "if (fresh)\n                VisitDoubles.OfflineAccount();\n            Session.Locked = 2;"),
         ("Accounts.Count == 1 && Account.Count <=", "Accounts.Count == 2 && Account.Count <="),
         (watch, "            VisitDoubles.Start(Account);\n" + watch)])
+
+    if spec is not sys.modules[__name__]:
+        spec.prepare(lab, meta, edit)
 
     full = '''            {
                 owner.SendLocalizedMessage(1008095);
@@ -99,10 +111,15 @@ def collect(lab, event, folder):
             r"(?:cut|double|decision|expired|item|stop)(?:\t[-a-zA-Z0-9_+/=]+)+", r) for r in rows),
             "Unexpected double evidence")
         event["doubles"] = rows
+    if (folder/"life.tsv").exists():
+        import visit_life
+        visit_life.collect(lab, event, folder)
 
 
 def series(lab, args, meta, env):
     import check_visit_doubles as check
+    if driver(args.label) is not sys.modules[__name__]:
+        check = driver(args.label)
     meta["doublesImages"] = []
     parent = None
     for i in range(3):

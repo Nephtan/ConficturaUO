@@ -1,0 +1,113 @@
+// Empty, synthetic visit only. No forced plans, target selection, stock creation during a visit or speech injection.
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitDoubles
+    {
+        private static void Life(params object[] fields)
+        {
+            File.AppendAllText("_lw/life.tsv", String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Dress(PlayerMobile p, Backpack pack, int slot)
+        {
+            if (slot == 0)
+            {
+                p.Skills[SkillName.Marksmanship].Base = 50;
+                p.Skills[SkillName.Anatomy].Base = 50;
+                p.AddItem(new Bow());
+                p.AddItem(new ElvenQuiver());
+            }
+            else
+            {
+                p.Skills[SkillName.Tailoring].Base = 50;
+                p.Skills[SkillName.Carpentry].Base = 50;
+                pack.DropItem(new Scissors());
+            }
+        }
+
+        private static void Place(BaseVendor resident, int x, int y)
+        {
+            Point3D p = new Point3D(x, y, Second.Z);
+            Map map = Visitor.Map;
+            Need(map.CanFit(p, 16, true, true) && RoadGraph.PublicFloor(map, p), "service-tile");
+            resident.Home = p;
+            resident.RangeHome = 0;
+            resident.CantWalk = true;
+            resident.MoveToWorld(p, map);
+            Life("host", resident.GetType().Name, Id(resident), x, y, Second.InLOS(resident));
+        }
+
+        private static void Morning()
+        {
+            // Make the controlled interval daylight regardless of the host's wall clock.
+            FieldInfo origin = typeof(Clock).GetField("WorldStart", BindingFlags.NonPublic | BindingFlags.Static);
+            origin.SetValue(null, DateTime.Now.AddSeconds(-(600 - Visitor.Map.MapIndex * 320 - 6) * Clock.SecondsPerUOMinute));
+            int hour, minute;
+            Clock.GetTime(Visitor.Map, Visitor.X, Visitor.Y, out hour, out minute);
+            Need(hour == 10 && Second.Location == Other.LogoutLocation, "location");
+            for (int dy = -1; dy <= 1; ++dy)
+            {
+                Item barrel = new Static(0xE77);
+                barrel.MoveToWorld(new Point3D(Second.X + 1, Second.Y + dy, Second.Z), Second.Map);
+            }
+            Place(new Tailor(), Second.X + 3, Second.Y);
+            Place(new Carpenter(), Second.X, Second.Y + 4);
+            Life("morning", hour, Id(First), First.X, First.Y, Id(Second), Second.X, Second.Y);
+        }
+
+        private static string Text(string s)
+        {
+            return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(s));
+        }
+
+        internal static void Plan(CharacterClone body, string act, Mobile host, string focus,
+            bool side, Serial last, DateTime until)
+        {
+            if (body != First && body != Second)
+                return;
+            Life("plan", DateTime.UtcNow.Ticks, Id(body), act, Id(host), body.X, body.Y, body.Z,
+                Text(focus), side, last.Value, until.Ticks, Id(CompanionParty.Guide(body)),
+                Text(CompanionLife.Today(body, DateTime.UtcNow)), body.Original.LogoutLocation.X,
+                body.Original.LogoutLocation.Y, body.Original.LogoutLocation.Z);
+        }
+
+        internal static void Reply(Mobile visitor, Mobile actor, string topic, string reply)
+        {
+            if (visitor == Visitor && (actor == First || actor == Second))
+                Life("reply", DateTime.UtcNow.Ticks, Id(actor), topic, Text(reply));
+        }
+
+        internal static void Part(Mobile actor, string phase)
+        {
+            CharacterClone body = actor as CharacterClone;
+            if (body == First || body == Second)
+                Life("party", DateTime.UtcNow.Ticks, Id(actor), phase, body.Outing == null, Id(CompanionParty.Guide(body)));
+        }
+
+        private static void Build(PlayerMobile source, CharacterClone body)
+        {
+            Bow bow = body.Weapon as Bow;
+            Bow original = source.Weapon as Bow;
+            Need(!body.Controlled && body.ControlMaster == null && body.ControlSlots == 0, "authority");
+            if (body == First)
+                Need(bow != null && original != null && bow.Parent == body && original.Parent == source &&
+                    bow != original && !BaseRanged.HasDoubleAmmo(body, bow.AmmoType), "empty");
+            else
+                Need(source.Backpack.FindItemByType(typeof(Scissors)) != null &&
+                    body.Backpack.FindItemByType(typeof(Scissors)) == null, "image");
+            Life("build", Cuts, Id(source), Id(body), source.Skills.GetBaseTotal(), body.Skills.GetBaseTotal(),
+                body.Skills[SkillName.Marksmanship].BaseFixedPoint, body.Skills[SkillName.Anatomy].BaseFixedPoint,
+                body.Skills[SkillName.Tailoring].BaseFixedPoint, body.Skills[SkillName.Carpentry].BaseFixedPoint,
+                original == null ? -1 : original.HitPoints, bow == null ? -1 : bow.HitPoints);
+        }
+    }
+}
