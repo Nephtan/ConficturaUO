@@ -2980,3 +2980,7 @@ lw432 on d8b76cbf confirmed before/after Statistics replies and a 427.25 ms dire
 ## 2026-12-31 17:46 UTC · M4-165 · Check the three-visitor comparison offline
 
 Built both instrumented source sets in separate temporary directories without launching a game or staging saves. Matched the fixed dialogue, update and request timeline through component controls. Keep the isolated launcher unchanged through lw431. Refer to M4.md for scope and exact source pins.
+
+## 2026-12-31 17:50 UTC · M4-166 · Distinguish repeated destination failures from movement
+
+Reconciled the three earlier 400-person cohorts and added independent per-destination and per-traveler checks for the registered terminal feed. No gameplay changes. See M4.md for counts, exposure and interpretation.
