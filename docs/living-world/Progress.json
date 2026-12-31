@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T05:06:49Z",
-  "resume": "Keep lw356, lw390 and lw391 stopped. No mixed re-admission under the exhausted ceiling. Continue M4-64 paired automatic backups, recovery and unrelated coverage. Await Jeremy on any different capacity rule and resident proposal.",
+  "updated": "2026-12-31T05:38:04Z",
+  "resume": "Verify M4-64 native commands, six-slot retention and independent read in an isolated registration. Keep all three population attempts closed, no rule change without Jeremy. No live changes.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -770,7 +770,8 @@
         "M4-87",
         "M4-88",
         "M4-89",
-        "M4-90"
+        "M4-90",
+        "M4-91"
       ]
     }
   ],
@@ -2510,7 +2511,8 @@
         "M4-62",
         "M4-63",
         "M4-64",
-        "M4-80"
+        "M4-80",
+        "M4-91"
       ]
     },
     "cleanShutdown": {
@@ -2539,7 +2541,8 @@
         "M4-58",
         "M4-63",
         "M4-64",
-        "M4-85"
+        "M4-85",
+        "M4-91"
       ]
     }
   },
@@ -15021,6 +15024,11 @@
       "receipts": [
         "lw391.json.gz"
       ]
+    },
+    "M4-91": {
+      "utc": "2026-12-31T05:38:04Z",
+      "summary": "Keep matching profiles through automatic backup rotation",
+      "receipts": []
     }
   }
 }

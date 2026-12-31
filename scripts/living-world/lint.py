@@ -25,6 +25,10 @@ if community:
                     '--journey', '--trade-audit', '--ore-banks', '--iron-ask', '--tool-access',
                     '--fixed-smelt', '--defer-sale', '--prepared-window', '--pilot-town']
 
+rotation_faults = sys.argv[1:] == ["--rotation-faults"]
+rotation_console = sys.argv[1:] == ["--rotation-console"]
+if rotation_faults or rotation_console:
+    sys.argv[1:] = ["CheckRotation"]
 lab.preflight()
 suite = None
 retreat_check = sys.argv[1:] == ['--retreat']
@@ -420,10 +424,23 @@ with lab.exclusive():
                 shutil.copyfile(lab.root / terrain.original, target)
                 terrain.inject(lab, {})
                 files = [target if f == lab.root / terrain.original else f for f in files]
+            if rotation_console:
+                source = lab.root / lab.SCRIPT / "System/Misc/Console.cs"
+                target = lab.safe(lab.stage / "ConsoleExit.cs")
+                code = source.read_text(encoding="utf-8-sig")
+                lab.require(code.count("Core.Kill(restart);") == 1, "Console termination site changed")
+                code = code.replace("Core.Kill(restart);", "CheckRotation.Exit(restart);")
+                lab.require(not any(action in code for action in ("Core.Kill", "Core.Process.Kill", "Process.Start")),
+                            "Unintercepted termination in console")
+                target.write_bytes(code.encode("utf8"))
+                files[files.index(source)] = target
+                lab.require(len([f for f in files if f.name == "Console.cs" and f.parent == source.parent]) == 0,
+                            "Original server console also registered")
             for probe in sys.argv[1:]:
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
                 dest = lab.stage / (probe + ".cs")
-                dest.write_bytes((lab.here / (probe + ".cs.txt")).read_bytes())
+                prefix = b"#define CONSOLE_INTERCEPTED\n" if rotation_console else b""
+                dest.write_bytes(prefix + (lab.here / (probe + ".cs.txt")).read_bytes())
                 files.append(dest)
             if community:
                 lab.require(suite is None and len(files)==len(set(files)), "Ambiguous compile inputs")
@@ -437,6 +454,9 @@ with lab.exclusive():
         response.write_text("\n".join(lines) + "\n", "utf-8-sig")
         lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
         print("Compiled", key, len(files), "inputs", flush=True)
+    if sys.argv[1:] == ["CheckRotation"]:
+        import check_rotation
+        check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console)
     if level_items:
         import check_level_items
         check_level_items.run(lab, legacy, settings)

@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
+using Server.Custom.Confictura.Shardfolk;
 using Server;
 using Server.Commands;
 using Server.Items;
@@ -140,7 +142,7 @@ namespace Server.Misc
 
         public static void Save(bool permitBackgroundWrite)
         {
-            if (AutoRestart.Restarting)
+            if (AutoRestart.Restarting || m_Request)
                 return;
 
             Stopwatch totalWatch = Stopwatch.StartNew();
@@ -162,40 +164,18 @@ namespace Server.Misc
                 waitWatch.Elapsed.TotalSeconds
             );
 
-            Stopwatch backupWatch = Stopwatch.StartNew();
-            try
-            {
-                Core.WriteDiagnostic("AutoSave backup start");
-                BackupReport report = Backup();
-                backupWatch.Stop();
-
-                Core.WriteDiagnostic(
-                    "AutoSave backup complete in {0:F2}s ({1})",
-                    backupWatch.Elapsed.TotalSeconds,
-                    report
-                );
-            }
-            catch (Exception e)
-            {
-                backupWatch.Stop();
-                Core.WriteDiagnostic(
-                    "WARNING: Automatic backup FAILED after {0:F2}s: {1}",
-                    backupWatch.Elapsed.TotalSeconds,
-                    e
-                );
-                Console.WriteLine("WARNING: Automatic backup FAILED: {0}", e);
-            }
-
             Stopwatch saveWatch = Stopwatch.StartNew();
             bool worldSaveCompleted = false;
 
             try
             {
+                m_Request = true;
                 World.Save(true, permitBackgroundWrite);
                 worldSaveCompleted = true;
             }
             finally
             {
+                m_Request = false;
                 saveWatch.Stop();
                 totalWatch.Stop();
 
@@ -219,8 +199,33 @@ namespace Server.Misc
             "Most Recent"
         };
 
-        private class BackupReport
+        // Only the snapshot on this call stack may take a rotation request.
+        // World.Save can refuse a second time, before SnapshotStarting runs.
+        [ThreadStatic]
+        private static bool m_Request;
+        private static volatile string m_BackupFailure;
+
+        internal static string BackupFailure { get { return m_BackupFailure; } }
+
+        internal static bool TakeRequest()
         {
+            bool request = m_Request;
+            m_Request = false;
+            return request;
+        }
+
+        internal static void Failed(string phase, Exception error)
+        {
+            m_BackupFailure = phase + " " + error.GetType().Name;
+            Console.WriteLine("WARNING: Automatic rotation paused. Inspect retained files. {0}", m_BackupFailure);
+        }
+
+        internal sealed class BackupReport
+        {
+            internal string Root, Pins, Stage, Stamp;
+            internal string World, Head, Previous;
+            internal bool Visible;
+            internal readonly Dictionary<string, string> Entries = new Dictionary<string, string>(StringComparer.Ordinal);
             public bool SavesMoved;
             public int RotatedBackups;
             public int DeletedBackups;
@@ -242,67 +247,333 @@ namespace Server.Misc
             }
         }
 
-        private static BackupReport Backup()
+        private static void Plain(string path)
         {
-            BackupReport report = new BackupReport();
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Linked backup path.");
+        }
 
-            if (m_Backups.Length == 0)
-                return report;
+        private static string BackupRoot()
+        {
+            string path = Path.Combine(Core.BaseDirectory, "Backups");
+            Plain(Directory.CreateDirectory(path).FullName);
+            return path;
+        }
 
-            string root = Path.Combine(Core.BaseDirectory, "Backups/Automatic");
+        private static string m_Legacy;
 
-            if (!Directory.Exists(root))
-                Directory.CreateDirectory(root);
-
-            string[] existing = Directory.GetDirectories(root);
-
-            for (int i = 0; i < m_Backups.Length; ++i)
+        // World can veto a save after another callback succeeds. Before G1 copy the
+        // unpaired bytes without moving or overwriting the original directory.
+        internal static bool PreserveLegacy()
+        {
+            if (m_BackupFailure != null)
+                return false;
+            try
             {
-                DirectoryInfo dir = Match(existing, m_Backups[i]);
-
-                if (dir == null)
-                    continue;
-
-                if (i > 0)
+                string saves = Path.Combine(Core.BaseDirectory, "Saves");
+                try
                 {
-                    string timeStamp = FindTimeStamp(dir.Name);
-
-                    if (timeStamp != null)
-                    {
-                        try
-                        {
-                            dir.MoveTo(FormatDirectory(root, m_Backups[i - 1], timeStamp));
-                            ++report.RotatedBackups;
-                        }
-                        catch { }
-                    }
+                    Plain(saves);
                 }
+                catch (DirectoryNotFoundException) { return m_Legacy == null; }
+                catch (FileNotFoundException) { return m_Legacy == null; }
+                if (Directory.GetFileSystemEntries(saves).Length == 0)
+                    return m_Legacy == null;
+
+                List<string> dirs = new List<string>();
+                List<string> files = new List<string>();
+                string contents = Inventory(saves, dirs, files, null);
+                if (m_Legacy == null)
+                {
+                    string root = Path.Combine(BackupRoot(), "Unpaired-" + Guid.NewGuid().ToString("N"));
+                    string target = Path.Combine(root, "Saves");
+                    foreach (string dir in dirs)
+                        Directory.CreateDirectory(target + dir.Substring(saves.Length));
+                    foreach (string file in files)
+                        ResidentStore.Copy(file, target + file.Substring(saves.Length));
+                    InfoBackup(root);
+                    ArticleBackup(root);
+                    CustomBackup(root);
+                    m_Legacy = target;
+                }
+                Require(Inventory(m_Legacy, new List<string>(), new List<string>(), null) == contents);
+                return true;
+            }
+            catch (Exception e)
+            {
+                m_BackupFailure = "unpaired world not preserved " + e.GetType().Name;
+                Console.WriteLine("WARNING: First world save refused. Inspect retained files before restarting. {0}", m_BackupFailure);
+                return false;
+            }
+        }
+
+        internal static void SeparateLegacyExtras()
+        {
+            if (m_Legacy != null)
+            {
+                string origin = Path.Combine(Path.GetDirectoryName(m_Legacy), "Original");
+                try
+                {
+                    Directory.Move(Path.Combine(Core.BaseDirectory, "Saves"), origin);
+                }
+                catch (Exception e)
+                {
+                    // The independent copy was verified before the first write.
+                    Failed("legacy separation", e);
+                }
+            }
+        }
+
+        private static string StageName(string key)
+        {
+            // Keep the entire generation GUID without repeating the 16-digit
+            // sequence in an already deep .NET Framework save path.
+            return ".w-" + key.Substring(17);
+        }
+
+        internal static bool Reserved(string key)
+        {
+            try
+            {
+                File.GetAttributes(Path.Combine("Backups/Paired", StageName(key)));
+                return true;
+            }
+            catch (FileNotFoundException) { return false; }
+            catch (DirectoryNotFoundException) { return false; }
+        }
+
+        internal static void StageBackup(BackupReport report)
+        {
+            Stopwatch watch = Stopwatch.StartNew();
+            string parent = BackupRoot();
+            // The legacy Automatic tree has no ownership records. Never adopt it.
+            report.Root = Directory.CreateDirectory(Path.Combine(parent, "Paired")).FullName;
+            report.Pins = Directory.CreateDirectory(Path.Combine(parent, "PairedPins")).FullName;
+            report.Stamp = Stamp(DateTime.Now);
+            Receipt(report, report.Head);
+            Slots(report);
+            report.Stage = Path.Combine(report.Root, StageName(report.Head.Split(' ')[0]));
+            Directory.Move(Path.Combine(Core.BaseDirectory, "Saves"), report.Stage);
+            report.SavesMoved = true;
+            report.InfoFiles = CaptureInfo("Info", report);
+            report.ArticleFiles = CaptureInfo("Info/Articles", report);
+            report.CustomFiles = CaptureInfo("Info/Custom", report);
+            Plain(Path.Combine(report.Stage, "Info/settings.xml"));
+            Plain(Path.Combine(report.Stage, "Info/colors.set"));
+            Plain(Path.Combine(report.Stage, "Info/News.txt"));
+            Core.WriteDiagnostic("AutoSave backup staging took {0:F2}s ({1})", watch.Elapsed.TotalSeconds, report);
+        }
+
+        private static int CaptureInfo(string source, BackupReport report)
+        {
+            string target = Path.GetFullPath(Path.Combine(report.Stage, source));
+            Directory.CreateDirectory(target);
+            if (!Directory.Exists(source))
+                return 0;
+            Plain(source);
+            string[] paths = Directory.GetFiles(source);
+            foreach (string path in paths)
+            {
+                Plain(path);
+                string file = Path.Combine(target, Path.GetFileName(path));
+                File.Copy(path, file, false);
+                report.Entries.Add(file, ResidentStore.Digest(file));
+            }
+            return paths.Length;
+        }
+
+        private static void Require(bool valid)
+        {
+            if (!valid)
+                throw new InvalidDataException("Unverified automatic backup.");
+        }
+
+        // Each receipt lives outside the six moving directories. A name alone never
+        // gives the writer permission to move or discard a previous generation.
+        private static string Receipt(BackupReport report, string head)
+        {
+            Guid id;
+            Require(head.Length == 114 && head[16] == '-' && head[49] == ' ' &&
+                Guid.TryParseExact(head.Substring(17, 32), "N", out id));
+            long number = Sequence(head);
+            Require(number > 0 && head.StartsWith(number.ToString("D16", CultureInfo.InvariantCulture) + "-",
+                StringComparison.Ordinal));
+            return Path.Combine(report.Pins, report.World + "-" + head.Substring(0, 49) + ".txt");
+        }
+
+        private static long Sequence(string head)
+        {
+            return Int64.Parse(head.Substring(0, 16), NumberStyles.None, CultureInfo.InvariantCulture);
+        }
+
+        private static string Pointer(string folder, string name)
+        {
+            string path = Path.Combine(folder, name);
+            Plain(path);
+            Require(new FileInfo(path).Length == 114);
+            return File.ReadAllText(path);
+        }
+
+        private static long Owned(BackupReport report, string path, out string pin)
+        {
+            Plain(path);
+            string folder = Path.Combine(path, "ShardfolkState");
+            Plain(folder);
+            string head = Pointer(folder, "HEAD");
+            pin = Receipt(report, head);
+            Plain(pin);
+            long n = Sequence(head);
+            string previous = n > 1 ? Pointer(folder, "PREVIOUS") : "-";
+            using (StreamReader reader = File.OpenText(pin))
+                Require(reader.ReadLine() == report.World && reader.ReadLine() == head && reader.ReadLine() == previous);
+            return n;
+        }
+
+        private static string[] Slots(BackupReport report)
+        {
+            Plain(report.Root);
+            Plain(report.Pins);
+            string[] sources = new string[m_Backups.Length];
+            foreach (string path in Directory.GetFileSystemEntries(report.Root))
+            {
+                if (path == report.Stage)
+                    continue;
+                string name = Path.GetFileName(path);
+                int i = Array.FindIndex(m_Backups, delegate(string prefix)
+                    { return name.StartsWith(prefix + " (", StringComparison.Ordinal); });
+                Require(i >= 0 && sources[i] == null && Directory.Exists(path));
+                int start = m_Backups[i].Length + 2;
+                DateTime date = DateTime.ParseExact(name.Substring(start, name.Length - start - 1),
+                    "d-M-yyyy H-mm-ss", CultureInfo.InvariantCulture);
+                Require(path == FormatDirectory(report.Root, m_Backups[i], Stamp(date)));
+                sources[i] = path;
+            }
+            bool gap = false;
+            long next = Sequence(report.Head);
+            for (int i = sources.Length - 1; i >= 0; --i)
+            {
+                if (sources[i] == null)
+                    gap = true;
                 else
                 {
-                    try
-                    {
-                        dir.Delete(true);
-                        ++report.DeletedBackups;
-                    }
-                    catch { }
+                    string pin;
+                    long number = Owned(report, sources[i], out pin);
+                    Require(!gap && number < next);
+                    next = number;
                 }
             }
+            return sources;
+        }
 
-            string saves = Path.Combine(Core.BaseDirectory, "Saves");
-
-            if (Directory.Exists(saves))
+        // Validate fresh bytes immediately before the move. The manifest hashes
+        // and captured settings are expectations, never substitutes for this read.
+        private static string Inventory(string path, List<string> folders, List<string> files,
+            Dictionary<string, string> verified)
+        {
+            List<string> rows = new List<string>();
+            Dictionary<string, bool> known = new Dictionary<string, bool>(StringComparer.Ordinal);
+            if (verified != null)
             {
-                string time = GetTimeStamp();
-                string target = FormatDirectory(root, m_Backups[m_Backups.Length - 1], time);
+                known.Add(path, true);
+                known.Add(Path.Combine(path, "Info", "Articles"), true);
+                known.Add(Path.Combine(path, "Info", "Custom"), true);
+                foreach (string file in verified.Keys)
+                    for (string parent = Path.GetDirectoryName(file); !known.ContainsKey(parent); parent = Path.GetDirectoryName(parent))
+                    {
+                        Require(parent != null && parent.StartsWith(path + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+                        known.Add(parent, true);
+                    }
+            }
+            folders.Add(path);
+            for (int i = 0; i < folders.Count; ++i)
+            {
+                string dir = folders[i];
+                Plain(dir);
+                Require(dir.Length - path.Length < 256 && (verified == null || known.ContainsKey(dir)));
+                rows.Add("D " + dir.Substring(path.Length));
+                folders.AddRange(Directory.GetDirectories(dir));
+                foreach (string file in Directory.GetFiles(dir))
+                {
+                    Plain(file);
+                    string expected;
+                    string hash = ResidentStore.Digest(file);
+                    if (verified != null)
+                        Require(verified.TryGetValue(file, out expected) && (expected == null || expected == hash));
+                    files.Add(file);
+                    rows.Add(hash + " " + file.Substring(path.Length));
+                }
+            }
+            Require(verified == null || (files.Count == verified.Count && folders.Count == known.Count));
+            rows.Sort(StringComparer.Ordinal);
+            return String.Join("\n", rows.ToArray()) + "\n";
+        }
 
-                Directory.Move(saves, target);
-                report.SavesMoved = true;
-                report.InfoFiles = InfoBackup(target);
-                report.ArticleFiles = ArticleBackup(target);
-                report.CustomFiles = CustomBackup(target);
+        internal static void CommitBackup(BackupReport report)
+        {
+            string root = report.Root;
+            string[] sources = Slots(report);
+            string pin = Receipt(report, report.Head);
+            string header = report.World + "\n" + report.Head + "\n" + (report.Previous ?? "-") + "\n";
+            string contents = Inventory(report.Stage, new List<string>(), new List<string>(), report.Entries);
+            ResidentStore.Text(pin, header + contents);
+            Require(File.ReadAllText(pin) == header + contents);
+            string check;
+            Require(Owned(report, report.Stage, out check) == Sequence(report.Head) && check == pin);
+
+            // Reserve the oldest slot. If any move fails undo only completed moves.
+            // Unfinished transactions block another rotation even after a restart.
+            string[] targets = new string[m_Backups.Length];
+            int moved = 0;
+            try
+            {
+                for (; moved < sources.Length; ++moved)
+                {
+                    if (sources[moved] == null)
+                        continue;
+                    targets[moved] = moved == 0 ? Path.Combine(root, ".r-" + Guid.NewGuid().ToString("N")) :
+                        Path.Combine(root, m_Backups[moved - 1] + Path.GetFileName(sources[moved]).Substring(m_Backups[moved].Length));
+                    Directory.Move(sources[moved], targets[moved]);
+                    if (moved > 0)
+                        ++report.RotatedBackups;
+                }
+                Directory.Move(report.Stage, FormatDirectory(root, m_Backups[m_Backups.Length - 1], report.Stamp));
+                report.Visible = true;
+            }
+            catch
+            {
+                while (--moved >= 0)
+                    if (sources[moved] != null)
+                        Directory.Move(targets[moved], sources[moved]);
+                throw;
             }
 
-            return report;
+            if (sources[0] != null)
+            {
+                Retire(report, targets[0]);
+                ++report.DeletedBackups;
+            }
+            Core.WriteDiagnostic("AutoSave backup complete ({0})", report);
+        }
+
+        private static void Retire(BackupReport report, string path)
+        {
+            string pin;
+            Owned(report, path, out pin);
+            List<string> folders = new List<string>();
+            List<string> files = new List<string>();
+            string contents = Inventory(path, folders, files, null);
+            using (StreamReader reader = File.OpenText(pin))
+            {
+                reader.ReadLine();
+                reader.ReadLine();
+                reader.ReadLine();
+                Require(reader.ReadToEnd() == contents);
+            }
+            foreach (string file in files)
+                File.Delete(file);
+            for (int i = folders.Count - 1; i >= 0; --i)
+                Directory.Delete(folders[i], false);
+            File.Delete(pin);
         }
 
         public static int InfoBackup(string targetPath)
@@ -343,52 +614,14 @@ namespace Server.Misc
             return copied;
         }
 
-        private static DirectoryInfo Match(string[] paths, string match)
-        {
-            for (int i = 0; i < paths.Length; ++i)
-            {
-                DirectoryInfo info = new DirectoryInfo(paths[i]);
-
-                if (info.Name.StartsWith(match))
-                    return info;
-            }
-
-            return null;
-        }
-
         private static string FormatDirectory(string root, string name, string timeStamp)
         {
             return Path.Combine(root, String.Format("{0} ({1})", name, timeStamp));
         }
 
-        private static string FindTimeStamp(string input)
+        private static string Stamp(DateTime date)
         {
-            int start = input.IndexOf('(');
-
-            if (start >= 0)
-            {
-                int end = input.IndexOf(')', ++start);
-
-                if (end >= start)
-                    return input.Substring(start, end - start);
-            }
-
-            return null;
-        }
-
-        private static string GetTimeStamp()
-        {
-            DateTime now = DateTime.Now;
-
-            return String.Format(
-                "{0}-{1}-{2} {3}-{4:D2}-{5:D2}",
-                now.Day,
-                now.Month,
-                now.Year,
-                now.Hour,
-                now.Minute,
-                now.Second
-            );
+            return date.ToString("d-M-yyyy H-mm-ss", CultureInfo.InvariantCulture);
         }
     }
 }

@@ -2678,3 +2678,7 @@ lw391 requires the exact lw390 failure and only the corrected level loader in Da
 ## 2026-12-31 05:06 UTC · M4-90 · Ten acted before the reservation stop
 
 lw391 at 22ee7591 completed both fresh startups, the first save and empty reload. The ten residents made 826 decisions and walked 547 steps. Five paid practice or training bills came to 99g. At 194.557s a stride-three rise in held destinations, 1/3/5/6/9, met no first-step exception. Seven holders had just stepped and two were at arrivals. Native and host stopped. No work save, third town or reset of the trial ceiling. Baseline and teardown verified. See [M4-90](M4.md#m4-90--everyone-acted-before-the-destination-count-stopped-the-test).
+
+## 2026-12-31 05:38 UTC · M4-91 · Keep matching profiles through automatic backup rotation
+
+The unpaired and paired routes now guard the old bytes separately. The six-slot fixture restored G2 from the oldest backup while G8 was active. Seven console decisions and ten additional fault controls passed. Tests use a synthetic writer fixture with the terminal console kill replaced, without real exit, deployment or a native client. See [the changes and limitations](M4.md#m4-91--keep-the-world-and-resident-files-together-in-automatic-backups).

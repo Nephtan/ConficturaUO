@@ -1,0 +1,366 @@
+// No service, client, external fixture or production callbacks. Only the writer and its actual World events.
+using System;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using Server;
+using Server.Items;
+using Server.Custom.Confictura.Shardfolk;
+using AutoSave = Server.Misc.AutoSave;
+
+public static class CheckRotation
+{
+    private static ResidentState State;
+    private static int Veto, Votes;
+    private static Board Marker;
+    private const string Root = "Backups/Paired";
+
+    private static void Need(bool value, string site)
+    {
+        if (!value)
+            throw new InvalidOperationException(site);
+    }
+
+    // The native strategy writes items, mobiles and guilds. Model the additional script files
+    // with synthetic, generation-specific bytes. No account, attachment or chat is loaded.
+    private static void AdditionalFiles(WorldSaveEventArgs e)
+    {
+        foreach (string file in File.ReadAllLines("synthetic.txt"))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.WriteAllText(file, "fixture-" + State.Sequence + "-" + Path.GetFileName(file));
+        }
+    }
+
+    private static void Record(long expected)
+    {
+        World.WaitForWriteCompletion();
+        Need(ResidentStore.Failure == null && !ResidentStore.Writing &&
+            State.Sequence == expected && ResidentStore.Published != null, "active pair");
+        string pointer = File.ReadAllText("ShardfolkState/HEAD");
+        Need(pointer.Split(' ')[0] == ResidentStore.Published && !File.Exists("ShardfolkState/pending"), "active pointer");
+        File.WriteAllText("cut-" + expected, pointer);
+        if (expected == 1)
+            File.WriteAllText("world", State.WorldKey);
+        Need(Marker.Amount == expected, "board");
+    }
+
+    private static void Write(int n, bool direct)
+    {
+        Marker.Amount = n;
+        File.WriteAllText("Info/News.txt", "before-" + n);
+        if (direct)
+            World.Save(false, false);
+        else if (n % 2 == 0)
+            AutoSave.Save();
+        else
+            AutoSave.Save(true);
+        Record(n);
+    }
+
+    private static void Vetoed(int at)
+    {
+        Veto = at;
+        Votes = 0;
+        AutoSave.Save();
+        World.WaitForWriteCompletion();
+        Need(Votes == at && State.Sequence == 1 && !Directory.Exists(Root) &&
+            File.Exists("Saves/Items/Items.bin") && !AutoSave.TakeRequest(), "pre-save veto");
+        Veto = 0;
+    }
+
+    private static void Oldest(int from, int through)
+    {
+        string[] names = { "Most Recent", "Second Backup", "Third Backup", "Fourth Backup", "Fifth Backup", "Sixth Backup" };
+        Need(Directory.GetDirectories(Root).Length == through - from + 1, "slot count");
+        for (int n = through; n >= from; --n)
+        {
+            string[] match = Directory.GetDirectories(Root, names[through - n] + " (*)");
+            Need(match.Length == 1, "rotation order");
+            string path = match[0];
+            Need(File.ReadAllText(Path.Combine(path, "ShardfolkState/HEAD")) == File.ReadAllText("cut-" + n) &&
+                File.ReadAllText(Path.Combine(path, "Info/News.txt")) == "before-" + (n+1), "wrong slot");
+        }
+    }
+
+    private static string[] Dirs(string pattern)
+    {
+        return Directory.GetDirectories(Root, pattern);
+    }
+
+    private static void Failures(string scenario)
+    {
+        if (scenario == "blocked")
+        {
+            Directory.CreateDirectory("Saves/Items");
+            File.WriteAllText("Saves/Items/Items.bin", "original");
+            File.WriteAllText("Backups", "obstacle");
+            AutoSave.Save();
+            World.Save(false, false);
+            World.WaitForWriteCompletion();
+            Need(AutoSave.BackupFailure != null && !Directory.Exists("ShardfolkState") &&
+                State.Sequence == 0 && File.ReadAllText("Saves/Items/Items.bin") == "original", "first write veto");
+            return;
+        }
+
+        if (scenario == "initial")
+        {
+            const string original = "Backups/Automatic/Most Recent (1-1-2001 0-00-00)";
+            Directory.CreateDirectory(original);
+            File.WriteAllText(original + "/unpaired.txt", "untouched");
+            Directory.CreateDirectory("Saves/Info");
+            File.WriteAllText("Saves/Info/News.txt", "legacy");
+            Veto = 2;
+            File.WriteAllText("Info/News.txt", "before-1");
+            AutoSave.Save();
+            Need(State.Sequence == 0 && File.ReadAllText("Saves/Info/News.txt") == "legacy" &&
+                !Directory.Exists("ShardfolkState"), "legacy moved on veto");
+            Veto = 0;
+            Write(1, false);
+            string[] legacy = Directory.GetDirectories("Backups", "Unpaired-*");
+            Need(legacy.Length == 1 && !Directory.Exists(Root) &&
+                File.ReadAllText(Path.Combine(legacy[0], "Saves/Info/News.txt")) == "legacy" &&
+                File.ReadAllText(Path.Combine(legacy[0], "Info/News.txt")) == "before-1", "unpaired overwrite");
+            Write(2, false);
+            Oldest(1, 1);
+            Need(File.ReadAllText(original + "/unpaired.txt") == "untouched" &&
+                File.ReadAllText(Path.Combine(legacy[0], "Original/Info/News.txt")) == "legacy", "old slots");
+            return;
+        }
+
+        Write(1, true);
+        Write(2, false);
+        Oldest(1, 1);
+        string prior = "ShardfolkState/" + File.ReadAllText("cut-1").Split(' ')[0];
+        string active = "ShardfolkState/" + ResidentStore.Published;
+        if (scenario == "writer")
+        {
+            using (FileStream block = File.OpenRead("ShardfolkState/HEAD"))
+            {
+                AutoSave.Save();
+                World.WaitForWriteCompletion();
+            }
+            Need(ResidentStore.Failure != null && File.Exists("ShardfolkState/pending") &&
+                File.ReadAllText("ShardfolkState/HEAD") == File.ReadAllText("cut-2") &&
+                Directory.Exists(prior) && Directory.Exists(active) && Dirs(".w-*").Length == 1 &&
+                Dirs("Most Recent (*)").Length == 1 && Dirs("Second Backup (*)").Length == 0, "unpublished active pair");
+            return;
+        }
+
+        if (scenario == "stage")
+        {
+            File.Move("Info/settings.xml", "held");
+            Write(3, false);
+            Need(AutoSave.BackupFailure != null && Directory.Exists(prior) && Dirs(".w-*").Length == 1,
+                "premature expiry");
+            File.Move("held", "Info/settings.xml");
+            string issue = AutoSave.BackupFailure;
+            Write(4, true);
+            Write(5, false);
+            Need(AutoSave.BackupFailure == issue && Dirs(".w-*").Length == 1 && Dirs("*").Length == 2 &&
+                Directory.Exists(active) && Directory.Exists(prior), "lost recovery copy after staging failure");
+            return;
+        }
+
+        if (scenario == "hole" || scenario == "stale" || scenario == "absentpin" || scenario == "timestamp")
+        {
+            Write(3, false);
+            Write(4, false);
+            string first = Dirs("Most Recent (*)")[0];
+            if (scenario == "hole")
+                Directory.Move(Dirs("Second Backup (*)")[0], "held");
+            if (scenario == "absentpin")
+                File.Move(Directory.GetFiles("Backups/PairedPins")[0], "held");
+            if (scenario == "stale")
+                Directory.CreateDirectory(Root + "/.r-aborted");
+            if (scenario == "timestamp")
+                Directory.Move(Dirs("Second Backup (*)")[0], Root + "/Second Backup (01-01-2000 0-00-00)");
+            Write(5, false);
+            Need(!Directory.Exists("ShardfolkState/" + File.ReadAllText("cut-3").Split(' ')[0]), "unmoved archive orphaned");
+            Need(AutoSave.BackupFailure != null && Directory.Exists(first) && Dirs(".w-*").Length == 0 &&
+                File.ReadAllText(Path.Combine(first, "ShardfolkState/HEAD")) == File.ReadAllText("cut-3"), "accepted bad ring");
+            return;
+        }
+
+        for (int n = 3; n <= 7; ++n)
+            Write(n, false);
+        Oldest(1, 6);
+        string sixth = Dirs("Sixth Backup (*)")[0];
+        string name = scenario == "extra" ? "foreign.txt" : "Info/News.txt";
+        Need(scenario == "extra" || scenario == "changed", "unexpected tamper scenario");
+        File.WriteAllText(Path.Combine(sixth, name), "retained");
+        int count = Directory.GetFiles(sixth, "*", SearchOption.AllDirectories).Length;
+        Write(8, false);
+        Need(AutoSave.BackupFailure != null && AutoSave.BackupFailure.StartsWith("published, retirement pending") &&
+            Dirs(".r-*").Length == 1 && Dirs(".w-*").Length == 0, "discarded suspect slot");
+        string issuePath = Dirs(".r-*")[0];
+        Write(9, false);
+        Need(Dirs("*").Length == 7 && Directory.GetFiles(issuePath, "*", SearchOption.AllDirectories).Length == count &&
+            File.ReadAllText(Path.Combine(issuePath, name)) == "retained" &&
+            File.ReadAllText(Path.Combine(Dirs("Most Recent (*)")[0], "ShardfolkState/HEAD")) == File.ReadAllText("cut-7"),
+            "partial deletion or re-rotation");
+    }
+
+#if CONSOLE_INTERCEPTED
+    private static int Caller, Exits;
+    private static bool Restarted;
+
+    // Replaces only the terminal Core.Kill call in this isolated compilation.
+    public static void Exit(bool restart)
+    {
+        Need(Thread.CurrentThread.ManagedThreadId == Caller && !ResidentStore.Writing &&
+            ResidentStore.Failure == null && AutoSave.BackupFailure == null &&
+            File.ReadAllText("ShardfolkState/HEAD").Split(' ')[0] == ResidentStore.Published &&
+            !File.Exists("ShardfolkState/pending"), "exit before publication");
+        ++Exits;
+        Restarted = restart;
+    }
+
+    private static void Command(string scenario)
+    {
+        bool refuse = scenario == "veto" || scenario == "backup";
+        string command = refuse ? "restart" : scenario.Replace('-', ' ');
+        bool request = !command.EndsWith(" nosave");
+        int seen = 0;
+        Caller = Thread.CurrentThread.ManagedThreadId;
+        Votes = 0;
+        Veto = scenario == "veto" ? 2 : 0;
+        World.SnapshotStarting += delegate
+        {
+            ++seen;
+            Need(Thread.CurrentThread.ManagedThreadId == Caller, "console saved off thread");
+        };
+        Marker.Amount = 2;
+        File.WriteAllText("Info/News.txt", "before-2");
+        if (scenario == "backup")
+            File.Move("Info/settings.xml", "held");
+        Console.SetIn(new StringReader(command + "\r\n"));
+        Thread input = new Thread(new ThreadStart(delegate { Server.Misc.ServerConsole.ConsoleListen(null); }));
+        input.IsBackground = true;
+        input.Start();
+        Need(input.Join(3000) && State.Sequence == 1 && Votes == 0 && Exits == 0, "console dispatch");
+        Thread timers = new Thread(new ThreadStart(new Server.Timer.TimerThread().TimerMain));
+        timers.IsBackground = true;
+        timers.Start();
+        System.Diagnostics.Stopwatch elapsed = System.Diagnostics.Stopwatch.StartNew();
+        while (Exits == 0 && Votes < 2 && elapsed.ElapsedMilliseconds < 5000)
+        {
+            Server.Timer.Slice();
+            Thread.Sleep(1);
+        }
+        World.WaitForWriteCompletion();
+        bool next = request && scenario != "veto";
+        Need(Votes == (request ? 2 : 0) && seen == (next ? 1 : 0) &&
+            State.Sequence == (next ? 2 : 1) && Exits == (refuse || command == "save" ? 0 : 1) &&
+            Restarted == (!refuse && command.StartsWith("restart")), "console final state");
+        Need((AutoSave.BackupFailure != null) == (scenario == "backup"), "backup status");
+        if (next)
+        {
+            Record(2);
+            if (!refuse)
+                Oldest(1, 1);
+        }
+        else
+            Need(File.ReadAllText("ShardfolkState/HEAD") == File.ReadAllText("cut-1") &&
+                !Directory.Exists(Root) && !AutoSave.TakeRequest(), "unexpected write");
+    }
+#endif
+
+    public static void Run(string scenario)
+    {
+        Core.Assembly = typeof(Core).Assembly;
+        ScriptCompiler.Assemblies = new Assembly[] { typeof(CheckRotation).Assembly };
+        Directory.SetCurrentDirectory(Core.BaseDirectory);
+        Need(File.Exists("synthetic.txt") && File.Exists("Info/colors.set"), "synthetic root");
+        Core.DataDirectories.Add(Core.BaseDirectory);
+        Server.Misc.MapDefinitions.Configure();
+        State = ResidentStore.Open();
+        World.Load();
+        if (scenario == "read")
+        {
+            Need(State.Sequence == 2 && World.Items.Count == 1, "wrong restored cut");
+            foreach (Item item in World.Items.Values)
+                Need(item is Board && item.Amount == 2 && (int)item.Serial == Int32.Parse(File.ReadAllText("marker")), "restored item");
+            Console.WriteLine("PASS read");
+            return;
+        }
+
+        Need(State.Sequence == 0 && !Directory.Exists("Saves") && !Directory.Exists(Root), "fresh process");
+        World.CheckSaveAllowed += delegate { return State.Sequence != 0 || AutoSave.PreserveLegacy(); };
+        World.CheckSaveAllowed += delegate { return ++Votes != Veto; };
+        World.SnapshotStarting += delegate { ResidentStore.Begin(State); };
+        World.SnapshotWritten += ResidentStore.Written;
+        World.SnapshotDrain += ResidentStore.Drain;
+        EventSink.WorldSave += AdditionalFiles;
+        Marker = new Board(1);
+        File.WriteAllText("marker", ((int)Marker.Serial).ToString());
+        if (scenario.StartsWith("fault-"))
+        {
+            Failures(scenario.Substring(6));
+            Console.WriteLine("PASS " + scenario);
+            return;
+        }
+        Write(1, true);
+#if CONSOLE_INTERCEPTED
+        if (scenario.StartsWith("cmd-"))
+        {
+            Command(scenario.Substring(4));
+            Console.WriteLine("PASS " + scenario);
+            return;
+        }
+#endif
+        if (scenario == "veto")
+        {
+            Vetoed(1);
+            Vetoed(2);
+            Write(2, true);
+            Need(!Directory.Exists(Root) && AutoSave.BackupFailure == null, "stale veto");
+            Write(3, false);
+            Oldest(2, 2);
+        }
+        else if (scenario == "rotate")
+        {
+            for (int n = 2; n <= 8; ++n)
+            {
+                Write(n, false);
+                Need(AutoSave.BackupFailure == null, "did not rotate " + n + " " + AutoSave.BackupFailure);
+                Oldest(Math.Max(1, n - 6), n - 1);
+            }
+        }
+        else
+        {
+            string retained = null;
+            if (scenario == "flat")
+                File.AppendAllText("Saves/Items/Items.bin", "changed");
+            else if (scenario == "archive")
+                File.AppendAllText("ShardfolkState/" + ResidentStore.Published + "/profiles.xml", "changed");
+            else
+            {
+                Write(2, false);
+                Oldest(1, 1);
+                retained = Directory.GetDirectories(Root, "Most Recent (*)")[0];
+                if (scenario == "missing")
+                    File.Move("ShardfolkState/PREVIOUS", "removed");
+                else if (scenario == "collision")
+                    Directory.CreateDirectory(Root + "/Most Recent (1-1-2001 0-00-00)");
+                else if (scenario == "predecessor")
+                    File.AppendAllText("ShardfolkState/" + File.ReadAllText("cut-1").Split(' ')[0] +
+                        "/Saves/Items/Items.bin", "changed");
+                else
+                    throw new ArgumentException("unknown scenario");
+            }
+            int next = (int)State.Sequence + 1;
+            Write(next, false);
+            Need(AutoSave.BackupFailure != null && ResidentStore.Failure == null, "failure classification");
+            if (next == 2)
+                Need(Directory.GetDirectories(Root, "Most Recent (*)").Length == 0, "exposed broken G1");
+            else
+            {
+                Need(Directory.GetDirectories(Root, "Second Backup (*)").Length == 0, "early rotation");
+                Need(File.ReadAllText(Path.Combine(retained,
+                    "ShardfolkState/HEAD")) == File.ReadAllText("cut-1"), "old slot changed");
+            }
+        }
+        Console.WriteLine("PASS " + scenario);
+    }
+}

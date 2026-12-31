@@ -56,7 +56,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 }
             }
             if (expected.Count == 0 && Bodies.Count == State.People.Count)
-                return true;
+                return State.Sequence != 0 || Server.Misc.AutoSave.PreserveLegacy();
             Quarantine("Resident totals disagree. Use BotOrphans and restore a complete pair.");
             return false;
         }

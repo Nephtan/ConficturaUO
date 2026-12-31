@@ -1,13 +1,13 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading;
 using Server;
 using Server.Accounting;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.Help;
 using Server.Gumps;
 using Server.Mobiles;
@@ -82,7 +82,8 @@ namespace Server.Misc
             if (!paging)
             {
                 string input = Console.ReadLine();
-                Next(input);
+                if (input != null)
+                    Next(input);
             }
         }
 
@@ -151,6 +152,43 @@ namespace Server.Misc
                 if (m != null && m.AccessLevel >= ac)
                     m.SendMessage(hue, message);
             }
+        }
+
+        // Console input runs on a pool thread. Keep the world snapshot and
+        // the decision to close on the shard thread, including the second veto.
+        private static void FinishCommand(object value)
+        {
+            if (Core.Closing)
+                return;
+
+            string command = (string)value;
+            bool stop = command != "save";
+            bool request = !command.EndsWith(" nosave", StringComparison.Ordinal);
+            World.WaitForWriteCompletion();
+            string prior = ResidentStore.Published;
+            if (request)
+                AutoSave.Save();
+
+            if (stop)
+            {
+                World.WaitForWriteCompletion();
+                bool saved = ResidentStore.Published != null && ResidentStore.Published != prior &&
+                    !ResidentStore.Writing && ResidentStore.Failure == null;
+                if (!request || (saved && AutoSave.BackupFailure == null))
+                {
+                    bool restart = command.StartsWith("restart", StringComparison.Ordinal);
+                    if (restart && request)
+                        World.Broadcast(0x35, false, "[Server] We are restarting...");
+                    Core.Kill(restart);
+                    return;
+                }
+                Console.WriteLine(saved
+                    ? "Shutdown canceled. World saved, backup rotation paused. Inspect retained files."
+                    : "Shutdown canceled. No new world save was published. Check the save diagnostics.");
+            }
+
+            if (!paging)
+                ThreadPool.QueueUserWorkItem(new WaitCallback(ConsoleListen));
         }
 
         public static void Next(string nput)
@@ -235,31 +273,13 @@ namespace Server.Misc
             {
                 switch (input.Trim())
                 {
+                    case "save":
                     case "shutdown":
-                    {
-                        Misc.AutoSave.Save();
-                        Core.Process.Kill();
-                        break;
-                    }
                     case "shutdown nosave":
-                        Core.Process.Kill();
-                        break;
                     case "restart":
-                    {
-                        BroadcastMessage(
-                            AccessLevel.Player,
-                            0x35,
-                            String.Format("[Server] We are restarting...")
-                        );
-                        Misc.AutoSave.Save();
-                        Process.Start(Core.ExePath, Core.Arguments);
-                        Core.Process.Kill();
-                        break;
-                    }
                     case "restart nosave":
-                        Process.Start(Core.ExePath, Core.Arguments);
-                        Core.Process.Kill();
-                        break;
+                        Server.Timer.DelayCall(TimeSpan.Zero, new TimerStateCallback(FinishCommand), input.Trim());
+                        return;
                     case "online":
                     {
                         ArrayList list = new ArrayList();
@@ -284,9 +304,6 @@ namespace Server.Misc
                         }
                         break;
                     }
-                    case "save":
-                        Misc.AutoSave.Save();
-                        break;
                     case "hear": //credit to Zippy for the HearAll script!
                     {
                         Hearconsole = !Hearconsole;
