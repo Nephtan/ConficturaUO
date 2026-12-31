@@ -1,0 +1,124 @@
+// Syntax only. This reader never loads the game or even a compiled script library.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+internal static class CandidateChanges
+{
+    private static string Tokens(SyntaxNode node, string sep = "")
+    {
+        return String.Join(sep, node.DescendantTokens().Select(t => t.Text));
+    }
+
+    private static string Scope(SyntaxNode node)
+    {
+        List<string> pieces = new List<string>();
+        foreach (SyntaxNode parent in node.Ancestors().Reverse())
+        {
+            NamespaceDeclarationSyntax space = parent as NamespaceDeclarationSyntax;
+            BaseTypeDeclarationSyntax type = parent as BaseTypeDeclarationSyntax;
+            if (space != null)
+                pieces.Add(Tokens(space.Name));
+            if (type != null)
+                pieces.Add(type.Identifier.Text + Arity(type as TypeDeclarationSyntax));
+        }
+        return String.Join(".", pieces);
+    }
+
+    private static string Arity(TypeDeclarationSyntax type)
+    {
+        return type != null && type.Arity > 0 ? "`" + type.Arity : "";
+    }
+
+    private static void Line(SyntaxNode node, string kind, string data)
+    {
+        FileLinePositionSpan span = node.SyntaxTree.GetLineSpan(node.Span);
+        if (data.IndexOfAny(new char[] { '\t', '\r', '\n' }) >= 0)
+            throw new InvalidDataException(kind);
+        Console.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}", kind, span.StartLinePosition.Line+1,
+            span.EndLinePosition.Line+1, Scope(node), data);
+    }
+
+    private static string Digest(SyntaxNode node)
+    {
+        using (SHA256 hash = SHA256.Create())
+            return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(Tokens(node, "\0"))))
+                .Replace("-", "").ToLowerInvariant();
+    }
+
+    private static void Survey(SyntaxNode root)
+    {
+        foreach (SyntaxNode node in root.DescendantNodes())
+        {
+            BaseTypeDeclarationSyntax type = node as BaseTypeDeclarationSyntax;
+            if (type != null)
+                Line(type, "type", type.Identifier.Text + Arity(type as TypeDeclarationSyntax));
+
+            BaseMethodDeclarationSyntax routine = node as BaseMethodDeclarationSyntax;
+            if (routine != null)
+            {
+                MethodDeclarationSyntax method = node as MethodDeclarationSyntax;
+                ConstructorDeclarationSyntax ctor = node as ConstructorDeclarationSyntax;
+                if (method == null && ctor == null)
+                    continue;
+                string name = method == null ? ".ctor" : method.Identifier.Text;
+                if (method != null && method.TypeParameterList != null)
+                    name += Tokens(method.TypeParameterList);
+                string parameters = String.Join(",", routine.ParameterList.Parameters.Select(
+                    p => String.Concat(p.Modifiers.Select(t => t.Text)) + Tokens(p.Type)));
+                Line(node, "method", name + "(" + parameters + ") " + Digest(node));
+            }
+            else if (node is MemberDeclarationSyntax && !(node is BaseTypeDeclarationSyntax) &&
+                !(node is NamespaceDeclarationSyntax))
+                Line(node, "member", node.Kind() + " " + Digest(node));
+
+            AssignmentExpressionSyntax assign = node as AssignmentExpressionSyntax;
+            if (assign != null && (assign.IsKind(SyntaxKind.AddAssignmentExpression) ||
+                assign.IsKind(SyntaxKind.SubtractAssignmentExpression)))
+            {
+                string target = Tokens(assign.Left);
+                if (target.StartsWith("EventSink.") || target.StartsWith("World.Snapshot") || target == "Core.Slice")
+                    Line(assign, "event", Tokens(assign));
+            }
+            InvocationExpressionSyntax call = node as InvocationExpressionSyntax;
+            if (call == null)
+                continue;
+            string invoked = Tokens(call.Expression);
+            if (invoked.Split('.').Last().StartsWith("Register"))
+                Line(call, "register", Tokens(call));
+            if (invoked.StartsWith("writer.Write") || invoked.StartsWith("reader.Read") ||
+                invoked == "base.Serialize" || invoked == "base.Deserialize" ||
+                invoked == "PersonalKit.Write" || invoked == "PersonalKit.Read")
+                Line(call, "field", Tokens(call));
+        }
+    }
+
+    public static void Main()
+    {
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        Console.OutputEncoding = new UTF8Encoding(false);
+        string line;
+        while ((line = Console.ReadLine()) != null)
+        {
+            string[] input = line.Split('\t');
+            byte[] bytes = Convert.FromBase64String(input[2]);
+            string text;
+            using (StreamReader reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true))
+                text = reader.ReadToEnd();
+            string[] modes = input[1].Split(',');
+            CSharpParseOptions options = new CSharpParseOptions(preprocessorSymbols: modes);
+            SyntaxTree syntax = CSharpSyntaxTree.ParseText(text, options);
+            if (syntax.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error))
+                throw new InvalidDataException("C# syntax " + input[0]);
+            Console.WriteLine("begin\t" + input[0]);
+            Survey(syntax.GetRoot());
+        }
+    }
+}

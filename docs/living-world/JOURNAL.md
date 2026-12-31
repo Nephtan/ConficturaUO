@@ -2996,3 +2996,7 @@ Read the 400-person ledgers on lw427, lw428 and lw430. All 109 merchants moved, 
 ## 2026-12-31 18:20 UTC · M4-169 · Account for unsent and unanswered comparison requests
 
 Prepared both source branches without a second service. Added exact scheduled demand and verified the late-clock and missing-reply paths offline. The existing natural timer run retains sole ownership until export, cold reads and cleanup.
+
+## 2026-12-31 18:34 UTC · M4-170 · Compare changed runtime entries and persisted fields with the last suite snapshot
+
+Rebuilt m4-170-changes.tsv from both committed Data trees. SHA-256 3188b0f8fdb2fb5aa459111ee71532180be58572ef00a0e94c41dd9176d403ca. The initial hosted compiler had a runtime reference mismatch. The separate VS 2022 syntax reader completed with .NET Framework references. All 97 C# paths, the three game readers, the kit helper, eight adverse field sequences and eleven earlier tree comparisons checked. No game execution. The running timer test retains the only lab.
