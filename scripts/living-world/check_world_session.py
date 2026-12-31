@@ -182,6 +182,12 @@ def verify_visit(label,digest):
 
 
 def controls():
+    from lab import shutdown_marks
+    tail = b"Exiting...time\tevent=disabled\tgroup=-\tmobile=-\tdetail=server shutdown\r\n[date]: done\r\n"
+    good = dict(exiting=1,shutdown=1,done=True)
+    assert shutdown_marks(tail) == good
+    for bad in (tail[:-4],tail+tail,tail[4:],tail.replace(b"disabled",b"enabled"),tail+b"other"):
+        assert shutdown_marks(bad)!=good
     header = "10000\t2\t123"
     turn = "1\t2\t4\t5\t6\t6\t7\t8"
     other = "10\t11\t14\t15\t16\t16\t17\t19"

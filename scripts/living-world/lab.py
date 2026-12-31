@@ -979,6 +979,16 @@ def interim(event, folder):
         event["badDrain"] = len(records)-len(event["drain"])
 
 
+def shutdown_marks(raw):
+    # Main.FileLogger recreates the service log per boot. Keep counts only.
+    opening = b"Exiting..."
+    close = b"\tevent=disabled\tgroup=-\tmobile=-\tdetail=server shutdown"
+    _,_,tail = raw.partition(opening)
+    after = tail.partition(close)[2]
+    return dict(exiting=raw.count(opening), shutdown=tail.count(close),
+                done=bool(after and re.search(rb"(?:\n|\]: )done\r?\n\Z",after)))
+
+
 def diagnostics():
     catalog_error = safe(stage / "_lw/catalog-error.txt")
     if catalog_error.is_file():
@@ -1485,6 +1495,8 @@ def launch(meta, args, env, index, write):
     if console.exists():
         # Main.FileLogger uses FileMode.Create for each service boot.
         part = console.read_bytes()
+        if args.probe in ("Onward", "Voices"):
+            event["shutdownMarks"] = shutdown_marks(part)
         # Only phase names and numbers. Never retain connection summaries or messages.
         event["stalls"] = re.findall(r"STALL: ([a-zA-Z.]+) took ([0-9.,]+)s \(saving=(True|False)",
                                     part.decode("utf8", errors="replace"))
