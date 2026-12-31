@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T14:43:54Z",
-  "resume": "Use December 23 with 400 residents, distinguish loaded offline doubles from active work and measure synthetic growth separately.",
+  "updated": "2026-12-31T14:52:11Z",
+  "resume": "Run lw427 under exclusive ownership and preserve each result. Then test representative growth using synthetic originals only.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -87,7 +87,8 @@
         "M4-149",
         "M4-150",
         "M4-151",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     {
@@ -209,7 +210,8 @@
         "M4-117",
         "M4-118",
         "M4-119",
-        "M4-120"
+        "M4-120",
+        "M4-153"
       ]
     },
     {
@@ -250,7 +252,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     {
@@ -708,7 +711,8 @@
         "M4-140",
         "M4-141",
         "M4-142",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     {
@@ -943,7 +947,8 @@
         "M4-149",
         "M4-150",
         "M4-151",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     }
   ],
@@ -966,7 +971,8 @@
         "R6stop",
         "R6",
         "E29stop",
-        "M4-118"
+        "M4-118",
+        "M4-153"
       ]
     },
     "cleanBuild": {
@@ -1185,7 +1191,8 @@
         "M4-117",
         "M4-118",
         "M4-119",
-        "M4-120"
+        "M4-120",
+        "M4-153"
       ]
     },
     "nativeNPCs": {
@@ -1230,7 +1237,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     "humanCountContinuity": {
@@ -2324,7 +2332,8 @@
         "M4-140",
         "M4-141",
         "M4-142",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     "allHenchmen": {
@@ -2674,7 +2683,8 @@
         "M4-149",
         "M4-150",
         "M4-151",
-        "M4-152"
+        "M4-152",
+        "M4-153"
       ]
     },
     "restoreRollback": {
@@ -15797,6 +15807,11 @@
       "receipts": [
         "lw426.json.gz"
       ]
+    },
+    "M4-153": {
+      "utc": "2026-12-31T14:52:11Z",
+      "summary": "Register the 400-resident December 23 workload",
+      "receipts": []
     }
   }
 }

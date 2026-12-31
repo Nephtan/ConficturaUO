@@ -141,17 +141,17 @@ def series(lab, args, meta, used):
     meta["loopClosed"] = True
 
 
-def timeline(arm, *, rotating=False):
+def timeline(arm, *, rotating=False, locked=1486):
     if rotating:
         boot = arm["boots"][0]
     else:
         boot, = arm["boots"]
     assert arm["input"]["included"] == 11 and arm["input"]["originalAccounts"] == 0
-    assert boot["index"] == 0 and boot["locked"] == 1486 and boot["save"] == rotating and boot["audited"]
+    assert boot["index"] == 0 and boot["locked"] == locked and boot["save"] == rotating and boot["audited"]
     assert boot["forceCompile"] and len(arm["worldBefore"]) == 11
     if not rotating:
         assert arm["worldBefore"] == arm["worldAfter"] and all(x["saves"] == 0 for x in boot["rows"])
-    assert all(x["accounts"] == 1486 and x["clients"] == x["carry"] == 0
+    assert all(x["accounts"] == locked and x["clients"] == x["carry"] == 0
                and x["bodies"] == x["residents"] <= arm["target"] for x in boot["rows"])
     hz = int(boot["runtime"][-1])
     stamps = list(struct.iter_unpack("<10q", unpack(boot, "clock")))
@@ -187,15 +187,19 @@ def timeline(arm, *, rotating=False):
     def seconds(t):
         return (int(t)-begin)/hz
 
+    # Aggregate once. A full launch roster makes repeated scans of the same events costly.
+    first, totals = {}, {key:[0]*len(NOTICES) for key in started}
+    for when, owner, kind in events:
+        if kind == 1:
+            first.setdefault(owner, when)
+        totals[owner][kind] += 1
     roster = []
     for row in starts:
         actor = row[2]
-        choices = [t for t, who, kind in events if actor == who and kind == 1]
-        counts = {k: sum(actor == who and kind == i for _, who, kind in events)
-                  for i, k in enumerate(NOTICES) if i}
+        counts = {k:totals[actor][i] for i, k in enumerate(NOTICES) if i}
         roster.append(dict(serial=int(actor), district=row[4], facet=int(row[3]), role=row[8], trade=row[9],
                            home=list(map(int, row[5:8])), admitted=round(seconds(row[1]), 4),
-                           first=round(seconds(choices[0]), 4) if choices else None, **counts))
+                           first=round(seconds(first[actor]), 4) if actor in first else None, **counts))
     return dict(boot=boot, hz=hz, begin=begin, duration=seconds(stop), loops=stamps, events=events,
                 roster=roster, samples=samples, at=seconds, skipped=[r[2:] for r in notes if r[0]=="skip"],
                 deals=[r[1:] for r in notes if r[0]=="deal"])

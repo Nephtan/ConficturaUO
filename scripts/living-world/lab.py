@@ -728,6 +728,9 @@ def prepare(meta, args, predecessor=None):
                 isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
+    elif args.world == "frozen" and args.probe == "SaveTown" and args.label == "lw427":
+        import crowd
+        meta["input"] = crowd.project(sys.modules[__name__])
     elif args.world == "frozen":
         meta["input"] = restore(world_only=args.probe in ("PageImage", "StreetMemory", "LoopTown", "SaveTown", "SavePhase"))
     elif args.world == "legacy":
@@ -836,6 +839,8 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                 require(count == 5, "Unexpected pending contract count")
             if meta["args"]["probe"] in ("EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
                 require(count == 2, "Unexpected estate slot count")
+            if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] == "lw427":
+                require(count == 1490, "Expected only the December 23 ordinary slots")
             require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
         for line in (stamped[0] if stamped is not None else file.read_text("utf-8-sig").splitlines()):
@@ -1224,7 +1229,11 @@ def launch(meta, args, env, index, write):
                 kit_bridge.collect(sys.modules[__name__], event, folder)
             if args.probe in ("SaveTown", "SavePhase"):
                 save_town = save_series_probe(args.probe)
-                save_town.collect(sys.modules[__name__], event, folder)
+                if args.probe == "SaveTown" and args.label == "lw427":
+                    import crowd
+                    crowd.collect(sys.modules[__name__], event, folder)
+                else:
+                    save_town.collect(sys.modules[__name__], event, folder)
             if args.probe == "LoopTown":
                 import loop_town
                 loop_town.collect(sys.modules[__name__], event, folder)

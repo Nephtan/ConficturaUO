@@ -2928,3 +2928,7 @@ lw426 uses the tested page writer, timing marks and two sequential disposable po
 ## 2026-12-31 14:43 UTC · M4-152 · Reconcile queued automatic saves and exact G31 transactions
 
 Two arms, 62 publications. Warm callback p95 331 / 348 ms at 0 / 25 residents. Enclosing update p95 452 / 426 ms. Slow background publication persists. G31 124 transactions match through loading. 871 loaded doubles on the populated December 13 G31 projection, activity unmeasured. See M4-152.
+
+## 2026-12-31 14:52 UTC · M4-153 · Register the 400-resident December 23 workload
+
+Direct launch-population trial with native activity census and private test-only limits. Observe 871 saved doubles separately from thinking and movement. Include controlled sector changes and paired restart. Scope and reference mix in M4-153.

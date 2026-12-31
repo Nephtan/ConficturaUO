@@ -1,0 +1,330 @@
+// Disposable local copy only. Observe actual clocks and choices. No synthetic connection or extra AI turns.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class Crowd
+    {
+        private const string Output = "_lw/crowd.tsv";
+        private static readonly List<CharacterClone> Doubles = new List<CharacterClone>();
+        private static readonly List<Sector> Centers = new List<Sector>();
+        private static readonly Dictionary<CharacterClone, bool> Local = new Dictionary<CharacterClone, bool>();
+        private static int Phase;
+        private static bool Observing;
+        private static int Pulses, Slow;
+        private static long Last, Worst;
+        private static readonly Dictionary<Mobile, Tally> State = new Dictionary<Mobile, Tally>();
+
+        private sealed class Tally
+        {
+            internal readonly int[] N = new int[12];
+            internal long Since, Longest;
+            internal long Epoch;
+            internal Point3D Origin;
+        }
+
+        private static Tally Count(Mobile actor)
+        {
+            Tally t;
+            if (!State.TryGetValue(actor, out t))
+                State.Add(actor, t = new Tally());
+            return t;
+        }
+
+        private static void Row(params object[] fields)
+        {
+            File.AppendAllText(Output, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void Tick()
+        {
+            if (!Observing)
+                return;
+            long now = Stopwatch.GetTimestamp();
+            if (Last != 0)
+            {
+                Worst = Math.Max(Worst, now - Last);
+                if (now - Last > Stopwatch.Frequency / 2)
+                    ++Slow;
+            }
+            Last = now;
+            ++Pulses;
+        }
+
+        // Think, active Think, wander call, asks, granted, actual move, visit, quiet, resting,
+        // sampled active, sampled available, sampled active and available.
+        internal static void Double(CharacterClone actor, int kind)
+        {
+            if (!Observing)
+                return;
+            Tally t = Count(actor);
+            ++t.N[kind];
+            if (kind == 0 && WorldActors.Playable(actor.Map) && actor.Map.GetSector(actor).Active)
+                ++t.N[1];
+        }
+
+        // The original short circuit order is retained, including the refusal while speaking.
+        internal static bool Request(CharacterClone actor, DateTime utc)
+        {
+            Double(actor, 3);
+            bool granted = DailyLife.CivicSlot(actor, utc);
+            if (granted)
+                Double(actor, 4);
+            return granted;
+        }
+
+        // A refusal begins a wait for this specific plan only. Replanning elsewhere ends it.
+        internal static void Plan(ResidentMobile actor, ResidentRecord profile, bool retry, bool offered, bool borrowed)
+        {
+            if (!Observing)
+                return;
+            Tally t = Count(actor);
+            long when = Stopwatch.GetTimestamp();
+            ++t.N[0];
+            if (borrowed)
+                ++t.N[1];
+            if (t.Since != 0 && (t.Epoch != profile.IntentEpoch || t.Origin != actor.Location))
+            {
+                ++t.N[2];
+                t.Since = 0;
+            }
+            if (offered)
+            {
+                ++t.N[3];
+                if (borrowed)
+                    ++t.N[4];
+                if (t.Since != 0)
+                {
+                    ++t.N[5];
+                    t.Longest = Math.Max(t.Longest, when - t.Since);
+                }
+                t.Since = 0;
+            }
+            else if (retry)
+            {
+                ++t.N[6];
+                if (t.Since == 0)
+                {
+                    t.Epoch = profile.IntentEpoch;
+                    t.Origin = actor.Location;
+                    t.Since = when;
+                    ++t.N[7];
+                }
+            }
+            else if (t.Since != 0)
+            {
+                ++t.N[8];
+                t.Since = 0;
+            }
+        }
+
+        private static void Enumerate()
+        {
+            Doubles.Clear();
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c != null && !c.Deleted)
+                    Doubles.Add(c);
+            }
+        }
+
+        // Hash the sorted relationship graph without publishing any original identifier or location.
+        internal static void Fingerprint(string cut)
+        {
+            Enumerate();
+            Dictionary<Mobile, bool> used = new Dictionary<Mobile, bool>();
+            List<long> existing = new List<long>(), extras = new List<long>();
+            int rejected = 0, staff = 0;
+            foreach (CharacterClone c in Doubles)
+            {
+                if (!c.OfflineDouble)
+                {
+                    ++staff;
+                    continue;
+                }
+                if (!Copies.IsPresent(c) || used.ContainsKey(c.Original))
+                {
+                    ++rejected;
+                    continue;
+                }
+                used.Add(c.Original, true);
+                List<long> rows = Local.ContainsKey(c) ? extras : existing;
+                rows.Add(((long)c.Original.Serial.Value << 32) | (uint)c.Serial.Value);
+            }
+            Row("links", cut, Doubles.Count, staff, rejected, existing.Count, Seal(existing), extras.Count, Seal(extras));
+        }
+
+        private static string Seal(List<long> links)
+        {
+            links.Sort();
+            using (SHA256 hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(Encoding.ASCII.GetBytes(String.Join(",", links)))).Replace("-", "");
+        }
+
+        private static void VisitSites()
+        {
+            // Keep the same normal activation square as Map.OnEnter. First area is Britain.
+            // The remaining centers cover the most additional loaded doubles on this disposable map.
+            Centers.Add(Map.Sosaria.GetSector(3010, 1010));
+            List<CharacterClone> uncovered = new List<CharacterClone>();
+            List<Sector> sites = new List<Sector>();
+            foreach (CharacterClone c in Doubles)
+            {
+                if (!c.OfflineDouble || !WorldActors.Playable(c.Map) || Local.ContainsKey(c))
+                    continue;
+                uncovered.Add(c);
+                Sector s = c.Map.GetSector(c);
+                if (!sites.Contains(s))
+                    sites.Add(s);
+            }
+            sites.Sort(delegate(Sector a, Sector b)
+            {
+                int order = a.Owner.MapIndex.CompareTo(b.Owner.MapIndex);
+                if (order == 0)
+                    order = a.X.CompareTo(b.X);
+                return order == 0 ? a.Y.CompareTo(b.Y) : order;
+            });
+            while (Centers.Count < 16)
+            {
+                Sector previous = Centers[Centers.Count - 1];
+                uncovered.RemoveAll(delegate(CharacterClone c) { return Near(c, previous); });
+                Sector best = null;
+                int largest = 0;
+                foreach (Sector s in sites)
+                {
+                    int count = 0;
+                    foreach (CharacterClone c in uncovered)
+                        if (Near(c, s))
+                            ++count;
+                    if (count > largest)
+                    {
+                        best = s;
+                        largest = count;
+                    }
+                }
+                if (best == null)
+                    break;
+                Centers.Add(best);
+            }
+        }
+
+        private static bool Near(CharacterClone c, Sector s)
+        {
+            return c.Map == s.Owner && Math.Abs((c.X >> Map.SectorShift) - s.X) <= Map.SectorActiveRange &&
+                Math.Abs((c.Y >> Map.SectorShift) - s.Y) <= Map.SectorActiveRange;
+        }
+
+        private static void Summarize(int group)
+        {
+            int[] total = new int[12], distinct = new int[12];
+            int actors = 0;
+            foreach (KeyValuePair<Mobile, Tally> p in State)
+            {
+                CharacterClone c = p.Key as CharacterClone;
+                if (c == null || (Local.ContainsKey(c) ? 1 : 0) != group)
+                    continue;
+                ++actors;
+                for (int i = 0; i < total.Length; ++i)
+                {
+                    int n = p.Value.N[i];
+                    total[i] += n;
+                    if (n != 0)
+                        ++distinct[i];
+                }
+            }
+            Row("totals", Phase, group, actors, String.Join("\t", total), String.Join("\t", distinct));
+        }
+
+        private static void Flush()
+        {
+            long stamp = Stopwatch.GetTimestamp();
+            Summarize(0);
+            Summarize(1);
+            StringBuilder buffer = new StringBuilder();
+            foreach (ResidentMobile m in ResidentRegistry.DirectoryBodies())
+            {
+                Tally t = Count(m);
+                buffer.AppendLine(String.Join("\t", "plans", Phase, m.Serial.Value, String.Join("\t", t.N),
+                    t.Longest, t.Since == 0 ? 0 : stamp - t.Since));
+            }
+            File.AppendAllText(Output, buffer.ToString());
+            Row("period", Phase, stamp, Pulses, Worst, Slow);
+            Pulses = Slow = 0;
+            Worst = Last = 0;
+            State.Clear();
+        }
+
+        internal static void Change(int phase)
+        {
+            if (Phase + 1 != phase)
+                throw new InvalidDataException("Unexpected sector transition");
+            Flush();
+            if (phase == 1)
+                VisitSites();
+            else
+                foreach (Sector s in Centers)
+                    s.Owner.DeactivateSectors(s.X, s.Y);
+            Phase = phase;
+            foreach (Sector s in Centers)
+                s.Owner.ActivateSectors(s.X + Phase - 1, s.Y);
+            Row("phase", Phase, Stopwatch.GetTimestamp(), Centers.Count, Map.SectorActiveRange);
+        }
+
+        internal static void Observe(string cut, int boot)
+        {
+            if (cut == "started")
+            {
+                Fingerprint("open");
+                Row("phase", Phase, Stopwatch.GetTimestamp(), 0, Map.SectorActiveRange);
+                Observing = true;
+            }
+            int[] facts = new int[12];
+            foreach (CharacterClone c in Doubles)
+            {
+                if (c.Deleted || !c.OfflineDouble)
+                    continue;
+                int i = Local.ContainsKey(c) ? 6 : 0;
+                ++facts[i];
+                if (Copies.IsPresent(c))
+                    ++facts[i+1];
+                if (c.Alive)
+                    ++facts[i+2];
+                bool active = WorldActors.Playable(c.Map) && c.Map.GetSector(c).Active;
+                if (active)
+                {
+                    ++facts[i+3];
+                    Double(c, 9);
+                }
+                if (c.Available)
+                {
+                    ++facts[i+4];
+                    Double(c, 10);
+                    if (active)
+                    {
+                        ++facts[i+5];
+                        Double(c, 11);
+                    }
+                }
+            }
+            Row("sample", Phase, Stopwatch.GetTimestamp(), Core.LWCompleted, ResidentRegistry.ActiveCount,
+                String.Join("\t", facts));
+            if (cut == "end")
+            {
+                Observing = false;
+                Flush();
+                Fingerprint("end");
+            }
+        }
+    }
+}

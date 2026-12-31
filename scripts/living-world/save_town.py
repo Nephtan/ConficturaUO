@@ -32,10 +32,16 @@ NATIVE_LABEL = "lw426"
 NATIVE_TREE = "0cc65caff5bba2e0ba073ed6910f3db3209f5e40"
 NATIVE_REGISTRY = "d2f10cb02fbd0da7f8f7f871b7676fa5cf4c4449b0dae3953fc70034494ec3cc"
 NATIVE_ARGS = [NATIVE_LABEL, *ARGS[1:]]
+CROWD_LABEL = "lw427"
+CROWD_ARGS = [CROWD_LABEL, *ARGS[1:]]
+CROWD_ARGS[CROWD_ARGS.index("510")] = "1800"
+CROWD_REGISTRY = "96c82675b193ef64e6bc5beb29a1886a25722f1d85f22d9debfbfc5eee72fcde"
 DIAGNOSTICS = (FEED_LABEL, PAGES_LABEL, MIX_LABEL)
 
 
 def registration(label):
+    if label == CROWD_LABEL:
+        return NATIVE_TREE, CROWD_REGISTRY
     if label == NATIVE_LABEL:
         return NATIVE_TREE, NATIVE_REGISTRY
     if label == MIX_LABEL:
@@ -52,7 +58,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
+    expected = {CROWD_LABEL:CROWD_ARGS, NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
@@ -68,7 +74,7 @@ def core(lab, meta):
         "        public static long LWNative;\n        public static int LWSignals;\n" + needle + """
             System.Threading.Interlocked.Exchange(ref LWNative, System.Diagnostics.Stopwatch.GetTimestamp());
             System.Threading.Interlocked.Increment(ref LWSignals);""")
-    if meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, *DIAGNOSTICS):
+    if meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, CROWD_LABEL, *DIAGNOSTICS):
         signal = "        public static long LWNative;"
         body = umbra.one(body, signal, signal + """
         public static int LWOther;
@@ -111,7 +117,7 @@ def install(lab, meta):
         point = indent + "LW.SaveTown.Mark(%d);" % number
         return site, site+"\n"+point if after else point+"\n"+site
 
-    revised = meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, *DIAGNOSTICS)
+    revised = meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, CROWD_LABEL, *DIAGNOSTICS)
     ledger = []
     if revised:
         batch = ""
@@ -131,7 +137,7 @@ def install(lab, meta):
         clock = []
         if meta["args"]["label"] == MIX_LABEL:
             clock = save_pages.clock()
-        if meta["args"]["label"] == NATIVE_LABEL:
+        if meta["args"]["label"] in (NATIVE_LABEL, CROWD_LABEL):
             lab.install(meta, "SaveBills")
             meta["timeDrivers"]["save_bills.py"] = lab.sha(lab.here/"save_bills.py")
             # The hot callback retains a reference only. Cold read must be captured before activity.
@@ -144,6 +150,9 @@ def install(lab, meta):
                 string bills = Boot == 0 ? SaveBills.Bills(SaveBills.Frozen) : SaveBills.ReadBills;
                 Require(!String.IsNullOrEmpty(bills));
                 File.AppendAllText(Log, bills);"""))
+        if meta["args"]["label"] == CROWD_LABEL:
+            import crowd
+            crowd.install(lab, meta, edit, clock)
         edit("LWSaveTown.cs",clock+[(before,"""            Row("dispatch", Number, World.LWOther, World.LWProduceStart, World.LWProduceEnd,
                 World.LWHooksStart, World.LWHooksEnd);
 """ + batch + before)])
@@ -153,6 +162,9 @@ def install(lab, meta):
     disposal = []
     if meta["args"]["label"] == MIX_LABEL:
         disposal = save_pages.disposal()
+    if meta["args"]["label"] == CROWD_LABEL:
+        # Only the controlled OnTick source runs. Admission can exceed the ordinary ten minutes.
+        disposal.append(("            new AutoSave().Start();", "            // Timer supplied by LWSaveTown."))
     edit("System/Misc/AutoSave.cs",disposal+[
         mark("            Stopwatch totalWatch = Stopwatch.StartNew();",1),
         mark("                World.Save(true, permitBackgroundWrite);",2),
@@ -179,10 +191,10 @@ def install(lab, meta):
         mark("                    Idle.Set();",15)])
 
 
-def collect(lab, event, folder):
+def collect(lab, event, folder, *, maximum=256*1024):
     loop_town.collect(lab,event,folder)
     path = lab.safe(folder/"saves.tsv")
-    if path.is_file() and 0 < path.stat().st_size < 256*1024:
+    if path.is_file() and 0 < path.stat().st_size < maximum:
         lines = path.read_text("utf-8-sig").splitlines()
         if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts|oldslot|balance|bill|ledger)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
@@ -218,7 +230,7 @@ def keep(lab, arm):
     keys = package.verify(current,marks[-1][6],marks[-2][6])
     assert list(keys) == [marks[-1][5],marks[-2][5]]
     package.profiles(lab.stage,current,keys)
-    if arm["args"]["label"] == NATIVE_LABEL:
+    if arm["args"]["label"] in (NATIVE_LABEL, CROWD_LABEL):
         import save_bills
         arm["cutBills"] = save_bills.ledger(lab.stage, current, keys[0])
     root = lab.safe(lab.stage/"Backups")
@@ -278,6 +290,10 @@ def series(lab, args, meta, used):
         arm["readBytes"] = room(lab,used)
         arm["readImage"] = {p.as_posix():h for p,h in stage_files(lab).items()}
         lab.require(arm["readImage"] == arm["image"] and lab.sha(file) == arm["planAfter"], "Cold write")
+
+    if args.label == CROWD_LABEL:
+        import crowd
+        return crowd.series(lab, args, meta, used)
 
     diagnostic = args.label in DIAGNOSTICS
     if not diagnostic:

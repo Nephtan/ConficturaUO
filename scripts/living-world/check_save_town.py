@@ -105,6 +105,8 @@ def people(boot, cut, target):
 
 def check_arm(arm):
     target = arm["target"]
+    crowded = arm["args"]["label"] == study.CROWD_LABEL
+    locked = 1490 if crowded else 1486
     boot, cold = arm["boots"]
     label = arm["args"]["label"]
     tree, registry = study.registration(label)
@@ -116,15 +118,15 @@ def check_arm(arm):
                     autoSave=True,intervalSeconds=600,logoutSave=False)
     for i,b in enumerate((boot,cold)):
         assert b["index"] == i and b["save"] == (i==0) and b["forceCompile"] and b["audited"]
-        assert b["configuration"]["matched"] == 91 and b["locked"] == 1486
+        assert b["configuration"]["matched"] == 91 and b["locked"] == locked
         assert all(e == expected for e in b["configuration"]["effective"].values())
         assert b["runtime"] == boot["runtime"] and b["exe"] == boot["exe"]
         assert b["exit"] == 0xffffffff and not b.get("forced")
-        assert all(r["accounts"] == 1486 and r["clients"] == r["carry"] == 0 and
+        assert all(r["accounts"] == locked and r["clients"] == r["carry"] == 0 and
                    r["healthy"] and r["virtual"] < 1792*1024**2 for r in b["rows"])
-    t = lt.timeline(arm, rotating=True)
+    t = lt.timeline(arm, rotating=True, locked=locked)
     hz = t["hz"]
-    assert len(t["roster"]) == target and t["duration"] < 600
+    assert len(t["roster"]) == target and (crowded or t["duration"] < 600)
     (active, count, completed), = records(boot, "active")
     assert int(count) == target and 0 <= int(completed) < len(t["loops"])
     assert any(r[4:6] == [str(target),"0"] for r in t["samples"])
@@ -151,10 +153,10 @@ def check_arm(arm):
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
     dispatch = records(boot,"dispatch")
     assert not records(cold,"dispatch")
-    if label == study.NATIVE_LABEL:
+    if label in (study.NATIVE_LABEL, study.CROWD_LABEL):
         import save_bills
         save_bills.verify(arm, fixed, marks[30][5])
-    if label in (study.CLOSE_LABEL,study.NATIVE_LABEL,*study.DIAGNOSTICS):
+    if label in (study.CLOSE_LABEL,study.NATIVE_LABEL,study.CROWD_LABEL,*study.DIAGNOSTICS):
         assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
     else:
         assert not dispatch
@@ -215,7 +217,7 @@ def preflight(options_for_run=None):
 
     def inspect(lab, args, meta, env):
         assert not (lab.stage/"Saves").exists() and meta["dataTree"] == tree
-        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == 3
+        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (6 if args.label == study.CROWD_LABEL else 3)
         result = register.proof(lab)
         print("Inputs",result["files"],result["inputs"],flush=True)
         compile_stage(lab,env)
