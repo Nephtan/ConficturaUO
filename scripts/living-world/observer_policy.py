@@ -267,6 +267,8 @@ class ManualExit:
 
 class Observer:
     """Fail-closed reference over normalized evidence. No access to a running process."""
+    resident_limit = 4
+    completed_timers = False
     process_limits = (48, 192*MIB, 512*MIB)
 
     def __init__(self, server):
@@ -315,12 +317,12 @@ class Observer:
                 failed.extend(bad)
                 missing.extend(gaps)
             if nat(meter.queue):
-                self.queues[0].append(meter.queue)
+                self.queues[0].append(meter.carry if self.completed_timers else meter.queue)
             self.prior = meter
         if number == 0 and town is None:
             pass
         elif (number == 0 or type(town) is not tuple or len(town) != 3
-              or not all(nat(v) and v <= 4 for v in town)):
+              or not all(nat(v) and v <= self.resident_limit for v in town)):
             missing.append('town')
         else:
             for series, value in zip(self.queues[1:], town):

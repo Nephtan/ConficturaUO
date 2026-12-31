@@ -211,6 +211,9 @@ def prepare(profile=None):
             if profile:
                 meta["compileOnly"] = profile.compile_check(meta)
             meta["world"] = owner_world.stage()
+            if profile:
+                meta["world"].update(temporaryResidents=len(profile.build.ROLES),
+                                     roster=list(profile.build.ROLES))
             meta["engine"] = engine()
             files, meta["staged"] = image()
             need(len(files) > 6771 and meta["staged"]["size"] < 1600*lab.MiB, "stage-volume")

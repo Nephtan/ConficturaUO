@@ -466,7 +466,7 @@ def prepare(private=None):
     core(meta, private)
     scripts(meta)
     if private:
-        owner_world.isolate(meta, rewrite)
+        owner_world.isolate(meta, rewrite, staff_toolbar=True)
         private.install(meta)
     else:
         owner_world.install(meta, rewrite)

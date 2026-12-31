@@ -98,7 +98,9 @@ def read_record(path, tag, name, serial):
 
 
 class Inbox:
-    """32 frames of 8192 bytes. The native producer publishes the high-water mark last."""
+    """Fixed ring of 8192-byte frames. Publish the high-water mark last."""
+    capacity = 32
+
     def __init__(self, path, tag, key):
         self.path, self.tag, self.key = path, tag, key
         self.next = self.last = 0
@@ -112,9 +114,9 @@ class Inbox:
         f = self.stream
         f.seek(0)
         high, = struct.unpack("<q", f.read(8))
-        need(0 <= high-self.next <= 32, "communication-loss")
+        need(0 <= high-self.next <= self.capacity, "communication-loss")
         while self.next < high:
-            f.seek(8+8192*(self.next % 32))
+            f.seek(8+8192*(self.next % self.capacity))
             length, = struct.unpack("<i", f.read(4))
             need(0 < length <= 8192-36, "frame-size")
             wanted, raw = f.read(32), f.read(length)
@@ -310,6 +312,8 @@ class Pilot:
 
 
 class Stream:
+    resident_count = 4
+    activity_size = 48
     model_type = policy.Observer
     census_type = Census
     login_transports = 1
@@ -341,8 +345,8 @@ class Stream:
             need(not self.configured and raw == "1", "script-initialization")
             self.configured = True
         elif kind == "setup":
-            ids = numbers(raw.replace(",", " "), 4)
-            need(not self.setup and len(set(ids)) == 4 and min(ids) > 0, "residents")
+            ids = numbers(raw.replace(",", " "), self.resident_count)
+            need(not self.setup and len(set(ids)) == self.resident_count and min(ids) > 0, "residents")
             self.roles, self.setup = ids, True
         elif kind == "login":
             ms, gc = numbers(raw, 2)
@@ -369,7 +373,8 @@ class Stream:
             self.settled, self.settle_time = True, int(through)
         elif kind == "decision":
             actor, label, *point = raw.split()
-            need(self.started and actor in ("0", "1", "2", "3") and len(point) == 4 and len(label) < 24 and
+            need(self.started and actor in {str(i) for i in range(self.resident_count)}
+                 and len(point) == 4 and len(label) < 24 and
                  label.replace("-", "").isalpha(), "decision-label")
             self.actions[label] += 1
             self.book.add("actor"+actor, [stamp, label, *map(int, point)])
@@ -379,7 +384,7 @@ class Stream:
             need(tail in ("0", "1") and (self.minutes is None or self.minutes+1 == int(minute)), "minute")
             self.minutes = int(minute)
             metrics = sparse(stats, 192)
-            staff = sparse(act, 48)
+            staff = sparse(act, self.activity_size)
             self.totals.update(metrics)
             self.activity.update(staff)
             self.book.add("minutes", [stamp, int(minute), int(tail), metrics, staff])
@@ -392,9 +397,10 @@ class Stream:
         self.events.append([kind, stamp])
         need(len(self.events) <= 8, "event-overflow")
 
-    @staticmethod
-    def town(n, w, r, s, mobiles):
-        need(all(len(v) <= 4 and not set(v)-set("0123") for v in (w, r, s)) and
+    @classmethod
+    def town(cls, n, w, r, s, mobiles):
+        allowed = set("0123456789A"[:cls.resident_count])
+        need(all(len(v) <= cls.resident_count and not set(v)-allowed for v in (w, r, s)) and
              len(w) == len(set(w)) and len(s) == len(set(s)) and (n or not w+r+s), "queue-source")
         return (len(w), len(r), len(s)) if n else None
 
@@ -420,7 +426,7 @@ class Stream:
             checks["supervisor"] = None
         checks.update(ownership=True, queue_census=True, service=True, log_integrity=True,
                       roster=((login, closing, lost) == expected and cap > 0 and
-                              accounts == self.expected_accounts and bodies == 4 and
+                              accounts == self.expected_accounts and bodies == self.resident_count and
                               pause == self.expected_pause(login, closing) and live <= self.login_transports and
                               (not login or live == int(not lost)) and (n != 0 or live == 0)))
         verdict = self.model.pulse(self.model.server, n, meter, town, checks)

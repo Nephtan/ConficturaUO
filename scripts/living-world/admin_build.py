@@ -3,6 +3,25 @@ import lab
 from observer_build import CUSTOM, MISC, NETWORK, SYSTEM, rewrite
 from owner_world import ENVELOPE
 
+# Recorded public approaches in Britain, Sosaria. Only the registrar uses these
+# anchors. The native Create operation still finds and verifies the actual home.
+BRITAIN = (
+    ("Adventurer", 2972, 1010, 0),  # weaponsmith
+    ("Mage",       2971,  949, 0),  # magic shop
+    ("Miner",      2942, 1020, 0),  # west district
+    ("blacksmith", 2975, 1024, 0),
+    ("tinker",     2989, 1096, 5),
+    ("tailor",     3035, 1099, 0),
+    ("carpenter",  3040, 1048, 5),
+    ("Woodcutter", 3022, 1015, 5),  # shipwright
+    ("Merchant",   3006, 1107, 0),  # provisioner
+    ("Socialite",  2967,  927, 0),  # inn
+    ("bowyer",     2971, 1039, 5),
+)
+ROLES = tuple(row[0] for row in BRITAIN)
+FRAMES = 128
+ACTIVITY = 20 + 5*len(ROLES) + 2
+
 
 def span(path, begin, end):
     text = lab.safe(lab.stage / path).read_text("utf-8-sig")
@@ -223,12 +242,49 @@ def accounts(meta):
             }""")])
 
 
+def completed_timers(meta):
+    # The report itself runs *inside* the timer dispatch. Publish the last
+    # completed slice, and check each result under the lock before returning.
+    rewrite(meta, SYSTEM+"Timer.cs", [
+        ("private static int m_QueueCountAtSlice;", """private static int m_QueueCountAtSlice;
+        public static int PrivateCarry { get; private set; }
+        public static int PrivateCompleted { get; private set; }"""),
+        ("""                        prof.Finish();
+                    }
+                }
+            }
+        }
+
+        public Timer(TimeSpan delay)""",
+         """                        prof.Finish();
+                    }
+                }
+                PrivateCompleted = index;
+                PrivateCarry = m_Queue.Count;
+                ObserverIO.Check(m_BreakCount == 20000 && PrivateCarry == 0, "timer-carry");
+            }
+        }
+
+        public Timer(TimeSpan delay)""")])
+
+
 def station(meta):
     path = lab.SCRIPT+"LWObserverStation.cs"
     configure = span(path, 'string id = Environment.GetEnvironmentVariable("SF_NAME_player");',
                      "ObserverIO.MayUse = Command;")
     commands = span(path, 'case "botlist":', "        private static void Interaction(")
+    count = len(ROLES)
     rewrite(meta, path, [
+        ("private const int Slots = 32", f"private const int Slots = {FRAMES}"),
+        ("Activity = new long[48]", f"Activity = new long[{ACTIVITY}]"),
+        ("X = new int[4], Y = new int[4]", "X = new int[WatchBritain.Size], Y = new int[WatchBritain.Size]"),
+        ("Seen = new bool[4]", "Seen = new bool[WatchBritain.Size]"),
+        ("string[] ids = new string[4];\n            for (int i = 0; i < 4; ++i)",
+         "string[] ids = new string[WatchBritain.Size];\n            for (int i = 0; i < ids.Length; ++i)"),
+        ("for (int i = 0; i < 4; ++i)\n            {\n                ResidentMobile body =",
+         "for (int i = 0; i < WatchBritain.Size; ++i)\n            {\n                ResidentMobile body ="),
+        ("ResidentRegistry.Count == 4 && ResidentRegistry.ActiveCount == 4",
+         "ResidentRegistry.Count == WatchBritain.Size && ResidentRegistry.ActiveCount == WatchBritain.Size"),
         ('WatchBritain.Start(Account);', 'AdminStartup.Phase = AdminStartup.Step.Residents;\n            WatchBritain.Start(Account);'),
         ('!File.Exists("Saves/Accounts/accounts.xml")', 'Directory.Exists("identity") && !File.Exists("Saves/Accounts/accounts.xml")'),
         (configure, '''Check(Environment.GetEnvironmentVariable("LW_STERILE") == "0" &&
@@ -272,6 +328,21 @@ def station(meta):
         }
 
 '''),
+        ("return id.ToString();", 'return "0123456789A"[id].ToString();'),
+        ('Int32.Parse(Key(actor, "craft-holder"))',
+         '"0123456789A".IndexOf(Key(actor, "craft-holder"), StringComparison.Ordinal)'),
+        ('Int32.Parse(Key(actor, "decision-holder"))',
+         '"0123456789A".IndexOf(Key(actor, "decision-holder"), StringComparison.Ordinal)'),
+        ("Activity[24 + id]", f"Activity[{20+count} + id]"),
+        ("Activity[28 + i]", f"Activity[{20+2*count} + i]"),
+        ("Activity[32 + i]", f"Activity[{20+3*count} + i]"),
+        ("Activity[36 + i]", f"Activity[{20+4*count} + i]"),
+        ("Activity[player ? 40 : 41]", f"Activity[player ? {ACTIVITY-2} : {ACTIVITY-1}]"),
+        ("checked((int)Loops), 0, residents", "checked((int)Loops), Timer.PrivateCarry, residents"),
+        ("gc, depth, Loops, 0, Work", "gc, depth, Loops, Timer.PrivateCarry, Work"),
+        ("int n = (int)Depth.GetValue(null);", "int n = Timer.PrivateCompleted;"),
+        ('if (LoginAt != 0 && Closing == 0 && now - LoginAt >= 1800000)\n                Freeze("validation-limit");',
+         '// The private shard stays open until client closure or a real safety stop.'),
         ("ResidentRegistry.Paused == (LoginAt == 0 || Closing != 0)",
          "ResidentRegistry.Paused == (LoginAt == 0 || OperatorPause || Closing != 0)"),
         ("Accounts.Count == 1 && Account.Count == 1 &&\n                Account.AccessLevel == AccessLevel.GameMaster && Account[0] == WatchBritain.Guest &&",
@@ -279,10 +350,14 @@ def station(meta):
 
 
 def residents(meta):
-    # All four identified slots in the two pressure readers are occupied. Staff
+    # The registry and both pressure readers track the same roster. Staff
     # control of pause and travel must not reset either rolling pressure history.
+    lab.require(len(ROLES) == len(set(ROLES)) == 11, "Britain roster")
+    rewrite(meta, CUSTOM+"ActorRoutine.cs", [("ids.Length < 4", "ids.Length < LW.WatchBritain.Size")])
+    for service in ("ResidentTravel", "StandingSpots"):
+        rewrite(meta, CUSTOM+service+".cs", [("list.Length <= 4", "list.Length <= LW.WatchBritain.Size")])
     rewrite(meta, CUSTOM+"ResidentRegistry.cs", [
-        ("HomeQuotas.Load();", "m_Cap = Math.Min(m_Cap, 4);\n                HomeQuotas.Load();"),
+        ("HomeQuotas.Load();", "m_Cap = Math.Min(m_Cap, LW.WatchBritain.Size);\n                HomeQuotas.Load();"),
         ("State.Paused = pause;", "State.Paused = pause;\n                LW.Session.PauseChanged(pause);")])
     rewrite(meta, CUSTOM+"ResidentRemoval.cs", [
         ("if (Entries.Count != 0 || !CanChange()", "if (ObserverIO.Entered || Entries.Count != 0 || !CanChange()")])
@@ -300,7 +375,15 @@ def residents(meta):
     path = lab.SCRIPT+"LWWatchBritain.cs"
     opening = span(path, "        // Ordinary shop constructors", "            PlayerMobile staff =")
     enter = span(path, "            Need(e.Mobile == Guest && ++Logins", "            ResidentRegistry.Pause(false);")
+    points = ",\n            ".join("new Point3D(%d, %d, %d)" % row[1:] for row in BRITAIN)
     rewrite(meta, path, [
+        ("private static readonly Point3D Square = new Point3D(3010, 1010, 5);",
+         "internal const int Size = " + str(len(ROLES)) + ";\n"
+         "        private static readonly Point3D[] Districts = {\n            " + points + " };"),
+        ("new ResidentMobile[4]", "new ResidentMobile[Size]"),
+        ("new ResidentRecord[4]", "new ResidentRecord[Size]"),
+        ("new string[4]", "new string[Size]"),
+        ("ResidentRegistry.Count == 4", "ResidentRegistry.Count == Size"),
         ('throw new InvalidOperationException("Observation " + reason);',
          '''switch (reason)
                 {
@@ -308,11 +391,18 @@ def residents(meta):
                     case "admission-1": ObserverIO.Stop("admit-mage"); break;
                     case "admission-2": ObserverIO.Stop("admit-miner"); break;
                     case "admission-3": ObserverIO.Stop("admit-smith"); break;
+                    case "admission-4": ObserverIO.Stop("admit-tinker"); break;
+                    case "admission-5": ObserverIO.Stop("admit-tailor"); break;
+                    case "admission-6": ObserverIO.Stop("admit-carpenter"); break;
+                    case "admission-7": ObserverIO.Stop("admit-woodcutter"); break;
+                    case "admission-8": ObserverIO.Stop("admit-merchant"); break;
+                    case "admission-9": ObserverIO.Stop("admit-socialite"); break;
+                    case "admission-10": ObserverIO.Stop("admit-bowyer"); break;
                     case "opening": case "identity": case "ready": case "exit": case "login": case "resume":
                         ObserverIO.Stop("roster-" + reason); break;
                     default: ObserverIO.Stop("roster-unknown"); break;
                 }'''),
-        ('"carpenter", "blacksmith", "tailor", "tinker"', '"Adventurer", "Mage", "Miner", "blacksmith"'),
+        ('"carpenter", "blacksmith", "tailor", "tinker"', ', '.join('"' + job + '"' for job in ROLES)),
         ("int Shops, Logins;", "int Logins;"),
         (opening, '''        internal static void Start(Account account)
         {
@@ -321,6 +411,18 @@ def residents(meta):
                 ResidentRegistry.Count == 0 && !DialogueProvider.Available && Land == Map.Sosaria, "opening");
             World.CheckSaveAllowed += delegate { ObserverIO.Stop("pre-write"); return false; };
 '''),
+        ("""staff.MoveToWorld(Square, Land);
+                ResidentRegistry.Pause(false);
+                for (int i = 0; i < Trades.Length; ++i)
+                    Need(ResidentRegistry.Create(staff, Trades[i], "watch-" + i).StartsWith("Created."), "admission-" + i);""",
+         """ResidentRegistry.Pause(false);
+                for (int i = 0; i < Trades.Length; ++i)
+                {
+                    staff.MoveToWorld(Districts[i], Land);
+                    Need(ResidentRegistry.Create(staff, Trades[i], "watch-" + i).StartsWith("Created."), "admission-" + i);
+                }"""),
+        ("When finished type [ObserveClose then immediately close ClassicUO.",
+         "When finished type [TestClose then exit ClassicUO. This copy does not save."),
         (enter, '''            Need(e.Mobile == Guest && ++Logins == 1 && AdminAdmission.Login(Guest) &&
                 Guest.NetState != null && NetState.Instances.Count == 1, "login");
 '''),
@@ -328,7 +430,9 @@ def residents(meta):
          "AdminAdmission.Body(Guest)"),
         ("Local Britain only. [BotList   [Where   [Go 3010 1010 5 to return.",
          "Private Dec 23 world. Britain on Sosaria. [BotList   [Go 3010 1010 5   [TestClose")])
-    rewrite(meta, lab.SCRIPT+"LWObserverEnvelope.cs", ENVELOPE)
+    rewrite(meta, lab.SCRIPT+"LWObserverEnvelope.cs", ENVELOPE + [
+        ("Pattern(1, depth);", "Pattern(1, carry);"),
+        *[(s+" <= 4", s+" <= WatchBritain.Size") for s in ("waiting", "routes", "leases")]])
 
 
 def install(meta):
@@ -346,6 +450,7 @@ def install(meta):
     lab.safe(lab.stage/"Data/Books").mkdir()
     lab.install(meta, "AdminAdmission")
     accounts(meta)
+    completed_timers(meta)
     station(meta)
     residents(meta)
     for name in ("WatchBritain", "ObserverStation", "ObserverEnvelope", "AdminAdmission"):

@@ -406,6 +406,9 @@ def publish_verdict(result, first):
 
 class Supervision:
     profile = None
+    session_limit = LIMIT
+    clock_type = Pilot
+    inbox_type = Inbox
     operator = "startup-only" if win.SERVER_ONLY else "owner-visit"
     stream_type = OwnerStream
 
@@ -467,8 +470,8 @@ class Supervision:
                                      STAGE, self.environment, self.meta["hostProfile"]["mask"], before=self.bind_provider)
         self.environment.clear()
         self.probe = Readings(self.server)
-        self.inbox = Inbox(STAGE/"_lw/bus", self.tag, self.server.key)
-        self.stream = self.stream_type(self.book, Pilot(self.book, self.probe), self.server.key)
+        self.inbox = self.inbox_type(STAGE/"_lw/bus", self.tag, self.server.key)
+        self.stream = self.stream_type(self.book, self.clock_type(self.book, self.probe), self.server.key)
         self.model = self.stream.model
         self.last_audit = self.start
 
@@ -619,7 +622,8 @@ class Supervision:
                 if state.reason == "validation-limit":
                     raise Fault("validation-limit")
             freshness(state, self.start, now)
-            if state.pilot.login and not self.first and now-state.pilot.login >= LIMIT:
+            if (self.session_limit is not None and state.pilot.login and not self.first and
+                    now-state.pilot.login >= self.session_limit):
                 self.reason = "validation-limit"
                 raise Fault("validation-limit")
             if state.started and not state.first_exit:
@@ -628,7 +632,7 @@ class Supervision:
                     need(provider_mark(self.provider, self.server.key) == "returned", "provider-marker")
                 if state.pilot.login:
                     need(linked == 1, "connection-lost")
-                    need(now-state.pilot.login < LIMIT, "validation-limit")
+                    need(self.session_limit is None or now-state.pilot.login < self.session_limit, "validation-limit")
             if server_end is not None and self.server_exit is None:
                 need(state.settled and server_end == 0xffffffff, "unexpected-server-exit", True)
                 self.server_exit = [now, server_end]

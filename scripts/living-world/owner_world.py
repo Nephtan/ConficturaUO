@@ -142,21 +142,21 @@ class OwnerEnvelope(policy.Observer):
 class OwnerStream(Stream):
     model_type = OwnerEnvelope
 
-    @staticmethod
-    def town(n, w, r, s, mobiles):
+    @classmethod
+    def town(cls, n, w, r, s, mobiles):
         if not n:
-            return Stream.town(n, w, r, s, mobiles)
+            return super().town(n, w, r, s, mobiles)
         parts = w.split(":")
         need(len(parts) == 4 and all(v.isascii() and v.isdecimal() and len(v) <= 10
              and str(int(v)) == v for v in parts[1:]), "waiting-schema")
-        residents = Stream.town(n, parts[0], r, s, mobiles)
+        residents = super().town(n, parts[0], r, s, mobiles)
         active, inactive, total = map(int, parts[1:])
         need(residents[0] + active + inactive == total <= mobiles, "waiting-count")
         return (*residents, total)
 
     def feed(self, kind, stamp, raw, facts, now, extra):
         if kind == "setup":
-            disabled, loaded_items, loaded_mobiles, *roles = numbers(raw.replace(",", " "), 7)
+            disabled, loaded_items, loaded_mobiles, *roles = numbers(raw.replace(",", " "), 3 + self.resident_count)
             need(not self.setup and 0 < disabled <= 1504 and loaded_items == TOTALS["Items"]
                  and loaded_mobiles == TOTALS["Mobiles"], "owner-world")
             self.expected_accounts = disabled + 1
@@ -168,8 +168,8 @@ class OwnerStream(Stream):
                     disabled=self.expected_accounts - 1 if self.setup else None)
 
 
-def isolate(meta, rewrite):
-    """Keep external services and optional login UI out of both private full-world profiles."""
+def isolate(meta, rewrite, *, staff_toolbar=False):
+    """Both profiles block external services. Real staff keep the native toolbar."""
     scripts = lab.SCRIPT
     a = scripts + "Custom/XMLSpawner/XmlAttach/XmlAttach.cs"
     rewrite(meta, a, [
@@ -182,6 +182,8 @@ def isolate(meta, rewrite):
          '// Remote administration is unavailable in this private world.')])
     for path, login in (("System/Misc/ShardPoller.cs", "EventSink_Login"),
                         ("Custom/ThirdParty/Staff Toolbar [2.0]/Toolbar.cs", "OnLogin")):
+        if staff_toolbar and login == "OnLogin":
+            continue
         rewrite(meta, scripts+path, [(f"EventSink.Login += new LoginEventHandler({login});", "")])
 
 

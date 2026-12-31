@@ -25,10 +25,18 @@ import viewer
 
 PROFILE = sys.modules[__name__]
 HERE = Path(__file__).resolve()
-STAGE = lab.scratch / "run-admin-a06"
-HOME = lab.scratch / "admin-a06"
-REVIEW = lab.scratch / "admin-a06.review.json"
+STAGE = lab.scratch / "run-admin-a07"
+HOME = lab.scratch / "admin-a07"
+REVIEW = lab.scratch / "admin-a07.review.json"
 RETAINED = {
+    "admin-a06.review.json": "f09a37a1f77a59a0f51510f45b7c2c6673625caa958fb9b7b4484c672e5346b6",
+    "admin-a06/assigned.json": "ef43caed299b0f2c3175beabd6b45a778000e80bcb19704ae4928778c0d7f463",
+    "admin-a06/ready.json": "184739713da0ef3f2012d907133c8fd8d6db43ecfdea74a8bc436ea1277105b7",
+    "admin-a06/result.json": "c039f682df6533a327869980b698386b03a04fb7e800690da369e50b77b7ed2a",
+    "admin-a06/screen.json": "64036573574ece50063aa2f7e89d5dce55e76b6f9a6d8f536b554e29e961cbfd",
+    "admin-a06/sealed.json": "6f7c11bb7b5875c4bc77667cdf08a5856d65f99aff4827ef81c67d7aa85ab7ef",
+    "admin-a06/status.json": "0a52e75c59fd9f7dbbab9cf3731362d62c44670cb42d9141a627a25da66df09b",
+    "admin-a06/telemetry": "203f67e2594278c9eb133e079f77b7c246594e256dbb7ac0c1dcf2ac39fef726",
     "admin-a05.review.json": "d06084934e14509bddffc1be4310a751c3251f1c4f00189f4aa7e7ac821e146f",
     "admin-a01.review.json": "abd06d01c6c6b087a07726b305ff3410f6f9a41dbdb5da4c28d813c674d2f601",
     "admin-a01-final.review.json": "86ee50b0c6a262e14bc60bd7ef0f35d8221c8c236baee360c032ccbf8c49d345",
@@ -72,6 +80,12 @@ def select():
     # Fresh Python interpreter per role. No switches or fallbacks in the W03 entry point.
     need(files.STAGE.name == "run-owner-w03" and not win.SERVER_ONLY and
          service.LIMIT == 1800000 and HERE.parent == lab.here, "profile-selection")
+    # Private process only. Preserve all previous section offsets and cap the
+    # total spool below four MiB. No validation ledger is written by this profile.
+    for i in range(4, len(build.ROLES)):
+        service.policy.SLOTS["actor"+str(i)] = (20, 512)
+    service.Journal.SIZE = sum(n*w for n, w in service.policy.SLOTS.values())
+    need(service.Journal.SIZE <= 4*1024*1024, "private-log-bound")
     files.STAGE, files.SLOT, files.REVIEW = STAGE, HOME, REVIEW
     files.CLIENT, files.CONFIG = STAGE/"standalone", STAGE/"visitor/settings.json"
     files.SOURCES += ("admin_shard.py", "admin_box.py", "admin_build.py", "AdminAdmission.cs.txt", "check_admin.py",
@@ -81,9 +95,9 @@ def select():
 
 
 def slots(*, claim=False):
-    need(HOME == lab.scratch/"admin-a06" and box.absent(HOME) and
-         STAGE == lab.scratch/"run-admin-a06" and REVIEW == lab.scratch/"admin-a06.review.json"
-         and not (files.EVIDENCE/"admin-a06.json.gz").exists(), "spent-private")
+    need(HOME == lab.scratch/"admin-a07" and box.absent(HOME) and
+         STAGE == lab.scratch/"run-admin-a07" and REVIEW == lab.scratch/"admin-a07.review.json"
+         and not (files.EVIDENCE/"admin-a07.json.gz").exists(), "spent-private")
     need(not any((lab.research.parents[1]/"clients").glob("LivingWorld.Admin.*")), "existing-private-mirror")
     need(len(list(lab.scratch.glob("observer-*"))) <= 4, "retained-slots")
     need(all(fingerprint(files.valid(lab.scratch/name)) == digest for name, digest in RETAINED.items()), "prior-private")
@@ -93,7 +107,7 @@ def slots(*, claim=False):
 
 
 def remove_private():
-    need(files.valid(STAGE) == lab.scratch/"run-admin-a06" and STAGE.is_dir(), "retire-root")
+    need(files.valid(STAGE) == lab.scratch/"run-admin-a07" and STAGE.is_dir(), "retire-root")
     files.inventory(STAGE)
     shutil.rmtree(STAGE)
     need(not STAGE.exists(), "stage-cleanup")
@@ -335,7 +349,40 @@ class SocketCensus:
         return ["s1", values]
 
 
+class PlayClock:
+    """Track the actual session boundaries. No pilot, collection ledger or qualification."""
+    login = end = pending = disconnect = None
+    cuts = threads = notes = ()
+    retired = 0
+
+    def __init__(self, journal, probe):
+        self.login = None
+
+    def open(self, ms, gc):
+        need(self.login is None and ms > 0 and gc >= 0, "duplicate-login")
+        self.login = ms
+
+    def report(self, meter, now, flags):
+        # Stream.process already records the rolling health, queue and service readings.
+        pass
+
+    def eligible(self, opening):
+        return False
+
+
+class PlayInbox(service.Inbox):
+    capacity = build.FRAMES
+
+
+class PlayEnvelope(owner_world.OwnerEnvelope):
+    resident_limit = len(build.ROLES)
+    completed_timers = True
+
+
 class AdminStream(owner_world.OwnerStream):
+    model_type = PlayEnvelope
+    resident_count = len(build.ROLES)
+    activity_size = build.ACTIVITY
     census_type = SocketCensus
     login_transports = 2
     paused = False
@@ -413,6 +460,9 @@ class Supervision(service.Supervision):
     profile = PROFILE
     operator = "manual-admin"
     stream_type = AdminStream
+    clock_type = PlayClock
+    inbox_type = PlayInbox
+    session_limit = None
 
     def __init__(self, *args):
         super().__init__(*args)
@@ -475,8 +525,8 @@ class Supervision(service.Supervision):
             return
         now = win.clock()
         if not self.ready:
-            need(self.launcher.poll() is None, "launcher-left-early")
-            need(now-self.client_start < 120000, "login-deadline")
+            if self.screen is None:
+                need(self.launcher.poll() is None, "launcher-left-early")
             if state.pilot.login and linked == 1:
                 need(1 <= self.proof.count <= 2 and self.client.poll() is None, "login-link")
                 self.ready = now
@@ -490,17 +540,19 @@ class Supervision(service.Supervision):
                     cue = False
                 if cue:
                     self.screen = self.visible = now
-                    info = dict(self.alive(), state="game-window", deadline=self.client_start+120000,
+                    info = dict(self.alive(), state="game-window",
                                 inputRetired=self.box.input is None)
                     files.publish(HOME/"screen.json", dict(body=info, mac=service.sign(info, self.request["key"])))
-        if self.ready and self.parent_end is None:
+        handed = self.screen or self.ready
+        if handed and self.parent_end is None:
             result = self.launcher.poll()
             if result is not None:
                 need(result == 0, "launcher-failed")
                 self.parent_end = now
             else:
-                need(now-self.ready < 20000, "launcher-stalled")
-        if self.parent_end and not self.continued and state.last-self.parent_end > 300000 and linked == 1:
+                need(now-handed < 20000, "launcher-stalled")
+        if (self.parent_end and self.ready and not self.continued and linked == 1 and
+                state.last-max(self.parent_end, self.ready) > 300000):
             self.continued = [self.parent_end, state.last, self.audit_count, state.model.ordinal]
 
     def retire(self):
@@ -532,17 +584,17 @@ def launch(review):
     request = dict(review=review, tag=os.urandom(16).hex(), key=os.urandom(32).hex(), launcher=list(win.self_id()))
     worker = service.child(["_own"], request)
     request["supervisor"] = [worker.pid, win.birth(int(worker._handle))]
-    screen = False
     while worker.poll() is None:
-        if not screen and (HOME/"screen.json").is_file():
+        if (HOME/"screen.json").is_file():
             notice = service.verify_ready(request, json.loads((HOME/"screen.json").read_bytes()))
             now = win.clock()
             need(notice["inputRetired"] and notice["state"] == "game-window" and
-                 0 <= now-notice["at"] < 20000 and now < notice["deadline"] and
+                 0 <= now-notice["at"] < 20000 and len(notice["roles"]) == len(build.ROLES) and
+                 worker.poll() is None and not (HOME/"result.json").exists() and
                  win.birth(int(worker._handle)) == notice["supervisor"][1], "screen-stale")
-            screen = True
-            print("ClassicUO game window detected. Check taskbar or Alt+Tab. Admin only. Leave Save Account off.",
-                  (notice["deadline"]-now)//1000, "seconds remaining.", flush=True)
+            print("ClassicUO window ready. Manual Admin sign-in. Leave Save Account off.",
+                  len(notice["roles"]), "residents. No sign-in countdown.", flush=True)
+            return 0
         if (HOME/"ready.json").is_file():
             data = service.verify_ready(request, json.loads((HOME/"ready.json").read_bytes()))
             need(0 <= win.clock()-data["at"] < 20000 and worker.poll() is None and

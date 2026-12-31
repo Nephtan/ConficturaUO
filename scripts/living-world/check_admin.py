@@ -347,7 +347,7 @@ def transports():
     accept("1 4 0 0 0 0 1 0 0 0 0 10", True)
     assert census.finished
     sim = SimpleNamespace(client=SimpleNamespace(poll=lambda:None), launcher=SimpleNamespace(poll=lambda:None),
-                          ready=None, parent_end=None, continued=None, client_start=1,
+                          screen=None, ready=None, parent_end=None, continued=None, client_start=1,
                           stream=SimpleNamespace(first_exit=None, pilot=SimpleNamespace(login=11), last=17),
                           proof=SimpleNamespace(count=2), request={}, alive=lambda:{}, visible=None)
     with patch.object(admin.win,"clock",return_value=18), patch.object(admin.service,"send_ready") as ready:
@@ -359,6 +359,88 @@ def transports():
         admin.Supervision.handoff(sim, 1, False)
         assert sim.continued == [19, 300021, 50, 60] and sim.visible is None
     print("Admin one/two transport, interrupted read, disposition, relay overlap and advisory UI passed.")
+
+
+def open_play(folder):
+    admin.select()
+    service = admin.service
+    policy = service.policy
+    assert service.Supervision.session_limit == 1800000 and admin.Supervision.session_limit is None
+    assert service.Inbox.capacity == 32 and admin.PlayInbox.capacity == admin.build.FRAMES >= 128
+    assert admin.PlayClock is admin.Supervision.clock_type and service.Supervision.clock_type is service.Pilot
+    assert len(admin.build.BRITAIN) == len(set(admin.build.ROLES)) == 11
+    assert all(max(abs(x-3010), abs(y-1010)) > 10 for _, x,y,_ in admin.build.BRITAIN)
+    positions = [(x,y) for _,x,y,_ in admin.build.BRITAIN]
+    assert max(sum(max(abs(x-a),abs(y-b)) <= 54 for a,b in positions) for x,y in positions) <= 6
+    roles = "0123456789A"
+    assert admin.AdminStream.town(1,roles+":12:1:24", roles, roles, 67000) == (11,11,11,24)
+    for bad in ("00", "A0A", "B", "01234567890"):
+        try:
+            admin.AdminStream.town(1, bad+":0:0:"+str(len(bad)), "", "", 67000)
+        except Fault:
+            continue
+        raise AssertionError("invalid queue owner")
+    try:
+        admin.owner_world.OwnerStream.town(1,"4:0:0:1","","",67000)
+    except Fault:
+        pass
+    else:
+        raise AssertionError("W03 widened")
+
+    player = admin.PlayClock(None,None)
+    sim = SimpleNamespace(client=SimpleNamespace(poll=lambda:None), launcher=SimpleNamespace(poll=lambda:0),
+                          screen=2000, ready=None, parent_end=None, continued=None, client_start=1,
+                          stream=SimpleNamespace(first_exit=None, pilot=player, last=2000),
+                          proof=SimpleNamespace(count=0), request={}, alive=lambda:{}, visible=2000)
+    with patch.object(admin.win,"clock",side_effect=[2001, 86401000, 86402000]), patch.object(service,"send_ready") as ready:
+        admin.Supervision.handoff(sim, 0, None)
+        admin.Supervision.handoff(sim, 0, None)
+        assert sim.parent_end == 2001 and not sim.ready and not ready.called
+        player.open(86401500,4)
+        sim.proof.count = 2
+        admin.Supervision.handoff(sim, 1, None)
+        ready.assert_called_once()
+        assert sim.ready == 86402000
+    key = (44,55)
+    facts = dict.fromkeys(policy.REQUIRED,True)
+    def feed(model,i, depth=843, carry=0, town=(11,3,5,30)):
+        meter = policy.Meter(1+i*5000, 440, 28, 600*policy.MIB, 820*policy.MIB, i//150, depth, 25, carry)
+        player.report(meter, None, 0)
+        return model.pulse(key,i,meter,town if i else None,facts)
+    default, healthy = admin.owner_world.OwnerEnvelope(key), admin.PlayEnvelope(key)
+    for i, depth in enumerate((842,843,844,846,865)):
+        feed(default,i,depth,town=(4,3,2,17))
+        assert feed(healthy,i,depth).state == policy.State.NORMAL
+    assert "timers" in default.stop.why
+    for i in range(5,17300):
+        assert feed(healthy,i).state == policy.State.NORMAL
+    assert len(healthy.counts.floors) == 288 and not player.eligible(440) and not player.threads
+    assert "timer-carry" in feed(healthy,17300,carry=1).why
+    for field, label in enumerate(("waiting", "routes", "reserved", "waiting-total")):
+        model = admin.PlayEnvelope(key)
+        for i in range(6):
+            town = [1,1,1,15]
+            town[field] += i
+            result = feed(model,i,town=tuple(town))
+        assert label in result.why
+    journal = service.Journal(folder/"synthetic-play", "0"*32)
+    try:
+        stream = admin.AdminStream(journal, player,key)
+        stream.feed("configured",1,"1",None,None,None)
+        stream.feed("setup",5,"10,800483,66993,"+",".join(map(str,range(1,12))),None,None,None)
+        stream.started = True
+        for n in range(21):
+            for actor in range(11):
+                stream.feed("decision",10+n,f"{actor} Work 100 200 0 1",None,None,None)
+        assert journal.read("actor10",20) == [30,"Work",100,200,0,1]
+        for n in range(1441):
+            journal.add("minutes",[n])
+        assert journal.read("minutes",1440) == [1440]
+        assert len(journal.last) == 1440+20*11
+        assert journal.seal({"synthetic":True})["size"] <= 4*policy.MIB
+    finally:
+        journal.stream.close()
+    print("Delayed sign-in, 24h synthetic clock, timer carry, four queue stops, 11 IDs and ring rollover passed.")
 
 
 def verify(folder):
@@ -410,7 +492,7 @@ def verify(folder):
     assert "-skiploginscreen" not in admin.private_client()
     gone = SimpleNamespace(poll=lambda timeout: 1)
     live = SimpleNamespace(poll=lambda timeout: None)
-    test = folder/"run-admin-a06"
+    test = folder/"run-admin-a07"
     target = test/"identity/input"
     target.parent.mkdir(parents=True)
     target.write_bytes(b"partial synthetic copy")
@@ -432,6 +514,7 @@ def verify(folder):
                 raise AssertionError("Denial was accepted as absence")
     print("Synthetic partial-file recovery required both child and supervisor retirement.")
     print("Synthetic admission, original slot, two stone transitions, authority, pause and refusal checks passed.")
+    open_play(folder)
 
 
 def stage(digest):
@@ -474,7 +557,21 @@ def stage(digest):
     assert a.count("LW.AdminAdmission.Request(")==2 and a.count("LW.AdminAdmission.Accepted(")==2
     assert a.count("acct.CheckPassword(pw)")==2 and "admin-authentication-unavailable" in a
     assert "ObserverIO.Entered" in read("Data/Scripts/Custom/Shardfolk/ResidentRemoval.cs")
-    assert "OperatorPause" in read("Data/Scripts/LWObserverStation.cs")
+    station = read("Data/Scripts/LWObserverStation.cs")
+    roster = read("Data/Scripts/LWWatchBritain.cs")
+    timer = read("Data/System/Source/Timer.cs")
+    assert "OperatorPause" in station and "validation-limit" not in station and "1800000" not in station
+    assert "Timer.PrivateCarry" in station and "int n = Timer.PrivateCompleted;" in station
+    assert timer.index("prof.Finish();", timer.index("public static void Slice()")) < timer.index("PrivateCarry = m_Queue.Count;")
+    assert "PrivateCarry == 0" in timer and "Pattern(1, carry);" in read("Data/Scripts/LWObserverEnvelope.cs")
+    assert "EventSink.Login += new LoginEventHandler(OnLogin);" in read("Data/Scripts/Custom/ThirdParty/Staff Toolbar [2.0]/Toolbar.cs")
+    assert "ResidentRegistry.Create(staff, Trades[i]," in roster and "staff.MoveToWorld(Districts[i], Land);" in roster
+    assert "new Point3D(3010, 1010, 5)" not in roster and "[ObserveClose" not in roster
+    assert meta["world"]["temporaryResidents"] == 11 and meta["world"]["roster"] == list(admin.build.ROLES)
+    for role,x,y,z in admin.build.BRITAIN:
+        assert '"'+role+'"' in roster and f"new Point3D({x}, {y}, {z})" in roster
+    assert "Slots = 128" in station and "new long[77]" in station and "40 : 41" not in station
+    assert all(("Activity["+str(i)+" + ") in station for i in (20,31,42,53,64))
     core = read("Data/System/Source/Main.cs")
     assert "AdminStartup.Fail(e.ExceptionObject as Exception)" in core
     assert "GetExtendedTcpTable" not in core and "AdminLink.Begin();" in core
