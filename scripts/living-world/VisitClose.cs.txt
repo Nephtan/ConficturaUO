@@ -1,0 +1,163 @@
+// One synthetic Administrator on an empty world. No new commands or save dispatch.
+using System;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Commands;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class VisitClose
+    {
+        private const string Output = "_lw/close.tsv";
+        private static PlayerMobile Staff;
+        private static Board Marker;
+        private static int Boot, Opening, Last, Pass;
+        private static bool Arrived, Leaving, Menu;
+        internal static int Begun;
+
+        private static void Need(bool ok)
+        {
+            if (!ok)
+                throw new InvalidOperationException("Unexpected staff save state");
+        }
+
+        private static int Number
+        {
+            get
+            {
+                string published = ResidentStore.Published;
+                return published == null ? 0 : Int32.Parse(published.Substring(0, 16));
+            }
+        }
+
+        private static void Cut(string kind)
+        {
+            Need(Core.Thread == System.Threading.Thread.CurrentThread && Staff != null && !Staff.Deleted &&
+                Staff.AccessLevel == AccessLevel.Administrator && Staff.Player && Staff.Alive &&
+                Staff.Backpack != null && Marker != null && Marker.Parent == Staff.Backpack && Marker.Amount == 8 &&
+                Staff.Account != null && Staff.Account[0] == Staff && Accounts.Count == 1 &&
+                ResidentRegistry.Count == 0 && ResidentRegistry.Healthy && !World.WriteFailed &&
+                Server.Misc.AutoSave.BackupFailure == null && NetState.Instances.Count <= 1);
+            File.AppendAllText(Output, String.Join("\t", new object[] { kind, Stopwatch.GetTimestamp(),
+                Boot, Begun, Number, Pass, Staff.Serial.Value, Staff.Backpack.Serial.Value, Marker.Serial.Value,
+                Marker.Amount, Staff.NetState != null, World.Saving, ResidentStore.Writing, World.CanRestart }) +
+                Environment.NewLine);
+        }
+
+        private static void Published()
+        {
+            ++Pass;
+            if (Last == Opening + Begun || ResidentStore.Writing)
+                return;
+            Need(World.CanRestart && Number == Opening + Begun && Number == Last + 1);
+            Last = Number;
+            Cut("published");
+        }
+
+        private static void Command(CommandEventArgs e)
+        {
+            if (e.Mobile != Staff || !Arrived || Leaving)
+                return;
+            string name = e.Command.ToLowerInvariant();
+            if (name == "bgsave" || name == "save" || name == "admin" || name == "upgradecitysystem")
+            {
+                Need(e.Length == 0);
+                Cut(name);
+            }
+        }
+
+        internal static void Button(Mobile from, NetState sender, int button, bool server)
+        {
+            Need(!Menu && Arrived && Staff == from && sender == Staff.NetState &&
+                button == 2004 && server);
+            Menu = true;
+            Cut("button");
+        }
+
+        internal static void Reply(Mobile from, string notice)
+        {
+            Need(Menu && from == Staff && Staff.NetState != null && World.CanRestart &&
+                notice == "The world has been saved.");
+            Cut("notice");
+        }
+
+        internal static void Start(Account account)
+        {
+            Need(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && !File.Exists(Output) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 &&
+                Boot <= 2 && Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0") &&
+                account != null && account.AccessLevel == AccessLevel.Administrator && !account.Banned &&
+                Accounts.Count == 1 && NetState.Instances.Count == 0 && ResidentRegistry.Healthy &&
+                !DialogueProvider.Available && ResidentRegistry.Count == 0 &&
+                PlayerGovernmentSystem.FileVersion == (Boot < 2 ? "2.21" : "2.3"));
+            if (Boot == 0)
+            {
+                Need(account.Count == 0 && World.Mobiles.Count == 0);
+                Staff = new PlayerMobile();
+                account[0] = Staff;
+                using (new Server.Misc.RegenRates.RatePreview(Staff))
+                    Staff.Player = true;
+                Server.Misc.CharacterCreation.ApplyStartingCaps(Staff);
+                Staff.AccessLevel = AccessLevel.Administrator;
+                Staff.Name = "Orin";
+                Staff.Race = Race.Human;
+                Staff.Body = 400;
+                Staff.Hunger = Staff.Thirst = 20;
+                Staff.InitStats(60, 10, 10);
+                Staff.AddItem(new Shirt());
+                Staff.AddItem(new LongPants());
+                Staff.AddItem(new Shoes());
+                Staff.AddItem(new Backpack { Movable = false });
+                Staff.Backpack.DropItem(new Board(8));
+                Staff.LogoutMap = Map.Sosaria;
+                Staff.LogoutLocation = new Point3D(3290, 1240, 0);
+            }
+            Staff = account[0] as PlayerMobile;
+            Need(account.Count == 1 && Staff != null && Staff.Account == account && Staff.NetState == null &&
+                Staff.Map == Map.Internal && Staff.Backpack != null);
+            Marker = Staff.Backpack.FindItemByType(typeof(Board)) as Board;
+            Last = Opening = Number;
+            Cut("opening");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && Staff == e.Mobile && !Arrived && Staff.Map == Map.Sosaria);
+                Arrived = true;
+                Cut("login");
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(Arrived && Staff == e.Mobile && !Leaving);
+                Leaving = true;
+                Cut("disconnect");
+            };
+            World.SnapshotStarting += delegate
+            {
+                Need(Number == Opening + Begun);
+                ++Begun;
+                Cut("begin");
+            };
+            EventSink.WorldSave += delegate { Cut("hooks"); };
+            World.SnapshotWritten += delegate { Cut("registered"); };
+            Core.Slice += Published;
+            EventSink.Command += Command;
+            Session.Observed += delegate(string cut)
+            {
+                if (cut == "end" || cut == "saved")
+                    Cut(cut);
+            };
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(Boot == 0 || (Boot == 1 && Arrived && Leaving && NetState.Instances.Count == 0));
+            Cut("terminal");
+        }
+    }
+}

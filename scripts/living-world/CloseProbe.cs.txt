@@ -1,0 +1,93 @@
+// Only linked into a private offline build. No worker reads game state.
+using System;
+using System.IO;
+using System.Threading;
+
+namespace Server
+{
+    public static class CloseProbe
+    {
+        public static string Mode;
+        public static int GameThread, Closer, Signals, FailedSignals, Closed, Drained, Forced, Pages;
+        public static int Queued, Announced, Failed, Waiting, Retired, Launched, CrashLaunch;
+        public static bool WrongThread;
+        public static readonly ManualResetEvent ExitDrain = new ManualResetEvent(false);
+        public static readonly ManualResetEvent Held = new ManualResetEvent(false);
+        public static readonly ManualResetEvent Release = new ManualResetEvent(false);
+        public static readonly ManualResetEvent Publishing = new ManualResetEvent(false);
+        public static readonly ManualResetEvent PublishNow = new ManualResetEvent(false);
+
+        public static void Begin(string mode)
+        {
+            GameThread = Thread.CurrentThread.ManagedThreadId;
+            Mode = mode;
+            Signals = FailedSignals = Closed = Drained = Forced = Pages = 0;
+            Queued = Announced = Failed = Waiting = 0;
+            Closer = 0;
+        }
+
+        public static void CheckPage(string path)
+        {
+            if (Path.GetFileName(path) != "Items.bin")
+                return;
+            Interlocked.Increment(ref Pages);
+            if (Mode == "callback")
+                throw new IOException("Injected page failure");
+        }
+
+        public static void Force(FileStream stream)
+        {
+            int id = Thread.CurrentThread.ManagedThreadId;
+            if (Closer != 0 && Closer != id && !(Mode == "disconnect" && Signals == 1 && id == GameThread))
+                WrongThread = true;
+            Closer = id;
+            if (Path.GetFileName(stream.Name) == "Items.bin")
+            {
+                if (Mode == "late" || Mode == "failure" || Mode == "hook" || Mode == "crash" ||
+                    Mode == "shutdown" || Mode == "confirm" || (Mode == "disconnect" && Signals == 0))
+                {
+                    Held.Set();
+                    if (!Release.WaitOne(15000))
+                        throw new TimeoutException();
+                }
+                if (Mode == "failure" || Mode == "inline")
+                    throw new IOException("Injected durable write failure");
+            }
+
+            stream.Flush(true);
+            ++Forced;
+        }
+
+        public static void BeforeWait()
+        {
+            if ((Mode == "crash" || Mode == "shutdown") && Held.WaitOne(0) &&
+                Thread.CurrentThread.ManagedThreadId != GameThread)
+                ExitDrain.Set();
+            if (Mode == "disconnect" && Signals == 0 && Held.WaitOne(0) &&
+                Thread.CurrentThread.ManagedThreadId == GameThread)
+                Release.Set();
+        }
+
+        public static void Publish()
+        {
+            if (Mode == "fast")
+            {
+                Publishing.Set();
+                if (!PublishNow.WaitOne(15000))
+                    throw new TimeoutException();
+            }
+        }
+
+        public static void Broadcast(string text)
+        {
+            if (Thread.CurrentThread.ManagedThreadId != GameThread)
+                WrongThread = true;
+            if (text == "Game save complete.")
+                ++Announced;
+            if (text.StartsWith("World save failed."))
+                ++Failed;
+            if (text.StartsWith("Finishing the world save"))
+                ++Waiting;
+        }
+    }
+}

@@ -294,6 +294,7 @@ def prepare(meta, args, predecessor=None):
         for name in sorted(changes):
             require(((name.startswith(SCRIPT) and name.endswith((".cs", ".csproj"))) or
                      (args.probe == "MarkerFit" and name == "Data/System/Source/Map.cs") or
+                     (close_candidate(args) and name.startswith("Data/System/Source/")) or
                      (args.probe == "CatalogCases" and tuple(args.overlay) in (SELL_PACKET, SALE_CUSTODY)))
                     and (root / name).resolve() == root / name, "Unreviewed candidate path")
             dest = safe(stage / name)
@@ -777,7 +778,16 @@ def party_visit(args):
     return getattr(args, "visit_expedition", False) or getattr(args, "visit_recovery", False)
 
 
+def close_candidate(args):
+    if args.label != "lw415" or args.probe != "Visit" or not getattr(args, "visit_saves", False):
+        return False
+    import visit_close
+    return list(visit_close.INPUTS) == args.overlay
+
+
 def staff_client(label, index):
+    if label == "lw415":
+        return index == 1
     return index in ((1, 2, 3) if label in ("lw392", "lw396") else (1, 2))
 
 
@@ -1033,7 +1043,9 @@ def launch(meta, args, env, index, write):
         require(index in range(3) and write == (index < 2), "Unexpected expedition boot")
         seconds = visit_expedition.seconds[index]
     if getattr(args, "visit_saves", False):
-        if args.label in ("lw392", "lw396"):
+        if close_candidate(args):
+            require(index in range(3) and write == (index < 2), "Unexpected staff closure boot")
+        elif args.label in ("lw392", "lw396"):
             require(index in range(9) and write == (index < 8), "Unexpected paired-save boot")
         else:
             require(index in range(5) and write == (index < 3), "Unexpected staff-save boot")
@@ -1308,7 +1320,11 @@ def launch(meta, args, env, index, write):
                     visit_stations.collect(sys.modules[__name__], event, folder)
                 if getattr(args, "visit_saves", False):
                     import visit_saves
-                    visit_saves.collect(sys.modules[__name__], event, folder)
+                    if close_candidate(args):
+                        import visit_close
+                        visit_close.collect(sys.modules[__name__], event, folder)
+                    else:
+                        visit_saves.collect(sys.modules[__name__], event, folder)
                 if getattr(args, "visit_desk", False):
                     import visit_desk
                     visit_desk.collect(sys.modules[__name__], event, folder)
@@ -2255,8 +2271,8 @@ def main():
         require(args.world == "empty" and args.cold == (not getattr(args, "visit_watch", False)) and
                 args.seconds == (480 if args.visit_party or markets else 300) and
                 args.cpu == "six" and
-                args.arch == "x86" and args.source == "HEAD" and not args.overlay and not args.people and
-                args.periods == 1 and not args.slots, "Sterile player visit only")
+                args.arch == "x86" and args.source == "HEAD" and (not args.overlay or close_candidate(args)) and
+                not args.people and args.periods == 1 and not args.slots, "Sterile player visit only")
     if args.probe == "Census":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not args.people and not args.slots and
@@ -2545,6 +2561,9 @@ def main():
                             continuation_room(used)
                             final_read += args.periods
                     index += 1
+            if close_candidate(args):
+                import visit_close
+                visit_close.retain(sys.modules[__name__], meta, out)
             if args.probe == "MarkerFit":
                 marker_fit.retain_image(sys.modules[__name__], meta, out)
             if args.probe == "CatalogCases" and tuple(args.overlay) in (SELL_PACKET, SALE_CUSTODY):

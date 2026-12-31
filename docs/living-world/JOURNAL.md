@@ -2840,3 +2840,7 @@ The geometric side view adds a passive observer after the real item-presentation
 ## 2026-12-31 11:43 UTC · M4-130 · Kimberly revived once by bandage and once by the healer
 
 A sterile ordinary ClassicUO Player selected the actual resident markers twice. The first wrap restored her. The second completed after healer service with no additional effect. One wrap remained. The same 9 items, toolkit, purse, identity and 66 file hashes survived reload. Keep the silent late completion as a player feedback gap.
+
+## 2026-12-31 12:08 UTC · M4-131 · Verify delayed and failed native writes before timing the game loop
+
+The isolated control suite passed 18 paths and 11 cold reads. A failed page, failed flush, failed inline close, interrupted hook and unavailable publisher each left a recoverable G1. The closure and restart controls intercept process terminals. This records lab tooling for the eight-file candidate over 63a4ffcf, with the matched Release core and native game run still to verify.

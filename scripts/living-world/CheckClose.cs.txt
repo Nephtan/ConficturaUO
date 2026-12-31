@@ -1,0 +1,309 @@
+// Synthetic rotation host only. The two process terminal calls are intercepted in copied source.
+using System;
+using System.IO;
+using System.Reflection;
+using System.Threading;
+using Server;
+using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Mobiles;
+using AutoSave = Server.Misc.AutoSave;
+using CrashGuard = Server.Misc.CrashGuard;
+
+public static partial class CheckRotation
+{
+    private static readonly ManualResetEvent EnterDrain = new ManualResetEvent(false);
+    private static readonly ManualResetEvent LeftDrain = new ManualResetEvent(false);
+    private static Thread Drainer;
+    private static bool DrainedHealthy;
+
+    private static void SetField(Type owner, string name, object value)
+    {
+        owner.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, value);
+    }
+
+    private static void Waiter()
+    {
+        Drainer = new Thread(delegate()
+        {
+            EnterDrain.Set();
+            World.WaitForWriteCompletion();
+            DrainedHealthy = World.CanRestart;
+            LeftDrain.Set();
+        });
+        Drainer.IsBackground = true;
+        Drainer.Start();
+        Need(EnterDrain.WaitOne(5000) && !LeftDrain.WaitOne(100), "early drain return");
+    }
+
+    private static void Status()
+    {
+        if (Core.Slice != null)
+            Core.Slice();
+    }
+
+    private static void CityCase(string mode)
+    {
+        CommandLogging.Enabled = false;
+        CityUpgradeSystem.Initialize();
+        PlayerMobile staff = new PlayerMobile();
+        staff.AccessLevel = AccessLevel.Administrator;
+        Directory.CreateDirectory("Data");
+        string name = "Data/GovernmentVersion.xml";
+        File.WriteAllText(name, "<Version>2.21</Version>");
+        PlayerGovernmentSystem.FileVersion = "2.21";
+        Votes = 0;
+        Veto = mode == "city-before" ? 1 : mode == "city-veto" ? 2 : 0;
+        Need(CommandSystem.Handle(staff, "[UpgradeCitySystem"), "upgrade dispatch");
+        Status();
+        bool ok = mode == "city";
+        Need(Votes == (mode == "city-before" ? 1 : 2) && State.Sequence == (ok ? 2 : 1) &&
+            World.CanRestart && !ResidentStore.Writing && ResidentStore.Failure == null &&
+            File.ReadAllText(name).Contains(ok ? "<Version>2.3</Version>" : "<Version>2.21</Version>") &&
+            CloseProbe.Announced == (ok ? 1 : 0) && CloseProbe.Signals == (ok ? 1 : 0), "city outcome");
+        if (ok)
+        {
+            Record(2);
+            Need(PlayerGovernmentSystem.FileVersion == "2.3" &&
+                CommandSystem.Handle(staff, "[UpgradeCitySystem") && State.Sequence == 2 &&
+                CloseProbe.Signals == 1, "repeated city dispatch");
+        }
+        else
+            Need(PlayerGovernmentSystem.FileVersion == "2.21", "premature memory version");
+    }
+
+    private static void DisconnectCase()
+    {
+        Need(Server.Misc.MyServerSettings.SaveOnCharacterLogout(), "disconnect setting");
+        Announce.Initialize();
+        PlayerMobile actor = new PlayerMobile();
+        AutoSave.Save(true);
+        Need(CloseProbe.Held.WaitOne(5000) && !World.CanRestart && !CloseProbe.Release.WaitOne(0), "disconnect hold");
+        Marker.Amount = 3;
+        World.SnapshotStarting += delegate
+        {
+            Need(CloseProbe.Signals == 1 && CloseProbe.Closed == 6 && CloseProbe.Announced == 1 &&
+                ResidentStore.Published.StartsWith("0000000000000002-"), "earlier generation incomplete");
+        };
+        EventSink.InvokeDisconnected(new DisconnectedEventArgs(actor));
+        Record(3);
+        Status();
+        Need(CloseProbe.Queued == 1 && CloseProbe.Signals == 2 && CloseProbe.Closed == 12 &&
+            CloseProbe.Forced == 12 && CloseProbe.Announced == 2 && !CloseProbe.WrongThread &&
+            CloseProbe.Failed == 0 && CloseProbe.Closer == CloseProbe.GameThread &&
+            CloseProbe.Release.WaitOne(0), "overlapping save or announcement");
+        CheckExit(true);
+    }
+
+    private static void CheckExit(bool ok)
+    {
+        SetField(typeof(CrashGuard), "GenerateReport", false);
+        SetField(typeof(CrashGuard), "SaveBackup", false);
+        Need(!Core.Service && !Core.Closing, "exit setup");
+        CrashedEventArgs args = new CrashedEventArgs(new Exception());
+        CrashGuard.CrashGuard_OnCrash(args);
+        Need(args.Close && CloseProbe.CrashLaunch == (ok ? 1 : 0), "crash decision");
+        Core.Kill(true);
+        Need(Core.Closing && CloseProbe.Retired == 1 && CloseProbe.Launched == (ok ? 1 : 0), "restart decision");
+    }
+
+    private static void DuringClose(bool crash)
+    {
+        AutoSave.Save(true);
+        Need(CloseProbe.Held.WaitOne(5000) && !World.CanRestart, "terminal hold");
+        SetField(typeof(CrashGuard), "GenerateReport", false);
+        SetField(typeof(CrashGuard), "SaveBackup", false);
+        bool refused = false;
+        EventSink.Crashed += delegate
+        {
+            World.Save();
+            refused = Core.Closing && State.Sequence == 2 && CloseProbe.Signals == 0;
+        };
+        CrashGuard.Initialize();
+        Thread stop = new Thread(delegate()
+        {
+            if (crash)
+                typeof(Core).GetMethod("CurrentDomain_UnhandledException", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { null, new UnhandledExceptionEventArgs(new Exception("Synthetic"), true) });
+            else
+                Core.Kill(true);
+        });
+        stop.IsBackground = true;
+        stop.Start();
+        try
+        {
+            Need(CloseProbe.ExitDrain.WaitOne(5000) && Core.Closing && !stop.Join(100) &&
+                CloseProbe.Signals == 0 && CloseProbe.Retired == 0 && CloseProbe.Launched == 0 &&
+                CloseProbe.CrashLaunch == 0 && (!crash || refused), "premature terminal");
+        }
+        finally
+        {
+            CloseProbe.Release.Set();
+        }
+        Need(stop.Join(10000) && World.CanRestart && CloseProbe.Closed == 6 &&
+            CloseProbe.Forced == 6 && CloseProbe.Signals == 1 && CloseProbe.CrashLaunch == (crash ? 1 : 0) &&
+            CloseProbe.Launched == (crash ? 0 : 1) && CloseProbe.Retired == (crash ? 0 : 1) &&
+            !CloseProbe.WrongThread, "terminal settle");
+        Record(2);
+    }
+
+    private static void StrategyCase(bool dual)
+    {
+        SetField(typeof(Core), "m_ProcessorCount", dual ? 6 : 1);
+        SetField(typeof(Core), "m_MultiProcessor", dual);
+        Need(SaveStrategy.Acquire().GetType() == (dual ? typeof(DualSaveStrategy) : typeof(StandardSaveStrategy)),
+            "unchanged strategy");
+        AutoSave.Save(true);
+        Record(2);
+        Oldest(1, 1);
+        Write(3, true);
+        Need(World.CanRestart && CloseProbe.Queued == 0 && CloseProbe.Signals == 2 &&
+            CloseProbe.FailedSignals == 0 && CloseProbe.Announced == 1 &&
+            CloseProbe.Failed == 0 && !CloseProbe.WrongThread, "strategy signals");
+    }
+
+    private static void CloseCases(string mode)
+    {
+        SetField(typeof(Core), "m_Thread", Thread.CurrentThread);
+        SetField(typeof(Core), "m_ProcessorCount", Environment.ProcessorCount);
+        SetField(typeof(Core), "m_MultiProcessor", Environment.ProcessorCount > 1);
+        Need(SaveStrategy.Acquire() is ParallelSaveStrategy && FileOperations.Concurrency == 1, "native Parallel");
+        CloseProbe.Begin("synchronous");
+        Write(1, true);
+        Need(World.CanRestart && CloseProbe.Queued == 0 && CloseProbe.Closed == 6 &&
+            CloseProbe.Signals == 1 && CloseProbe.FailedSignals == 0 &&
+            CloseProbe.Closer == CloseProbe.GameThread && CloseProbe.Forced == 6, "inline first write");
+        Marker.Amount = 2;
+        File.WriteAllText("Info/News.txt", "before-2");
+        CloseProbe.Begin(mode);
+        if (mode == "standard" || mode == "dual")
+        {
+            StrategyCase(mode == "dual");
+            Counters(mode);
+            return;
+        }
+        if (mode == "confirm")
+        {
+            string notice;
+            Need(AutoSave.ConfirmSave(delegate
+            {
+                AutoSave.Save(true);
+                Need(CloseProbe.Held.WaitOne(5000) && !World.CanRestart &&
+                    CloseProbe.Announced == 0, "confirm still pending");
+                CloseProbe.Release.Set();
+            }, true, out notice), "confirmation required");
+            Need(CloseProbe.Announced == 1 && CloseProbe.Signals == 1 && CloseProbe.Closed == 6,
+                "confirmed announcement before exit");
+            CheckExit(true);
+            Record(2);
+            Counters(mode);
+            return;
+        }
+        if (mode == "shutdown" || mode == "crash")
+        {
+            DuringClose(mode == "crash");
+            Counters(mode);
+            return;
+        }
+        if (mode == "disconnect")
+        {
+            DisconnectCase();
+            Counters(mode);
+            return;
+        }
+        if (mode.StartsWith("city"))
+        {
+            CityCase(mode);
+            Counters(mode);
+            return;
+        }
+
+        string prior = ResidentStore.Published;
+        bool fast = mode == "fast";
+        bool inline = mode == "inline";
+        bool late = mode == "late" || mode == "failure" || mode == "hook";
+        bool broken = mode == "failure" || mode == "callback" || inline;
+        bool healthy = !broken && mode != "hook" && mode != "publisher";
+        if (fast)
+            EventSink.WorldSave += delegate
+            {
+                World.WaitForNativeWrites();
+                Need(World.Saving && !World.CanRestart && CloseProbe.Signals == 1, "fast close before hook");
+                Waiter();
+            };
+        if (mode == "hook")
+            EventSink.WorldSave += delegate { throw new IOException("Injected hook"); };
+
+        bool threw = false;
+        try
+        {
+            try
+            {
+                AutoSave.Save(!inline);
+            }
+            catch (Exception ex)
+            {
+                Need((inline && ex is IOException) ||
+                    (mode == "hook" && ex.InnerException is IOException) ||
+                    (mode == "decay" && ex is IOException), "unexpected exception");
+                threw = true;
+            }
+            Need(threw == (inline || mode == "hook" || mode == "decay"), "wrong caller result");
+            if (late || fast)
+            {
+                Need((late ? CloseProbe.Held : CloseProbe.Publishing).WaitOne(5000), "missing hold");
+                if (late)
+                    Waiter();
+                Status();
+                Need(ResidentStore.Published == prior && File.Exists("ShardfolkState/pending") &&
+                    ResidentStore.Writing && !World.CanRestart && !LeftDrain.WaitOne(0) &&
+                    CloseProbe.Announced == 0 && CloseProbe.Failed == 0 &&
+                    CloseProbe.Waiting == (threw ? 0 : 1) && CloseProbe.Signals == (fast ? 1 : 0) &&
+                    CloseProbe.FailedSignals == 0, "early completion");
+            }
+        }
+        finally
+        {
+            CloseProbe.Release.Set();
+            CloseProbe.PublishNow.Set();
+        }
+        if (Drainer != null)
+            Need(Drainer.Join(10000) && LeftDrain.WaitOne(0) && DrainedHealthy == healthy, "final drain");
+        World.WaitForWriteCompletion();
+        Status();
+        Status();
+        Need(CloseProbe.Queued == (inline ? 0 : 1) && CloseProbe.Drained == 6 &&
+            CloseProbe.Forced == (broken ? 5 : 6) && CloseProbe.Closed == 6 && CloseProbe.Pages == 1 &&
+            CloseProbe.Signals == (broken ? 0 : 1) && CloseProbe.FailedSignals == (broken ? 1 : 0) &&
+            !CloseProbe.WrongThread && (CloseProbe.GameThread == CloseProbe.Closer) == (inline || mode == "refusal") &&
+            CloseProbe.Announced == (healthy && !threw ? 1 : 0) && CloseProbe.Failed == (!healthy && !threw ? 1 : 0) &&
+            World.CanRestart == healthy && World.WriteFailed == (broken || mode == "hook"), "close result");
+
+        if (healthy)
+        {
+            Record(2);
+            Oldest(1, 1);
+        }
+        else
+        {
+            Need(ResidentStore.Published == prior && File.ReadAllText("ShardfolkState/HEAD") == File.ReadAllText("cut-1") &&
+                !File.Exists("ShardfolkState/PREVIOUS") && File.Exists("ShardfolkState/pending") &&
+                Directory.GetDirectories("ShardfolkState").Length == 1 &&
+                Directory.GetDirectories(Root, ".w-*").Length == 1 && Directory.GetDirectories(Root).Length == 1 &&
+                (mode == "hook" || inline || ResidentStore.Failure != null), "failure evidence");
+            string notice;
+            Need(!AutoSave.ConfirmSave(AutoSave.Save, true, out notice) && State.Sequence == 2 &&
+                ResidentStore.Published == prior && !World.CanRestart, "refuse later write");
+        }
+        CheckExit(healthy);
+        Counters(mode);
+    }
+
+    private static void Counters(string mode)
+    {
+        Console.WriteLine(String.Join(" ", new object[] { "CLOSE", mode, CloseProbe.Queued,
+            CloseProbe.Closer == CloseProbe.GameThread ? 1 : 0, CloseProbe.Drained, CloseProbe.Forced,
+            CloseProbe.Closed, CloseProbe.Signals, CloseProbe.FailedSignals, CloseProbe.Waiting,
+            CloseProbe.Announced, CloseProbe.Failed, CloseProbe.Launched, CloseProbe.CrashLaunch, CloseProbe.Retired }));
+    }
+}

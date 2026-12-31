@@ -31,6 +31,9 @@ rotation_faults = sys.argv[1:] == ["--rotation-faults"]
 rotation_console = sys.argv[1:] == ["--rotation-console"]
 rotation_exits = sys.argv[1:] == ["--rotation-exits"]
 rotation_conversion = sys.argv[1:] == ["--rotation-conversion"]
+rotation_close = sys.argv[1:] == ["--close-cases"]
+if rotation_close:
+    import check_close
 if rotation_faults or rotation_console or rotation_exits or rotation_conversion:
     sys.argv[1:] = ["CheckRotation"]
 lab.preflight()
@@ -47,6 +50,8 @@ with lab.exclusive():
             compiler = lab.MSBUILD.parent / "Roslyn/csc.exe"
             refs = [entry.attrib["Include"] + ".dll" for entry in project.findall(".//{*}Reference")]
             files = [base / unquote(entry.attrib["Include"]) for entry in project.findall(".//{*}Compile")]
+            if rotation_close:
+                check_close.core(lab, files, base)
             if sys.argv[1:] == ["Session", "Slots", "LoopTown"]:
                 import loop_town
                 target = lab.safe(lab.stage / "Main.cs")
@@ -454,7 +459,9 @@ with lab.exclusive():
                     target.write_bytes(code.encode("utf8"))
                     files[files.index(source)] = target
                     lab.require(source not in files, "Original exit handler also registered")
-            for probe in sys.argv[1:]:
+            if rotation_close:
+                check_close.scripts(lab, files)
+            for probe in ([] if rotation_close else sys.argv[1:]):
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
                 dest = lab.stage / (probe + ".cs")
                 prefix = b"#define CONSOLE_INTERCEPTED\n" if rotation_console or rotation_exits or rotation_conversion else b""
@@ -474,9 +481,9 @@ with lab.exclusive():
         response.write_text("\n".join(lines) + "\n", "utf-8-sig")
         lab.command([str(compiler), "/noconfig", "@" + response.name], key + ".log", settings)
         print("Compiled", key, len(files), "inputs", flush=True)
-    if sys.argv[1:] == ["CheckRotation"]:
+    if rotation_close or sys.argv[1:] == ["CheckRotation"]:
         import check_rotation
-        check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console, rotation_exits, rotation_conversion)
+        check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console, rotation_exits, rotation_conversion, rotation_close)
     if outings or builds:
         if builds:
             for config in ("Data/Shardfolk/Routines.cfg","Data/Shardfolk/Commerce.cfg"):

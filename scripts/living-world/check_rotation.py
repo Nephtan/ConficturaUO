@@ -7,7 +7,7 @@ from check_backup_package import NATIVE, inventory, package
 from check_backup_slot import catalogue, paired, slot
 
 
-def run(lab, compiler, env, faults, console, exits, conversion):
+def run(lab, compiler, env, faults, console, exits, conversion, closes=False):
     source = lab.stage / "RotationHost.cs"
     source.write_text("class Host { static void Main(string[] a) { CheckRotation.Run(a[0]); } }\n", "ascii")
     lab.command([str(compiler),"/noconfig","/nologo","/platform:x86","/target:exe","/reference:Core.exe",
@@ -38,6 +38,8 @@ def run(lab, compiler, env, faults, console, exits, conversion):
         if scenario in ("cmd-veto", "cmd-backup"):
             reason = "World saved, backup rotation paused" if scenario == "cmd-backup" else "No new world save"
             lab.require("Shutdown canceled. "+reason in output, "Wrong console refusal")
+        if closes:
+            check_close.observe(lab, scenario, output)
         print("PASS",scenario,flush=True)
 
     def empty(scenario):
@@ -50,6 +52,43 @@ def run(lab, compiler, env, faults, console, exits, conversion):
 
     def pin(n):
         return (root/("cut-"+str(n))).read_text("ascii").split()[1]
+
+    if closes:
+        import check_close
+        from check_backup_package import verify
+        for scenario in check_close.CASES:
+            root = empty("close-" + scenario)
+            if scenario in ("late", "fast", "refusal", "shutdown", "crash", "confirm"):
+                def image():
+                    return {p.relative_to(root).as_posix():lab.sha(lab.safe(p))
+                            for d in ("Saves", "ShardfolkState") for p in (root/d).rglob("*") if p.is_file()}
+                before = image()
+                lab.require(len(before) == 66 and verify(before, pin(2), pin(1)), "Unexpected synthetic pair")
+                execute(root, "read")
+                lab.require(before == image(), "Cold read altered evidence")
+            elif scenario in ("failure", "callback", "inline", "hook", "publisher"):
+                # Never repair the failed directory in place. Recover G1 using only
+                # the prior HEAD, its archive and the old native files held in staging.
+                key = (root/"cut-1").read_text("ascii").split()[0]
+                prior = root/"Backups/Paired"/(".w-" + key[17:])
+                cold = lab.safe(lab.stage / ("recovered-" + scenario))
+                (cold/"Info").mkdir(parents=True)
+                (cold/"ShardfolkState").mkdir()
+                shutil.copytree(root/"ShardfolkState"/key, cold/"ShardfolkState"/key)
+                for name in ("ShardfolkState/HEAD", "Info/colors.set", "marker"):
+                    shutil.copyfile(root/name, cold/name)
+                for name in NATIVE:
+                    target = cold/name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(prior / name[6:], target)
+                def recovered():
+                    return {p.relative_to(cold).as_posix():lab.sha(lab.safe(p))
+                            for d in ("Saves", "ShardfolkState") for p in (cold/d).rglob("*") if p.is_file()}
+                before = recovered()
+                lab.require(len(before) == 43 and verify(before, pin(1)), "Unverified prior cut")
+                execute(cold, "recover")
+                lab.require(recovered() == before, "Cold recovery changed evidence")
+        return
 
     if conversion:
         scenarios = ("before", "after", "ambiguous", "cross", "stabled", "virtue", "public", "interrupted", "writer", "convert")

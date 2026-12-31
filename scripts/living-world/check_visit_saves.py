@@ -35,7 +35,8 @@ def preflight(trial=trial, expected_sources=5, source_key="savesInputs"):
             pass
     args, = options
     assert args.arch == "x86" and args.source == "HEAD" and args.world == "empty" and args.cpu == "six"
-    assert args.cold and args.periods == 1 and not args.people and not args.slots and not args.overlay
+    assert args.cold and args.periods == 1 and not args.people and not args.slots
+    assert not args.overlay or lab.close_candidate(args)
     meta = dict(args=vars(args), boots=[])
 
     def scripts_only(lab, meta, env):
