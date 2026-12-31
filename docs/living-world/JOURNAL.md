@@ -2916,3 +2916,7 @@ lw424 at 2380c0c4 finished with 31 drained saves, a matched cold G31 and six ver
 ## 2026-12-31 14:21 UTC · M4-149 · Pin the native Release image check for queued pages
 
 Verified two source digests, uninstrumented source inventory and offline script input digest. Ten queue controls and eighteen closure cases passed. The two candidate core edits remain beside this test registration for the matching build. No runtime or release credit yet.
+
+## 2026-12-31 14:25 UTC · M4-150 · Adopt queued page initiation on the tested Release x86 build
+
+lw425 compiled the 123-input uninstrumented core and staged scripts on three isolated boots. G1 background, G2 synchronous and read-only G2 passed, including original eleven files, all 22 predecessor hashes, 66/66 cold files. Release x86 root 7bf24b5c43f6696eef4d6a95c81e38c7997f49d87d8e248d1f70944aa5ead1d3 came from that exact test. No live access or performance comparison from two first saves.

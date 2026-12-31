@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T14:21:47Z",
-  "resume": "Run lw425 as recorded in M4.md. If the two real saves and read-only third boot pass, verify retained native exe, all core inputs and absence of a root process. Commit the exact source, binary and evidence together. Capture bills before the next timed G31 and on cold entry.",
+  "updated": "2026-12-31T14:25:34Z",
+  "resume": "Match the updated parallel saver on 0/25 full-world copies over 30 warm autosaves each. Compare with lw416 and check sealed transaction rows at capture, on disk and on first read. Include player interaction in the next inhabited town visit, keeping direct, player-stall and NPC commerce distinct.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -84,7 +84,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     },
     {
@@ -111,7 +112,8 @@
         "M4-105",
         "M4-106",
         "M4-116",
-        "M4-132"
+        "M4-132",
+        "M4-150"
       ]
     },
     {
@@ -932,7 +934,8 @@
         "M4-146",
         "M4-147",
         "M4-148",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     }
   ],
@@ -971,7 +974,8 @@
         "M4-105",
         "M4-106",
         "M4-132",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     },
     "runtimeCompile": {
@@ -1042,7 +1046,8 @@
         "M4-144",
         "M4-146",
         "M4-148",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     },
     "projectTruth": {
@@ -1061,7 +1066,8 @@
         "M4-105",
         "M4-106",
         "M4-116",
-        "M4-132"
+        "M4-132",
+        "M4-150"
       ]
     },
     "upstreamParity": {
@@ -2651,7 +2657,8 @@
         "M4-146",
         "M4-147",
         "M4-148",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     },
     "restoreRollback": {
@@ -2866,7 +2873,8 @@
         "M4-146",
         "M4-147",
         "M4-148",
-        "M4-149"
+        "M4-149",
+        "M4-150"
       ]
     },
     "cleanShutdown": {
@@ -15752,6 +15760,13 @@
       "utc": "2026-12-31T14:21:47Z",
       "summary": "Pin the native Release image check for queued pages",
       "receipts": []
+    },
+    "M4-150": {
+      "utc": "2026-12-31T14:25:34Z",
+      "summary": "Adopt queued page initiation on the tested Release x86 build",
+      "receipts": [
+        "lw425.json.gz"
+      ]
     }
   }
 }

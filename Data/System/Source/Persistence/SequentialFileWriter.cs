@@ -32,6 +32,7 @@ namespace Server
         private FileQueue fileQueue;
 
         private AsyncCallback writeCallback;
+        private readonly WaitCallback startPage;
 
         private SaveMetrics metrics;
 
@@ -43,7 +44,7 @@ namespace Server
         {
         }
 
-        internal SequentialFileWriter(string path, SaveMetrics metrics, bool keepCached)
+        internal SequentialFileWriter(string path, SaveMetrics metrics, bool keepCached, bool backgroundPages = false)
         {
             if (path == null)
             {
@@ -61,6 +62,9 @@ namespace Server
             else
                 fileStream = FileOperations.OpenSequentialStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
 
+            if (forceFlush && backgroundPages)
+                startPage = new WaitCallback(StartPage);
+
             fileQueue = new FileQueue(Math.Max(1, FileOperations.Concurrency), FileCallback);
         }
 
@@ -72,6 +76,27 @@ namespace Server
 
         private void FileCallback(FileQueue.Chunk chunk)
         {
+            // A file extension can block even before BeginWrite returns. The queue
+            // owns one active page until its callback commits, including queued starts.
+            if (startPage != null)
+            {
+                try
+                {
+                    if (ThreadPool.QueueUserWorkItem(startPage, chunk))
+                        return;
+                }
+                catch (NotSupportedException)
+                {
+                    // No work item was accepted. Start the same page here.
+                }
+            }
+
+            StartPage(chunk);
+        }
+
+        private void StartPage(object state)
+        {
+            FileQueue.Chunk chunk = (FileQueue.Chunk)state;
             if (FileOperations.AreSynchronous)
             {
                 try

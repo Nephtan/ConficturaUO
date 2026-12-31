@@ -83,7 +83,7 @@ namespace Server
             bool complete = false;
             try
             {
-                OpenFiles();
+                OpenFiles(permitBackgroundWrite);
                 try
                 {
                     for (int i = 0; i < consumers.Length; ++i)
@@ -189,16 +189,16 @@ namespace Server
             bfw.Close();
         }
 
-        private void OpenFiles()
+        private void OpenFiles(bool backgroundPages)
         {
-            itemData = new SequentialFileWriter(World.ItemDataPath, metrics, true);
-            itemIndex = new SequentialFileWriter(World.ItemIndexPath, metrics, true);
+            itemData = new SequentialFileWriter(World.ItemDataPath, metrics, true, backgroundPages);
+            itemIndex = new SequentialFileWriter(World.ItemIndexPath, metrics, true, backgroundPages);
 
-            mobileData = new SequentialFileWriter(World.MobileDataPath, metrics, true);
-            mobileIndex = new SequentialFileWriter(World.MobileIndexPath, metrics, true);
+            mobileData = new SequentialFileWriter(World.MobileDataPath, metrics, true, backgroundPages);
+            mobileIndex = new SequentialFileWriter(World.MobileIndexPath, metrics, true, backgroundPages);
 
-            guildData = new SequentialFileWriter(World.GuildDataPath, metrics, true);
-            guildIndex = new SequentialFileWriter(World.GuildIndexPath, metrics, true);
+            guildData = new SequentialFileWriter(World.GuildDataPath, metrics, true, backgroundPages);
+            guildIndex = new SequentialFileWriter(World.GuildIndexPath, metrics, true, backgroundPages);
 
             WriteCount(itemIndex, World.Items.Count);
             WriteCount(mobileIndex, World.Mobiles.Count);
