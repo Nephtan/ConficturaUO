@@ -2884,3 +2884,7 @@ Kept the failed five-target contract at 69bfc4fb. The original host assertion fa
 ## 2026-12-31 13:20 UTC · M4-141 · Registered separate elementalist and mage controls
 
 Only the missing schools from lw419 and two additional ordinary activation routes each. Isolated compiler checks for soul then magus both built 6,777 staged scripts under 48c7820e with existing warnings and the same inputs 06bcd467e27975679861eb97132080f9790c4b21205e567f03a8c5a7c60a5afa. Initial empty pin rejected, second specialist matched. Both predicted positive rows and all 42 adverse mutations passed their reader checks. No runtime claim.
+
+## 2026-12-31 13:30 UTC · M4-142 · Six specialist rescues held through restart
+
+lw420 and lw421 passed their real Player visits on separate local worlds. A scroll, command and elemental book restored three patients. A wand, spell bar and regular spellbook restored three more. Payments, remaining supplies, same bodies and both 66-file reads reconcile. The consolidated M4 evidence distinguishes common targeting, area aid, untested shortcut interfaces and the partial lw419 record. Corrected the missing M4-135 script digest from lw417 without changing that failure.
