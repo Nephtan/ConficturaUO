@@ -2736,3 +2736,7 @@ lw396 at c2a735af closed with eight generations and a read-only ninth boot. I us
 ## 2026-12-31 07:41 UTC · M4-104 · An archer takes a party break, a crafter visits both shops
 
 lw397 at c9831dc1 passed a local player visit, two saves and two cold entries. Talk, invitation and removal used ClassicUO. The empty-quiver archer took one party seat during rest, approached, then patrolled three positions and resumed drills after release. The crafter reached the carpenter and tailor twice each without invoking a sidestep. Five server replies, four personally seen. All 1,768 item rows and all 66 final file hashes matched. Retain 20 overlapping handle annotations, no sustained-load conclusion. The archived checker and both older invitation checks passed.
+
+## 2026-12-31 07:52 UTC · M4-105 · New resident builds from the December aggregate
+
+The anonymous table matches all 32 grouped weights, medians and clothing cues. Keep role and school first, native 50/50 skills, 175 points, room for armor and unchanged existing people. Offline tests built 256 dressed bodies across the full table. The corrected project and native empty-world startup use the same five overlays. No actual admission or kit claim.

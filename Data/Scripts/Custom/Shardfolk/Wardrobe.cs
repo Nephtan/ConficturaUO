@@ -28,27 +28,41 @@ namespace Server.Custom.Confictura.Shardfolk
                 piece.Delete();
         }
 
-        internal static void Start(ResidentMobile body, ResidentRecord person, int hue)
+        internal static void Start(ResidentMobile body, ResidentRecord person, int hue, ResidentBuild build)
         {
             if (person.DressVersion != 0 || person.Gear.Count != 1 || body.Backpack == null ||
                 body.Backpack.Serial != person.Gear[0])
                 throw new InvalidOperationException("Unrecognized initial clothing state.");
 
+            // Keep a trade color and vary one coordinated accent. Field styles use ordinary
+            // work clothing, without bestowing the armor worn by established players.
+            int pattern = DailyLife.Trait(person, 141, Int32.MaxValue) >> 12;
+            int accent = 1102 + pattern % 8;
+            if ((pattern & 8) != 0)
+                hue = accent;
+            bool light = build.Dress == ResidentBuild.Style.Light;
             bool fancy = person.Job == "Merchant" || person.Job == "Socialite" || person.Trade == "Tailoring";
             Wear(body, person, fancy ? (BaseClothing)new FancyShirt(hue) : new Shirt(hue));
-            Wear(body, person, new LongPants(Trim(person, 70)));
-            int leather = Trim(person, 71);
-            if (person.Job == "Miner")
+            Wear(body, person, new LongPants(build.Dress == ResidentBuild.Style.Field ? 1109 : Trim(person, 70)));
+            int leather = accent;
+            if (person.Job == "Miner" && !light)
                 Wear(body, person, new ThighBoots(leather));
             else if (person.Job == "Mage")
                 Wear(body, person, new Sandals(leather));
-            else if (fancy || person.Trade == "Tinkering")
+            else if (light || fancy || person.Trade == "Tinkering")
                 Wear(body, person, new Shoes(leather));
             else
                 Wear(body, person, new Boots(leather));
             if (person.Gear.Count != 4)
                 throw new InvalidOperationException("Required starting outfit did not fit.");
             Finish(body, person);
+            if (build.Dress == ResidentBuild.Style.Outer && body.FindItemOnLayer(Layer.Cloak) == null)
+                Wear(body, person, new Cloak(accent));
+            // Leave the helmet layer free for the two trades that buy armor.
+            else if (!light && person.Job != "Mage" && person.Job != "Adventurer" &&
+                body.FindItemOnLayer(Layer.Helm) == null && (pattern & 16) != 0)
+                Wear(body, person, person.Trade == "Tailoring" ?
+                    (BaseClothing)new WideBrimHat(hue) : new Bandana(accent));
         }
 
         internal static void Finish(ResidentMobile body, ResidentRecord person)

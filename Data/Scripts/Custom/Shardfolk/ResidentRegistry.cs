@@ -588,16 +588,16 @@ namespace Server.Custom.Confictura.Shardfolk
                 else if (gathering == "Woodcutter")
                     r.Trade = FieldWork.TimberTrade;
                 body.Title = "the " + FieldWork.Occupation(r).ToLowerInvariant();
-                body.RawStr = 70;
-                body.RawDex = 55;
-                body.RawInt = 50;
+                int color = DailyLife.Prepare(body, r, craft);
+                ResidentBuild build = ResidentBuild.Select(r);
+                build.Start(body);
                 // Same starting needs as CharacterCreation. Never refill on login or restart.
                 body.Hunger = body.Thirst = 20;
                 body.Hits = body.HitsMax;
                 body.Stam = body.StamMax;
                 body.Mana = body.ManaMax;
                 Dress(body, r, new Backpack());
-                Wardrobe.Start(body, r, DailyLife.Prepare(body, r, craft));
+                Wardrobe.Start(body, r, color, build);
                 if (body.Backpack == null || body.BankBox == null || body.BankBox.Parent != body)
                     throw new InvalidDataException();
                 body.MoveToWorld(place, map);

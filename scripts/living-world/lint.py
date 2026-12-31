@@ -11,7 +11,8 @@ import lab
 community = '--community-compile' in sys.argv
 level_items = sys.argv[1:] == ['--level-items']
 outings = sys.argv[1:] == ["--outings"]
-if level_items or outings:
+builds = sys.argv[1:] == ["--builds"]
+if level_items or outings or builds:
     del sys.argv[1:]
 carry = '--smith-carry' in sys.argv
 return_tool = '--tool-return' in sys.argv
@@ -452,8 +453,8 @@ with lab.exclusive():
                 lab.require(suite is None and len(files)==len(set(files)), "Ambiguous compile inputs")
                 from check_community_paths import check_sources
                 check_sources(lab, meta, files)
-            if outings:
-                files.append(lab.here/"CheckOutings.cs.txt")
+            if outings or builds:
+                files.append(lab.here/("CheckOutings.cs.txt" if outings else "CheckBuilds.cs.txt"))
             args = ["/target:library", "/out:Scripts.dll", "/define:Framework_2_0"]
         lines = ["/nologo", "/unsafe", "/optimize+", "/warn:2"] + args
         lines.extend('/reference:"' + ref + '"' for ref in refs)
@@ -465,18 +466,24 @@ with lab.exclusive():
     if sys.argv[1:] == ["CheckRotation"]:
         import check_rotation
         check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console, rotation_exits, rotation_conversion)
-    if outings:
+    if outings or builds:
+        if builds:
+            config = "Data/Shardfolk/Routines.cfg"
+            target = lab.safe(lab.stage/config)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(lab.root/config, target)
         for asset in ("Data/Files/tiledata.mul", "OrbServerSDK.dll", "UOArchitectInterface.dll"):
             src = lab.root/asset
             lab.require(lab.git("hash-object", asset) == lab.git("rev-parse", "HEAD:"+asset), "Control asset")
             shutil.copyfile(src, lab.safe(lab.stage/src.name))
         host = lab.safe(lab.stage/"Outings.cs")
-        host.write_text("class Test { static void Main() { LW.CheckOutings.Run(); } }")
+        control = "Outings" if outings else "Builds"
+        host.write_text("class Test { static void Main() { LW.Check" + control + ".Run(); } }")
         lab.command([str(legacy), "/nologo", "/target:exe", "/platform:x86", "/reference:Core.exe",
                      "/reference:Scripts.dll", "/out:Outings.exe", host.name], "outings-build.log", settings)
         lab.command([str(lab.stage/"Outings.exe")], "outings.log", settings)
         receipt = (lab.stage/"outings.log").read_text()
-        lab.require("Outings passed" in receipt and not (lab.stage/"Saves").exists(), "Outing control")
+        lab.require(control + " passed" in receipt and not (lab.stage/"Saves").exists(), "Outing control")
         print(receipt.strip())
     if level_items:
         import check_level_items

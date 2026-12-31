@@ -254,7 +254,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal const int StartingSkill = 50;
 
-        private static bool StartingPair(ResidentRecord person, bool fresh, out SkillName main, out SkillName partner)
+        internal static bool StartingPair(ResidentRecord person, bool fresh, out SkillName main, out SkillName partner)
         {
             main = Roles[person.Job].Skill;
             partner = main;

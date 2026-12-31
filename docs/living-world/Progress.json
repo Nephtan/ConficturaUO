@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T07:41:35Z",
-  "resume": "Admit role-ready residents using grouped builds, personal kit inside the original grant, sensible local openings and honest quiet alternatives. Close mixed population and persistent custody on the integrated candidate.",
+  "updated": "2026-12-31T07:52:54Z",
+  "resume": "Bind a usable modest starter kit inside the existing grant, then close custody, placement, quiet routines and the community trial.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -62,7 +62,8 @@
         "Iron-42",
         "Iron-44",
         "Iron-47",
-        "M4-64"
+        "M4-64",
+        "M4-105"
       ]
     },
     {
@@ -85,7 +86,8 @@
         "M4-50",
         "M4-53",
         "M4-54",
-        "M4-57"
+        "M4-57",
+        "M4-105"
       ]
     },
     {
@@ -530,7 +532,8 @@
         "M4-22",
         "M4-85",
         "M4-96",
-        "M4-97"
+        "M4-97",
+        "M4-105"
       ]
     },
     {
@@ -828,7 +831,8 @@
         "QA1",
         "V10",
         "M4-24",
-        "M4-76"
+        "M4-76",
+        "M4-105"
       ]
     },
     "runtimeCompile": {
@@ -877,7 +881,8 @@
         "M4-45",
         "M4-50",
         "M4-54",
-        "M4-76"
+        "M4-76",
+        "M4-105"
       ]
     },
     "projectTruth": {
@@ -892,7 +897,8 @@
         "M4-24",
         "M4-29",
         "M4-46",
-        "M4-47"
+        "M4-47",
+        "M4-105"
       ]
     },
     "upstreamParity": {
@@ -1153,7 +1159,8 @@
         "M2-M19",
         "M2-M21",
         "M2-M22",
-        "M2-M23"
+        "M2-M23",
+        "M4-105"
       ]
     },
     "earnedPrivateHomes": {
@@ -15161,6 +15168,15 @@
       "summary": "An archer takes a party break, a crafter visits both shops",
       "receipts": [
         "lw397.json.gz"
+      ]
+    },
+    "M4-105": {
+      "utc": "2026-12-31T07:52:54Z",
+      "summary": "New resident builds from the December aggregate",
+      "receipts": [
+        "ide12.json",
+        "ide13.json",
+        "lw398.json.gz"
       ]
     }
   }

@@ -1,0 +1,131 @@
+// Disposable constructors only. No accounts, actors, map placement or saved bodies.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+
+namespace LW
+{
+    public static class CheckBuilds
+    {
+        private static void Check(bool pass, string label)
+        {
+            if (!pass)
+                throw new InvalidOperationException(label);
+        }
+
+        private static BaseWeapon Weapon(SkillName skill)
+        {
+            switch (skill)
+            {
+                case SkillName.Swords: return new Longsword();
+                case SkillName.Fencing: return new Kryss();
+                case SkillName.Bludgeoning: return new Club();
+                case SkillName.Marksmanship: return new Bow();
+                case SkillName.Lumberjacking: return new Hatchet();
+            }
+            return null;
+        }
+
+        private static string Make(ResidentRecord profile, int craft, ResidentBuild group, bool female)
+        {
+            ResidentMobile body = new ResidentMobile("sample", profile.Id, profile.Incarnation);
+            body.Body = female ? 401 : 400;
+            body.Female = female;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(body);
+            int hue = DailyLife.Prepare(body, profile, craft);
+            Check(ResidentBuild.Select(profile) == group, "Choice changed");
+            group.Start(body);
+            SkillName a, b;
+            Check(DailyLife.StartingPair(profile, true, out a, out b) && a != b &&
+                body.Skills[a].BaseFixedPoint == 500 && body.Skills[b].BaseFixedPoint == 500 &&
+                body.Skills.GetBaseTotal() == (profile.Job == "Adventurer" ? 1200 : 1000), "Opening skills");
+            Check(body.RawStr + body.RawDex + body.RawInt == 175 && body.StatCap >= 175 &&
+                Math.Min(body.RawStr, Math.Min(body.RawDex, body.RawInt)) >= 25, "Stats");
+            BaseWeapon weapon = Weapon(a == SkillName.Healing ? b : a);
+            if (weapon != null)
+            {
+                Check(WorkGear.CanSwing(body, weapon) && weapon.CanEquip(body), weapon.GetType().Name);
+                weapon.Delete();
+            }
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            body.AddItem(pack);
+            profile.Gear.Add(pack.Serial);
+            Wardrobe.Start(body, profile, hue, group);
+            IssuedPiece.Validate(body, profile);
+            Check(profile.Gear.Count >= 5 && profile.Gear.Count == profile.Outfit.Count + 1, "Wardrobe");
+            string key = "";
+            foreach (IssuedPiece row in profile.Outfit)
+            {
+                Item worn = body.FindItemOnLayer((Layer)row.Slot);
+                Check(worn != null && worn.Serial == row.Serial && !worn.Movable &&
+                    worn.GetType().FullName == row.Pattern && worn.Hue == row.Hue, "Clothing");
+                key += row.Pattern + "-" + row.Hue + "/";
+            }
+            if (profile.Job == "Adventurer" || profile.Job == "Mage")
+            {
+                LeatherCap cap = new LeatherCap();
+                Check(body.FindItemOnLayer(Layer.Helm) == null, "Helmet slot");
+                if (profile.Job == "Mage")
+                {
+                    Check(!Outfitter.Fits(body, profile, cap), "Mage tier");
+                    body.Skills.Magery.BaseFixedPoint = 850;
+                }
+                Check(Outfitter.Fits(body, profile, cap), "Helmet upgrade " + profile.Job);
+                cap.Delete();
+            }
+            return key;
+        }
+
+        public static void Run()
+        {
+            Check(!Directory.Exists("Saves"), "Nonempty test world");
+            Core.DataDirectories.Add(Directory.GetCurrentDirectory());
+            Server.Misc.MapDefinitions.Configure();
+            Server.Misc.RaceDefinitions.Configure();
+            World.Load();
+            DailyLife.Load(new string[] { "Miner","Crafter","Merchant","Adventurer","Mage","Builder","Socialite" });
+            string[] jobs = { "Miner", "Miner", "Crafter", "Crafter", "Crafter", "Crafter", "Crafter",
+                "Merchant", "Socialite", "Mage", "Adventurer" };
+            string[] trades = { null, FieldWork.TimberTrade, "Blacksmith", "Tailoring", "Carpentry",
+                "Tinkering", "Bowcraft", null, null, null, null };
+            Random draws = new Random(412);
+            byte[] buffer = new byte[16];
+            Dictionary<ResidentBuild, int> counts = new Dictionary<ResidentBuild, int>();
+            Dictionary<SkillName, bool> roles = new Dictionary<SkillName, bool>();
+            int fits = 0, looks = 0;
+            for (int j = 0; j < jobs.Length; ++j)
+            {
+                Dictionary<string, bool> outfits = new Dictionary<string, bool>();
+                for (int n = 0; n < 16384; ++n)
+                {
+                    draws.NextBytes(buffer);
+                    ResidentRecord r = new ResidentRecord();
+                    r.Id = new Guid(buffer).ToString("N");
+                    r.Incarnation = r.Id;
+                    r.Job = jobs[j];
+                    r.Trade = trades[j];
+                    ResidentBuild group = ResidentBuild.Select(r);
+                    int count;
+                    counts.TryGetValue(group, out count);
+                    counts[group] = count + 1;
+                    if (count >= 8)
+                        continue;
+                    SkillName a, b;
+                    Check(DailyLife.StartingPair(r, true, out a, out b), "Opening pair");
+                    roles[a == SkillName.Healing ? b : a] = true;
+                    outfits[Make(r, j - 2, group, count % 2 == 0)] = true;
+                    ++fits;
+                }
+                Check(outfits.Count > 1, "Identical outfits");
+                looks += outfits.Count;
+            }
+            Check(counts.Count == 32 && roles.Count == 14 && fits == 256, "Profile reach");
+            Console.WriteLine("Builds passed: {0} choices, {1} pools, {2} groups, {3} bodies, {4} role/outfit combinations",
+                jobs.Length * 16384, roles.Count, counts.Count, fits, looks);
+        }
+    }
+}
