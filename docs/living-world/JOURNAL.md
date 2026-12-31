@@ -2876,3 +2876,7 @@ Compile-only staging matched all 6,777 script inputs and 120 core files. Twelve 
 ## 2026-12-31 13:09 UTC · M4-139 · Registered two spell schools and three held rescue items
 
 The test-only relic profile stages four dead copies and one fallen tinker. The pilot is an ordinary Player using the actual client. Isolated preflight at 2f649536 compiled 6,777 staged sources with the existing warnings. The first invocation emitted the candidate input digest and declined an empty pin. The second matched 3bcc545c83f18815e3f15ba6d75ecb8462659ea0f180fab21402734b35c18a42. The positive record and 23 adverse mutations passed the reader controls. Both prior readers retained their original results. No new native exposure yet.
+
+## 2026-12-31 13:15 UTC · M4-140 · Both rods and Rebirth restored three patients, mixed schools blocked two
+
+Kept the failed five-target contract at 69bfc4fb. The original host assertion failed after all three boots and 11 of 15 expected events. The --stopped reader confirms 43 cuts, exact three restorations, two unchanged headstones, paid resources and all 66 cold paths. Raw SHA-256 411f574eef0b1f1a841d6949dd0d585c7fdfdf40f100a79f4ef3a77454c0b99f. Native CantMixSpell plus the actual client messages explain why unspent scroll and wand never aimed. Ship no change to spell rules.

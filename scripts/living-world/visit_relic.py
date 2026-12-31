@@ -207,6 +207,51 @@ def verify(meta):
     print("Five player rescues",used,len(cuts),"custody cuts and",len(c),"cold hashes.")
 
 
+def stopped():
+    # The five-rescue contract stays failed. Bind this partial read to its single original record.
+    raw = gzip.decompress(OUTPUT.read_bytes())
+    assert hashlib.sha256(raw).hexdigest()=="411f574eef0b1f1a841d6949dd0d585c7fdfdf40f100a79f4ef3a77454c0b99f"
+    meta = json.loads(raw)
+    pin(meta)
+    assert not meta["success"] and meta["failure"]=="AssertionError" and meta["viewer"]["access"]=="Player"
+    actor,tools,cuts = prefix(meta["boots"])
+    marks = [r for r in aid.records(meta["boots"][1]) if r[0]=="relic"]
+    p,down = cuts[0][2:4]
+    patients = {ROD:(p[2],p[15],p[19:22]),PRAYER:(down[1][3],down[1][12],down[1][5:7]+["0"]),
+                ART:(down[0][3],down[0][12],down[0][5:7]+["0"])}
+    assert len(marks)==11 and len(cuts)==43 and all(len(r)==29 for r in marks)
+    assert all(int(a[1])<=int(b[1]) for a,b in zip(marks,marks[1:]))
+    stock = ["800","50","2"]
+    for kind in KINDS:
+        group = [r for r in marks if r[5]==kind]
+        use = group[0]
+        assert use[2]=="use" and use[9:13]==["0","0","False","False"] and use[15:18]==stock
+        for r in group:
+            assert r[3:9]==[actor,tools[kind],kind,str(kind in HELD),str(kind not in HELD),"False"]
+            assert r[18:23]==["True","Player","3003","973","0"] and r[26]=="0"
+        if kind not in patients:
+            assert group==[use]
+            continue
+        _,aim,end = group
+        body,stone,place = patients[kind]
+        assert aim[2]=="aim" and end[2]=="end" and aim[9:11]==end[9:11]==[stone,body]
+        assert aim[23:26]==end[23:26]==place and aim[11:13]==["False"]*2 and end[11:13]==["True"]*2
+        assert aim[15:18]==stock and tuple(int(aim[j])-int(end[j]) for j in range(13,18))==COST[kind]
+        stock = end[15:18]
+    final = [r for r in cuts if r[0]==1][-1]
+    for _,stamp,maker,copies,gear in [final]+[r for r in cuts if r[0]==2]:
+        assert stamp>int(marks[-1][1]) and maker[15:19]==["0","2","True","False"]
+        assert [c[12] for c in copies]==["0","0",down[2][12],down[3][12]]
+        assert gear==final[-1] and gear[1:]==(True,"400","49","2") and gear[0][ART]==actor
+    a,b,c = meta["aidImages"]
+    assert meta["boots"][1]["client"]["exit"]==0 and len(a)==43 and len(b)==66 and b==c
+    g1,g2 = (e["pair"]["manifest"] for e in meta["boots"][:2])
+    package.verify(a,g1)
+    package.verify(b,g2,g1)
+    print("Failed five-rescue case. Both rods and prayer complete, two uses without aim.")
+    print("Same two outstanding markers,",len(cuts),"cuts and",len(c),"cold hashes.")
+
+
 def controls():
     from copy import deepcopy
     tools = {k:str(i+201) for i,k in enumerate(KINDS)}
@@ -255,6 +300,8 @@ if __name__ == "__main__":
         aid.preflight(sys.modules[__name__],14)
     elif sys.argv[1:] == ["--controls"]:
         controls()
+    elif sys.argv[1:] == ["--stopped"]:
+        stopped()
     elif sys.argv[1:] == ["--closed"]:
         raw = gzip.decompress(OUTPUT.read_bytes())
         meta = json.loads(raw)
@@ -262,4 +309,4 @@ if __name__ == "__main__":
         verify(meta)
         print(hashlib.sha256(raw).hexdigest())
     else:
-        raise SystemExit("Use --preflight, --controls or --closed")
+        raise SystemExit("Use --preflight, --controls, --stopped or --closed")
