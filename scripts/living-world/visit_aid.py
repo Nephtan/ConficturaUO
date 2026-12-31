@@ -12,7 +12,7 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
-    if sys.argv[1:] and sys.argv[1] == "lw394":
+    if sys.argv[1:] and sys.argv[1] == "lw395":
         import visit_resident
         return visit_resident.lock(lab)
     if sys.argv[1:] and sys.argv[1] == "lw387":

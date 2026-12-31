@@ -8,7 +8,7 @@ import sys
 
 import umbra
 
-ARGS = ["lw394", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
+ARGS = ["lw395", "--world", "empty", "--probe", "Visit", "--cold", "--seconds", "300",
         "--cpu", "six", "--arch", "x86", "--visit-aid", "resident"]
 TREE = "9898e9d9648b92a24c1c49d33b15b4d69b4dae04"
 REGISTRY = "35201afa5252136c8cdbca886e70c58a0b03b2feba2c71c2bff014341f53a576"
@@ -98,7 +98,8 @@ def prefix(boots):
     assert items["Bag"][0] == before[3] and items["Bag"][-1] == str(int(ref[4], 0))
     assert items["Hammer"][0] == before[4] and items["Hammer"][-1] == str(int(ref[7], 0))
     assert items["Scissors"][0] == before[5] and items["Scissors"][-1] == "0"
-    assert items["Dagger"][-1] == str(int(ref[3], 0)) and items["Dagger"][2] == "OneHanded"
+    # Item.cs defines both labels at layer 0x01. Enum.ToString can emit either.
+    assert items["Dagger"][-1] == str(int(ref[3], 0)) and items["Dagger"][2] in ("OneHanded", "FirstValid")
     assert items["Board"][1] == "7" and items["Board"][-1] == str(int(before[3], 0))
     assert items["Gold"][1] == "37" and items["Gold"][-1] == str(int(ref[4], 0))
     assert [items[k][0] for k in ("Gold","Board","Dagger")] == before[8:11]
@@ -149,6 +150,14 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--preflight"]:
         from check_visit_aid import preflight
         preflight(sys.modules[__name__], 4)
+    elif sys.argv[1:] == ["--stopped"]:
+        raw = gzip.decompress((lab.root/"docs/living-world/evidence/lw394.json.gz").read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == "77baa68eb4476622b4eca72cd588101ba71139615afa082488954a622c95ac6f"
+        data = json.loads(raw)
+        assert not data["success"] and len(data["boots"]) == 1 and len(data["aidImages"][0]) == 43
+        assert data["registryProof"]["inputs"] == REGISTRY
+        prefix(data["boots"])
+        print("lw394 retains failure after first save. The equipped dagger used layer 1.")
     elif sys.argv[1:] == ["--closed"]:
         proof = lab.root / "docs/living-world/evidence" / (ARGS[0]+".json.gz")
         raw = gzip.decompress(proof.read_bytes())

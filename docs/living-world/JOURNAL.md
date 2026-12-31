@@ -2712,3 +2712,7 @@ lw393 on f1dd368b reached all 25, with 6,583 observed decisions and 101 arrivals
 The first overlay compile required the real long death counter. The legacy compiler accepted the corrected scripts. Registered a synthetic G1 fall, lawful fallback, second prepared fall, native player aid and G2 cold check. No runtime result yet.
 
 The first lw394 command at ea2f3c40 stopped at argument validation. The ordinary non-market Visit takes a 300s study setting. I had specified the market study value of 480. No stage, guest or receipt was created. Corrected the caller only, retaining the exact published 6,773-script compilation and register input 35201afa5252136c8cdbca886e70c58a0b03b2feba2c71c2bff014341f53a576 for admission verification.
+
+## 2026-12-31 07:03 UTC · M4-99 · A saved tombstone and two names for the same equipment layer
+
+lw394 at f0dc8796 stopped after G1. The live script compiler, one ordinary native death in a prepared setting and a drained save succeeded. Core Item.cs:44,49 defines FirstValid and OneHanded at the same numeric layer. The checker had required only the latter string. Confirmed all 43 G1 files and the five custody cuts under the corrected predicate. No client or cold read took place. lw395 retains the exact gameplay build, native test overlay and compiled input digest, with a corrected host comparison and a new output name.
