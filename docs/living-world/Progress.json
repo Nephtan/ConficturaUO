@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T13:30:43Z",
-  "resume": "Measure the remaining populated save callback time by phase, including item and mobile production, consumer backlog and final handoff. Keep the three ordinary trade paths distinct. Reuse prepared human-owned vendor evidence in the review.",
+  "updated": "2026-12-31T13:35:37Z",
+  "resume": "Run python -B -X utf8 scripts/living-world/lab.py lw422 --world frozen --slots --cold --arch x86 --cpu six --seconds 510 --probe SaveTown once on the registered inputs. Keep the first save separate. Identify critical spans without adding nested or concurrent clocks.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -913,7 +913,8 @@
         "M4-132",
         "M4-133",
         "M4-134",
-        "M4-138"
+        "M4-138",
+        "M4-143"
       ]
     }
   ],
@@ -2612,7 +2613,8 @@
         "M4-131",
         "M4-132",
         "M4-133",
-        "M4-134"
+        "M4-134",
+        "M4-143"
       ]
     },
     "restoreRollback": {
@@ -2820,7 +2822,8 @@
         "M4-132",
         "M4-133",
         "M4-134",
-        "M4-138"
+        "M4-138",
+        "M4-143"
       ]
     },
     "cleanShutdown": {
@@ -15665,6 +15668,11 @@
         "lw420.json.gz",
         "lw421.json.gz"
       ]
+    },
+    "M4-143": {
+      "utc": "2026-12-31T13:35:37Z",
+      "summary": "Separate producer, worker and handoff delays on the populated copy",
+      "receipts": []
     }
   }
 }

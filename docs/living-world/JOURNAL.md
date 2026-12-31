@@ -2888,3 +2888,7 @@ Only the missing schools from lw419 and two additional ordinary activation route
 ## 2026-12-31 13:30 UTC · M4-142 · Six specialist rescues held through restart
 
 lw420 and lw421 passed their real Player visits on separate local worlds. A scroll, command and elemental book restored three patients. A wand, spell bar and regular spellbook restored three more. Payments, remaining supplies, same bodies and both 66-file reads reconcile. The consolidated M4 evidence distinguishes common targeting, area aid, untested shortcut interfaces and the partial lw419 record. Corrected the missing M4-135 script digest from lw417 without changing that failure.
+
+## 2026-12-31 13:35 UTC · M4-143 · Separate producer, worker and handoff delays on the populated copy
+
+One additional populated diagnostic separates the time waiting for space from productive drains, page appends, the six serializers and the native background close. The archive and readback checks are the existing ones. The earlier zero and 25 series remain the comparison.

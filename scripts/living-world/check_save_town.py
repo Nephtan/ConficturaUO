@@ -151,7 +151,7 @@ def check_arm(arm):
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
     dispatch = records(boot,"dispatch")
     assert not records(cold,"dispatch")
-    if label == study.CLOSE_LABEL:
+    if label in (study.CLOSE_LABEL,study.FEED_LABEL):
         assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
     else:
         assert not dispatch
@@ -180,7 +180,7 @@ def compare(meta):
     return [check_arm(x) for x in (base,meta)]
 
 
-def preflight():
+def preflight(options_for_run=None):
     """Derive the isolated script digest without loading any world or starting a server."""
     import argparse
     from unittest.mock import patch
@@ -192,10 +192,12 @@ def preflight():
     from check_tool_town import compile_stage
     lab.preflight()
     parse = argparse.ArgumentParser.parse_args
+    selected = options_for_run or study.CLOSE_ARGS
+    tree, registry = study.registration(selected[0])
     options = []
 
     def select(parser):
-        options.append(parse(parser, study.CLOSE_ARGS))
+        options.append(parse(parser, selected))
         raise StopSource()
 
     with patch.object(argparse.ArgumentParser, "parse_args", select), patch.object(lab, "launch", no_io):
@@ -209,13 +211,13 @@ def preflight():
     meta = dict(args=vars(args),boots=[])
 
     def inspect(lab, args, meta, env):
-        assert not (lab.stage/"Saves").exists() and meta["dataTree"] == study.CLOSE_TREE
+        assert not (lab.stage/"Saves").exists() and meta["dataTree"] == tree
         assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == 3
         result = register.proof(lab)
         print("Inputs",result["files"],result["inputs"],flush=True)
         compile_stage(lab,env)
-        if study.CLOSE_REGISTRY:
-            assert result["inputs"] == study.CLOSE_REGISTRY
+        if registry:
+            assert result["inputs"] == registry
         else:
             print("Registration awaiting source pin")
         raise StopSource()
