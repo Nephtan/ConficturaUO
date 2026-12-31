@@ -14,6 +14,7 @@ import tempfile
 
 from check_candidate import git, DATA, ROOT
 from inventory import roslyn, framework
+import candidate_image
 
 ORIGINAL = "078fafbb1eb9e6c36cff2ad9633489b6d23c8994"
 OLD = "5bcef1d5ebb1ca24d33be3979aa59bd5d56cfbcf"
@@ -83,18 +84,20 @@ def run(texts):
     return result
 
 
-def changes():
+def changes(build=candidate_image.REVIEW):
+    candidate_image.changes(build)
     assert __debug__ and git("rev-parse",ORIGINAL+":Data").decode().strip() == OLD
-    assert git("rev-parse","HEAD:Data").decode().strip() == DATA
+    if build == candidate_image.SPEECH:
+        assert git("rev-parse","HEAD:Data").decode().strip() == build.tree
     assert not git("status","--porcelain","--untracked-files=all","--","Data")
-    assert not git("diff","--name-only",ORIGINAL,"HEAD","--","tests","Spawns","Info/settings.xml",
+    assert not git("diff","--name-only",ORIGINAL,build.commit,"--","tests","Spawns","Info/settings.xml",
                    "Info/colors.set","*.dll","scripts/Test-*.ps1","scripts/foundation_fixture_runner.py")
-    before, after = files(OLD), files(DATA)
+    before, after = files(OLD), files(build.tree)
     paths = sorted(p for p in before.keys()|after.keys() if before.get(p) != after.get(p))
-    assert len(paths)==98 and [p for p in paths if not p.endswith(".cs")]==["Data/Scripts/Scripts.csproj"]
+    assert len(paths)==(103 if build==candidate_image.SPEECH else 98) and [p for p in paths if not p.endswith(".cs")]==["Data/Scripts/Scripts.csproj"]
     assert not before.keys()-after.keys()
     source = [p for p in paths if p.endswith(".cs")]
-    assert len(source) == 97
+    assert len(source) == len(paths)-1
     keys = [(i,p,side[p]) for p in source for i,side in enumerate((before,after)) if p in side]
     texts = contents(sorted(set(k for _,_,k in keys)))
     # The sidecar keeps its v0 declarations. The source of the service list has changed.
@@ -155,7 +158,7 @@ def index(entries):
     return result
 
 
-def surface(source, images, pair):
+def surface(source, images, pair, build=candidate_image.REVIEW):
     check_layout(pair[1])
     events = []
     for table in pair:
@@ -196,7 +199,8 @@ def surface(source, images, pair):
                     [str(delta[k]) for k in ("unchanged","modified","removed","added")] +
                     other + [",".join(notable) or "-"]))
     assert names==dict(Serialize=3,Deserialize=3,OnResponse=2,Initialize=2,Configure=1,Save=3)
-    assert sizes==dict(type=359,register=73,event=29)
+    assert sizes==(dict(type=376,register=74,event=29) if build==candidate_image.SPEECH else
+                   dict(type=359,register=73,event=29))
     return ("\n".join(diff)+"\n").encode(), dict(counts), dict(sizes)
 
 
@@ -222,12 +226,26 @@ def controls(pair):
     return tried
 
 
-def earlier():
+def revised(table):
+    import check_hearing
+    def rows(raw):
+        lines = raw.decode("utf8").splitlines()[1:]
+        result = {line.split("\t",1)[0]:line for line in lines}
+        assert len(result)==len(lines)
+        return result
+    old = rows((ROOT/"docs/living-world/evidence/m4-170-changes.tsv").read_bytes())
+    new = rows(table)
+    assert len(old)==97 and len(new)==102 and old.keys() <= new.keys()
+    assert {p for p in new if new[p]!=old.get(p)} == check_hearing.CHANGED
+
+
+def earlier(build=candidate_image.REVIEW):
     # Compare source trees before the per-visit instrumentation. Never infer runtime coverage from a match.
     counts = {}
     folder = ROOT / "docs/living-world/evidence"
-    for n, expected in ((382,73),(389,57),(395,42),(397,41),(407,11),(414,11),(418,4),(420,4),
-                        (421,4),(429,0),(432,0)):
+    extra = {Path(p).stem for p in git("diff","--no-renames","--name-only",DATA,build.tree).decode().splitlines()}
+    sizes = (79,63,48,47,18,18,11,11,11,8,8) if build==candidate_image.SPEECH else (73,57,42,41,11,11,4,4,4,0,0)
+    for n, expected in zip((382,389,395,397,407,414,418,420,421,429,432),sizes,strict=True):
         label = "lw%d" % n
         data = gzip.decompress((folder/(label+".json.gz")).read_bytes())
         record = json.loads(data)
@@ -235,7 +253,7 @@ def earlier():
         assert record["source"] == record["head"] and re.fullmatch(r"[0-9a-f]{40}",record["source"])
         tree = git("rev-parse",record["source"]+":Data").decode().strip()
         assert record["dataTree"]==tree
-        diffs = git("diff","--no-renames","--name-only",tree,DATA).decode().splitlines()
+        diffs = git("diff","--no-renames","--name-only",tree,build.tree).decode().splitlines()
         changed = {Path(name).stem for name in diffs}
         assert len(diffs)==expected
         assert "CharacterClone" not in changed
@@ -244,22 +262,26 @@ def earlier():
         if n>=407:
             assert not changed.intersection(LAYOUT)
         if n in (418,420,421):
-            assert changed == {"ParallelSaveStrategy","SequentialFileWriter","DailyLife","CompanionLife"}
+            assert changed == {"ParallelSaveStrategy","SequentialFileWriter","DailyLife","CompanionLife"} | extra
         counts[label] = len(diffs)
     return counts
 
 
 if __name__ == "__main__":
-    if not __debug__ or sys.argv[1:] not in ([],["--table"]):
-        raise SystemExit("Run normally to check the retained table or use --table to print it.")
-    paths, blobs, rows = changes()
-    table, methods, totals = surface(paths,blobs,rows)
+    if not __debug__ or sys.argv[1:] not in ([],["--table"],["--speech"],["--speech","--table"]):
+        raise SystemExit("Use --speech for the revised candidate, --table to print either register.")
+    build = candidate_image.SPEECH if "--speech" in sys.argv else candidate_image.REVIEW
+    register = "m4-185-changes.tsv" if build==candidate_image.SPEECH else "m4-170-changes.tsv"
+    paths, blobs, rows = changes(build)
+    table, methods, totals = surface(paths,blobs,rows,build)
     assert controls(rows)==8
-    prior = earlier()
-    if sys.argv[1:]:
+    if build==candidate_image.SPEECH:
+        revised(table)
+    prior = earlier(build)
+    if "--table" in sys.argv:
         sys.stdout.buffer.write(table)
     else:
-        assert table == (ROOT/"docs/living-world/evidence/m4-170-changes.tsv").read_bytes().replace(b"\r\n",b"\n")
-        print(OLD,DATA,len(paths),"C# paths",sha256(table).hexdigest())
+        assert table == (ROOT/"docs/living-world/evidence"/register).read_bytes().replace(b"\r\n",b"\n")
+        print(OLD,build.tree,len(paths),"C# paths",sha256(table).hexdigest())
         print(methods,totals,"8 exclusions")
         print("Changed Data paths since source snapshots",prior)

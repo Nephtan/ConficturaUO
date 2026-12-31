@@ -3056,3 +3056,7 @@ One test observer for the existing forward session. No gameplay edit. Rebuilt th
 ## 2026-12-31 21:28 UTC · M4-184 · Reconcile the independent release findings
 
 Mapped the 34 checks, 16 additional obligations and six stories to the existing plan. Corrected milestone, fixture, retired controls and one receipt entry. Cash and digest checks preserve lw180, lw353 and lw355 as failed. All 512 referenced files exist. No rerun or change to the running shard.
+
+## 2026-12-31 21:32 UTC · M4-185 · Reconcile the eight dialogue scripts with the seven-suite baseline
+
+Updated the source comparison through the speech package. Both registers check, 94 rows are identical, three paths changed again and five entered the comparison. Serialization controls, register and project checks passed. No additional native launch, client or suite credit.

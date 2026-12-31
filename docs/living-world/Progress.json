@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T21:28:21Z",
-  "resume": "M4 remains active. Continue from the newest successful save under CONTINUITY.md. Seal lw431, complete controlled comparison, estate, onward, connected speech and suite work. Use M4-STATUS.md for remaining release evidence and scope.",
+  "updated": "2026-12-31T21:32:07Z",
+  "resume": "Continue the active world, then verify matched performance, estate rollback, onward, speech and the candidate suites under M4-STATUS.md.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -103,7 +103,8 @@
         "M4-173",
         "M4-174",
         "M4-177",
-        "M4-179"
+        "M4-179",
+        "M4-185"
       ]
     },
     {
@@ -138,7 +139,8 @@
         "M4-176",
         "M4-177",
         "M4-178",
-        "M4-179"
+        "M4-179",
+        "M4-185"
       ]
     },
     {
@@ -911,7 +913,8 @@
         "M4-170",
         "M4-171",
         "M4-179",
-        "M4-180"
+        "M4-180",
+        "M4-185"
       ]
     },
     {
@@ -1093,7 +1096,8 @@
         "M4-167",
         "M4-172",
         "M4-177",
-        "M4-179"
+        "M4-179",
+        "M4-185"
       ]
     },
     "runtimeCompile": {
@@ -1205,7 +1209,8 @@
         "M4-176",
         "M4-177",
         "M4-178",
-        "M4-179"
+        "M4-179",
+        "M4-185"
       ]
     },
     "upstreamParity": {
@@ -2697,7 +2702,8 @@
         "M4-165",
         "M4-170",
         "M4-171",
-        "M4-179"
+        "M4-179",
+        "M4-185"
       ]
     },
     "connectedStories": {
@@ -3348,7 +3354,8 @@
       "results": [
         "I3",
         "L2",
-        "V6"
+        "V6",
+        "M4-185"
       ]
     },
     "sourceFreeze": {
@@ -3356,7 +3363,8 @@
       "results": [
         "M4-23",
         "M4-24",
-        "M4-35"
+        "M4-35",
+        "M4-185"
       ]
     }
   },
@@ -16221,6 +16229,13 @@
       "utc": "2026-12-31T21:28:21Z",
       "summary": "Reconcile the independent release findings",
       "receipts": []
+    },
+    "M4-185": {
+      "utc": "2026-12-31T21:32:07Z",
+      "summary": "Reconcile the eight dialogue scripts with the seven-suite baseline",
+      "receipts": [
+        "m4-185-changes.tsv"
+      ]
     }
   }
 }
