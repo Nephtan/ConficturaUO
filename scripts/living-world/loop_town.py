@@ -60,7 +60,11 @@ def instrument(original):
 
 def core(lab, meta):
     target = lab.safe(lab.stage/"Data/System/Source/Main.cs")
-    lab.require(meta["dataTree"] == TREE and not meta["edits"], "Clock source")
+    tree = TREE
+    if meta["args"]["probe"] == "SaveTown":
+        import save_town
+        tree, _ = save_town.registration(meta["args"]["label"])
+    lab.require(meta["dataTree"] == tree and not meta["edits"], "Clock source")
     pins = meta["clock"] = dict(input=lab.sha(target), driver=lab.sha(Path(__file__)), clock=lab.sha(PROBE))
     lab.atomic(target, instrument(target.read_bytes()))
     pins["output"] = lab.sha(target)

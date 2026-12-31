@@ -15,9 +15,24 @@ ARGS = ["lw410", "--world", "frozen", "--slots", "--cold", "--arch", "x86", "--c
 REGISTRY = "d3bd4f9ce95561df1dcd9451603a3cb3d8f2ee1638051040e7c9e4349bd192df"
 
 
+CLOSE_LABEL = "lw416"
+CLOSE_TREE = "b2c567478a4cd66bf644f9c5efe11bc57ea6a6ad"
+CLOSE_REGISTRY = "600cd39be53e4f3d31dc87f7d7672b208c6af43c2162fbb421ff1b8df8aff3bf"
+CLOSE_ARGS = [CLOSE_LABEL, *ARGS[1:]]
+
+
+def registration(label):
+    if label == CLOSE_LABEL:
+        return CLOSE_TREE, CLOSE_REGISTRY
+    assert label == ARGS[0]
+    return TREE, REGISTRY
+
+
 def lock(lab, args):
-    lab.require(__debug__ and sys.argv[1:] == ARGS and args.cold and args.slots and
-                lab.git("rev-parse","HEAD:Data") == TREE and not lab.git("status","--porcelain") and
+    tree, registry = registration(args.label)
+    expected = CLOSE_ARGS if args.label == CLOSE_LABEL else ARGS
+    lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
+                lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
                 "Full-world comparison inputs")
 
@@ -31,6 +46,19 @@ def core(lab, meta):
         "        public static long LWNative;\n        public static int LWSignals;\n" + needle + """
             System.Threading.Interlocked.Exchange(ref LWNative, System.Diagnostics.Stopwatch.GetTimestamp());
             System.Threading.Interlocked.Increment(ref LWSignals);""")
+    if meta["args"]["label"] == CLOSE_LABEL:
+        signal = "        public static long LWNative;"
+        body = umbra.one(body, signal, signal + """
+        public static int LWOther;
+        public static long LWProduceStart, LWProduceEnd, LWHooksStart, LWHooksEnd;""")
+        note = "            System.Threading.Interlocked.Increment(ref LWSignals);"
+        body = umbra.one(body, note, note + """
+            LWOther = System.Threading.Thread.CurrentThread == Core.Thread ? 0 : 1;""")
+        for name, line in (("Produce","strategy.Save(null, permitBackgroundWrite);"),
+                           ("Hooks","EventSink.InvokeWorldSave(new WorldSaveEventArgs(message));")):
+            tick = " = System.Diagnostics.Stopwatch.GetTimestamp();"
+            body = umbra.one(body,line,"LW"+name+"Start"+tick+"\n                "+line+
+                             "\n                LW"+name+"End"+tick)
     lab.atomic(world, body.encode("utf-8-sig"))
     meta["signal"] = [before,lab.sha(world)]
 
@@ -55,11 +83,19 @@ def install(lab, meta):
         point = indent + "LW.SaveTown.Mark(%d);" % number
         return site, site+"\n"+point if after else point+"\n"+site
 
+    revised = meta["args"]["label"] == CLOSE_LABEL
+    if revised:
+        before = "            Busy = false;"
+        edit("LWSaveTown.cs",[(before,"""            Row("dispatch", Number, World.LWOther, World.LWProduceStart, World.LWProduceEnd,
+                World.LWHooksStart, World.LWHooksEnd);
+""" + before)])
+        assert meta["probes"]["SaveTown"] == overlays["LWSaveTown.cs"][0]
+        meta["probes"]["SaveTown"] = overlays["LWSaveTown.cs"][1]
     pin = "            ResidentStore.Text(pin, header + contents);"
     edit("System/Misc/AutoSave.cs",[
         mark("            Stopwatch totalWatch = Stopwatch.StartNew();",1),
         mark("                World.Save(true, permitBackgroundWrite);",2),
-        mark("                worldSaveCompleted = true;",5),
+        mark("                snapshotStarted = !m_Request;" if revised else "                worldSaveCompleted = true;",5),
         (pin,"            LW.SaveTown.Sealing(report, header + contents);\n"+pin),
         mark("                report.Visible = true;",14,True)])
     filing = "                m_Published = name;"
@@ -87,7 +123,7 @@ def collect(lab, event, folder):
     path = lab.safe(folder/"saves.tsv")
     if path.is_file() and 0 < path.stat().st_size < 256*1024:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
 
 
@@ -148,9 +184,11 @@ def series(lab, args, meta, used):
     import estate_bridge
     from matched import stage_files
 
+    tree, registry = registration(args.label)
+
     def observe(arm, count):
         env = lab.prepare(arm,args)
-        lab.require(arm["registryProof"]["inputs"] == REGISTRY and arm["dataTree"] == TREE and
+        lab.require(arm["registryProof"]["inputs"] == registry and arm["dataTree"] == tree and
                     arm["testPolicy"] == "M4-95", "Wrong save series build")
         file = lab.safe(lab.stage/loop_town.SITES)
         original = file.read_bytes()

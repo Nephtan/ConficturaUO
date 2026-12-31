@@ -15,7 +15,7 @@ from save_town import records
 from visit_rotation import LABELS
 
 
-def measure(row, n, loops, hz, last):
+def measure(row, n, loops, hz, last, dispatch=None):
     assert len(row) == 29 and int(row[0]) == n
     start, native, observed, finish = map(int, row[1:5])
     key, stamp, receipt = row[5:8]
@@ -28,7 +28,9 @@ def measure(row, n, loops, hz, last):
     # World and callback on one thread, then the queued writer. The second can
     # already be running when the first returns. Compare only causal edges.
     assert last < a[0] and tick[3] <= a[0] <= a[6] <= tick[4] and a[:7] == sorted(a[:7])
-    assert a[4] <= native <= a[5] and native <= a[8] and a[4] <= a[7]
+    assert a[4] <= native <= a[8] and a[4] <= a[7]
+    if dispatch is None:
+        assert native <= a[5]
     if n == 1:
         assert receipt == "-" and not any(a[12:15])
         work = a[7:12]+[a[15]]
@@ -46,10 +48,26 @@ def measure(row, n, loops, hz, last):
                active=ms(tick[1],tick[9]), timer=ms(tick[3],tick[4]), callback=ms(a[0],a[6]),
                scan=ms(a[0],a[1]), beforeWorld=ms(a[1],a[2]), snapshot=ms(a[3],a[4]),
                copy=copy/1000, world=ms(a[2],a[5]), native=ms(a[4],native),
-               hooks=ms(native,a[5]), tail=ms(a[5],a[6]), archive=ms(a[9],a[10]),
+               tail=ms(a[5],a[6]), archive=ms(a[9],a[10]),
                advance=ms(a[10],a[11]), publication=ms(a[0],a[11]),
                writer=writer/1000, total=ms(a[0],a[15]), remaining=ms(a[6],max(a[6],a[15])),
                overlap=ms(a[7],max(a[7],min(a[6],a[15]))), confirmation=ms(a[15],observed))
+    if dispatch is None:
+        # In the original inline study this also covers setup and cleanup around the event.
+        out["hooks"] = ms(native,a[5])
+    else:
+        assert len(dispatch) == 6 and dispatch[0] == str(n) and dispatch[1] in ("0","1")
+        produce, handed, hook, returned = map(int,dispatch[2:])
+        assert a[4] <= produce <= handed <= hook <= returned <= a[5] and produce <= native
+        assert dispatch[1]=="1" or native <= handed
+        # These intervals overlap. Never add worker latency to the game-thread duration.
+        out.update(worker=int(dispatch[1]), strategy=ms(produce,handed), hooks=ms(hook,returned),
+                   nativeAfterStrategy=ms(handed,max(handed,native)),
+                   nativeAfterCallback=ms(a[6],max(a[6],native)),
+                   nativeAfterUpdate=ms(tick[9],max(tick[9],native)),
+                   nativeWait=ms(a[7],a[8]), ageAtSignal=ms(a[0],native),
+                   passesDuringClose=sum(a[6] <= p[0] and p[9] <= native for p in loops[start+1:finish]),
+                   passesDuringWrite=sum(a[6] <= p[0] and p[9] <= a[15] for p in loops[start+1:finish]))
     # Return to the game loop is distinct from the writer's final pre-Idle stamp.
     if n > 1:
         out.update(stage=ms(a[12],a[13]), publishSlot=ms(a[13],a[14]),
@@ -83,7 +101,10 @@ def people(boot, cut, target):
 def check_arm(arm):
     target = arm["target"]
     boot, cold = arm["boots"]
-    assert arm["registryProof"]["inputs"] == study.REGISTRY and arm["testPolicy"] == "M4-95"
+    label = arm["args"]["label"]
+    tree, registry = study.registration(label)
+    assert arm["dataTree"] == tree and registry and arm["registryProof"]["inputs"] == registry
+    assert arm["testPolicy"] == "M4-95"
     assert arm["stageBytes"]+arm["otherBytes"]+arm["budget"] == (6*1024-648)*1024**2
     assert max(arm["writtenBytes"],arm["readBytes"])+arm["otherBytes"] < (6*1024-600)*1024**2
     expected = dict(local=True,console=False,automaticAccounts=False,testCenter=False,
@@ -123,10 +144,16 @@ def check_arm(arm):
     for actor in t["roster"]:
         p = fixed[actor["serial"]]
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
+    dispatch = records(boot,"dispatch")
+    assert not records(cold,"dispatch")
+    if label == study.CLOSE_LABEL:
+        assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
+    else:
+        assert not dispatch
     times = []
     last = int(active)+25*hz-1
     for n, row in enumerate(marks,1):
-        m = measure(row,n,t["loops"],hz,last)
+        m = measure(row,n,t["loops"],hz,last,dispatch[n-1] if dispatch else None)
         times.append(m)
         last = m["observed"]
     (before, after), = records(boot, "prepared")
@@ -138,7 +165,7 @@ def check_arm(arm):
 
 def compare(meta):
     base = meta["emptyRoster"]
-    assert meta["saveSeriesClosed"] and meta["dataTree"] == study.TREE
+    assert meta["saveSeriesClosed"] and base["args"] == meta["args"]
     assert base["target"]==0 and meta["target"]==25 and base["planBefore"]==base["planAfter"]!=meta["planAfter"]
     for key in ("source","dataTree","input","worldBefore","planBefore","settingsBefore","hostProfile","logical",
                 "coreInputs","dependencies","buildTool","probes","testPolicy","timeDrivers","signal","saveClocks","clock"):
@@ -146,6 +173,55 @@ def compare(meta):
     for key in ("runtime","environment","configuration","strategies"):
         assert base["boots"][0][key] == meta["boots"][0][key], key
     return [check_arm(x) for x in (base,meta)]
+
+
+def preflight():
+    """Derive the isolated script digest without loading any world or starting a server."""
+    import argparse
+    from unittest.mock import patch
+    import lab
+    import machine
+    import register
+    from check_native_town import sources
+    from check_seller_inputs import StopSource, no_io
+    from check_tool_town import compile_stage
+    lab.preflight()
+    parse = argparse.ArgumentParser.parse_args
+    options = []
+
+    def select(parser):
+        options.append(parse(parser, study.CLOSE_ARGS))
+        raise StopSource()
+
+    with patch.object(argparse.ArgumentParser, "parse_args", select), patch.object(lab, "launch", no_io):
+        try:
+            lab.main()
+        except StopSource:
+            pass
+    args, = options
+    assert args.probe == "SaveTown" and args.arch == "x86" and args.slots and args.cold
+    assert args.source == "HEAD" and not args.overlay and args.cpu == "six" and args.world == "frozen"
+    meta = dict(args=vars(args),boots=[])
+
+    def inspect(lab, args, meta, env):
+        assert not (lab.stage/"Saves").exists() and meta["dataTree"] == study.CLOSE_TREE
+        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == 3
+        result = register.proof(lab)
+        print("Inputs",result["files"],result["inputs"],flush=True)
+        compile_stage(lab,env)
+        if study.CLOSE_REGISTRY:
+            assert result["inputs"] == study.CLOSE_REGISTRY
+        else:
+            print("Registration awaiting source pin")
+        raise StopSource()
+
+    with lab.exclusive(), patch.object(machine,"build",sources), patch.object(register,"install",inspect), \
+            patch.object(lab,"restore",no_io), patch.object(lab,"launch",no_io):
+        try:
+            lab.prepare(meta,args)
+        except StopSource:
+            return
+        raise AssertionError("Missing script observation")
 
 
 def controls():
@@ -175,7 +251,32 @@ def controls():
         except AssertionError:
             continue
         raise AssertionError(i)
-    print("31 directed clocks, both callback/writer orders and",len(negatives),"malformed records checked")
+    # The game dispatch may finish well before native close. Pass 2 fits entirely in this gap.
+    off = ["8","1","135","136","137","138"]
+    early = example(8)
+    late = early.copy()
+    late[2:5] = ["294","372","3"]
+    late[20:] = list(map(str,[140,295,296,297,298,300,305,310,338]))
+    m = measure(late,8,loops,1000000,130,off)
+    assert (m["nativeAfterCallback"],m["nativeAfterUpdate"],m["passesDuringClose"]) == (0.155,0.104,1)
+    assert m["nativeWait"] == 0.155 and m["strategy"] == m["hooks"] == 0.001
+    for on_worker in ("0","1"):
+        fast = measure(early,8,loops,1000000,130,[off[0],on_worker,*off[2:]])
+        assert fast["nativeAfterCallback"] == fast["passesDuringClose"] == 0
+    for invalid in (None,[],off[:-1],["7",*off[1:]],["8","0",*off[2:]],["8","2",*off[2:]],
+                    [*off[:2],"134",*off[3:]],[*off[:3],"138","137","138"],[*off[:-1],"139"]):
+        try:
+            measure(late,8,loops,1000000,130,invalid)
+        except AssertionError:
+            continue
+        raise AssertionError(invalid)
+    for signal in ("134","296"):
+        try:
+            measure([*late[:2],signal,*late[3:]],8,loops,1000000,130,off)
+        except AssertionError:
+            continue
+        raise AssertionError(signal)
+    print("31 directed clocks, early, late and inline outcomes,",len(negatives)+11,"malformed records checked")
 
 
 def show(t, times):
@@ -185,10 +286,17 @@ def show(t, times):
     for group, rows in (("opening",times[:1]),("warm",times[1:]),("filling",times[1:7]),
                         ("retiring",times[7:]),("mature",times[8:])):
         keys = ("interval","active","callback","native","archive","publication","total","remaining","confirmation")
+        if "worker" in rows[0]:
+            keys += ("strategy","hooks","nativeWait","nativeAfterCallback","nativeAfterUpdate")
         if group!="opening":
             keys += ("rotation","retireTail")
         print(group, len(rows), "ms p50/p90/p95/p99/max",
               {k:lt.percentiles([r[k] for r in rows]) for k in keys})
+    if "worker" in times[0]:
+        print("Warm worker signals / beyond callback / beyond update / updates completed during close",
+              *(sum(r[k] for r in times[1:]) if k in ("worker","passesDuringClose") else
+                sum(r[k]>0 for r in times[1:]) for k in
+                ("worker","nativeAfterCallback","nativeAfterUpdate","passesDuringClose")))
     ticks = {r["index"] for r in times}
     print("Other intervals",lt.percentiles([(s[-1]-t["loops"][i-1][-1])*1000/t["hz"]
                                           for i,s in enumerate(t["loops"]) if i and i not in ticks]))
@@ -197,15 +305,18 @@ def show(t, times):
 
 if __name__=="__main__":
     assert __debug__
-    if sys.argv[1:]==["--controls"]:
+    if sys.argv[1:]==["--preflight"]:
+        preflight()
+    elif sys.argv[1:]==["--controls"]:
         controls()
-    elif sys.argv[1:]==["--closed"]:
-        path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(study.ARGS[0]+".json.gz")
+    elif sys.argv[1:] in (["--closed"],["--background"]):
+        label = study.CLOSE_LABEL if sys.argv[1] == "--background" else study.ARGS[0]
+        path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(label+".json.gz")
         raw = gzip.decompress(path.read_bytes())
         data = json.loads(raw)
-        assert data["success"] and data["args"]["label"] == study.ARGS[0]
+        assert data["success"] and data["args"]["label"] == label
         print("Raw",sha256(raw).hexdigest())
         for timeline, series in compare(data):
             show(timeline,series)
     else:
-        raise SystemExit("Choose --controls or --closed")
+        raise SystemExit("Choose --preflight, --controls, --closed or --background")

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T12:16:35Z",
-  "resume": "Compare the revised automatic Parallel save path to lw410 on the same full-world inputs, separately reporting the game update, durable close, publication and recovery.",
+  "updated": "2026-12-31T12:21:38Z",
+  "resume": "Run the matched full-world comparison lw416. Keep the original lw410 and lw412 measurements. No player login or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -881,7 +881,8 @@
         "M4-128",
         "M4-130",
         "M4-131",
-        "M4-132"
+        "M4-132",
+        "M4-133"
       ]
     }
   ],
@@ -2547,7 +2548,8 @@
         "M4-125",
         "M4-126",
         "M4-131",
-        "M4-132"
+        "M4-132",
+        "M4-133"
       ]
     },
     "restoreRollback": {
@@ -2752,7 +2754,8 @@
         "M4-128",
         "M4-130",
         "M4-131",
-        "M4-132"
+        "M4-132",
+        "M4-133"
       ]
     },
     "cleanShutdown": {
@@ -15536,6 +15539,11 @@
       "receipts": [
         "lw415.json.gz"
       ]
+    },
+    "M4-133": {
+      "utc": "2026-12-31T12:21:38Z",
+      "summary": "Compare full-world automatic saves after the handoff",
+      "receipts": []
     }
   }
 }

@@ -2848,3 +2848,7 @@ The isolated control suite passed 18 paths and 11 cold reads. A failed page, fai
 ## 2026-12-31 12:16 UTC · M4-132 · Confirm real staff save paths and the matched release core
 
 The private ClassicUO Administrator exercised BGSave, Save, Admin button 2004 and a version upgrade followed by a no-op. The paired reader reconciled setup G1, four connected publications and post-disconnect G6, then all 66 G6/G5 files on a fresh boot. All 123 core inputs and the Release x86 executable matched. The tests used an empty local world. Full-world timing is next.
+
+## 2026-12-31 12:21 UTC · M4-133 · Compare full-world automatic saves after the handoff
+
+Registered lw416 against the committed game in f7999fb2. The source-only compile and new timing controls passed. The historical reader still reports lw410 warm p95 callbacks of 5,880.12 and 5,944.45 ms. Check overlapping native close separately from actual game updates, matching full-world publication and cold custody before drawing a timing conclusion.
