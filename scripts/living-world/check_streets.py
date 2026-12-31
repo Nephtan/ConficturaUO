@@ -54,6 +54,23 @@ def read():
     assert not cold["writeReturned"] and work["homes"] == cold["homes"] and len(work["homes"])==25
     assert not result[2]["grants"] and not result[2]["settlements"]
     assert len(result[1]["grants"]) == len(set(result[1]["grants"])) == 25
+    rows = umbra.rows(work)
+    end = rows[max(i+1 for i,v in enumerate(rows[:-1]) if v[1]=="flush"):]
+    opening = umbra.rows(cold)
+    opening = opening[:next(i for i,v in enumerate(opening) if v[1]=="flush")]
+    def observations(cut,kind):
+        return Counter(tuple(v[2:]) for v in cut if v[1]==kind)
+    shops = observations(end,"shop")
+    assert shops == observations(opening,"shop") and len(shops)==168
+    names = {v[0]:v[1] for v in shops}
+    a,b = observations(end,"retail"),observations(opening,"retail")
+    changed = {v[0] for v in (a-b)+(b-a)}
+    assert not {names[k] for k in changed}.intersection(
+        ("Blacksmith","IronWorker","Miner","Weaponsmith","Armorer","Tinker"))
+    personal = {v[5] for v in mixed.reason(end,"personal") if v[4]=="end"}
+    assets = {v[4] for v in end if v[1]=="asset"}
+    print("cold distinct",len(personal|assets),"overlap",len(personal&assets))
+    print("retail",sum(a.values()),sum(b.values()),sum((a&b).values()),Counter(names[k] for k in changed))
     return work,result
 
 
@@ -124,7 +141,9 @@ def activity(work, result):
         district = mixed.SITES[DISTRICTS[i]][1]
         assert (street[16] in NEAR[job].split()) == (street[17]=="True")
         samples = [v for v in r if v[2]==k]
-        steps = sum(v[1]=="walk" and v[11:14]!=v[14:17] for v in samples)
+        walks = [v for v in samples if v[1]=="walk"]
+        assert all(v[20]=="True" and v[10]==v[21] and v[22:25]==v[14:17] for v in walks)
+        steps = sum(v[11:14]!=v[22:25] for v in walks)
         leg = Counter(v[3] for v in samples if v[1]=="leg")
         assert steps>0 and leg["arrived"]>0 and int(street[4])==DISTRICTS[i]
         quiet = [v for v in samples if v[1]=="reason" and v[3]=="quiet"]
