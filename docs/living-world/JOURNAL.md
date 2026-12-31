@@ -2780,3 +2780,7 @@ The frozen town reproduced two exhausted searches. On the next outing Factor and
 ## 2026-12-31 09:38 UTC · M4-115 · Prepare a v2-to-v3 property and settings recovery
 
 Use one synthetic account and actual previous software to check the distinction between already funded residents, a new personal implement and a player's ordinary item of that type. Require a different newer purse and recovery from the G2 automatic slot including G1 and Info. Preflight covers construction and comparison only.
+
+## 2026-12-31 09:43 UTC · M4-116 · Restore the old player's property and the new smith from the automatic backup
+
+lw407 passed the two-writer upgrade and cold recovery with 332 player and resident item observations. The original 119g purse returned from G2 after the G3 change to 118g. All 66 paired paths and three Info hashes matched. The test used only a synthetic locked identity.
