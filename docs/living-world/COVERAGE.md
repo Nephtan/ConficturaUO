@@ -1,5 +1,7 @@
 # Coverage and decision crosswalk
 
+**Current scope, December 30.** [M4-85](M4.md#m4-85--eleven-residents-in-britain) retires home purchasing and financial self-sufficiency as expectations for Shardfolk. Earlier household and livelihood criteria describe the prior scope. Retain existing homes, player rights, transactions, prior outcomes, movement, realism, multirole service, persistence and safety checks. New routines and any gameplay changes await the owner's choice.
+
 Read alongside the [plan](README.md) and [evidence](EVIDENCE.md). S means `D:\ConficturaUOTestTools\Research\Shardfolk`. E means its `Evidence` directory. Preserve S/Progress.json, VERIFICATION.md and all phase reports E/00–12 by reference where available, including pending requirements. Keep S/Confictura Bugs.md with independent controls, fixes and unresolved entries. A separate bug disposition never follows automatically from a world trial.
 
 ## Thirteen obligations and all 34 requiredChecks

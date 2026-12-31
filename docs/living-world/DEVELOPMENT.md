@@ -1,5 +1,7 @@
 # Development contract · LivingWorld
 
+**December 30 update.** Jeremy resumed M4 after the private Admin visit. [The resident direction](M4.md#m4-85--eleven-residents-in-britain) supersedes earlier home-purchase and player-like self-sufficiency goals. Keep property custody and past evidence. Only [the approved prospective population check](M4.md#m4-67--a-single-interval-to-observe-a-fresh-first-step) may hold a verified reservation-only rise for one ordinary interval. All other stops stand.
+
 **Active work.** Jeremy started [M4 release-candidate verification](M4.md) on 29 December at 00:28 CT. Preserve the earlier milestone decisions and all safety stops.
 
 **Current checkpoint · 2026-12-29.** M1, M2 and [functional M3](EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects) passed. Jeremy accepted [combined verified evidence](EXPEDITIONS.md#m3-9--one-local-party-encounter). The original linked attempts remain incomplete. Preserve the post-load assertion failure and the [connection diagnostic](EXPEDITIONS.md#review-disposition). No fourth expedition, repeated party fight or change to safeguards. The 17-tile pursuit defect is separate work. M4 and release remain open.

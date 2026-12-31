@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-29T16:35:07Z",
-  "resume": "lw389 closed. No replay of any client series. Continue the temporary double contribution and legitimate rights review. Carry the reviewed offline first-step evidence through native and host registration before prospective growth.",
+  "updated": "2026-12-31T04:12:03Z",
+  "resume": "M4 resumed. Finish the private roster handback, then implement and independently verify M4-67 for one fresh mixed Town. Preserve every stop. No home buying tests or changes to outfits, placement policies, schedules or economies while the revised design is under discussion.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -213,7 +213,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Retain the single-site refusal and placement result. Two-site access and real earnings, subsequent private use and suitability remain open.",
+      "next": "Preserve housing and player property. Verify useful ordinary roles, trade and custody. Bring revised behavioral choices to Jeremy.",
       "reports": [
         "E1",
         "E2",
@@ -527,7 +527,8 @@
         "M4-19",
         "M4-20",
         "M4-21",
-        "M4-22"
+        "M4-22",
+        "M4-85"
       ]
     },
     {
@@ -696,7 +697,8 @@
         "M4-52",
         "M4-56",
         "M4-58",
-        "M4-60"
+        "M4-60",
+        "M4-85"
       ]
     },
     {
@@ -762,7 +764,8 @@
         "M4-58",
         "M4-62",
         "M4-63",
-        "M4-64"
+        "M4-64",
+        "M4-85"
       ]
     }
   ],
@@ -1126,14 +1129,15 @@
     },
     "earnedPrivateHomes": {
       "phase": "06",
-      "status": "Active",
+      "status": "Superseded",
       "results": [
         "HOM1",
         "HOM2",
         "M4-19",
         "M4-20",
         "M4-21",
-        "M4-22"
+        "M4-22",
+        "M4-85"
       ]
     },
     "legacyBuilderRecovery": {
@@ -1723,7 +1727,8 @@
         "M2-M25",
         "M4-1",
         "M4-2",
-        "M4-3"
+        "M4-3",
+        "M4-85"
       ]
     },
     "residentExchange": {
@@ -2123,7 +2128,8 @@
         "M4-74",
         "M4-77",
         "M4-78",
-        "M4-79"
+        "M4-79",
+        "M4-85"
       ]
     },
     "regressionSuites": {
@@ -2305,7 +2311,8 @@
         "M4-2",
         "M4-3",
         "M4-14",
-        "M4-80"
+        "M4-80",
+        "M4-85"
       ]
     },
     "restoreRollback": {
@@ -2521,7 +2528,8 @@
         "M4-57",
         "M4-58",
         "M4-63",
-        "M4-64"
+        "M4-64",
+        "M4-85"
       ]
     }
   },
@@ -4642,6 +4650,21 @@
       "consumer": "paid acquisition and ordinary actual use",
       "testMethod": "sequence first, prepared deadlines only for proven time gates, preserve real actions and all safety stops",
       "status": "Functional M2 path verified in isolated staged builds. Release and population economics remain open."
+    },
+    "residents": {
+      "study": "M4-85",
+      "owner": "Jeremy via Scout, 30 December 2026 22:10 CT",
+      "intent": "Basic world residents, distinct from native vendors, citizens and guards. Preserve existing assets and player rights.",
+      "retiredGoals": [
+        "resident home purchases",
+        "player-like self-sufficiency"
+      ],
+      "designPending": [
+        "dress",
+        "initial distribution",
+        "routines",
+        "economic scope"
+      ]
     }
   },
   "failedRevisions": {
@@ -14951,6 +14974,13 @@
       "summary": "Both return handlers retired the right appearance and retained only the matching contact",
       "receipts": [
         "lw389.json.gz"
+      ]
+    },
+    "M4-85": {
+      "utc": "2026-12-31T04:12:03Z",
+      "summary": "Eleven residents, 90 arrivals and a reservation stop during the private tour",
+      "receipts": [
+        "admin-a07.json.gz"
       ]
     }
   }

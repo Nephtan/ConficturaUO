@@ -2654,3 +2654,7 @@ Pass args.label to double_stock.collect. The [offline cases](../../scripts/livin
 ## 2026-12-29 16:35 UTC · M4-84 · Both return handlers retired the right appearance and retained only the matching contact
 
 [lw389](evidence/lw389.json.gz), 116c80a7. Interrupted marker and bandaging, 14 exact replica item retirements, 400g payment returned, control and theft attempt denied. New appearances swapped serials while original/speaker stamps and 18 original items survived. Two exact saved generations, 66 matching final paths, no client or five-sample windows. [Scope and evidence](M4.md#m4-84--return-ends-both-interruptions).
+
+## 2026-12-31 04:12 UTC · M4-85 · Eleven residents, 90 arrivals and a reservation stop during the private tour
+
+[A07](evidence/admin-a07.json.gz) is closed. The two independent reviews and [archive checker](../../scripts/living-world/check_admin_visit.py) matched the 392 records available and the single reserved alarm at 517.700 seconds of play. No menu crash identified. The client and server retired, the original inventory rechecked and no save or normal shutdown credited. [Current direction](M4.md#m4-85--eleven-residents-in-britain) protects what people own and shifts M4 to believable residents without a home-buying or self-sufficiency requirement. No new tour.
