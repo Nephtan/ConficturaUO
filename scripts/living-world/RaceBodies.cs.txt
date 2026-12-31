@@ -1,0 +1,190 @@
+// Disposable offline characters only. No real accounts, saved characters or player names.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class RaceBodies
+    {
+        private const int Forms = 172;
+        private const int People = Forms + 3;
+        private const string Log = "_lw/forms.tsv";
+        private static int Boot;
+        private static readonly Account[] Slots = new Account[People + 1];
+        private static readonly Dictionary<Mobile, int[]> Before = new Dictionary<Mobile, int[]>();
+
+        private static void Require(bool condition, string reason)
+        {
+            if (condition)
+                return;
+            File.WriteAllText("_lw/forms-stop", reason);
+            throw new InvalidOperationException(reason);
+        }
+
+        // Observe the original copy result and the retained serial at the production call site.
+        internal static void Read(CharacterClone body, bool kept)
+        {
+            Mobile owner = body.Original;
+            Require(owner != null && owner.Map == Map.Internal && !Before.ContainsKey(owner), "binding");
+            Before.Add(owner, new int[] { kept ? 1 : 0, owner.BodyValue, body.BodyValue,
+                body.Fallen ? 1 : 0, body.Serial.Value, owner.RaceID });
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && !File.Exists(Log) &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !DialogueProvider.Available &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0"), "entry");
+            Require(NetState.Instances.Count == 0 && Accounts.Count == (Boot == 0 ? 0 : People) &&
+                (Boot > 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 1; i <= People; ++i)
+            {
+                string key = "lw-form-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(key, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(key) as Account;
+                Require(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "slot");
+            }
+            Session.Locked = People;
+            File.WriteAllText("_lw/locked.tsv", People.ToString());
+            Session.Observed += Observe;
+        }
+
+        private static int Form(int i)
+        {
+            return i <= Forms ? BaseRace.GetBody(i) : i == People ? BaseRace.GetBody(1) : 0;
+        }
+
+        private static void Prepare()
+        {
+            int next = 0;
+            Map facet = Map.Sosaria;
+            for (int i = 1; i <= People; ++i)
+            {
+                PlayerMobile player = new PlayerMobile();
+                Slots[i][0] = player;
+                using (new Server.Misc.RegenRates.RatePreview(player))
+                    player.Player = true;
+                Server.Misc.CharacterCreation.ApplyStartingCaps(player);
+                player.Name = "Traveler";
+                player.Race = Race.Human;
+                player.Female = i == Forms + 2;
+                player.BodyValue = player.Female ? 401 : 400;
+                player.Hunger = player.Thirst = 20;
+                player.InitStats(40, 20, 20);
+                Backpack pack = new Backpack();
+                pack.Movable = false;
+                player.AddItem(pack);
+                player.BankBox.DropItem(new Gold(i));
+                player.LogoutMap = facet;
+                while (true)
+                {
+                    Require(next < 4096, "terrain");
+                    int x = 960 + next % 64;
+                    int y = 1030 + next / 64;
+                    ++next;
+                    Point3D site = new Point3D(x, y, facet.GetAverageZ(x, y));
+                    if (facet.CanFit(site, 16, true, true) && Copies.Permitted(Region.Find(site, facet)) &&
+                        RoadGraph.PublicFloor(facet, site))
+                    {
+                        player.LogoutLocation = site;
+                        break;
+                    }
+                }
+                if (i <= Forms)
+                {
+                    int form = Form(i);
+                    BaseRace skin = BaseRace.GetCostume(form);
+                    Require(form > 0 && BaseRace.GetID(form) == i && skin.SpeciesID == form &&
+                        skin.SpeciesIndex == i, "catalog");
+                    Require(player.EquipItem(skin) && player.BodyValue == form && player.RaceID == form, "equip");
+                }
+                else if (i == People)
+                    player.RaceID = Form(i);
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "pulse")
+                return;
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Count == 0 && NetState.Instances.Count == 0 &&
+                Server.Misc.MyServerSettings.MonstersAllowed() && Accounts.Count == People, "isolation");
+            if (Boot == 0 && cut == "started")
+                Prepare();
+
+            Dictionary<Mobile, CharacterClone> byOwner = new Dictionary<Mobile, CharacterClone>();
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone copy = m as CharacterClone;
+                if (copy != null)
+                    byOwner.Add(copy.Original, copy);
+            }
+            Require(Before.Count == byOwner.Count && byOwner.Count == (Boot == 0 ? 0 : People), "population");
+            List<string> rows = new List<string>();
+            for (int i = 1; i <= People; ++i)
+            {
+                PlayerMobile p = Slots[i][0] as PlayerMobile;
+                Require(p != null && !p.Deleted && p.Map == Map.Internal && p.Account == Slots[i] &&
+                    p.Player && p.Alive && p.NetState == null && p.LogoutMap == Map.Sosaria &&
+                    p.RaceID == Form(i) && p.FindBankNoCreate().GetAmount(typeof(Gold)) == i, "source");
+                BaseRace skin = p.FindItemOnLayer(Layer.Special) as BaseRace;
+                Require(i > Forms ? skin == null : skin != null && skin.Parent == p &&
+                    skin.Owner == p && skin.SpeciesID == Form(i), "costume");
+                int expected = Form(i) == 0 ? (i == Forms + 2 ? 401 : 400) : Form(i);
+                int[] seen = new int[6];
+                CharacterClone c = null;
+                if (Boot > 0)
+                {
+                    c = byOwner[p];
+                    seen = Before[p];
+                    Require(seen[0] == Boot-1 && seen[4] == c.Serial.Value && seen[5] == p.RaceID &&
+                        c.Map == p.LogoutMap && c.Location == p.LogoutLocation && c.ControlSlots == 0 &&
+                        c.NetState == null && !c.Player && c.Account == null && !c.Controlled &&
+                        !(c.FindItemOnLayer(Layer.Special) is BaseRace), "original or clone");
+                    if (i == 2 && Boot == 2 && cut == "started")
+                    {
+                        DoubleTombstone grave = c.Memorial;
+                        Require(seen[3] == 1 && c.Fallen && c.Hidden && grave != null && grave.Current &&
+                            c.RaiseAt(grave) && grave.Deleted && !c.Hidden && c.Memorial == null, "revival");
+                    }
+                    if (Boot == 1 && i == 2 && cut != "started")
+                        Require(c.Fallen && c.Hidden && c.Memorial != null && c.Memorial.Current, "fallen");
+                    else
+                        Require(c.Available && c.BodyValue == (Boot == 1 && i == 1 && cut != "started" ?
+                            400 : expected), "form");
+                }
+                rows.Add(String.Join("\t", cut, i, expected, p.Serial.Value, p.RaceID, p.BodyValue,
+                    skin == null ? 0 : skin.Serial.Value, p.Backpack.Serial.Value, p.FindBankNoCreate().Serial.Value,
+                    String.Join("\t", seen), c == null ? 0 : c.BodyValue, c != null && c.Fallen ? 1 : 0,
+                    c == null ? 0 : c.Backpack.Serial.Value));
+            }
+            File.AppendAllLines(Log, rows);
+            if (Boot == 1 && cut == "started")
+            {
+                // Reproduce old wrong living and pre-fall bodies in the next independent read.
+                byOwner[Slots[1][0]].BodyValue = 400;
+                CharacterClone patient = byOwner[Slots[2][0]];
+                patient.BodyValue = 401;
+                patient.Kill();
+                Require(patient.Fallen && patient.Memorial != null && patient.Memorial.Current, "marker");
+            }
+        }
+    }
+}
