@@ -2828,3 +2828,7 @@ Direct save without automatic rotation on the isolated empty world. G2–31 call
 ## 2026-12-31 11:32 UTC · M4-127 · Time two ordinary bandage attempts against healer eligibility
 
 Isolate one Player, healer and tinker. First try player restoration. Only after that genuine success start a second death to test a real delayed race against ordinary healer service. Keep stock, paid attempts and actual resurrections separate.
+
+## 2026-12-31 11:37 UTC · M4-128 · Healer recovered Errol at 30 seconds, bandage visit incomplete
+
+lw413 failed at its action check after three boots. The visible NPC recovery, retirement, inventory and cold comparisons are separate evidence. No completed player cursor or competing timer. Preserve the failure and change the viewing angle for the next question.
