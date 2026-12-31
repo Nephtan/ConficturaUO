@@ -297,6 +297,20 @@ def wave_login(lab, proc, env, wave):
 RATES = {"ping": 400, "move": 1300, "speak": 6100}
 
 
+def dispatch(run, demands, halted, now, closing):
+    """Cover the half-open request period, including unsent work on the last wakeup."""
+    limit = closing if closing else now + 1
+    for demand in demands:
+        player, kind, due, stride = demand
+        while due < limit:
+            if closing or due + stride <= now or kind in player.pending or (player.seat, kind) in halted:
+                run["late"].append([player.seat, kind, due, now])
+            else:
+                player.request(kind, due)
+            due += stride
+        demand[2] = due
+
+
 class Wave:
     """Issue normal requests from one independent clock. Keep late and missed demands."""
     def __init__(self, lab, proc, folder, env, event):
@@ -320,8 +334,10 @@ class Wave:
         path = self.folder / flag
         if not path.exists():
             return False
-        check(self.lab.safe(path).read_bytes() == b"1", "marker")
-        return True
+        # The writer may still be between opening the file and publishing its one byte.
+        marker = self.lab.safe(path).read_bytes()
+        check(marker in (b"", b"1"), "marker")
+        return marker == b"1"
 
     def alive(self):
         check(not self.cancel.is_set() and self.proc.poll() is None, "service-lost")
@@ -359,6 +375,7 @@ class Wave:
         hz = self.evidence["hz"]
         seats = {p.s: p for p in players}
         demands = []
+        halted = set()
         run["entered"] = 0
         last_marker = closing = 0
         while True:
@@ -376,20 +393,8 @@ class Wave:
                         (wave == 2 and self.signaled("depart"))):
                     closing = now
                     run["stop"] = now
-            if not closing:
-                for demand in demands:
-                    p, kind, due, stride = demand
-                    if now < due:
-                        continue
-                    while due + stride <= now:
-                        run["late"].append([p.seat, kind, due, now])
-                        due += stride
-                    if kind not in p.pending:
-                        p.request(kind, due)
-                    else:
-                        # A blocked peer never receives piled-up input or synthetic catch-up traffic.
-                        run["late"].append([p.seat, kind, due, now])
-                    demand[2] = due + stride
+            if not closing or now == closing:
+                dispatch(run, demands, halted, now, closing)
             for p in players:
                 for kind, (_, due, sent) in list(p.pending.items()):
                     if now > sent + 8*hz:
@@ -397,7 +402,7 @@ class Wave:
                         # A missing reply makes the movement sequence or echo ambiguous.
                         # Do not issue further requests of that class to that seat.
                         del p.pending[kind]
-                        demands[:] = [d for d in demands if d[0] != p or d[1] != kind]
+                        halted.add((p.seat, kind))
             if closing and not any(p.pending for p in players):
                 return
             timeout = max(0, min(0.025, (min(d[2] for d in demands)-qpc())/hz)) if (

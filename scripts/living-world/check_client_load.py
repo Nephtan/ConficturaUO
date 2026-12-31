@@ -91,6 +91,11 @@ def traffic(boot, trace, loops, saves):
         assert run["entered"] < run["stop"] < run["closed"]
         if expected == 2:
             assert run["entered"] < saves[0]["first"] <= saves[-1]["last"] <= run["stop"]
+        for seat, kind, due, observed in run["late"]:
+            assert seat in range(3) and kind in KINDS and due < run["stop"] and due <= observed <= run["stop"]
+        for seat, kind, due, sent, observed in run["missing"]:
+            assert seat in range(3) and kind in KINDS and due <= sent <= run["stop"]
+            assert sent + 8*hz < observed <= run["closed"]
         tally["late"] += len(run["late"])
         tally["missing"] += len(run["missing"])
         for person in run["people"]:
@@ -112,8 +117,12 @@ def traffic(boot, trace, loops, saves):
                 scheduled = [r[1] for r in answers] + [r[2] for r in run["late"] + missing if r[:2] == [index,kind]]
                 stride = hz*peer_visit.RATES[kind]//1000
                 first = run["entered"] + hz*(350+80*index+230*(kind=="speak"))//1000
-                assert sorted(scheduled) == [first+i*stride for i in range(len(scheduled))]
-                assert missing or first + len(scheduled)*stride + hz//40 >= run["stop"]
+                assert len(missing) <= 1 and sorted(scheduled) == list(range(first, run["stop"], stride))
+                if missing:
+                    assert all(r[3] <= missing[0][3] for r in answers)
+                    if len(inputs) > len(answers):
+                        assert missing[0][3] <= inputs[-1][0]
+                assert all(a[3] <= b[2] for a, b in zip(answers, answers[1:]))
                 for (_, due, sent, response, verdict), (received, at, seq, pos) in zip(answers, inputs):
                     assert join[1] <= due <= sent <= received <= response <= run["closed"]
                     assert verdict in (0,1,2) and (kind == "move" or verdict == 1)
@@ -122,7 +131,8 @@ def traffic(boot, trace, loops, saves):
                     clocks.append(dict(visit=number, seat=index, kind=kind, turn=at, sent=sent,
                         response=response, requested=due, accepted=verdict, at=received,
                         changed=pos[:3], roundTrip=1000*(response-sent)/hz,
-                        dueToReply=1000*(response-due)/hz, toHandler=1000*(received-sent)/hz,
+                        issuedLate=1000*(sent-due)/hz, dueToReply=1000*(response-due)/hz,
+                        toHandler=1000*(received-sent)/hz, sentToUpdateEnd=1000*(loops[at][-1]-sent)/hz,
                         toUpdateEnd=1000*(loops[at][-1]-received)/hz, fromHandler=1000*(response-received)/hz))
             assert len(person["replies"]) == sum(1 for r in person["replies"] if r[0] in KINDS)
     return clocks, enrollments, tally
@@ -224,6 +234,18 @@ def resource(boot, marks):
                 minCommitGiB=round(min(s[7]-s[6] for s in samples)/2**30,3))
 
 
+def demand(run, actions, start, stop):
+    # Denominator uses scheduled time even if the sender or the server was delayed.
+    by_kind = {}
+    for kind in KINDS:
+        answered = sum(1 for a in actions if a["visit"] == run["wave"] and a["kind"] == kind
+                       and start <= a["requested"] < stop)
+        late, missing = (sum(1 for r in events if r[1] == kind and start <= r[2] < stop)
+                         for events in (run["late"], run["missing"]))
+        by_kind[kind] = dict(planned=answered+late+missing, answered=answered, unsent=late, unanswered=missing)
+    return by_kind
+
+
 def report(loops, saves, actions, hz, start, stop):
     assert stop > start
     ticks = [t for t in loops if start <= t[0] and t[-1] <= stop]
@@ -235,7 +257,7 @@ def report(loops, saves, actions, hz, start, stop):
         during = [a for a in selected if any(a["sent"] <= s["last"] and
                   a["response"] >= s["first"] for s in saves)]
         replies[key] = {k: describe(a[k] for a in selected)
-                        for k in ("roundTrip","dueToReply","toHandler","fromHandler","toUpdateEnd")}
+                        for k in ("roundTrip","issuedLate","dueToReply","toHandler","fromHandler","toUpdateEnd","sentToUpdateEnd")}
         replies[key]["crossing"] = describe(a["roundTrip"] for a in during)
         replies[key]["positions"] = len({(a["seat"],a["changed"]) for a in selected})
     return dict(seconds=round((stop-start)/hz,4), clients=replies,
@@ -302,6 +324,8 @@ def verify(meta):
                 first=marks[0], warm=metrics, resources=resource(boot,marks),
                 outcomes=dict(ordinary=sum(m["accepted"] == 1 for m in warm), timeouts=sum(
                     m["accepted"] == 0 and m["number"]%2==1 for m in warm)),
+                commonDemand=demand(period,actions,start,common),
+                wholeDemand=demand(period,actions,start,period["stop"]),
                 commonActivity=samples(boot,trace,start,common),
                 common=report(loops,warm,actions,hz,start,common),
                 whole=report(loops,warm,actions,hz,start,period["stop"]))
@@ -405,7 +429,44 @@ def exercise():
     wrong["wave"]["runs"][0]["people"][0]["replies"][0][3]-=500
     bad(traffic,wrong,trace,loops,marks)
     assert report(loops,marks[1:],reply,hz,38022,258022)["clients"]["move"]["roundTrip"]["n"] > 400
-    return dict(syntheticSaves=31, falseCases=15, replies=len(reply), pairedLogins=6,
+    # A delayed last wake must still account for a scheduled but unsent request.
+    partial = copy.deepcopy(boot)
+    last = partial["wave"]["runs"][1]
+    answers = last["people"][0]["replies"]
+    slot = next(i for i in reversed(range(len(answers))) if answers[i][0] == "ping")
+    _,due,_,_,_ = answers.pop(slot)
+    truncated = trace.copy()
+    key = ["input","0","2","0"]
+    del truncated[max(i for i,r in enumerate(truncated) if r[:4]==key)]
+    bad(traffic,partial,truncated,loops,marks)
+    last["late"].append([0,"ping",due,last["stop"]])
+    reduced,_,total = traffic(partial,truncated,loops,marks)
+    assert total["late"] == 1 and not total["missing"] and len(reduced) == len(reply)-1
+    last["late"].append([0,"ping",due,last["stop"]])
+    bad(traffic,partial,truncated,loops,marks)
+    last["late"].pop()
+    last["late"][0][0]=3
+    bad(traffic,partial,truncated,loops,marks)
+    last["late"].clear()
+    # Missing reply after successful dispatch, no later sends for the same player and kind.
+    kind = "speak"
+    speech = [r for r in answers if r[0]==kind]
+    answers[:] = [r for r in answers if r[0] != kind]
+    last["late"].append([0,"ping",due,last["stop"]])
+    _,due,sent,_,_ = speech[0]
+    last["missing"].append([0,kind,due,sent,sent+8001])
+    last["late"].extend([0,kind,r[1],r[1]] for r in speech[1:])
+    key = ["input","0","2","2"]
+    first = next(i for i,r in enumerate(truncated) if r[:4]==key)
+    cut = [r for i,r in enumerate(truncated) if i == first or r[:4]!=key]
+    reduced,_,total = traffic(partial,cut,loops,marks)
+    d = demand(last,reduced,last["entered"],last["stop"])[kind]
+    assert total["missing"]==1 and d["unanswered"]==1 and d["unsent"]==len(speech)-1
+    assert d["planned"]==sum(a["kind"]==kind and a["visit"]==2 for a in reply)
+    bad(traffic,partial,truncated,loops,marks)
+    last["missing"][0][-1]-=1
+    bad(traffic,partial,cut,loops,marks)
+    return dict(syntheticSaves=31, falseCases=20, replies=len(reply), pairedLogins=6,
                 stalls=stall_watch.controls())
 
 

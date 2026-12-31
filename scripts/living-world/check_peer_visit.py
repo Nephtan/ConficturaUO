@@ -88,10 +88,30 @@ def exercises():
     return dict(chunkSizes=len(stream), receipts=3*522, malformedFrames=3)
 
 
+def demand_clock():
+    sent, pending, halted = [], {}, set()
+    seat = SimpleNamespace(seat=1, pending=pending, request=lambda kind,due:sent.append(due))
+    run = {"late":[]}
+    plan = [[seat, "ping", 100, 400]]
+    for now in (90, 100, 1299):
+        pv.dispatch(run, plan, halted, now, 0)
+    pending["ping"] = True
+    pv.dispatch(run, plan, halted, 1300, 0)
+    del pending["ping"]
+    halted.add((1, "ping"))
+    pv.dispatch(run, plan, halted, 1700, 0)
+    halted.clear()
+    pv.dispatch(run, plan, halted, 2500, 2500)
+    assert sent == [100,900] and [r[2] for r in run["late"]] == [500,1300,1700,2100]
+    assert plan[0][2] == 2500
+
+
 def local_replay():
     """Emulate wire segmentation only. Neither connect nor run an authentication attempt."""
     from unittest.mock import patch
     from pathlib import Path
+
+    demand_clock()
 
     class Segment:
         def __init__(self, i):
