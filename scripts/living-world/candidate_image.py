@@ -1,5 +1,5 @@
 """Freeze or recheck the local x64 change archive. No installation or server invocation."""
-from collections import Counter
+from collections import Counter, namedtuple
 from hashlib import sha256
 import io
 import json
@@ -23,6 +23,15 @@ STEMS = ("Data/Scripts", "Data/System/Source", "Data/Shardfolk")
 SHA = "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2"
 
 
+Build = namedtuple("Build","commit tree archive local record")
+REVIEW = Build(COMMIT,source.DATA,ARCHIVE,LOCAL,RECORD)
+SPEECH = Build("3e6424fcd4d60ed142c064144084ded34ed40d20",
+               "3a7f1a9a4741b5b4300c51645e370e3e15970916",
+               "15b7e41e91273418c9ffc82b265cfb359a3c958cfe84242f9def645444db19ff",
+               lab.scratch/"candidate-3a7f1a9a-x64.zip",
+               source.ROOT/"docs/living-world/evidence/m4-177-x64.json")
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -43,14 +52,17 @@ def regular(path):
     return s.st_size
 
 
-def changes():
+def changes(build):
     git = source.git
     # The base supplies all unchanged files, including map data, assembly references and libraries.
-    assert git("rev-parse",COMMIT+":Data").decode().strip()==source.DATA
+    assert build in (REVIEW,SPEECH)
+    assert git("rev-parse",build.commit+":Data").decode().strip()==build.tree
     fixed = ["Data", "Spawns", "Info", "*.dll", PROGRAM, CONFIG, source.CSV]
-    assert not git("diff","--name-only",COMMIT,"HEAD","--",*fixed)
+    if build == SPEECH:
+        import check_hearing
+        assert check_hearing.delta(build.commit)==build.tree
     assert not git("status","--porcelain","--untracked-files=all","--",*fixed)
-    paths = git("diff","-z","--no-renames","--name-status",BASE,COMMIT,"--",*fixed[:-3],CONFIG).decode().split("\0")
+    paths = git("diff","-z","--no-renames","--name-status",BASE,build.commit,"--",*fixed[:-3],CONFIG).decode().split("\0")
     assert paths.pop()=="" and len(paths)==2*602
     changes = dict(zip(paths[1::2],paths[::2],strict=True))
     assert Counter(changes.values())=={"A":141,"M":461}
@@ -61,7 +73,7 @@ def changes():
 def tree(rev):
     stems = ["Data/Scripts", "Data/System/Source", "Data/TurnBasedCombat",
              "Data/System/CFG/Assemblies.cfg", CONFIG, "*.dll"]
-    if rev == COMMIT:
+    if rev in (COMMIT,SPEECH.commit):
         stems.append("Data/Shardfolk")
     raw = source.git("archive","--format=zip","-0",rev,*stems)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -70,18 +82,22 @@ def tree(rev):
         return files
 
 
-def assemble():
-    differences = changes()
+def assemble(build=REVIEW):
+    differences = changes(build)
     stock = tree(BASE)
-    current = tree(COMMIT)
+    current = tree(build.commit)
     assert not stock.keys()-current.keys()
     assert {p: ("A" if p not in stock else "M") for p,v in current.items() if stock.get(p)!=v}==differences
-    registry = source.git("show",COMMIT+":"+source.CSV)
-    assert digest(registry)=="0a2656a2b07dbde083026dd1ac23031f1aba693ce6e75cc7687518af78e19900"
+    registry = source.git("show",build.commit+":"+source.CSV)
     selected = {k:v for k,v in current.items() if k.startswith(("Data/Scripts/", "Data/System/Source/"))
                 and k.endswith((".cs",".csproj",".config",".ico"))}
-    source.analyze(selected,registry)
-    linked = source.compare(selected)
+    if build == SPEECH:
+        import check_hearing
+        linked = check_hearing.verify(selected,registry)
+    else:
+        assert digest(registry)=="0a2656a2b07dbde083026dd1ac23031f1aba693ce6e75cc7687518af78e19900"
+        source.analyze(selected,registry)
+        linked = source.compare(selected)
     assert digest(current[CONFIG])==linked["config"]==digest(current["Data/System/Source/app.config"])
     libs = {k:digest(v) for k,v in current.items() if k.endswith(".dll") and "/" not in k}
     assert libs == linked["dependencies"] and len(libs)==4
@@ -98,13 +114,21 @@ def assemble():
     restored = dict(stock)
     restored.update(payload)
     assert restored == dict(current,**{PROGRAM:code,source.CSV:registry})
-    evidence = dict(base=BASE,commit=COMMIT,data=source.DATA,architecture="Release|x64",exe=SHA,
+    evidence = dict(base=BASE,commit=build.commit,data=build.tree,architecture="Release|x64",exe=SHA,
                     config=linked["config"],dependencies=libs,core=linked["coreInputs"],
                     linkedEvidence=source.ARTIFACTS[432],register=digest(registry),
                     changed=Counter(differences.values()),package=inventory(payload),
                     candidate=inventory(restored),baseline=inventory(stock),
                     scripts=inventory({p:v for p,v in current.items() if p.startswith("Data/Scripts/")
                                        and p.endswith(".cs")}))
+    if build == SPEECH:
+        previous,old_exe,old_config = inputs(REVIEW)
+        assert exe.read_bytes()==old_exe and current[CONFIG]==old_config
+        assert all(evidence[k]==previous[k] for k in ("baseline","base","core","dependencies","exe","config","changed"))
+        with zipfile.ZipFile(REVIEW.local) as original:
+            assert set(original.namelist())==set(payload)
+            assert {k for k,v in payload.items() if v!=original.read(k)}==check_hearing.CHANGED|{source.CSV}
+        evidence.update(predecessor=REVIEW.archive, speechFiles=sorted(check_hearing.CHANGED))
     return payload,evidence
 
 
@@ -128,14 +152,18 @@ def matches(raw, payload):
             assert item.file_size==len(expected) and z.read(item)==expected
 
 
-def inputs():
+def inputs(build=REVIEW):
+    assert build in (SPEECH,REVIEW)
     # Only the read-back archive can supply the candidate program, never an arbitrary local build.
-    assert regular(RECORD)<64*1024
-    record = json.loads(RECORD.read_bytes())
-    assert record["commit"]==COMMIT and record["data"]==source.DATA and record["exe"]==SHA
-    assert regular(LOCAL)==record["size"]<32*lab.MiB
-    raw = LOCAL.read_bytes()
-    assert digest(raw)==record["zip"]==ARCHIVE
+    assert regular(build.record)<64*1024
+    detail = build.record.read_bytes()
+    if build == SPEECH:
+        assert digest(detail.replace(b"\r\n",b"\n"))=="33e2bd85633195b5ee65fa10d9ee7b831e8ee4b9952fb0c802b893a0e5f4c2f5"
+    record = json.loads(detail)
+    assert record["commit"]==build.commit and record["data"]==build.tree and record["exe"]==SHA
+    assert regular(build.local)==record["size"]<32*lab.MiB
+    raw = build.local.read_bytes()
+    assert digest(raw)==record["zip"]==build.archive
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         assert len(set(z.namelist()))==len(z.namelist())==605
         exe,configuration = z.read(PROGRAM),z.read(CONFIG)
@@ -145,7 +173,7 @@ def inputs():
 
 def controls(data, payload):
     # Change expected bytes and membership in memory. Never write a broken stage.
-    for name in (source.CSV, "Data/Shardfolk/Population.cfg", PROGRAM, CONFIG):
+    for name in (source.CSV, "Data/Shardfolk/Population.cfg", PROGRAM, CONFIG, "Data/Scripts/Custom/Shardfolk/LocalTalk.cs"):
         for drop in (False, True):
             wrong = payload.copy()
             if drop:
@@ -157,23 +185,23 @@ def controls(data, payload):
             except AssertionError:
                 continue
             raise AssertionError("Changed package was accepted")
-    print("8 omitted or changed input controls")
+    print("10 omitted or changed input controls")
 
 
-def main(action):
+def main(action,build=REVIEW):
     lab.space()
-    payload,record = assemble()
+    payload,record = assemble(build)
     data = pack(payload)
-    assert 0<len(data)<32*lab.MiB and digest(data)==ARCHIVE
-    record.update(size=len(data),zip=ARCHIVE)
+    assert 0<len(data)<32*lab.MiB and digest(data)==build.archive
+    record.update(size=len(data),zip=build.archive)
     # No replacement of either the review record or an existing local archive.
-    assert json.loads(RECORD.read_bytes())==record
+    assert json.loads(build.record.read_bytes())==record
     if action=="--rebuild":
-        assert not os.path.lexists(LOCAL) and LOCAL.parent.resolve()==LOCAL.parent
-        with LOCAL.open("xb") as f:
+        assert not os.path.lexists(build.local) and build.local.parent.resolve()==build.local.parent
+        with build.local.open("xb") as f:
             f.write(data)
-    observed,exe,cfg = inputs()
-    assert LOCAL.read_bytes()==data
+    observed,exe,cfg = inputs(build)
+    assert build.local.read_bytes()==data
     controls(data,payload)
     matches(data,payload)
     assert observed==record and exe==payload[PROGRAM] and cfg==payload[CONFIG]
@@ -182,6 +210,6 @@ def main(action):
 
 
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:] not in (["--rebuild"],["--check"]):
-        raise SystemExit("Use --check, or --rebuild only for a missing local archive.")
-    main(sys.argv[1])
+    if not __debug__ or sys.argv[1:] not in (["--rebuild"],["--check"],["--rebuild","--speech"],["--check","--speech"]):
+        raise SystemExit("--check or --rebuild followed by optional --speech")
+    main(sys.argv[1],SPEECH if "--speech" in sys.argv else REVIEW)

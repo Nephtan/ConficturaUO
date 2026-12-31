@@ -3024,3 +3024,7 @@ Dry preparation only. The legacy compiler accepted the two staged script sets wi
 ## 2026-12-31 19:35 UTC · M4-176 · Apply native hearing rules to spoken replies and neighboring residents
 
 Owner-approved local gameplay candidate. Compared native 0xAE recipients and bytes with independent capture endpoints and both speech callbacks. Used check_hearing.py logic with the eight working script inputs over the frozen source. Regenerated the compatibility register in output/compat-m4-talk. Original component failures were a test-only symbol collision and a detached fixture. Full script library compiled, no server start. Real speech after an access change and the staff interface action remain for a combined connected visit. Earlier connected private-answer results keep their original scope. No provider or live connection.
+
+## 2026-12-31 19:43 UTC · M4-177 · Preserve the initial speech image before the privacy correction
+
+3e6424fc matched the retained executable, source and register. Ten changed or omitted fields rejected. Hold this image for source review only. A bow estimate and lesson reply can reveal customer-specific information. No connected launch or outside request.

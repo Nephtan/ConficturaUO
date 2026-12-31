@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T19:35:26Z",
-  "resume": "Verify the speech change against the new source and package, update all prospective registrations and give it the matched, connected and estate tests. Keep the running save series and original G31 intact. Start the next operational session from that actual cut. Retain the pending player guide wording until the connected result.",
+  "updated": "2026-12-31T19:43:19Z",
+  "resume": "Keep the ongoing native save series and continuity capture. Separate public terms from buyer-specific eligibility, then pin the final script set before the connected checks.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -101,7 +101,8 @@
         "M4-171",
         "M4-172",
         "M4-173",
-        "M4-174"
+        "M4-174",
+        "M4-177"
       ]
     },
     {
@@ -133,7 +134,8 @@
         "M4-167",
         "M4-170",
         "M4-172",
-        "M4-176"
+        "M4-176",
+        "M4-177"
       ]
     },
     {
@@ -808,7 +810,8 @@
         "M4-112",
         "M4-165",
         "M4-169",
-        "M4-176"
+        "M4-176",
+        "M4-177"
       ]
     },
     {
@@ -1070,7 +1073,8 @@
         "M4-149",
         "M4-150",
         "M4-167",
-        "M4-172"
+        "M4-172",
+        "M4-177"
       ]
     },
     "runtimeCompile": {
@@ -1178,7 +1182,8 @@
         "M4-167",
         "M4-170",
         "M4-172",
-        "M4-176"
+        "M4-176",
+        "M4-177"
       ]
     },
     "upstreamParity": {
@@ -2524,7 +2529,8 @@
         "M4-112",
         "M4-165",
         "M4-169",
-        "M4-176"
+        "M4-176",
+        "M4-177"
       ]
     },
     "normalClassicUO": {
@@ -16114,6 +16120,13 @@
       "utc": "2026-12-31T19:35:26Z",
       "summary": "Apply native hearing rules to spoken replies and neighboring residents",
       "receipts": []
+    },
+    "M4-177": {
+      "utc": "2026-12-31T19:43:19Z",
+      "summary": "Preserve the initial speech image before the privacy correction",
+      "receipts": [
+        "m4-177-x64.json"
+      ]
     }
   }
 }
