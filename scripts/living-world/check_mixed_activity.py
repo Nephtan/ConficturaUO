@@ -23,7 +23,35 @@ roles = {'Miner': ('Miner', '-'), 'Woodcutter': ('Miner', 'Lumberjacking'),
 roles.update({job: (job, '-') for job in ('Adventurer', 'Merchant', 'Mage', 'Socialite')})
 
 
-def transfers(rows, seen, article):
+def kit_openings(rows, final, prior, opening):
+    """Each new body has one pre-admission observation and one matching settled first ticket."""
+    kits = {}
+    admissions = set()
+    grants = Counter()
+    for r in rows:
+        if r[1] == 'admission' and r[4] == 'True':
+            admissions.add('lw-' + r[2])
+        if r[1] == 'bill' and r[4] == 'Grant':
+            assert r[3] == '0' and r[5] == 'Settled'
+            grants[int(r[2])] += 1
+        if r[1] != 'kit-open':
+            continue
+        k = row('ms event id request gold basis cash bank utc'.split(), r)
+        who = k['id']
+        assert who in final and who not in kits and k['request'] == final[who]['request']
+        assert k['request'] not in admissions and k['utc'] > 0
+        assert k['gold'] == 1000 and 0 <= k['basis'] <= 750 and k['bank'] == 0
+        assert k['cash'] + k['basis'] == k['gold'], 'opening allocation drift'
+        if who in opening:  # Initial boot can take its first snapshot after creation.
+            assert all(k[f] == opening[who][f] for f in ('cash', 'bank'))
+        kits[who] = k
+    assert kits.keys() == final.keys() - prior.keys()
+    assert {k['request'] for k in kits.values()} == admissions
+    assert grants == Counter(final.keys()), 'missing or repeated grant ticket'
+    return kits
+
+
+def transfers(rows, seen, article, kits=None):
     """Match fresh settled bills to cash and item custody, including both sides of a street sale."""
     bills, matched, result, fresh = Counter(), Counter(), [], []
     pending = None
@@ -36,6 +64,14 @@ def transfers(rows, seen, article):
                 assert min(ticket['gold'], ticket['units'], ticket['utc']) > 0
                 fresh.append(ticket)
                 bills[leg(ticket)] += 1
+    if kits is not None:
+        grants = [t for t in fresh if t['kind'] == 'Grant']
+        assert Counter(t['id'] for t in grants) == Counter(kits.keys())
+        for t in grants:
+            k = kits[t['id']]
+            assert t['index'] == 0 and t['utc'] == k['utc']
+            assert leg(t) == (k['id'], 'Grant', 0, 0, 1, k['gold'], 0)
+            matched[leg(t)] += 1
     for r in rows:
         if r[1] != 'direct':
             continue
@@ -89,11 +125,10 @@ def transfers(rows, seen, article):
     return result, fresh, bank
 
 
-def reconcile(opening, final, fresh, bank):
+def reconcile(opening, final, fresh, bank, kits=None):
     """TradeBook.Earnings excludes grants and sample recoveries. Bank transfers conserve liquid gold."""
     accounts = {}
     for who, end in final.items():
-        # Residents admitted during a staged work boot start unfunded.
         start = opening.get(who, Counter())
         losses = {k: end[k] - start[k] for k in ('lost', 'fees', 'forfeited')}
         assert min(losses.values()) >= 0
@@ -103,6 +138,9 @@ def reconcile(opening, final, fresh, bank):
             gold[t['kind']] += t['gold']
         before, after = start['cash'] + start['bank'], end['cash'] + end['bank']
         change = sum(signed(k, g) for k, g in gold.items()) - sum(losses.values())
+        if kits and who in kits:
+            # Only a mid-boot grant adds cash after the opening snapshot.
+            change -= kits[who]['gold' if who in opening else 'basis']
         assert before + change == after, ('liquid drift', who, before, change, after)
         # RevivalTerms.Revive withdraws the gold portion of return fees through Banker.
         assert start['bank'] + bank[who] - losses['fees'] == end['bank'], ('bank drift', who)
@@ -165,6 +203,15 @@ def report(data):
             assert prior.keys() == opening.keys()
             assert all(prior[i][k] == opening[i][k] for i in prior for k in fixed), 'cold state drift'
         assert all(i in final and p['request'] == final[i]['request'] for i, p in opening.items())
+        kits = None
+        assert ('PersonalKit' in data.get('flow', {})) == ('KitWitness' in data.get('flow', {}))
+        if 'PersonalKit' in data.get('flow', {}):
+            kits = kit_openings(rows, final, prior, opening)
+            window['kitOpenings'] = kits
+            window['kitBasis'] = sum(k['basis'] for k in kits.values())
+            window['grantCash'] = sum(k['cash'] for k in kits.values())
+        else:
+            assert not any(r[1] == 'kit-open' for r in rows), 'unregistered kit observation'
         prior = final
         window['roleCounts'] = Counter(requests[p['request']] for p in final.values())
         window['absentRoles'] = sorted(roles.keys() - window['roleCounts'].keys())
@@ -181,9 +228,9 @@ def report(data):
         if not args.get('chain') or not {'WorkLots', 'ResidentEconomy', 'StreetOffers'} <= data.get('flow', {}).keys():
             window['missing'] = 'work and transfer hooks'
             continue
-        trades, fresh, bank = transfers(rows, seen, data['flow'].get('articleAfterSale', False))
+        trades, fresh, bank = transfers(rows, seen, data['flow'].get('articleAfterSale', False), kits)
         assert all(t['id'] in final for t in fresh)
-        accounts = reconcile(opening, final, fresh, bank)
+        accounts = reconcile(opening, final, fresh, bank, kits)
         window['grants'] = sorted(t['id'] for t in fresh if t['kind'] == 'Grant')
         window['settlements'] = fresh
         window['countsByKind'] = Counter(t['kind'] for t in fresh)
@@ -212,6 +259,65 @@ def report(data):
     return summary
 
 
+def kit_controls():
+    from copy import deepcopy
+    trial = dict(args=dict(label='synthetic', people=4, probe='Town', chain=True), success=True,
+                 source='synthetic', flow=dict.fromkeys(('WorkLots', 'ResidentEconomy', 'StreetOffers',
+                                                          'PersonalKit', 'KitWitness')), boots=[])
+    # A pre-clock admission, three staged entrants, one paid restock and a cold reread.
+    for boot in range(3):
+        lines = []
+        def add(*cells):
+            lines.append('\t'.join(map(str, (0, *cells))))
+        for who, (role, basis) in enumerate((('Mage', 139), ('Adventurer', 76),
+                                             ('Socialite', 77), ('Merchant', 0)), 1):
+            birth = int(who > 1)
+            if boot < birth:
+                continue
+            key = 'lw-' + str(who-1)
+            if boot == birth:
+                add('kit-open', who, key, 1000, basis, 1000-basis, 0, who)
+                add('admission', who-1, role, True)
+            if who == 2 and boot == birth:
+                for phase, pack, held in [('before', 924, False), ('after', 920, True)]:
+                    add('cash', who, phase, 'Purchase', 88, 77, 'Arrow', 2, 4, 0, pack, 0, 2, held, 0, 'Bowyer')
+            for mark in (('opening', 'end') if not birth or boot > birth else ('end',)):
+                add('state', who, mark, key, *roles[role], 0, 1, 1, 1, 0, True, 140, 140,
+                    20, 920 if who == 2 else 1000-basis, 0, 0, 0, 0, 0, False, False, False,
+                    0, 0, 0, 0, 0, 2 if who == 2 else 1, 0)
+            add('bill', who, 0, 'Grant', 'Settled', 0, 0, 1, 1000, 0, who)
+            if who == 2:
+                add('bill', who, 1, 'Purchase', 'Settled', 88, 77, 2, 4, 0, 9)
+        add('flush', 0, 1000, 0, True)
+        trial['boots'].append(dict(index=boot, town=lines, ticks=[]))
+    first, work, cold = report(trial)['windows']
+    assert first['openingLiquid'] == first['closingLiquid'] == first['grantCash'] == 861
+    assert work['kitBasis'] == 153 and work['grantCash'] == 2847 and work['closingLiquid'] == 3704
+    assert work['paidCount'] == 1 and work['earnedRevenue'] == 0 and work['withoutPaidActivity'] == [1, 3, 4]
+    assert cold['openingLiquid'] == cold['closingLiquid'] == 3704 and not cold['settlements'] and not cold['kitOpenings']
+    for field, value in ((2, 3), (3, 'lw-0'), (4, 999), (5, 75), (6, 1000), (7, 1), (8, 8),
+                         (None, 'omit'), (None, 'repeat'), (None, 'replay'), (None, 'bill')):
+        bad = deepcopy(trial)
+        rows = bad['boots'][1]['town']
+        i = next(i for i, line in enumerate(rows) if '\tkit-open\t2\t' in line)
+        if field:
+            cells = rows[i].split('\t')
+            cells[field] = str(value)
+            rows[i] = '\t'.join(cells)
+        elif value == 'omit':
+            rows.pop(i)
+        elif value == 'bill':
+            rows.insert(i, next(line for line in rows if '\tbill\t2\t0\tGrant\t' in line))
+        else:
+            bad['boots'][2 if value == 'replay' else 1]['town'].insert(0, rows[i])
+        try:
+            report(bad)
+        except AssertionError:
+            continue
+        raise AssertionError(('opening substitution accepted', field, value))
+    print('Synthetic kit allocations, paid restock, cold replay and 11 negative controls passed.')
+
+
 def controls():
     # Artificial admission and funding only. No gameplay or capacity inference.
     from copy import deepcopy
@@ -238,6 +344,7 @@ def controls():
     assert len(windows[1]['grants']) == len(windows[1]['withoutPackedLotOrTrade']) == 25
     assert len(windows[1]['withoutPaidActivity']) == 25 and windows[1]['earnedRevenue'] == 0
     assert not windows[1]['transfers'] and not windows[1]['packedLots']
+    kit_controls()
     missing = deepcopy(trial)
     del missing['flow']['WorkLots']
     assert report(missing)['windows'][1]['missing'] == 'work and transfer hooks'

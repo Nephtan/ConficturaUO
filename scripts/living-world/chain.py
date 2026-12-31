@@ -16,6 +16,30 @@ def lease_sites():
          '            LW.Town.Lease(actor, "claim", Claims.Count);')]
 
 
+def kit_witness(lab, meta):
+    """Extend the final Town overlay after the older source-checked transformations."""
+    dest = lab.safe(lab.stage / lab.SCRIPT / "LWTown.cs")
+    before = lab.sha(dest)
+    lab.require(before == meta["probes"]["Town"], "Unexpected Town observer")
+    text = dest.read_text("utf-8-sig")
+    anchor = "        private static void Add(params object[] cells)"
+    lab.require(text.count(anchor) == 1, "Missing Town recorder")
+    # Open commits before Create returns, potentially before Clock.Start.
+    method = """        internal static void KitOpen(ResidentMobile body, ResidentRecord person)
+        {
+            if (finished || expected > 25 || person.Request == null || !person.Request.StartsWith("lw-"))
+                return;
+            SettlementRecord grant = person.Transactions[0];
+            Add("kit-open", body.Serial.Value, person.Request, grant.Gold, body.Kit.Basis,
+                Amount(body.Backpack, typeof(Gold)), Amount(body.FindBankNoCreate(), typeof(Gold)), grant.CreatedUtc);
+        }
+
+"""
+    lab.atomic(dest, text.replace(anchor, method + anchor).encode())
+    meta["probes"]["Town"] = lab.sha(dest)
+    meta["flow"]["KitWitness"] = [before, meta["probes"]["Town"]]
+
+
 def install(lab, meta, cycle=False):
     path = lab.stage / lab.SCRIPT / "Custom/Shardfolk"
     traced = meta["flow"] = {"driver": lab.sha(Path(__file__)), "articleAfterSale": True}
@@ -39,6 +63,9 @@ def install(lab, meta, cycle=False):
             'System.Type observedArticle = ' + money + '"before", null);', ""),
            ("                    DateTime.UtcNow.Ticks, apply, spawner);", "",
             money + 'settled ? "after" : "refused", observedArticle);'))
+    if (path / "PersonalKit.cs").is_file():
+        change("PersonalKit", ("            ResidentStats.Payment(profile, Deal.Grant, total, 0);",
+                               "", "LW.Town.KitOpen(body, profile);"))
     change("WorkLots", ("                Hunt = spawner == 0 ? null : HuntOrigin.From(spawner) });",
                         "", "LW.Town.Made(body, product, source, cost);"),
            ("                    first.Units = stack.Amount;",
@@ -110,7 +137,7 @@ def install(lab, meta, cycle=False):
         traced[name if name not in traced else name+"Lifecycle"] = [before, lab.sha(dest)]
 
     compare = "plan != null && plan.ExpectedGain * remaining > ShelfGain(body, person, shop, buyers) ? plan : null;"
-    if "toolTown" in meta or "firstStep" in meta:
+    if "toolTown" in meta or "firstStep" in meta or "PersonalKit" in traced:
         compare = compare.replace("plan.ExpectedGain", "plan.InputRank")
     substitute("WorkshopOrders", [
         ("            return " + compare,

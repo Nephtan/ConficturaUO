@@ -637,6 +637,8 @@ def prepare(meta, args, predecessor=None):
     elif "umbra" in meta:
         import umbra
         umbra.install(sys.modules[__name__], meta, env)
+    if "PersonalKit" in meta.get("flow", {}):
+        chain.kit_witness(sys.modules[__name__], meta)
     if args.probe == "Supplies":
         import supply_terms
         supply_terms.install(sys.modules[__name__], meta)
@@ -858,6 +860,7 @@ def town_observations(event, folder, data=None, ticks=None):
                     (event.get("observer", {}).get("active") and
                      re.fullmatch(r"\d+\towner\t\d+\tlw-" + owner_id + r"\t\d+\tTrue", row)) or
                     (event.get("openingSkills") and re.fullmatch(skill_line, row)) or
+                    re.fullmatch(r"\d+\tkit-open\t\d+\tlw-(?:[0-9]|1[0-9]|2[0-4])(?:\t\d+){5}", row) or
                     re.fullmatch(r"[0-9]+\task-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\tpacking-mode\t(opening|end)\t(True|False)", row) or
                     re.fullmatch(r"[0-9]+\t(remnant|paid)-mode\t(opening|end)\t(True|False)", row) or

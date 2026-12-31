@@ -188,7 +188,7 @@ with lab.exclusive():
                     from check_community_paths import archive_residents
                     archive_residents(lab)
                     meta["toolTown"] = {"compileOnly": True}
-                chain.install(lab, meta if community else {}, "--cycle" in sys.argv)
+                chain.install(lab, meta, "--cycle" in sys.argv)
                 if "--continuity" in sys.argv or "--trade-audit" in sys.argv:
                     import market_window
                     if "--continuity" in sys.argv:
@@ -304,6 +304,12 @@ with lab.exclusive():
                 if "WorkCost" in sys.argv:
                     import work_cost
                     work_cost.install(lab, meta if community else {})
+                if "PersonalKit" in meta["flow"]:
+                    if "Town" in sys.argv:
+                        sys.argv.remove("Town")
+                        lab.install(meta, "Town")
+                        files.append(lab.stage / lab.SCRIPT / "LWTown.cs")
+                    chain.kit_witness(lab, meta)
                 files = [lab.stage / f.relative_to(lab.root) if
                          f.is_relative_to(lab.root / root) or f.is_relative_to(lab.root / harvest)
                          else f for f in files]
