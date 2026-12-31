@@ -2547,8 +2547,7 @@ namespace Server.Gumps
                         // - Sender
 
                         case 200:
-                            InvokeCommand("Save");
-                            notice = "The world has been saved.";
+                            SaveWorld(out notice);
                             break;
                         case 201:
                             Shutdown(false, true);
@@ -4474,6 +4473,11 @@ namespace Server.Gumps
             }
         }
 
+        private bool SaveWorld(out string notice)
+        {
+            return Misc.AutoSave.ConfirmSave(delegate { InvokeCommand("Save"); }, true, out notice);
+        }
+
         private void Shutdown(bool restart, bool save)
         {
             CommandLogging.WriteLine(
@@ -4485,9 +4489,12 @@ namespace Server.Gumps
                 save
             );
 
-            if (save)
-                InvokeCommand("Save");
-
+            string notice;
+            if (save && !SaveWorld(out notice))
+            {
+                m_From.SendMessage("Shutdown canceled. {0}", notice);
+                return;
+            }
             Core.Kill(restart);
         }
 

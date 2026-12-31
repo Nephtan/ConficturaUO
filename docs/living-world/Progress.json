@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T05:38:04Z",
-  "resume": "Verify M4-64 native commands, six-slot retention and independent read in an isolated registration. Keep all three population attempts closed, no rule change without Jeremy. No live changes.",
+  "updated": "2026-12-31T05:54:22Z",
+  "resume": "Prepare the native M4-64 recovery sequence, including Administrator save and the menu response. Keep all population attempts closed. No speculative resident changes or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -771,7 +771,8 @@
         "M4-88",
         "M4-89",
         "M4-90",
-        "M4-91"
+        "M4-91",
+        "M4-92"
       ]
     }
   ],
@@ -2512,7 +2513,8 @@
         "M4-63",
         "M4-64",
         "M4-80",
-        "M4-91"
+        "M4-91",
+        "M4-92"
       ]
     },
     "cleanShutdown": {
@@ -2542,7 +2544,8 @@
         "M4-63",
         "M4-64",
         "M4-85",
-        "M4-91"
+        "M4-91",
+        "M4-92"
       ]
     }
   },
@@ -15028,6 +15031,11 @@
     "M4-91": {
       "utc": "2026-12-31T05:38:04Z",
       "summary": "Keep matching profiles through automatic backup rotation",
+      "receipts": []
+    },
+    "M4-92": {
+      "utc": "2026-12-31T05:54:22Z",
+      "summary": "Verify the requested save before a staff exit",
       "receipts": []
     }
   }

@@ -3469,11 +3469,25 @@ namespace Server.Mobiles
 
         public PlayerMobile()
         {
-            m_AutoStabled = new List<Mobile>();
-
             m_VisList = new List<Mobile>();
-            m_PermaFlags = new List<Mobile>();
             m_AntiMacroTable = new Hashtable();
+            InitializePlayerDefaults();
+            InvalidateMyRunUO();
+        }
+
+        // Conversion keeps the previous serial but never runs Deserialize.
+        internal static PlayerMobile ForConversion(Serial serial)
+        {
+            PlayerMobile player = new PlayerMobile(serial);
+            player.DefaultMobileInit();
+            player.InitializePlayerDefaults();
+            return player;
+        }
+
+        private void InitializePlayerDefaults()
+        {
+            m_AutoStabled = new List<Mobile>();
+            m_PermaFlags = new List<Mobile>();
             m_RecentlyReported = new List<Mobile>();
 
             m_BOBFilter = new Engines.BulkOrders.BOBFilter();
@@ -3486,8 +3500,6 @@ namespace Server.Mobiles
             m_GuildRank = Guilds.RankDefinition.Lowest;
 
             m_ChampionTitles = new ChampionTitleInfo();
-
-            InvalidateMyRunUO();
         }
 
         public override bool MutateSpeech(List<Mobile> hears, ref string text, ref object context)

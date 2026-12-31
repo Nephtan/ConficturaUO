@@ -5,6 +5,10 @@ using System.Reflection;
 using System.Threading;
 using Server;
 using Server.Items;
+using Server.Commands;
+using Server.Gumps;
+using Server.Mobiles;
+using AutoRestart = Server.Misc.AutoRestart;
 using Server.Custom.Confictura.Shardfolk;
 using AutoSave = Server.Misc.AutoSave;
 
@@ -13,6 +17,7 @@ public static class CheckRotation
     private static ResidentState State;
     private static int Veto, Votes;
     private static Board Marker;
+    private static bool AccountsTest;
     private const string Root = "Backups/Paired";
 
     private static void Need(bool value, string site)
@@ -27,6 +32,8 @@ public static class CheckRotation
     {
         foreach (string file in File.ReadAllLines("synthetic.txt"))
         {
+            if (AccountsTest && file == "Saves/Accounts/accounts.xml")
+                continue;
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             File.WriteAllText(file, "fixture-" + State.Sequence + "-" + Path.GetFileName(file));
         }
@@ -216,6 +223,254 @@ public static class CheckRotation
         Restarted = restart;
     }
 
+    private sealed class InterruptedShirt : Shirt
+    {
+        public override void OnRemoved(object parent)
+        {
+            base.OnRemoved(parent);
+            Need(Parent == null && !((Mobile)parent).Items.Contains(this), "removal order");
+            throw new InvalidOperationException("interrupted cloth");
+        }
+    }
+
+    private sealed class RestartTimer : AutoRestart
+    {
+        public void Tick()
+        {
+            base.OnTick();
+        }
+    }
+
+    private static void Menu(Mobile actor, int index)
+    {
+        AdminGump page = new AdminGump(actor, AdminGumpPage.Administer_Server, 0, null, null, null);
+        page.OnResponse(null, new RelayInfo(page.GetButtonID(3, index), new int[0], new TextRelay[0]));
+    }
+
+    private static void ExitCases(string scenario)
+    {
+        Caller = Thread.CurrentThread.ManagedThreadId;
+        typeof(Core).GetField("m_Service", BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, true);
+        Need(Core.Service, "service flag");
+        CommandLogging.Enabled = false;
+        CommandHandlers.Initialize();
+        PlayerMobile staff = new PlayerMobile();
+        staff.AccessLevel = AccessLevel.Administrator;
+        File.WriteAllText("Info/News.txt", "before-2");
+        Marker.Amount = 2;
+        Votes = 0;
+        int expected = 0;
+        bool restart = false;
+        bool converted = false;
+        bool wrote = true;
+        bool attempted = true;
+        if (scenario == "scheduled" || scenario == "rejected" || scenario == "disabled" ||
+            scenario == "changed" || scenario == "replacement" || scenario == "retimed")
+        {
+            AutoRestart.Initialize();
+            RestartTimer timer = new RestartTimer();
+            Veto = scenario == "rejected" ? 2 : 0;
+            Need(CommandSystem.Handle(staff, "[Restart"), "restart command");
+            timer.Tick();
+            Need(Exits == 0 && Votes == 2 && AutoRestart.Restarting == (Veto == 0), "restart arm");
+            timer.Tick();
+            Need(Votes == 2 && AutoSave.SavesEnabled, "overdue restart retried");
+            if (Veto != 0)
+                wrote = false;
+            else
+            {
+                if (scenario == "disabled")
+                {
+                    Need(CommandSystem.Handle(staff, "[AR-Off") && !AutoRestart.Enabled &&
+                        !AutoRestart.Restarting && CommandSystem.Handle(staff, "[AR-On") && AutoRestart.Enabled &&
+                        !AutoRestart.Restarting, "disabled and re-enabled");
+                }
+                else if (scenario == "retimed")
+                    Need(CommandSystem.Handle(staff, "[AR-Time 12") && !AutoRestart.Restarting, "retimed");
+                else if (scenario == "changed")
+                    Write(3, true);
+                else if (scenario == "replacement")
+                {
+                    Record(2);
+                    Server.Misc.AutoRestarter settings = new Server.Misc.AutoRestarter();
+                    settings.Restarting = true;
+                    AutoRestart.LoadSettings(staff, settings);
+                    Need(!AutoRestart.Restarting && CommandSystem.Handle(staff, "[Restart"), "superseded schedule");
+                    Marker.Amount = 3;
+                    File.WriteAllText("Info/News.txt", "before-3");
+                    timer.Tick();
+                    Need(Votes == 4 && AutoRestart.Restarting && State.Sequence == 3, "replacement not armed");
+                    restart = true;
+                    expected = 1;
+                }
+                else
+                {
+                    restart = true;
+                    expected = 1;
+                }
+                bool reached = false;
+                Server.Timer.DelayCall(TimeSpan.FromMilliseconds(40), delegate { reached = true; });
+                Thread timers = new Thread(new ThreadStart(new Server.Timer.TimerThread().TimerMain));
+                timers.IsBackground = true;
+                timers.Start();
+                System.Diagnostics.Stopwatch elapsed = System.Diagnostics.Stopwatch.StartNew();
+                while (!reached && elapsed.ElapsedMilliseconds < 3000)
+                {
+                    Server.Timer.Slice();
+                    Thread.Sleep(1);
+                }
+                Need(reached && AutoRestart.Restarting == restart, "stale callback");
+            }
+        }
+        else if (AccountsTest)
+        {
+            ConvertPlayers.Initialize();
+            Mobile former = new Mobile();
+            former.Player = true;
+            former.Name = "Legacy";
+            former.Body = 400;
+            former.Skills[SkillName.Swords].BaseFixedPoint = 433;
+            former.Skills[SkillName.Swords].SetLockNoRelay(SkillLock.Locked);
+            Shirt shirt = scenario == "interrupted" ? new InterruptedShirt() : new Shirt();
+            former.AddItem(shirt);
+            BankBox box = former.BankBox;
+            Gold cash = new Gold(23);
+            box.DropItem(cash);
+            Server.Accounting.Account account = new Server.Accounting.Account("fixture", Guid.NewGuid().ToString("N"));
+            account[2] = former;
+            Server.Accounting.Account other = null;
+            if (scenario == "ambiguous")
+                account[3] = former;
+            else if (scenario == "cross")
+            {
+                other = new Server.Accounting.Account("other", Guid.NewGuid().ToString("N"));
+                other[4] = former;
+            }
+            else if (scenario == "stabled")
+                former.Stabled.Add(new Mobile());
+            else if (scenario == "virtue")
+                former.Virtues.SetValue(2, 42);
+            else if (scenario == "public")
+                former.MoveToWorld(new Point3D(3010, 1010, 0), Map.Sosaria);
+            bool applied = false;
+            World.CheckSaveAllowed += delegate
+            {
+                if (Votes == 3)
+                {
+                    applied = true;
+                    Converted(false);
+                }
+                return true;
+            };
+            File.WriteAllText("conversion", String.Join(" ", former.Serial.Value, shirt.Serial.Value,
+                box.Serial.Value, cash.Serial.Value));
+            Veto = scenario == "before" ? 1 : scenario == "after" ? 3 : 0;
+            if (scenario == "interrupted")
+            {
+                bool caught = false;
+                try
+                {
+                    CommandSystem.Handle(staff, "[ConvertPlayers");
+                }
+                catch (InvalidOperationException error)
+                {
+                    caught = error.Message == "interrupted cloth";
+                }
+                Need(caught && former.Items.Contains(shirt) && World.FindItem(shirt.Serial) == shirt, "interrupted removal");
+            }
+            else if (scenario == "writer")
+            {
+                using (FileStream block = File.OpenRead("ShardfolkState/HEAD"))
+                    Need(CommandSystem.Handle(staff, "[ConvertPlayers"), "blocked conversion");
+                Need(ResidentStore.Failure != null && File.Exists("ShardfolkState/pending") &&
+                    File.ReadAllText("ShardfolkState/HEAD") == File.ReadAllText("cut-1"), "writer quarantine");
+            }
+            else
+                Need(CommandSystem.Handle(staff, "[ConvertPlayers"), "conversion command");
+            converted = true;
+            wrote = scenario == "convert";
+            Need((World.FindMobile(former.Serial) == former) != wrote, "conversion eligibility");
+            if (!wrote)
+            {
+                Need(shirt.Parent == former && former.Name == "Legacy" && former.Player &&
+                    account[2] == former && former.Account == (other ?? account) && former.FindBankNoCreate() == box &&
+                    cash.Parent == box && cash.Amount == 23 && box.Owner == former && box.Parent == former &&
+                    former.Skills[SkillName.Swords].BaseFixedPoint == 433 &&
+                    former.Skills[SkillName.Swords].Lock == SkillLock.Locked, "mutation after refusal");
+                if (scenario == "ambiguous")
+                    Need(account[3] == former, "ambiguous account");
+                if (scenario == "cross")
+                    Need(other[4] == former, "duplicate registration");
+                if (scenario == "public")
+                    Need(former.Map == Map.Sosaria, "public body moved");
+                if (scenario == "stabled")
+                    Need(former.Stabled.Count == 1, "lost stable");
+                if (scenario == "virtue")
+                    Need(former.Virtues.GetValue(2) == 42, "lost virtue");
+            }
+            else
+                Converted(false);
+            restart = wrote;
+            expected = wrote ? 1 : 0;
+            int votes = wrote || scenario == "after" || scenario == "writer" ? 3 :
+                scenario == "interrupted" ? 2 : scenario == "before" || scenario == "public" ? 1 : 0;
+            Need(Votes == votes && applied == (votes == 3 && Veto == 0), "conversion checks");
+        }
+        else
+        {
+            int index = 201;
+            switch (scenario)
+            {
+                case "save": index = 200; break;
+                case "quit": expected = 1; break;
+                case "restart": index = 203; expected = 1; restart = true; break;
+                case "veto": Veto = 2; wrote = false; break;
+                case "backup": File.Move("Info/settings.xml", "held"); break;
+                case "skip": index = 202; expected = 1; attempted = wrote = false; break;
+                case "skiprestart": index = 204; expected = 1; restart = true; attempted = wrote = false; break;
+                case "access": staff.AccessLevel = AccessLevel.Player; attempted = wrote = false; break;
+                default: throw new InvalidOperationException("Unknown exit test");
+            }
+            Menu(staff, index);
+            Need(Votes == (attempted ? 2 : 0), "menu dispatch");
+        }
+        World.WaitForWriteCompletion();
+        Need(Exits == expected && Restarted == restart, "exit check");
+        Need((AutoSave.BackupFailure != null) == (scenario == "backup"), "exit backup result");
+        if (wrote)
+        {
+            Record(scenario == "changed" || scenario == "replacement" ? 3 : 2);
+            if (!converted && scenario != "backup")
+                Oldest(1, scenario == "replacement" ? 2 : 1);
+            if (converted)
+                Need(!Directory.Exists(Root), "direct write rotated");
+        }
+        else
+            Need(State.Sequence == (scenario == "writer" ? 2 : 1) &&
+                File.ReadAllText("ShardfolkState/HEAD") == File.ReadAllText("cut-1") &&
+                !Directory.Exists(Root), "unexpected write on exit");
+    }
+
+    private static void Converted(bool cold)
+    {
+        string[] serial = File.ReadAllText("conversion").Split(' ');
+        PlayerMobile converted = World.FindMobile(Int32.Parse(serial[0])) as PlayerMobile;
+        Shirt shirt = World.FindItem(Int32.Parse(serial[1])) as Shirt;
+        BankBox box = World.FindItem(Int32.Parse(serial[2])) as BankBox;
+        Gold cash = World.FindItem(Int32.Parse(serial[3])) as Gold;
+        Server.Accounting.IAccount account = Server.Accounting.Accounts.GetAccount("fixture");
+        Need(Server.Accounting.Accounts.Count == 1 && account != null && account.Count == 1 &&
+            account[2] == converted && converted != null && converted.Account == account &&
+            box != null && box == converted.FindBankNoCreate() && box.Parent == converted &&
+            (!cold || box.Owner == converted) && cash != null && cash.Amount == 23 && cash.Parent == box,
+            "conversion slot or bank");
+        Need(converted != null && !converted.Deleted && converted.Name == "Legacy" && converted.Player &&
+            converted.AutoStabled != null && converted.RecentlyReported != null && converted.PermaFlags != null &&
+            converted.Skills[SkillName.Swords].BaseFixedPoint == 433 &&
+            converted.Skills[SkillName.Swords].Lock == SkillLock.Locked && shirt != null && !shirt.Deleted &&
+            shirt.Parent == converted && converted.FindItemOnLayer(Layer.Shirt) == shirt, "conversion identity");
+    }
+
     private static void Command(string scenario)
     {
         bool refuse = scenario == "veto" || scenario == "backup";
@@ -274,8 +529,23 @@ public static class CheckRotation
         Need(File.Exists("synthetic.txt") && File.Exists("Info/colors.set"), "synthetic root");
         Core.DataDirectories.Add(Core.BaseDirectory);
         Server.Misc.MapDefinitions.Configure();
+        AccountsTest = scenario == "converted-read" || scenario == "exit-before" ||
+            scenario == "exit-after" || scenario == "exit-convert" || scenario == "exit-ambiguous" ||
+            scenario == "exit-writer" || scenario == "exit-cross" || scenario == "exit-stabled" ||
+            scenario == "exit-virtue" || scenario == "exit-public" || scenario == "exit-interrupted";
+        if (AccountsTest)
+            Server.Accounting.Accounts.Configure();
         State = ResidentStore.Open();
         World.Load();
+#if CONSOLE_INTERCEPTED
+        if (scenario == "converted-read")
+        {
+            Need(State.Sequence == 2 && World.Mobiles.Count == 2 && World.Items.Count == 4, "conversion totals");
+            Converted(true);
+            Console.WriteLine("PASS converted-read");
+            return;
+        }
+#endif
         if (scenario == "read")
         {
             Need(State.Sequence == 2 && World.Items.Count == 1, "wrong restored cut");
@@ -287,7 +557,16 @@ public static class CheckRotation
 
         Need(State.Sequence == 0 && !Directory.Exists("Saves") && !Directory.Exists(Root), "fresh process");
         World.CheckSaveAllowed += delegate { return State.Sequence != 0 || AutoSave.PreserveLegacy(); };
-        World.CheckSaveAllowed += delegate { return ++Votes != Veto; };
+        World.CheckSaveAllowed += delegate
+        {
+            if (++Votes != Veto)
+                return true;
+#if CONSOLE_INTERCEPTED
+            if (AccountsTest && Votes == 3)
+                Converted(false);
+#endif
+            return false;
+        };
         World.SnapshotStarting += delegate { ResidentStore.Begin(State); };
         World.SnapshotWritten += ResidentStore.Written;
         World.SnapshotDrain += ResidentStore.Drain;
@@ -302,6 +581,12 @@ public static class CheckRotation
         }
         Write(1, true);
 #if CONSOLE_INTERCEPTED
+        if (scenario.StartsWith("exit-"))
+        {
+            ExitCases(scenario.Substring(5));
+            Console.WriteLine("PASS " + scenario);
+            return;
+        }
         if (scenario.StartsWith("cmd-"))
         {
             Command(scenario.Substring(4));

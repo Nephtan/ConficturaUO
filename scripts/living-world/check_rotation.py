@@ -7,7 +7,7 @@ from check_backup_package import NATIVE, inventory, package
 from check_backup_slot import catalogue, paired, slot
 
 
-def run(lab, compiler, env, faults, console):
+def run(lab, compiler, env, faults, console, exits, conversion):
     source = lab.stage / "RotationHost.cs"
     source.write_text("class Host { static void Main(string[] a) { CheckRotation.Run(a[0]); } }\n", "ascii")
     lab.command([str(compiler),"/noconfig","/nologo","/platform:x86","/target:exe","/reference:Core.exe",
@@ -29,6 +29,10 @@ def run(lab, compiler, env, faults, console):
             raise
         output = (lab.stage/log).read_text(errors="replace")
         lab.require("PASS "+scenario in output, "Unfinished backup control")
+        if scenario in ("exit-after", "exit-writer"):
+            lab.require("Original characters restored in memory." in output and
+                        ("Disk recovery required." in output) == (scenario == "exit-writer"),
+                        "Incorrect conversion warning")
         if scenario == "fault-blocked":
             lab.require("First world save refused" in output, "Missing first-save warning")
         if scenario in ("cmd-veto", "cmd-backup"):
@@ -37,7 +41,7 @@ def run(lab, compiler, env, faults, console):
         print("PASS",scenario,flush=True)
 
     def empty(scenario):
-        root = lab.safe(lab.stage/("fault" + str(next(cases)) if faults or console else scenario))
+        root = lab.safe(lab.stage/("fault" + str(next(cases)) if faults or console or exits or conversion else scenario))
         (root/"Info").mkdir(parents=True)
         (root/"Info/colors.set").write_bytes(b"")
         (root/"Info/settings.xml").write_bytes(b"<Synthetic />")
@@ -46,6 +50,30 @@ def run(lab, compiler, env, faults, console):
 
     def pin(n):
         return (root/("cut-"+str(n))).read_text("ascii").split()[1]
+
+    if conversion:
+        scenarios = ("before", "after", "ambiguous", "cross", "stabled", "virtue", "public", "interrupted", "writer", "convert")
+        cases = iter(range(len(scenarios)))
+        for scenario in scenarios:
+            target = empty("exit-"+scenario)
+        def image():
+            return {p.relative_to(target).as_posix():lab.sha(p) for d in ("Saves","ShardfolkState")
+                    for p in (target/d).rglob("*") if p.is_file()}
+        before = image()
+        pins = [(target/("cut-"+str(n))).read_text("ascii").split()[1] for n in (2,1)]
+        from check_backup_package import verify
+        lab.require(len(before) == 66 and verify(before, *pins), "conversion image")
+        execute(target, "converted-read")
+        lab.require(image() == before, "cold conversion changed a file")
+        return
+
+    if exits:
+        names = ("save", "quit", "restart", "veto", "backup", "skip", "skiprestart", "access",
+                 "scheduled", "rejected", "disabled", "changed", "replacement", "retimed")
+        cases = iter(range(len(names)))
+        for scenario in names:
+            empty("exit-"+scenario)
+        return
 
     if console:
         cases = iter(range(7))

@@ -27,7 +27,9 @@ if community:
 
 rotation_faults = sys.argv[1:] == ["--rotation-faults"]
 rotation_console = sys.argv[1:] == ["--rotation-console"]
-if rotation_faults or rotation_console:
+rotation_exits = sys.argv[1:] == ["--rotation-exits"]
+rotation_conversion = sys.argv[1:] == ["--rotation-conversion"]
+if rotation_faults or rotation_console or rotation_exits or rotation_conversion:
     sys.argv[1:] = ["CheckRotation"]
 lab.preflight()
 suite = None
@@ -424,22 +426,25 @@ with lab.exclusive():
                 shutil.copyfile(lab.root / terrain.original, target)
                 terrain.inject(lab, {})
                 files = [target if f == lab.root / terrain.original else f for f in files]
-            if rotation_console:
-                source = lab.root / lab.SCRIPT / "System/Misc/Console.cs"
-                target = lab.safe(lab.stage / "ConsoleExit.cs")
-                code = source.read_text(encoding="utf-8-sig")
-                lab.require(code.count("Core.Kill(restart);") == 1, "Console termination site changed")
-                code = code.replace("Core.Kill(restart);", "CheckRotation.Exit(restart);")
-                lab.require(not any(action in code for action in ("Core.Kill", "Core.Process.Kill", "Process.Start")),
-                            "Unintercepted termination in console")
-                target.write_bytes(code.encode("utf8"))
-                files[files.index(source)] = target
-                lab.require(len([f for f in files if f.name == "Console.cs" and f.parent == source.parent]) == 0,
-                            "Original server console also registered")
+            if rotation_console or rotation_exits or rotation_conversion:
+                for relative, argument in (("Misc/Console.cs", "restart"), ("Misc/AutoRestart.cs", "true"),
+                                           ("Commands/Gumps/AdminGump.cs", "restart"),
+                                           ("Commands/ConvertPlayers.cs", "true")):
+                    source = lab.root / lab.SCRIPT / "System" / relative
+                    target = lab.safe(lab.stage / ("Intercept" + source.name))
+                    code = source.read_text(encoding="utf-8-sig")
+                    terminal = f"Core.Kill({argument});"
+                    lab.require(code.count(terminal) == 1, "Termination site changed")
+                    code = code.replace(terminal, f"CheckRotation.Exit({argument});")
+                    lab.require(not any(action in code for action in ("Core.Kill", "Core.Process.Kill", "Process.Start")),
+                                "Unintercepted termination in control")
+                    target.write_bytes(code.encode("utf8"))
+                    files[files.index(source)] = target
+                    lab.require(source not in files, "Original exit handler also registered")
             for probe in sys.argv[1:]:
                 lab.require(re.fullmatch("[A-Z][A-Za-z0-9]+", probe), "Unexpected probe name")
                 dest = lab.stage / (probe + ".cs")
-                prefix = b"#define CONSOLE_INTERCEPTED\n" if rotation_console else b""
+                prefix = b"#define CONSOLE_INTERCEPTED\n" if rotation_console or rotation_exits or rotation_conversion else b""
                 dest.write_bytes(prefix + (lab.here / (probe + ".cs.txt")).read_bytes())
                 files.append(dest)
             if community:
@@ -456,7 +461,7 @@ with lab.exclusive():
         print("Compiled", key, len(files), "inputs", flush=True)
     if sys.argv[1:] == ["CheckRotation"]:
         import check_rotation
-        check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console)
+        check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console, rotation_exits, rotation_conversion)
     if level_items:
         import check_level_items
         check_level_items.run(lab, legacy, settings)

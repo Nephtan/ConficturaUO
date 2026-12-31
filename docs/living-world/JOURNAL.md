@@ -2682,3 +2682,7 @@ lw391 at 22ee7591 completed both fresh startups, the first save and empty reload
 ## 2026-12-31 05:38 UTC · M4-91 · Keep matching profiles through automatic backup rotation
 
 The unpaired and paired routes now guard the old bytes separately. The six-slot fixture restored G2 from the oldest backup while G8 was active. Seven console decisions and ten additional fault controls passed. Tests use a synthetic writer fixture with the terminal console kill replaced, without real exit, deployment or a native client. See [the changes and limitations](M4.md#m4-91--keep-the-world-and-resident-files-together-in-automatic-backups).
+
+## 2026-12-31 05:54 UTC · M4-92 · Verify the requested save before a staff exit
+
+Console, Administrator menu, scheduled restart and the legacy conversion command check the actual generation. The initial conversion test found missing PlayerMobile defaults. The corrected offline fixture reopened the original serial, equipment, bank and skill through the native serializers. Both rollback and an interrupted writer were tested on disposable synthetic files. [Results and limits](M4.md#m4-92--a-save-required-exit-needs-a-new-world). No real exit or migration.

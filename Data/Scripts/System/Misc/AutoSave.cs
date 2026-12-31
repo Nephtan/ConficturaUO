@@ -140,6 +140,29 @@ namespace Server.Misc
             AutoSave.Save(false);
         }
 
+        // The command and timer APIs return void, including on a save veto.
+        // Only a new, fully drained generation can justify a save-required exit.
+        internal static bool ConfirmSave(Action issue, bool rotating, out string notice)
+        {
+            World.WaitForWriteCompletion();
+            string prior = ResidentStore.Published;
+            issue();
+            World.WaitForWriteCompletion();
+            if (ResidentStore.Published == null || ResidentStore.Published == prior ||
+                ResidentStore.Writing || ResidentStore.Failure != null)
+            {
+                notice = "No new world save was published. Check the save diagnostics.";
+                return false;
+            }
+            if (rotating && BackupFailure != null)
+            {
+                notice = "World saved, backup rotation paused. Inspect retained files.";
+                return false;
+            }
+            notice = "The world has been saved.";
+            return true;
+        }
+
         public static void Save(bool permitBackgroundWrite)
         {
             if (AutoRestart.Restarting || m_Request)

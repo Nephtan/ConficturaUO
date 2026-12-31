@@ -7,7 +7,6 @@ using System.Threading;
 using Server;
 using Server.Accounting;
 using Server.Commands;
-using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.Help;
 using Server.Gumps;
 using Server.Mobiles;
@@ -162,29 +161,23 @@ namespace Server.Misc
                 return;
 
             string command = (string)value;
-            bool stop = command != "save";
-            bool request = !command.EndsWith(" nosave", StringComparison.Ordinal);
-            World.WaitForWriteCompletion();
-            string prior = ResidentStore.Published;
-            if (request)
+            if (command == "save")
                 AutoSave.Save();
-
-            if (stop)
+            else
             {
-                World.WaitForWriteCompletion();
-                bool saved = ResidentStore.Published != null && ResidentStore.Published != prior &&
-                    !ResidentStore.Writing && ResidentStore.Failure == null;
-                if (!request || (saved && AutoSave.BackupFailure == null))
+                bool request = !command.EndsWith(" nosave", StringComparison.Ordinal);
+                string notice;
+                if (!request || AutoSave.ConfirmSave(AutoSave.Save, true, out notice))
                 {
+                    if (!request)
+                        World.WaitForWriteCompletion();
                     bool restart = command.StartsWith("restart", StringComparison.Ordinal);
                     if (restart && request)
                         World.Broadcast(0x35, false, "[Server] We are restarting...");
                     Core.Kill(restart);
                     return;
                 }
-                Console.WriteLine(saved
-                    ? "Shutdown canceled. World saved, backup rotation paused. Inspect retained files."
-                    : "Shutdown canceled. No new world save was published. Check the save diagnostics.");
+                Console.WriteLine("Shutdown canceled. {0}", notice);
             }
 
             if (!paging)
