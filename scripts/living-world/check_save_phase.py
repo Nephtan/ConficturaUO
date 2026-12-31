@@ -135,13 +135,26 @@ def show(meta):
           round(series[0]["callback"],2),"ms. G2–31 p50, p90, p95, p99, maximum (ms)")
     for metric in ("interval","active","callback","snapshot","native","hooks","archive","history","total"):
         print(metric,lt.percentiles([x[metric] for x in series[1:]]))
-    for x in series[1:]:
+    # Native files close serially. The archive lanes overlap one another.
+    def subtotal(x, name):
+        return sum(stream[name] for stream in x["streams"].values())
+
+    warm = series[1:]
+    for name in ("append","wait","flush","force","file"):
+        print("six streams",name,lt.percentiles([subtotal(x,name) for x in warm]))
+    print("Callback excluding measured intervals only (ms), no prediction")
+    print("outside forced flush",lt.percentiles([x["callback"]-subtotal(x,"force") for x in warm]))
+    print("outside close",lt.percentiles([x["callback"]-x["phases"]["close"] for x in warm]))
+    for x in warm:
         if max(x["callback"],x["archive"])<1000:
             continue
         spans = [(v,k) for k,v in x["phases"].items() if k!="close"]
         for key,s in x["streams"].items():
             spans.extend((v,key+"."+k) for k,v in s.items() if k not in ("outstanding","pending"))
         print("Generation",x["n"],"largest native span",max(spans),"latest history/transfer",x["latest"])
+        print("Callback, close, append, wait, normal flush, forced flush, archive, total (ms)",
+              [round(v,2) for v in (x["callback"],x["phases"]["close"],subtotal(x,"append"),
+               subtotal(x,"wait"),subtotal(x,"flush"),subtotal(x,"force"),x["archive"],x["total"])])
 
 
 def controls():

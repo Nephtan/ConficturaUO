@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T11:16:44Z",
-  "resume": "Run lw412 to identify the measured phase of the long pauses. Continue player resurrection, NPC healer fallback and party coverage.",
+  "updated": "2026-12-31T11:25:45Z",
+  "resume": "Verify ordinary delayed resident aid competing with a lawful NPC healer. Evaluate off-thread file closure only with durable success and failure evidence. Preserve all publication and shutdown checks.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -74,7 +74,8 @@
         "M4-118",
         "M4-120",
         "M4-122",
-        "M4-124"
+        "M4-124",
+        "M4-126"
       ]
     },
     {
@@ -862,7 +863,8 @@
         "M4-121",
         "M4-122",
         "M4-124",
-        "M4-125"
+        "M4-125",
+        "M4-126"
       ]
     }
   ],
@@ -960,7 +962,8 @@
         "M4-118",
         "M4-120",
         "M4-122",
-        "M4-124"
+        "M4-124",
+        "M4-126"
       ]
     },
     "projectTruth": {
@@ -2510,7 +2513,8 @@
         "M4-118",
         "M4-121",
         "M4-122",
-        "M4-125"
+        "M4-125",
+        "M4-126"
       ]
     },
     "restoreRollback": {
@@ -2710,7 +2714,8 @@
         "M4-121",
         "M4-122",
         "M4-124",
-        "M4-125"
+        "M4-125",
+        "M4-126"
       ]
     },
     "cleanShutdown": {
@@ -15450,6 +15455,13 @@
       "utc": "2026-12-31T11:16:44Z",
       "summary": "Register a direct-save comparison with per-stream and archive timings",
       "receipts": []
+    },
+    "M4-126": {
+      "utc": "2026-12-31T11:25:45Z",
+      "summary": "Five long pauses inside durable file flushes",
+      "receipts": [
+        "lw412.json.gz"
+      ]
     }
   }
 }

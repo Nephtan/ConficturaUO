@@ -2820,3 +2820,7 @@ Stage the empty public counter visit in M4-123. Record separate evidence for the
 ## 2026-12-31 11:16 UTC · M4-125 · Register a direct-save comparison with per-stream and archive timings
 
 Use one separate zero-resident 11-file cold copy with native World.Save(true, true), 30 warm observations, final pair and legacy checks. The probe keeps the original hard flush and archive operations. Scope and reserves in M4-125.
+
+## 2026-12-31 11:25 UTC · M4-126 · Five long pauses inside durable file flushes
+
+Direct save without automatic rotation on the isolated empty world. G2–31 callback p95 5,379.56 ms. Six forced flushes occupied 86.6–94.7% of the five multi-second pauses. Preserved 31 native signals and publications and all 66 active and previous files through a cold reopen. Compressed cadence only. Keep the latency check open.
