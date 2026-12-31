@@ -453,7 +453,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 Days.Clear();
             }
             Awake = populated;
-            Neighborhood.Sweep(DateTime.UtcNow, populated);
+            DateTime now = DateTime.UtcNow;
+            Neighborhood.Sweep(now, populated);
+            int share = populated && MaxPlans > 1 && LocalPlans > 0 ? Math.Max(1, MaxPlans / 4) : 0;
+            CompanionLife.Reserve(share, now);
         }
 
         internal static bool Nearby(ResidentMobile body)
@@ -472,7 +475,25 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        internal static bool CanWait(Mobile actor)
+        {
+            return Awake && MaxPlans > 1 && LocalPlans > 0 && Locality.Here(actor).Decisions > 0;
+        }
+
+        internal static bool HoldCivic(Mobile actor, DateTime utc)
+        {
+            if (Facets[actor.Map.MapIndex] >= Math.Max(1, LocalPlans / 2))
+                return false;
+            return ChargeCivic(actor, utc);
+        }
+
         internal static bool CivicSlot(Mobile actor, DateTime utc)
+        {
+            // A reserved turn was already charged against all three budgets on this pulse.
+            return CompanionLife.Take(actor, utc) || ChargeCivic(actor, utc);
+        }
+
+        private static bool ChargeCivic(Mobile actor, DateTime utc)
         {
             if (!Awake || Planned >= MaxPlans || !WorldActors.Playable(actor.Map) ||
                 Facets[actor.Map.MapIndex] >= LocalPlans || utc < FirstLogin.AddSeconds(2 + (int)actor.Serial % 24))

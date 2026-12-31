@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Engines.Craft;
 using Server.Items;
@@ -530,6 +531,104 @@ namespace Server.Custom.Confictura.Shardfolk
             Quiet(body, turn == 4 ? null : turn == 2 && second != null ? second : first, now);
         }
 
+        // A due double can find every planning slot already taken by the resident round.
+        // Hold a share for its next ordinary AI turn. Never move, speak or revive AI from this queue.
+        private static readonly LinkedList<CompanionLife> Waiting = new LinkedList<CompanionLife>();
+        private static readonly List<CompanionLife> Held = new List<CompanionLife>();
+        private LinkedListNode<CompanionLife> m_Ticket;
+        private CharacterClone m_Body;
+        private Region m_Area;
+        private DateTime m_Expires;
+
+        private void Withdraw()
+        {
+            if (m_Ticket == null)
+                return;
+            Held.Remove(this);
+            Waiting.Remove(m_Ticket);
+            m_Ticket = null;
+            m_Body = null;
+            m_Area = null;
+        }
+
+        private bool Current(DateTime now)
+        {
+            return m_Body != null && !m_Body.Deleted && m_Body.Outing == this &&
+                m_Body.Region == m_Area && now <= m_Expires && WorldActors.Playable(m_Body.Map) &&
+                m_Body.Map.GetSector(m_Body).Active;
+        }
+
+        private bool WaitingForTurn(CharacterClone body, DateTime now)
+        {
+            if (m_Ticket == null)
+                return false;
+            if (m_Body != body || !Current(now))
+            {
+                Withdraw();
+                return false;
+            }
+            m_Expires = now.AddSeconds(2);
+            return !Held.Contains(this);
+        }
+
+        private void WaitForSlot(CharacterClone body)
+        {
+            if (m_Ticket == null && DailyLife.CanWait(body))
+            {
+                m_Body = body;
+                m_Area = body.Region;
+                m_Expires = m_Next.AddSeconds(2);
+                m_Ticket = Waiting.AddLast(this);
+            }
+        }
+
+        // Just one reservation per neighborhood. Do not scan the world or the entire backlog.
+        internal static void Reserve(int limit, DateTime now)
+        {
+            Held.Clear();
+            if (limit == 0)
+            {
+                while (Waiting.First != null)
+                    Waiting.First.Value.Withdraw();
+                return;
+            }
+            LinkedListNode<CompanionLife> next = Waiting.First;
+            for (int i = 0; i < 48 && next != null && Held.Count < limit; ++i)
+            {
+                CompanionLife plan = next.Value;
+                next = next.Next;
+                if (!plan.Current(now))
+                {
+                    plan.Withdraw();
+                    continue;
+                }
+                if (now < plan.m_Next)
+                    continue;
+                CharacterClone body = plan.m_Body;
+                if (!body.Available || !Free(body) || CompanionParty.HasSeat(body) || LocalTalk.Speaking(body, now))
+                {
+                    plan.Withdraw();
+                    continue;
+                }
+                bool used = false;
+                foreach (CompanionLife prior in Held)
+                    if (prior.m_Area == plan.m_Area)
+                        used = true;
+                if (!used && DailyLife.HoldCivic(body, now))
+                    Held.Add(plan);
+            }
+        }
+
+        internal static bool Take(Mobile actor, DateTime now)
+        {
+            CharacterClone body = actor as CharacterClone;
+            CompanionLife plan = body == null ? null : body.Outing;
+            if (plan == null || plan.m_Body != body || !Held.Contains(plan) || !plan.Current(now))
+                return false;
+            plan.Withdraw();
+            return true;
+        }
+
         private static bool Free(CharacterClone body)
         {
             return !body.Warmode && body.Combatant == null && body.FocusMob == null && !body.Hidden && !body.Poisoned &&
@@ -572,12 +671,22 @@ namespace Server.Custom.Confictura.Shardfolk
                 body.Outing = plan = new CompanionLife();
                 plan.m_Generation = generation;
             }
+            if (LocalTalk.Speaking(body, now))
+            {
+                plan.Withdraw();
+                plan.m_Next = now.AddSeconds(2);
+                return true;
+            }
+            if (plan.WaitingForTurn(body, now))
+                return true;
             plan.m_Next = now.AddSeconds(2);
-            if (!LocalTalk.Speaking(body, now) && DailyLife.CivicSlot(body, now))
+            if (DailyLife.CivicSlot(body, now))
             {
                 plan.Visit(body, home, local, now);
                 plan.m_ShowUntil = plan.m_Next;
             }
+            else
+                plan.WaitForSlot(body);
             return true;
         }
     }

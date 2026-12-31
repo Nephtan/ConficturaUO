@@ -40,11 +40,106 @@ namespace LW
             Check(supplies.Contains(advice) && !supplies.Contains("boards"), supplies);
         }
 
+        private static FieldInfo Field(Type type, string field)
+        {
+            return type.GetField(field, BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+        }
+
+        private static CharacterClone Local(Map map, Point3D point)
+        {
+            Server.Mobiles.PlayerMobile player = new Server.Mobiles.PlayerMobile();
+            using (new Server.Misc.RegenRates.RatePreview(player))
+                player.Player = true;
+            player.Body = 400;
+            player.InitStats(60, 10, 10);
+            player.LogoutMap = map;
+            player.LogoutLocation = point;
+            Server.Accounting.Account account = new Server.Accounting.Account(
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+            account.Banned = true;
+            account[0] = player;
+            CharacterClone body = new CharacterClone(player);
+            body.Body = 400;
+            body.InitStats(60, 10, 10);
+            body.MoveToWorld(point, map);
+            map.GetSector(point).Activate();
+            Check(body.Available && body.Map.GetSector(body).Active && Locality.Here(body).Decisions > 0, "Public candidate");
+            return body;
+        }
+
+        private static void Seek(CharacterClone body, DateTime due)
+        {
+            CompanionLife plan = body.Outing = new CompanionLife();
+            Field(typeof(CompanionLife), "m_Next").SetValue(plan, due);
+            MethodInfo wait = typeof(CompanionLife).GetMethod("WaitForSlot", BindingFlags.Instance | BindingFlags.NonPublic);
+            wait.Invoke(plan, new object[] { body });
+            wait.Invoke(plan, new object[] { body });
+        }
+
+        private static int CountField(string field)
+        {
+            System.Collections.ICollection list = (System.Collections.ICollection)Field(typeof(CompanionLife), field).GetValue(null);
+            return list.Count;
+        }
+
+        private static void Turns()
+        {
+            string[] jobs = { "Miner","Crafter","Merchant","Adventurer","Mage","Builder","Socialite" };
+            DailyLife.Load(jobs);
+            Locality.Load(jobs);
+            CharacterClone a = Local(Map.Sosaria, new Point3D(3010,1010,5));
+            CharacterClone b = Local(Map.Sosaria, new Point3D(3011,1010,5));
+            CharacterClone c = Local(Map.Lodor, new Point3D(1947,2217,5));
+            CharacterClone d = Local(Map.IslesDread, new Point3D(100,100,0));
+            CharacterClone e = Local(Map.SavagedEmpire, new Point3D(100,100,0));
+            DailyLife.Slice(true);
+            DateTime now = DateTime.UtcNow;
+            Field(typeof(DailyLife), "FirstLogin").SetValue(null, now.AddSeconds(-60));
+            FieldInfo planned = Field(typeof(DailyLife), "Planned");
+            FieldInfo facets = Field(typeof(DailyLife), "Facets");
+            planned.SetValue(null, 12);
+            Check(!DailyLife.CivicSlot(a, now), "Full");
+            Seek(a, now);
+            Seek(b, now);
+            Seek(c, now);
+            Seek(d, now);
+            Seek(e, now);
+            Check(CountField("Waiting") == 5, "Unique");
+            DailyLife.Slice(true);
+            Check(CountField("Held") == 3 && (int)planned.GetValue(null) == 3, "Share");
+            Check(((int[])facets.GetValue(null))[Map.Sosaria.MapIndex] == 1, "Same neighborhood");
+            planned.SetValue(null, 12);
+            Check(!DailyLife.CivicSlot(b, now) && !DailyLife.CivicSlot(e, now), "No unearned priority");
+            Check(DailyLife.CivicSlot(a, now) && DailyLife.CivicSlot(c, now) && DailyLife.CivicSlot(d, now), "Ordinary redemption");
+            Check((int)planned.GetValue(null) == 12 && !DailyLife.CivicSlot(a, now), "Once");
+            DailyLife.Slice(true);
+            Check(CountField("Held") == 2 && (int)planned.GetValue(null) == 2, "Next round");
+            Check(DailyLife.CivicSlot(b, now) && DailyLife.CivicSlot(e, now) && CountField("Waiting") == 0, "Others served");
+
+            Seek(a, now.AddSeconds(8));
+            Seek(b, now.AddSeconds(-8));
+            Seek(c, now);
+            Seek(d, now);
+            Seek(e, now);
+            c.Outing = null;
+            d.Frozen = true;
+            e.Original.Account[0] = null;
+            DailyLife.Slice(true);
+            Check(CountField("Held") == 0 && CountField("Waiting") == 1, "Not due, expired, interrupted, frozen, lost slot");
+            Seek(c, now);
+            DailyLife.Slice(true);
+            Check(CountField("Held") == 1 && CountField("Waiting") == 2, "Pause input");
+            DailyLife.Slice(false);
+            Check(CountField("Held") == 0 && CountField("Waiting") == 0 && !DailyLife.CivicSlot(c, now), "Pause");
+            Check(a.Location == a.Original.LogoutLocation && c.Location == c.Original.LogoutLocation, "No forced movement");
+        }
+
         public static void Run()
         {
             Check(!Directory.Exists("Saves"), "Not empty");
             Core.DataDirectories.Add(Directory.GetCurrentDirectory());
             Server.Misc.MapDefinitions.Configure();
+            Server.Misc.RaceDefinitions.Configure();
             World.Load();
             CharacterClone mage = Copy();
             mage.Skills[SkillName.Meditation].Base = 100;
@@ -80,7 +175,8 @@ namespace LW
                 visit.Invoke(plan, new object[] { idle, new Point3D(100, 100, 0), false, DateTime.UtcNow });
                 Check(idle.Location == start && idle.Backpack.Items.Count == 0, "Far pause");
             }
-            Console.WriteLine("Outings passed {0} checks, eight weapons, packed/worn books, stationary pause", Count);
+            Turns();
+            Console.WriteLine("Outings passed {0} checks, eight weapons, packed/worn books, stationary pause, bounded priority", Count);
         }
     }
 }

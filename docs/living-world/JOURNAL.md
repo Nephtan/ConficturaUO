@@ -2936,3 +2936,7 @@ Direct launch-population trial with native activity census and private test-only
 ## 2026-12-31 15:16 UTC · M4-154 · Four hundred residents fill every plan while 872 doubles are loaded
 
 lw427 reached 400 in 34 towns and made 31 saves. A new process matched the captured G31 identities, 1,810 direct ledger entries and 66 hashes. In active areas 86 then 79 doubles made 10,832 requests. None could take a turn. Residents used all 12 slots on every one of the 1,399 busy pulses. Keep that failure and address the observed service gap.
+
+## 2026-12-31 15:24 UTC · M4-155 · Share existing planning time with waiting offline doubles
+
+lw428s started with the two script edits in a disposable empty world. The previous 10,832 missed requests remain a failed service result. Native load and 44 component checks are complete. Exercise actual ordinary idle actions under load.

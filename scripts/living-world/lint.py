@@ -485,11 +485,11 @@ with lab.exclusive():
         import check_rotation
         check_rotation.run(lab, legacy, settings, rotation_faults, rotation_console, rotation_exits, rotation_conversion, rotation_close)
     if outings or builds:
-        if builds:
-            for config in ("Data/Shardfolk/Routines.cfg","Data/Shardfolk/Commerce.cfg"):
-                target = lab.safe(lab.stage/config)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(lab.root/config, target)
+        extra = "Commerce" if builds else "Places"
+        for config in ("Data/Shardfolk/Routines.cfg","Data/Shardfolk/"+extra+".cfg"):
+            target = lab.safe(lab.stage/config)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(lab.root/config, target)
         for asset in ("Data/Files/tiledata.mul", "OrbServerSDK.dll", "UOArchitectInterface.dll"):
             src = lab.root/asset
             lab.require(lab.git("hash-object", asset) == lab.git("rev-parse", "HEAD:"+asset), "Control asset")
