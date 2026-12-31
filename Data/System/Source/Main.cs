@@ -335,6 +335,9 @@ namespace Server
 
             if (e.IsTerminating)
             {
+                // A worker may fail while the game thread can still request saves.
+                // Close admission before the crash handler drains and copies files.
+                m_Closing = true;
                 m_Crashed = true;
 
                 bool close = false;
@@ -370,8 +373,6 @@ namespace Server
                         Console.ReadLine();
                     }
                 }
-
-                m_Closing = true;
             }
         }
 
@@ -405,7 +406,7 @@ namespace Server
             HandleClosed();
         }
 
-        private static bool m_Closing;
+        private static volatile bool m_Closing;
         public static bool Closing
         {
             get { return m_Closing; }
@@ -445,8 +446,10 @@ namespace Server
         {
             HandleClosed();
 
-            if (restart)
+            if (restart && World.CanRestart)
                 Process.Start(ExePath, Arguments);
+            else if (restart)
+                Console.WriteLine("Restart canceled. Inspect the incomplete save and restore a matched world.");
 
             m_Process.Kill();
         }
@@ -454,7 +457,10 @@ namespace Server
         private static void HandleClosed()
         {
             if (m_Closing)
+            {
+                World.WaitForWriteCompletion();
                 return;
+            }
 
             m_Closing = true;
 

@@ -188,13 +188,13 @@ namespace Server.Misc
             );
 
             Stopwatch saveWatch = Stopwatch.StartNew();
-            bool worldSaveCompleted = false;
+            bool snapshotStarted = false;
 
             try
             {
                 m_Request = true;
                 World.Save(true, permitBackgroundWrite);
-                worldSaveCompleted = true;
+                snapshotStarted = !m_Request;
             }
             finally
             {
@@ -203,9 +203,9 @@ namespace Server.Misc
                 totalWatch.Stop();
 
                 Core.WriteDiagnostic(
-                    "AutoSave end in {0:F2}s (worldSaveCompleted={1}, worldSaveElapsed={2:F2}s, {3})",
+                    "AutoSave end in {0:F2}s (snapshotStarted={1}, worldSaveElapsed={2:F2}s, {3})",
                     totalWatch.Elapsed.TotalSeconds,
-                    worldSaveCompleted,
+                    snapshotStarted,
                     saveWatch.Elapsed.TotalSeconds,
                     NetState.ConnectionSummary
                 );

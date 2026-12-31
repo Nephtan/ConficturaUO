@@ -46,6 +46,7 @@ namespace Server.Custom.Confictura.Shardfolk
             World.CheckSaveAllowed += ReadyForSave;
             EventSink.ServerStarted += LogProfileIssues;
             World.SnapshotDrain += ResidentStore.Drain;
+            World.SnapshotStatus += ResidentStore.Status;
             World.SnapshotStarting += Snapshot;
             World.SnapshotWritten += ResidentStore.Written;
             EventSink.WorldLoad += Bind;

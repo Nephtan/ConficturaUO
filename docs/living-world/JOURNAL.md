@@ -2844,3 +2844,7 @@ A sterile ordinary ClassicUO Player selected the actual resident markers twice. 
 ## 2026-12-31 12:08 UTC · M4-131 · Verify delayed and failed native writes before timing the game loop
 
 The isolated control suite passed 18 paths and 11 cold reads. A failed page, failed flush, failed inline close, interrupted hook and unavailable publisher each left a recoverable G1. The closure and restart controls intercept process terminals. This records lab tooling for the eight-file candidate over 63a4ffcf, with the matched Release core and native game run still to verify.
+
+## 2026-12-31 12:16 UTC · M4-132 · Confirm real staff save paths and the matched release core
+
+The private ClassicUO Administrator exercised BGSave, Save, Admin button 2004 and a version upgrade followed by a no-op. The paired reader reconciled setup G1, four connected publications and post-disconnect G6, then all 66 G6/G5 files on a fresh boot. All 123 core inputs and the Release x86 executable matched. The tests used an empty local world. Full-world timing is next.

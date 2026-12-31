@@ -260,6 +260,13 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static string Published { get { return m_Published; } }
         internal static bool Writing { get { return m_Frozen != null || !Idle.WaitOne(0); } }
 
+        internal static bool? Status()
+        {
+            if (Writing)
+                return null;
+            return m_Failure == null;
+        }
+
         internal static void Drain()
         {
             Idle.WaitOne();
@@ -760,6 +767,9 @@ namespace Server.Custom.Confictura.Shardfolk
             try
             {
                 World.WaitForNativeWrites();
+                if (World.WriteFailed)
+                    throw new IOException("Native world write failed.");
+
                 string name = Key(state);
                 string root = Path.Combine(Folder, name);
                 string temp = root + ".writing";
@@ -818,7 +828,8 @@ namespace Server.Custom.Confictura.Shardfolk
             }
             catch (Exception e)
             {
-                m_Failure = "Unpublished pair, " + e.GetType().Name;
+                m_Failure = World.WriteFailed ? "Native write failed. Restore a complete world and profile pair." :
+                    "Unpublished pair, " + e.GetType().Name;
                 Console.WriteLine("Shardfolk recovery required. {0}", m_Failure);
             }
             finally

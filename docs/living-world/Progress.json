@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T12:08:12Z",
-  "resume": "Check the matching private server and real staff commands in ClassicUO, then time the complete save and game update against the archived full-world pauses.",
+  "updated": "2026-12-31T12:16:35Z",
+  "resume": "Compare the revised automatic Parallel save path to lw410 on the same full-world inputs, separately reporting the game update, durable close, publication and recovery.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -76,7 +76,8 @@
         "M4-122",
         "M4-124",
         "M4-126",
-        "M4-130"
+        "M4-130",
+        "M4-132"
       ]
     },
     {
@@ -102,7 +103,8 @@
         "M4-57",
         "M4-105",
         "M4-106",
-        "M4-116"
+        "M4-116",
+        "M4-132"
       ]
     },
     {
@@ -782,7 +784,8 @@
         "M4-128",
         "M4-129",
         "M4-130",
-        "M4-131"
+        "M4-131",
+        "M4-132"
       ]
     },
     {
@@ -877,7 +880,8 @@
         "M4-126",
         "M4-128",
         "M4-130",
-        "M4-131"
+        "M4-131",
+        "M4-132"
       ]
     }
   ],
@@ -914,7 +918,8 @@
         "M4-24",
         "M4-76",
         "M4-105",
-        "M4-106"
+        "M4-106",
+        "M4-132"
       ]
     },
     "runtimeCompile": {
@@ -977,7 +982,8 @@
         "M4-122",
         "M4-124",
         "M4-126",
-        "M4-130"
+        "M4-130",
+        "M4-132"
       ]
     },
     "projectTruth": {
@@ -995,7 +1001,8 @@
         "M4-47",
         "M4-105",
         "M4-106",
-        "M4-116"
+        "M4-116",
+        "M4-132"
       ]
     },
     "upstreamParity": {
@@ -2333,7 +2340,8 @@
         "M4-127",
         "M4-128",
         "M4-129",
-        "M4-130"
+        "M4-130",
+        "M4-132"
       ]
     },
     "regressionSuites": {
@@ -2538,7 +2546,8 @@
         "M4-122",
         "M4-125",
         "M4-126",
-        "M4-131"
+        "M4-131",
+        "M4-132"
       ]
     },
     "restoreRollback": {
@@ -2742,7 +2751,8 @@
         "M4-126",
         "M4-128",
         "M4-130",
-        "M4-131"
+        "M4-131",
+        "M4-132"
       ]
     },
     "cleanShutdown": {
@@ -15519,6 +15529,13 @@
       "utc": "2026-12-31T12:08:12Z",
       "summary": "Verify delayed and failed native writes before timing the game loop",
       "receipts": []
+    },
+    "M4-132": {
+      "utc": "2026-12-31T12:16:35Z",
+      "summary": "Confirm real staff save paths and the matched release core",
+      "receipts": [
+        "lw415.json.gz"
+      ]
     }
   }
 }

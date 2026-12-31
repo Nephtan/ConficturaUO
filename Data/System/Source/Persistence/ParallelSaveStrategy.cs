@@ -111,20 +111,47 @@ namespace Server
             }
             finally
             {
-                bool closed = false;
-                try
+                // Only byte streams remain after every consumer has joined and the last
+                // commit has succeeded. Never transfer a partial serialization.
+                if (!complete || !permitBackgroundWrite || !StartClose())
                 {
                     CloseFiles();
-                    closed = true;
-                }
-                finally
-                {
-                    if (complete && closed)
+                    if (complete && permitBackgroundWrite)
                         World.NotifyDiskWriteComplete();
-                    else
-                        World.NotifyDiskWriteFailed();
                 }
             }
+        }
+
+        private bool StartClose()
+        {
+            try
+            {
+                Thread closer = new Thread(CloseInBackground);
+                closer.IsBackground = true;
+                closer.Name = "Native save close";
+                closer.Start();
+                return true;
+            }
+            catch (Exception)
+            {
+                // No closer started. The caller still owns all six streams.
+                return false;
+            }
+        }
+
+        private void CloseInBackground()
+        {
+            try
+            {
+                CloseFiles();
+            }
+            catch (Exception error)
+            {
+                World.NotifyDiskWriteFailed(error);
+                return;
+            }
+
+            World.NotifyDiskWriteComplete();
         }
 
         public override void ProcessDecay()
