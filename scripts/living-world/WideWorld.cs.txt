@@ -1,0 +1,98 @@
+// Disposable only. A fixed public gump with no account, socket or player data.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Mobiles;
+using Server.Gumps;
+using Server.Network;
+
+namespace LW
+{
+    internal static class WideWorld
+    {
+        // Counters are touched only on the game thread. End closes a phase outside the callback.
+        private static readonly int[][] Activity = new int[][] { new int[9], new int[9] };
+        private static int m_Opening;
+
+        private static int Minute()
+        {
+            int hour, minute;
+            Server.Items.Clock.GetTime(Map.Sosaria, 100, 100, out hour, out minute);
+            return hour * 60 + minute;
+        }
+
+        internal static void Mark(CharacterClone body, int column)
+        {
+            ++Activity[Growth.Added(body) ? 1 : 0][column];
+        }
+
+        internal static bool Stay(CharacterClone body, bool local, bool quiet)
+        {
+            Mark(body, !local ? 0 : quiet ? 1 : 2);
+            return quiet;
+        }
+
+        internal static void Scan(CharacterClone body, int seen, bool found)
+        {
+            Mark(body, 3);
+            if (seen > 64)
+                Mark(body, 4);
+            if (found)
+                Mark(body, 5);
+        }
+
+        internal static void End(int phase)
+        {
+            int closing = Minute();
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < Activity.Length; ++i)
+            {
+                int[] counts = Activity[i];
+                text.AppendLine(String.Join("\t", phase, i, m_Opening, closing, String.Join("\t", counts)));
+                Array.Clear(counts, 0, counts.Length);
+            }
+            File.AppendAllText("_lw/day.tsv", text.ToString());
+            m_Opening = closing;
+        }
+
+        internal static void Check()
+        {
+            m_Opening = Minute();
+            if (IntPtr.Size != 8 || !Core.Is64Bit || !(Compression.Compressor is Compressor64))
+                throw new InvalidOperationException("Wrong compression path");
+
+            DisplayGumpPacked packet = new DisplayGumpPacked(new Gump(11, 17));
+            packet.AppendLayout(Encoding.ASCII.GetBytes("{ page 0 }{ text 16 16 0 0 }"));
+            packet.WriteStrings(new List<string> { "Market" });
+            packet.Flush();
+
+            int length;
+            byte[] bytes = packet.Compile(false, out length);
+            try
+            {
+                if (length < 39 || length > 200 || bytes[0] != 0xDD ||
+                    bytes[1] * 256 + bytes[2] != length)
+                    throw new InvalidDataException("Packed gump");
+
+                string expected = Path.GetFullPath(Path.Combine(Core.BaseDirectory, "zlib64.dll"));
+                int matches = 0;
+                using (Process process = Process.GetCurrentProcess())
+                    foreach (ProcessModule module in process.Modules)
+                        if (String.Equals(module.FileName, expected, StringComparison.OrdinalIgnoreCase))
+                            ++matches;
+                if (matches != 1)
+                    throw new InvalidDataException("Native compressor location");
+
+                File.WriteAllText("_lw/packed.tsv", BitConverter.ToString(bytes, 19, length - 19).Replace("-", ""));
+            }
+            finally
+            {
+                packet.OnSend();
+            }
+        }
+    }
+}

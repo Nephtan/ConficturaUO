@@ -2956,3 +2956,7 @@ Sterile ClassicUO case lw429. Prepared admissions and a player stall, ordinary c
 ## 2026-12-31 16:19 UTC · M4-159 · Connected daylight Britain with 400 residents and 871 synthetic doubles
 
 lw429 closed at 3fd6ba18. One Player listed 10 iron at 6g on an owned stall without a sale, bought a 40g axe from a public weaponsmith and received four replies. All 400 residents received offers. 95 doubles took 650 turns including 136 steps by 46 and zero host visits. The listing, tracked population and all 66 final files survived the cold check. Keep prior direct trade and stall purchases separate.
+
+## 2026-12-31 16:25 UTC · M4-160 · Register full-world x64 memory, packet and daytime diagnostics
+
+Retain the lw428 gameplay build and headroom cohort on the same Dec 23 projection. No new cap, live changes or client. The standalone compile and offline checks passed. The address-space check stays x86-specific, with process and host commit sampled separately on x64.

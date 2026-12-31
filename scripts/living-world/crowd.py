@@ -59,7 +59,11 @@ def admission(lab, meta):
 
 def install(lab, meta, edit, clock):
     lab.install(meta, "Crowd")
-    growth = meta["args"]["label"] == saves.GROWTH_LABEL
+    growth = meta["args"]["label"] in saves.EXPANDED
+    wide = meta["args"]["label"] == saves.WIDE_LABEL
+    if wide:
+        lab.install(meta, "WideWorld")
+        meta["timeDrivers"]["wide_world.py"] = lab.sha(lab.here/"wide_world.py")
     if growth:
         lab.install(meta, "Growth")
         head = "            foreach (Mobile actor in World.Mobiles.Values)"
@@ -70,7 +74,8 @@ def install(lab, meta, edit, clock):
         visit = "                    Doubles.Add(c);"
         enumerate_actors = "            Enumerate();"
         edit("LWCrowd.cs", [
-            ("            Summarize(0);", "            LW.CivicTrace.Flush(Phase);\n            Summarize(0);"),
+            ("            Summarize(0);", ("            WideWorld.End(Phase);\n" if wide else "")+
+             "            LW.CivicTrace.Flush(Phase);\n            Summarize(0);"),
             (visit, """                {
                     Doubles.Add(c);
                     if (Growth.Added(c))
@@ -91,13 +96,28 @@ def install(lab, meta, edit, clock):
         (start, '            Crowd.Observe(cut, Boot);\n'+start),
         (ready, ready+'\n                if (Boot == 0 && cut != "end") Crowd.Change(1);'),
         (last, last+'\n                Crowd.Fingerprint("snapshot");')])
+    if wide:
+        clock.append(("            Crowd.Observe(cut, Boot);",
+                      '            if (cut == "started") WideWorld.Check();\n            Crowd.Observe(cut, Boot);'))
     # The first sixteen saves include G1. Change sectors outside the measured save and before G17.
     done = "            Largest = Math.Max(Largest, NativeBytes);"
     clock.append((done, done+'\n            if (Number == 16) Crowd.Change(2);'))
-    activity(edit, growth)
+    activity(edit, growth, wide)
 
 
-def activity(edit, growth):
+def wide_interest():
+    # Record the decisions already made by Visit, Choose and Approach. No second search or clock read.
+    selected = "            m_Until = now.AddSeconds(35);"
+    approach = "            if (now < m_Until && AtHost(body) && Day(body))"
+    fail = "            Leave(now);\n            return false;"
+    return [
+        ("if (!local || !Day(body))","if (LW.WideWorld.Stay(body, local, !local || !Day(body)))"),
+        (selected, selected+"\n            LW.WideWorld.Scan(body, seen, m_Host != null);"),
+        (approach, "            LW.WideWorld.Mark(body, 6);\n"+approach),
+        (fail, "            LW.WideWorld.Mark(body, now >= m_Until ? 7 : 8);\n"+fail)]
+
+
+def activity(edit, growth, wide=False):
     tick = "            CompanionParty.Check();\n            ResidentRegistry.Settle();"
     planned = "                        DailyLife.Plan(body, profile, now, out retry, borrowed);"
     edit("Custom/Shardfolk/ActorRoutine.cs", [
@@ -116,6 +136,8 @@ def activity(edit, growth):
             ("                    Held.Add(plan);", "                {\n                    Held.Add(plan);\n                    LW.CivicTrace.Offer(plan);\n                }"),
             ("            plan.Withdraw();\n            return true;", "            LW.CivicTrace.Serve(plan);\n            plan.Withdraw();\n            return true;"),
             ("            Held.Remove(this);", "            LW.CivicTrace.Leave(this);\n            Held.Remove(this);")]
+    if wide:
+        priority.extend(wide_interest())
     edit("Custom/Shardfolk/CompanionLife.cs", priority + [
         (wander,wander+"\n            LW.Crowd.Double(body, 2);"),
         ("DailyLife.CivicSlot(body, now)", "LW.Crowd.Request(body, now)"),
@@ -259,7 +281,7 @@ def verify(arm):
     t, series=check_save_town.check_arm(arm)
     boot,cold=arm["boots"]
     roster=check_save_town.people(boot,"last",400)
-    added = 633 if arm["args"]["label"] == saves.GROWTH_LABEL else 0
+    added = 633 if arm["args"]["label"] in saves.EXPANDED else 0
     warm, read = facts(boot,roster,added),facts(cold,roster,added)
     if added:
         compare_groups((boot,cold))

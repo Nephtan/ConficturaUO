@@ -106,9 +106,13 @@ def people(boot, cut, target):
 def check_arm(arm):
     target = arm["target"]
     crowded = arm["args"]["label"] in study.CROWDS
-    locked = 2123 if arm["args"]["label"] == study.GROWTH_LABEL else 1490 if crowded else 1486
+    locked = 2123 if arm["args"]["label"] in study.EXPANDED else 1490 if crowded else 1486
     boot, cold = arm["boots"]
     label = arm["args"]["label"]
+    wide = label == study.WIDE_LABEL
+    if wide:
+        import wide_world
+        wide_world.check(arm)
     tree, registry = study.registration(label)
     assert arm["dataTree"] == tree and registry and arm["registryProof"]["inputs"] == registry
     assert arm["testPolicy"] == "M4-95"
@@ -123,7 +127,7 @@ def check_arm(arm):
         assert b["runtime"] == boot["runtime"] and b["exe"] == boot["exe"]
         assert b["exit"] == 0xffffffff and not b.get("forced")
         assert all(r["accounts"] == locked and r["clients"] == r["carry"] == 0 and
-                   r["healthy"] and r["virtual"] < 1792*1024**2 for r in b["rows"])
+                   r["healthy"] == "True" and (wide or r["virtual"] < 1792*1024**2) for r in b["rows"])
     t = lt.timeline(arm, rotating=True, locked=locked)
     hz = t["hz"]
     assert len(t["roster"]) == target and (crowded or t["duration"] < 600)
@@ -211,13 +215,14 @@ def preflight(options_for_run=None):
         except StopSource:
             pass
     args, = options
-    assert args.probe == "SaveTown" and args.arch == "x86" and args.slots and args.cold
+    assert args.probe == "SaveTown" and args.slots and args.cold
+    assert args.arch == ("x64" if args.label == study.WIDE_LABEL else "x86")
     assert args.source == "HEAD" and not args.overlay and args.cpu == "six" and args.world == "frozen"
     meta = dict(args=vars(args),boots=[])
 
     def inspect(lab, args, meta, env):
         assert not (lab.stage/"Saves").exists() and meta["dataTree"] == tree
-        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (9 if args.label == study.GROWTH_LABEL else 6 if args.label == study.CROWD_LABEL else 3)
+        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (9 if args.label in study.EXPANDED else 6 if args.label == study.CROWD_LABEL else 3)
         result = register.proof(lab)
         print("Inputs",result["files"],result["inputs"],flush=True)
         compile_stage(lab,env)

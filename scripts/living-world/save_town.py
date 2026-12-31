@@ -40,11 +40,18 @@ GROWTH_LABEL = "lw428"
 GROWTH_ARGS = [GROWTH_LABEL, *CROWD_ARGS[1:]]
 GROWTH_TREE = "40fbd254817d7fb5995b321db7fb27cfc9452566"
 GROWTH_REGISTRY = "f0c185f5eb9a2abde14f17355d6c02b36fa3208f886285b69a469631b572941d"
-CROWDS = (CROWD_LABEL, GROWTH_LABEL)
+WIDE_LABEL = "lw430"
+WIDE_ARGS = [WIDE_LABEL, *GROWTH_ARGS[1:]]
+WIDE_ARGS[WIDE_ARGS.index("x86")] = "x64"
+WIDE_REGISTRY = "a9754e1d6d54de70b25db21303234ee33c1a0072c948beef1c3e3e027110c565"
+EXPANDED = (GROWTH_LABEL, WIDE_LABEL)
+CROWDS = (CROWD_LABEL, *EXPANDED)
 DIAGNOSTICS = (FEED_LABEL, PAGES_LABEL, MIX_LABEL)
 
 
 def registration(label):
+    if label == WIDE_LABEL:
+        return GROWTH_TREE, WIDE_REGISTRY
     if label == GROWTH_LABEL:
         return GROWTH_TREE, GROWTH_REGISTRY
     if label == CROWD_LABEL:
@@ -65,7 +72,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {GROWTH_LABEL:GROWTH_ARGS, CROWD_LABEL:CROWD_ARGS, NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
+    expected = {WIDE_LABEL:WIDE_ARGS, GROWTH_LABEL:GROWTH_ARGS, CROWD_LABEL:CROWD_ARGS, NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
