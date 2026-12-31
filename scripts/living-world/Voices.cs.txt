@@ -1,0 +1,382 @@
+// Sterile dialogue and staff surface. No saved identities, chat capture or gameplay script hooks.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Accounting;
+using Server.Commands.Generic;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Doubles = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static readonly FieldInfo Subject = typeof(InterfaceMobileGump).GetField(
+            "m_Mobile", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static ResidentMobile Maker, Peer;
+        private static CharacterClone Copy;
+        private static PlayerMobile Original;
+        private static DoubleTombstone Marker;
+        private static AccessLevelStone Stone;
+        private static int Entered, Left, Steps, Contacts, Previous, GumpID, Exchanges;
+        private static bool Encounter, Returned, Welcomed, Ready;
+        private static DateTime Departed, Meeting;
+        private static Point3D[] Sites;
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static string Digest(string line)
+        {
+            using (SHA256 hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(line))).Replace("-", "");
+        }
+
+        // The far listener is fifteen tiles from the tinker and the double, sixteen from the smith.
+        private static bool Place(int x, int y, int sign)
+        {
+            Point3D[] sites = { new Point3D(x, y, 0), new Point3D(x + sign, y, 0),
+                new Point3D(x - sign * 15, y, 0), new Point3D(x, y - 1, 0),
+                new Point3D(x + sign, y - 1, 0), new Point3D(x, y + 1, 0) };
+            Map map = Map.Sosaria;
+            for (int i = 0; i < sites.Length; ++i)
+            {
+                Point3D p = sites[i];
+                if (!map.CanFit(p, 16, true, true) || !RoadGraph.PublicFloor(map, p) ||
+                    Region.Find(p, map) != Region.Find(sites[0], map))
+                    return false;
+                for (int j = 0; j < i; ++j)
+                {
+                    Point3D q = sites[j];
+                    if ((!Mobile.NoSpeechLOS || (i != 2 && j != 2)) &&
+                        !map.LineOfSight(new Point3D(p.X, p.Y, 14), new Point3D(q.X, q.Y, 14)))
+                        return false;
+                }
+            }
+            Sites = sites;
+            return true;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site, bool owner)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            if (owner)
+            {
+                account.AccessLevel = p.AccessLevel = AccessLevel.Owner;
+                Stone = new AccessLevelStone();
+                pack.AddItem(Stone);
+                Stone.Location = new Point3D(85, 67, 0);
+            }
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == (owner ? AccessLevel.Owner : AccessLevel.Player),
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Need(Core.Service && IntPtr.Size == 8 && Subject != null && !File.Exists(FileName) &&
+                !File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 && World.Mobiles.Count == 0 &&
+                ResidentRegistry.Count == 0 && NetState.Instances.Count == 0 &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0", "scope");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24 && Accounts.GetAccount(id) == null, "synthetic");
+                new Account(id, key);
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Account offline = new Account("lw-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+                Guid.NewGuid().ToString("N"));
+            offline.Banned = true;
+            Session.Locked = 4;
+            EventSink.ServerStarted += delegate { Prepare(offline); };
+        }
+
+        private static void Prepare(Account offline)
+        {
+            Need(Accounts.Count == 4 && offline.Banned && World.Mobiles.Count == 0 &&
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == 0, "empty");
+            for (int dx = -4; dx <= 4 && Sites == null; ++dx)
+                for (int dy = -4; dy <= 4 && Sites == null; ++dy)
+                    if (Place(3002 + dx, 973 + dy, 1) || Place(3002 + dx, 973 + dy, -1))
+                        break;
+            Need(Sites != null, "street");
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && a != offline && !a.Banned && a.Count == 0, "account");
+                Seats[i] = Make(a, Names[i], Sites[i], i == 0);
+            }
+            Original = Make(offline, "Mira", Sites[5], false);
+            Original.Skills[SkillName.Healing].Base = Original.Skills[SkillName.Swords].Base = 50;
+            Original.Backpack.DropItem(new Bandage(2));
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                Need(ResidentRegistry.Named(staff, "Nola", "Crafter", "tinker").StartsWith("Created."), "tinker");
+                Need(ResidentRegistry.Named(staff, "Torin", "Crafter", "blacksmith").StartsWith("Created."), "smith");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                if (body.Name == "Nola")
+                    Maker = body;
+                else if (body.Name == "Torin")
+                    Peer = body;
+            Need(Maker != null && Peer != null && ResidentRegistry.Count == 2, "residents");
+            Maker.MoveToWorld(Sites[3], Map.Sosaria);
+            Peer.MoveToWorld(Sites[4], Map.Sosaria);
+            ResidentRegistry.Pause(true);
+            Doubles.CreateCloneOf(Original);
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c == null)
+                    continue;
+                Need(Copy == null && c.Original == Original && c.Location == Sites[5], "double");
+                Copy = c;
+            }
+            Need(Copy != null && Copy.Available && Copy.Account == null && Copy.NetState == null, "link");
+            // Keep the test subject in the same place without setting Frozen, which would veto speech.
+            Copy.CantWalk = true;
+            Row("cast", Seats[0].Serial.Value, Seats[1].Serial.Value, Seats[2].Serial.Value, Maker.Serial.Value, Peer.Serial.Value, Copy.Serial.Value,
+                Stone.Serial.Value, Stopwatch.Frequency, Mobile.NoSpeechLOS);
+            for (int i = 0; i < Sites.Length; ++i)
+                Row("site", i, Sites[i].X, Sites[i].Y, Sites[i].Z);
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            EventSink.SpeechResolved += Heard;
+            LocalTalk.Observed += Answer;
+            Neighborhood.Spoken += Neighbor;
+            Core.Slice += Inspect;
+            Session.Observed += Report;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        private static int Speaker(Mobile actor)
+        {
+            return actor == Maker ? 3 : actor == Peer ? 4 : actor == Copy ? 5 : -1;
+        }
+
+        private static int Listeners(Mobile actor, int distance)
+        {
+            int mask = 0;
+            for (int i = 0; i < Seats.Length; ++i)
+            {
+                Mobile listener = Seats[i];
+                if (listener.NetState != null && listener.CanSee(actor) && listener.InRange(actor, distance) &&
+                    (Mobile.NoSpeechLOS || listener.InLOS(actor)))
+                    mask |= 1 << i;
+            }
+            return mask;
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) == 0 && actor.Account[0] == actor &&
+                actor.Account.AccessLevel == (index == 0 ? AccessLevel.Owner : AccessLevel.Player) &&
+                actor.AccessLevel == actor.Account.AccessLevel && actor.Location == Sites[index] &&
+                actor.Map == Map.Sosaria && actor.NetState != null && actor.NetState.Running &&
+                actor.NetState.Unpack && actor.Player && Accounts.Count == 4, "login");
+            Entered |= 1 << index;
+            Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z);
+            if (Entered != 7)
+                return;
+            ResidentRegistry.Pause(false);
+            Need(!ResidentRegistry.Paused && Copy.Available && Copy.Name == Original.Name &&
+                !Copy.Hidden && Maker.Alive && Peer.Alive, "cast");
+            foreach (ResidentMobile resident in new ResidentMobile[] { Maker, Peer })
+                Hold(resident);
+            Previous = (int)Seats[0].AccessLevel;
+            Meeting = DateTime.UtcNow.AddSeconds(28);
+            Ready = true;
+            Row("ready", Listeners(Maker, 15), Listeners(Peer, 15), Listeners(Copy, 15),
+                Listeners(Maker, 1), Listeners(Peer, 1), Listeners(Copy, 1));
+        }
+
+        private static void Hold(ResidentMobile body)
+        {
+            ResidentRecord r = ResidentRegistry.ActiveProfile(body);
+            r.Intent = "Social";
+            r.ResumeUtc = DateTime.UtcNow.AddMinutes(9).Ticks;
+        }
+
+        // The setup supplies time and an arrival, never calls Speak or Respond on the pair.
+        private static void Approach(DateTime now)
+        {
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Maker);
+            if (!DailyLife.Started(profile, now) ||
+                !DailyLife.Started(ResidentRegistry.ActiveProfile(Peer), now) ||
+                LocalTalk.Speaking(Maker, now) || LocalTalk.Speaking(Peer, now) ||
+                !Neighborhood.FreeToGreet(Maker, now) || !Neighborhood.FreeToGreet(Peer, now))
+                return;
+            int tries = 0;
+            while (!Neighborhood.Initiates(profile) && ++tries <= 200)
+                ++profile.IntentEpoch;
+            Need(Neighborhood.Initiates(profile), "outing");
+            Encounter = true;
+            Row("approach", tries, Locality.Interval(Maker), Locality.Interval(Peer));
+            Neighborhood.Arrive(Maker, profile, new Waypoint(SiteUse.Hangout, Maker.Map,
+                Maker.Location, 2, 0, false), now, true);
+        }
+
+        private static void Inspect()
+        {
+            if (!Ready || Left != 0)
+                return;
+            Mobile visitor = Seats[0];
+            DateTime now = DateTime.UtcNow;
+            if (Previous != (int)visitor.AccessLevel)
+            {
+                Previous = (int)visitor.AccessLevel;
+                Row("switch", ++Steps, visitor.AccessLevel, visitor.Account.AccessLevel,
+                    Stone.NextAccessLevel, Stone.Owner == visitor, Stone.IsChildOf(visitor.Backpack),
+                    ResidentRegistry.IsHumanOnline(visitor), visitor.Hidden);
+            }
+            // A staff list request prepares the patient before the mobile detail page opens.
+            if (Marker == null && visitor.AccessLevel == AccessLevel.Owner &&
+                visitor.HasGump(typeof(InterfaceGump)))
+            {
+                Peer.Kill();
+                Marker = Peer.Memorial;
+                Need(!Peer.Alive && Marker != null && Marker.Current && !Marker.Movable, "patient");
+                Peer.Frozen = true;
+                Row("down", Peer.Serial.Value, Marker.Serial.Value, visitor.CanSee(Peer),
+                    Seats[1].CanSee(Peer), Seats[1].CanSee(Marker));
+            }
+            if (Marker != null && !Returned && visitor.NetState != null)
+                foreach (Gump g in visitor.NetState.Gumps)
+                    if (g is InterfaceMobileGump && Object.ReferenceEquals(Subject.GetValue(g), Peer) && g.Serial != GumpID)
+                    {
+                        Row("interface", g.Serial, Peer.Serial.Value, visitor.AccessLevel, Peer.Alive,
+                            Marker.Current, Marker.Deleted, Peer.Memorial == null, Peer.MemorialSerial == 0);
+                        if (Peer.Alive)
+                        {
+                            Returned = true;
+                            Peer.Frozen = false;
+                            Hold(Peer);
+                        }
+                        GumpID = g.Serial;
+                    }
+            if (!Encounter && Peer.Alive && now >= Meeting)
+                Approach(now);
+            if (!Welcomed && Exchanges == 2 && Neighborhood.FreeToGreet(Maker, now) &&
+                !LocalTalk.Speaking(Maker, now))
+            {
+                Welcomed = Neighborhood.Welcome(Maker, now);
+                if (Welcomed)
+                    Row("welcome", Listeners(Maker, 15));
+            }
+        }
+
+        private static void Heard(SpeechEventArgs e)
+        {
+            if (e.Mobile != Seats[0])
+            {
+                Row("unexpected", Speaker(e.Mobile));
+                return;
+            }
+            string name;
+            LocalTalk.Topic topic = LocalTalk.Parse(new SpeechEventArgs(e.Mobile, e.Speech, e.Type,
+                e.Hue, e.Keywords), out name);
+            if (topic == LocalTalk.Topic.None && LocalTalk.Question(e.Speech) == LocalTalk.Topic.Why)
+                topic = LocalTalk.Topic.Why;
+            int target = name == null ? 0 : Speaker(LocalTalk.Addressed(e.Mobile, name, e.Type == MessageType.Whisper ? 1 : 6));
+            Row("ask", ++Contacts, target, (int)e.Type, topic, e.Claimed, e.Mobile.AccessLevel,
+                e.Mobile.Account.AccessLevel, ResidentRegistry.IsHumanOnline(e.Mobile), e.Mobile.Hidden);
+        }
+
+        private static void Answer(Mobile visitor, Mobile actor, string role)
+        {
+            Need(visitor == Seats[0] && Speaker(actor) >= 3, "answer");
+            Row("answer", Speaker(actor), role, visitor.AccessLevel, visitor.Account.AccessLevel,
+                Listeners(actor, 15), Listeners(actor, 1), LocalTalk.Speaking(actor, DateTime.UtcNow));
+        }
+
+        private static void Neighbor(ResidentMobile actor, ResidentMobile other, string line)
+        {
+            Row("pair", ++Exchanges, Speaker(actor), Speaker(other), Listeners(actor, 15), Digest(line));
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            if (index == 0)
+                File.WriteAllText("_lw/end-voices", "1");
+            Departed = DateTime.UtcNow;
+            ResidentRegistry.Pause(true);
+        }
+
+        private static void Report(string kind)
+        {
+            Need(Accounts.Count == 4 && Original.Map == Map.Internal && Original.Account[0] == Original &&
+                ((Account)Original.Account).Banned && Original.NetState == null && Copy.Available &&
+                Copy.Original == Original && ResidentRegistry.Healthy && ResidentRegistry.Count == 2 &&
+                Seats[0].Account.AccessLevel == AccessLevel.Owner && !DialogueProvider.Available, "service");
+            Row("cut", kind, Entered, Left, Seats[0].AccessLevel, Seats[0].Hidden, ResidentRegistry.Paused,
+                NetState.Instances.Count, Maker.Location == Sites[3], Peer.Location == Sites[4],
+                Copy.Location == Sites[5], ResidentRegistry.IsHumanOnline(Seats[0]));
+        }
+    }
+}

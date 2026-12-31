@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T19:54:01Z",
-  "resume": "Preserve the ongoing service through completed writes. Prepare a synthetic local staff rescue, speech and access transition in parallel. Wire the prepared launcher and verify the real G31 origin after the ongoing owner releases it.",
+  "updated": "2026-12-31T20:08:59Z",
+  "resume": "Continue the sustained service through its ordinary saves. Prepare the release comparison, verify the active generation and wire the staged changes only after sole lab ownership returns.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -286,7 +286,8 @@
         "M4-166",
         "M4-174",
         "M4-176",
-        "M4-178"
+        "M4-178",
+        "M4-180"
       ]
     },
     {
@@ -707,7 +708,8 @@
         "M4-140",
         "M4-141",
         "M4-142",
-        "M4-167"
+        "M4-167",
+        "M4-180"
       ]
     },
     {
@@ -764,7 +766,8 @@
         "M4-164",
         "M4-170",
         "M4-176",
-        "M4-178"
+        "M4-178",
+        "M4-180"
       ]
     },
     {
@@ -903,7 +906,8 @@
         "M4-165",
         "M4-170",
         "M4-171",
-        "M4-179"
+        "M4-179",
+        "M4-180"
       ]
     },
     {
@@ -1403,7 +1407,8 @@
         "M4-41",
         "M4-42",
         "M4-176",
-        "M4-178"
+        "M4-178",
+        "M4-180"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -2394,7 +2399,8 @@
         "M4-140",
         "M4-141",
         "M4-142",
-        "M4-167"
+        "M4-167",
+        "M4-180"
       ]
     },
     "realHuntParity": {
@@ -2482,7 +2488,8 @@
         "M4-164",
         "M4-170",
         "M4-176",
-        "M4-178"
+        "M4-178",
+        "M4-180"
       ]
     },
     "allHenchmen": {
@@ -2618,7 +2625,8 @@
         "M4-142",
         "M4-159",
         "M4-163",
-        "M4-164"
+        "M4-164",
+        "M4-180"
       ]
     },
     "regressionSuites": {
@@ -16157,6 +16165,11 @@
       "receipts": [
         "m4-179-x64.json"
       ]
+    },
+    "M4-180": {
+      "utc": "2026-12-31T20:08:59Z",
+      "summary": "Prepare two listening seats and a ClassicUO access transition",
+      "receipts": []
     }
   }
 }
