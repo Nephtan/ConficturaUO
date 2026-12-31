@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T12:21:38Z",
-  "resume": "Run the matched full-world comparison lw416. Keep the original lw410 and lw412 measurements. No player login or deployment.",
+  "updated": "2026-12-31T12:40:18Z",
+  "resume": "Verify Noble Sacrifice against resident and double markers through the ordinary Player client. Isolate production and hook costs before any further save change. Keep both timing series and separate load, client and restore criteria.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -77,7 +77,8 @@
         "M4-124",
         "M4-126",
         "M4-130",
-        "M4-132"
+        "M4-132",
+        "M4-134"
       ]
     },
     {
@@ -234,7 +235,8 @@
         "M4-42",
         "M4-114",
         "M4-118",
-        "M4-120"
+        "M4-120",
+        "M4-134"
       ]
     },
     {
@@ -583,7 +585,8 @@
         "M4-115",
         "M4-116",
         "M4-118",
-        "M4-124"
+        "M4-124",
+        "M4-134"
       ]
     },
     {
@@ -882,7 +885,8 @@
         "M4-130",
         "M4-131",
         "M4-132",
-        "M4-133"
+        "M4-133",
+        "M4-134"
       ]
     }
   ],
@@ -984,7 +988,8 @@
         "M4-124",
         "M4-126",
         "M4-130",
-        "M4-132"
+        "M4-132",
+        "M4-134"
       ]
     },
     "projectTruth": {
@@ -1151,7 +1156,8 @@
         "R6stop",
         "R6b",
         "R6",
-        "M4-118"
+        "M4-118",
+        "M4-134"
       ]
     },
     "humanCountContinuity": {
@@ -1599,7 +1605,8 @@
         "M4-112",
         "M4-115",
         "M4-116",
-        "M4-118"
+        "M4-118",
+        "M4-134"
       ]
     },
     "professionLivelihoods": {
@@ -2549,7 +2556,8 @@
         "M4-126",
         "M4-131",
         "M4-132",
-        "M4-133"
+        "M4-133",
+        "M4-134"
       ]
     },
     "restoreRollback": {
@@ -2755,7 +2763,8 @@
         "M4-130",
         "M4-131",
         "M4-132",
-        "M4-133"
+        "M4-133",
+        "M4-134"
       ]
     },
     "cleanShutdown": {
@@ -15544,6 +15553,13 @@
       "utc": "2026-12-31T12:21:38Z",
       "summary": "Compare full-world automatic saves after the handoff",
       "receipts": []
+    },
+    "M4-134": {
+      "utc": "2026-12-31T12:40:18Z",
+      "summary": "Compared all 60 warm saves and reopened both worlds",
+      "receipts": [
+        "lw416.json.gz"
+      ]
     }
   }
 }

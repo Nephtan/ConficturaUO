@@ -2852,3 +2852,7 @@ The private ClassicUO Administrator exercised BGSave, Save, Admin button 2004 an
 ## 2026-12-31 12:21 UTC · M4-133 · Compare full-world automatic saves after the handoff
 
 Registered lw416 against the committed game in f7999fb2. The source-only compile and new timing controls passed. The historical reader still reports lw410 warm p95 callbacks of 5,880.12 and 5,944.45 ms. Check overlapping native close separately from actual game updates, matching full-world publication and cold custody before drawing a timing conclusion.
+
+## 2026-12-31 12:40 UTC · M4-134 · Compared all 60 warm saves and reopened both worlds
+
+In [lw416](evidence/lw416.json.gz) the 25-resident p95 callback fell from 5,944 to 677 ms. All 60 warm closes overlapped later complete game updates. Empty and populated still missed 500 ms. The populated p95 through writer rose 12.2%. All 25 residents reached destinations, 15 sales settled for 131g and all 117 bill summaries matched through cold reopen. Six slots and 66 active files checked per arm. No clients, deployment, or claim of general performance clearance.
