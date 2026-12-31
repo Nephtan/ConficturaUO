@@ -151,7 +151,10 @@ def check_arm(arm):
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
     dispatch = records(boot,"dispatch")
     assert not records(cold,"dispatch")
-    if label in (study.CLOSE_LABEL,*study.DIAGNOSTICS):
+    if label == study.NATIVE_LABEL:
+        import save_bills
+        save_bills.verify(arm, fixed, marks[30][5])
+    if label in (study.CLOSE_LABEL,study.NATIVE_LABEL,*study.DIAGNOSTICS):
         assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
     else:
         assert not dispatch
@@ -232,6 +235,8 @@ def preflight(options_for_run=None):
 
 
 def controls():
+    import save_bills
+    save_bills.controls()
     loops = [tuple(range(i*100,i*100+100,10)) for i in range(4)]
 
     def example(n):
@@ -332,8 +337,10 @@ if __name__=="__main__":
         preflight()
     elif sys.argv[1:]==["--controls"]:
         controls()
-    elif sys.argv[1:] in (["--closed"],["--background"]):
-        label = study.CLOSE_LABEL if sys.argv[1] == "--background" else study.ARGS[0]
+    elif sys.argv[1:] == ["--verify-inputs"]:
+        preflight(study.NATIVE_ARGS)
+    elif sys.argv[1:] in (["--closed"],["--background"],["--native"]):
+        label = {"--background":study.CLOSE_LABEL, "--native":study.NATIVE_LABEL}.get(sys.argv[1],study.ARGS[0])
         path = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(label+".json.gz")
         raw = gzip.decompress(path.read_bytes())
         data = json.loads(raw)
@@ -342,4 +349,4 @@ if __name__=="__main__":
         for timeline, series in compare(data):
             show(timeline,series)
     else:
-        raise SystemExit("Choose --preflight, --controls, --closed or --background")
+        raise SystemExit("Choose --preflight, --verify-inputs, --controls, --closed, --background or --native")

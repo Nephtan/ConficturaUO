@@ -2920,3 +2920,7 @@ Verified two source digests, uninstrumented source inventory and offline script 
 ## 2026-12-31 14:25 UTC · M4-150 · Adopt queued page initiation on the tested Release x86 build
 
 lw425 compiled the 123-input uninstrumented core and staged scripts on three isolated boots. G1 background, G2 synchronous and read-only G2 passed, including original eleven files, all 22 predecessor hashes, 66/66 cold files. Release x86 root 7bf24b5c43f6696eef4d6a95c81e38c7997f49d87d8e248d1f70944aa5ead1d3 came from that exact test. No live access or performance comparison from two first saves.
+
+## 2026-12-31 14:28 UTC · M4-151 · Register matched save timings and the frozen transaction ledger
+
+lw426 uses the tested page writer, timing marks and two sequential disposable populations. Compare the last frozen receipts with on-disk XML and immediate cold deserialization. Independent compiler check and 12 adverse cut changes passed. The 217 earlier time records still reconcile.

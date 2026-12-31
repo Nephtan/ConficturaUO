@@ -1,0 +1,61 @@
+// In the isolated timing stage only. Compare the actual captured and deserialized G31 bills.
+using System;
+using System.IO;
+using System.Text;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    internal static class SaveBills
+    {
+        // Keep the detached copy only. No file I/O or hashing inside the timed save.
+        internal static ResidentState Frozen;
+        internal static string ReadBills;
+
+        internal static string Bills(ResidentState state)
+        {
+            if (state == null || state.Sequence != 31)
+                throw new InvalidOperationException("Missing final transaction cut.");
+            StringBuilder text = new StringBuilder();
+            int count = 0;
+            foreach (ResidentRecord person in state.People)
+            {
+                text.AppendLine("balance\t" + person.Serial + "\t" + person.Id + "\t" + person.Incarnation +
+                    "\t" + person.Transactions.Count);
+                foreach (SettlementRecord bill in person.Transactions)
+                {
+                    Receipt(text, person.Serial, bill);
+                    ++count;
+                }
+            }
+            foreach (SettlementRecord bill in state.Ledger)
+                Receipt(text, 0, bill);
+            text.AppendLine("ledger\t" + state.Sequence + "\t" + state.Generation + "\t" + state.SavedUtc +
+                "\t" + state.People.Count + "\t" + count + "\t" + state.Ledger.Count);
+            return text.ToString();
+        }
+
+        private static void Receipt(StringBuilder text, int owner, SettlementRecord bill)
+        {
+            string[] fields = { bill.Id, bill.Kind, bill.State, bill.BookedAt, bill.Counterparty.ToString(),
+                bill.Item.ToString(), bill.Quantity.ToString(), bill.Gold.ToString(), bill.Tax.ToString(),
+                bill.CreatedUtc.ToString(), bill.Hunt == null ? null : bill.Hunt.Version.ToString(),
+                bill.Hunt == null ? null : bill.Hunt.Spawner.ToString() };
+            using (MemoryStream bytes = new MemoryStream())
+            using (BinaryWriter writer = new BinaryWriter(bytes))
+            using (System.Security.Cryptography.SHA256 hash = System.Security.Cryptography.SHA256.Create())
+            {
+                foreach (string field in fields)
+                {
+                    byte[] raw = field == null ? new byte[0] : Encoding.UTF8.GetBytes(field);
+                    writer.Write(field == null ? -1 : raw.Length);
+                    writer.Write(raw);
+                }
+                writer.Flush();
+                string digest = BitConverter.ToString(hash.ComputeHash(bytes.ToArray())).Replace("-", "");
+                text.AppendLine(String.Join("\t", new object[] { "bill", owner, bill.Kind, bill.State, bill.Quantity,
+                    bill.Gold, bill.Tax, digest }));
+            }
+        }
+    }
+}

@@ -28,10 +28,16 @@ PAGES_ARGS = [PAGES_LABEL, *ARGS[1:]]
 MIX_LABEL = "lw424"
 MIX_REGISTRY = "02a03596e59b631a4df99570f40e8bd33101e20aead1d50328ff5064379ce6c0"
 MIX_ARGS = [MIX_LABEL, *ARGS[1:]]
+NATIVE_LABEL = "lw426"
+NATIVE_TREE = "0cc65caff5bba2e0ba073ed6910f3db3209f5e40"
+NATIVE_REGISTRY = "d2f10cb02fbd0da7f8f7f871b7676fa5cf4c4449b0dae3953fc70034494ec3cc"
+NATIVE_ARGS = [NATIVE_LABEL, *ARGS[1:]]
 DIAGNOSTICS = (FEED_LABEL, PAGES_LABEL, MIX_LABEL)
 
 
 def registration(label):
+    if label == NATIVE_LABEL:
+        return NATIVE_TREE, NATIVE_REGISTRY
     if label == MIX_LABEL:
         return CLOSE_TREE, MIX_REGISTRY
     if label == PAGES_LABEL:
@@ -46,7 +52,7 @@ def registration(label):
 
 def lock(lab, args):
     tree, registry = registration(args.label)
-    expected = {CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
+    expected = {NATIVE_LABEL:NATIVE_ARGS, CLOSE_LABEL:CLOSE_ARGS, FEED_LABEL:FEED_ARGS, PAGES_LABEL:PAGES_ARGS, MIX_LABEL:MIX_ARGS}.get(args.label, ARGS)
     lab.require(__debug__ and registry and sys.argv[1:] == expected and args.cold and args.slots and
                 lab.git("rev-parse","HEAD:Data") == tree and not lab.git("status","--porcelain") and
                 not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
@@ -62,7 +68,7 @@ def core(lab, meta):
         "        public static long LWNative;\n        public static int LWSignals;\n" + needle + """
             System.Threading.Interlocked.Exchange(ref LWNative, System.Diagnostics.Stopwatch.GetTimestamp());
             System.Threading.Interlocked.Increment(ref LWSignals);""")
-    if meta["args"]["label"] in (CLOSE_LABEL, *DIAGNOSTICS):
+    if meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, *DIAGNOSTICS):
         signal = "        public static long LWNative;"
         body = umbra.one(body, signal, signal + """
         public static int LWOther;
@@ -105,7 +111,8 @@ def install(lab, meta):
         point = indent + "LW.SaveTown.Mark(%d);" % number
         return site, site+"\n"+point if after else point+"\n"+site
 
-    revised = meta["args"]["label"] in (CLOSE_LABEL, *DIAGNOSTICS)
+    revised = meta["args"]["label"] in (CLOSE_LABEL, NATIVE_LABEL, *DIAGNOSTICS)
+    ledger = []
     if revised:
         batch = ""
         if meta["args"]["label"] in DIAGNOSTICS:
@@ -124,6 +131,19 @@ def install(lab, meta):
         clock = []
         if meta["args"]["label"] == MIX_LABEL:
             clock = save_pages.clock()
+        if meta["args"]["label"] == NATIVE_LABEL:
+            lab.install(meta, "SaveBills")
+            meta["timeDrivers"]["save_bills.py"] = lab.sha(lab.here/"save_bills.py")
+            # The hot callback retains a reference only. Cold read must be captured before activity.
+            freeze = "            m_Frozen = state.Snapshot();"
+            opening = "            ResidentState state = ReadPair(pointer, true);"
+            ledger = [(freeze, freeze+"\n            if (state.Sequence == 31) LW.SaveBills.Frozen = m_Frozen;"),
+                      (opening, opening+"\n            LW.SaveBills.ReadBills = LW.SaveBills.Bills(state);")]
+            end = '                Identities("end");'
+            clock.append((end, end+"""
+                string bills = Boot == 0 ? SaveBills.Bills(SaveBills.Frozen) : SaveBills.ReadBills;
+                Require(!String.IsNullOrEmpty(bills));
+                File.AppendAllText(Log, bills);"""))
         edit("LWSaveTown.cs",clock+[(before,"""            Row("dispatch", Number, World.LWOther, World.LWProduceStart, World.LWProduceEnd,
                 World.LWHooksStart, World.LWHooksEnd);
 """ + batch + before)])
@@ -141,7 +161,7 @@ def install(lab, meta):
         mark("                report.Visible = true;",14,True)])
     filing = "                m_Published = name;"
     sizes = "            Array.Sort(order, delegate(int x, int y) { return lengths[y].CompareTo(lengths[x]); });"
-    edit("Custom/Shardfolk/ResidentStore.cs",[
+    edit("Custom/Shardfolk/ResidentStore.cs",ledger+[
         mark("            Check(m_Frozen == null && Idle.WaitOne(0) && m_Failure == null);",3),
         mark("        }\n\n        internal static void Written()",4),
         mark("                World.WaitForNativeWrites();",7),
@@ -164,7 +184,7 @@ def collect(lab, event, folder):
     path = lab.safe(folder/"saves.tsv")
     if path.is_file() and 0 < path.stat().st_size < 256*1024:
         lines = path.read_text("utf-8-sig").splitlines()
-        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts|oldslot)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared|dispatch|stages|feed|served|posts|oldslot|balance|bill|ledger)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
             event["automatic"] = lines
 
 
@@ -198,6 +218,9 @@ def keep(lab, arm):
     keys = package.verify(current,marks[-1][6],marks[-2][6])
     assert list(keys) == [marks[-1][5],marks[-2][5]]
     package.profiles(lab.stage,current,keys)
+    if arm["args"]["label"] == NATIVE_LABEL:
+        import save_bills
+        arm["cutBills"] = save_bills.ledger(lab.stage, current, keys[0])
     root = lab.safe(lab.stage/"Backups")
     labels = [lab.safe(f) for f in (root/"Paired").iterdir()]
     assert len(labels) == 6
