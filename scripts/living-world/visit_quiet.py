@@ -137,10 +137,46 @@ def verify(meta):
     assert all(facts.values()), "Visit closed, player-facing evidence incomplete"
 
 
+def closed(lab):
+    from base64 import b64decode
+    proof = lab.root/"docs/living-world/evidence"/(ARGS[0]+".json.gz")
+    raw = gzip.decompress(proof.read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == "2308b9c876dfcfa3a536ed90bb347f83907e660dc81fecc9ffbaad4ba4ec0104"
+    data = json.loads(raw)
+    assert data["head"] == "0836be441745ce6ee2aa8c72640a64bbc8f56a7e" and data["success"]
+    assert not data["edits"] and data["dataTree"]==TREE and data["args"]["world"]=="empty"
+    verify(data)
+    allcuts = [s.split("\t") for b in data["boots"] for s in b["quiet"] if s.startswith("cut\t")]
+    assert len(allcuts)==36 and len({tuple(c[3:17]) for c in allcuts})==1
+    assert allcuts[0][8:17]==["0x40000018","36","0","993","1000","1","0","1","0"]
+    visit = data["boots"][1]
+    rows = [s.split("\t") for s in visit["quiet"]]
+    def one(name):
+        value, = [r for r in rows if r[:2]==["cut",name]]
+        return value
+
+    before,after,attempt=map(one, ("before","after","denied"))
+    assert before[19]=="False" and before[17]=="16" and after[17]=="17"
+    assert all(v[19]=="True" and v[23:27]==["True","False","True","True"] for v in (after,attempt))
+    assert after[18]==attempt[18] and after[20:23]==attempt[20:23]
+    quiet,ordinary = [r for r in rows if r[0]=="reply"]
+    assert quiet[2]==ordinary[2]==after[4] and quiet[3]=="True" and ordinary[3]=="False"
+    assert b64decode(ordinary[4],validate=True).decode()=="I'm wondering how small I could make a working clock."
+    denied, = [r for r in rows if r[0]=="denied"]
+    assert rows[rows.index(denied)+1]==attempt
+    limit = int(after[18])
+    assert (int(one("login")[2]) < int(before[2]) <= int(after[2]) < int(quiet[1]) <
+            int(denied[1]) <= int(attempt[2]) < limit < int(ordinary[1]) < int(one("disconnect")[2]))
+    print("Seconds from the end of the break",[(int(v[1])-limit)/1e7 for v in (quiet,denied,ordinary)])
+    print("Unchanged tinker cuts",len(allcuts),"files",list(map(len,data["aidImages"])))
+
+
 if __name__ == "__main__":
     import lab
     if sys.argv[1:] == ["--preflight"]:
         from check_visit_aid import preflight
         preflight(sys.modules[__name__], 7)
+    elif __debug__ and sys.argv[1:]==["--closed"]:
+        closed(lab)
     else:
-        raise SystemExit("--preflight")
+        raise SystemExit("--preflight or --closed")

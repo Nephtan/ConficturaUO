@@ -2764,3 +2764,7 @@ lw403 ran from 6c1c52f5 without a player. Every resident moved and reached at le
 ## 2026-12-31 09:06 UTC · M4-111 · Prepare a synthetic player visit during a tinker’s break
 
 The empty-world preflight built the isolated seven-site observation and verified the registered inputs. No gameplay, client or interaction credit until observed.
+
+## 2026-12-31 09:11 UTC · M4-112 · One tinker gave current and expired Day replies and kept her tool
+
+lw404 at 0836be44 verified both ordinary questions and a real Stealing cursor in ClassicUO. The matching issued item refusal occurred 5.541 seconds before expiry. Across 36 observations the same 36-use tool, 993g, base skill total and receipt count survived, with the same 66 paired files on final read.
