@@ -2868,3 +2868,7 @@ The seven staged observation edits compiled with 120 core files and 6,776 script
 ## 2026-12-31 12:54 UTC · M4-137 · Registered the direct spell and area follow-up
 
 Compile-only staging matched all 6,777 script inputs and 120 core files. Twelve staged path edits, no world copy or server. The two positive controls and 30 adverse transcripts passed before the player visit.
+
+## 2026-12-31 12:59 UTC · M4-138 · Three directed remedies and two area rescues survived restart
+
+[lw418](evidence/lw418.json.gz) verified the three distinct consumable targets, two empty jars, 50 mana and 150 karma costs, and one 20-mana, 30-tithing area cast. Four doubles and the same tinker returned. The out-of-range patient's marker, finite inventory and all 66 tracked fingerprints survived cold reopening. No credit for other casting routes.
