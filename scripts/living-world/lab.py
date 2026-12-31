@@ -1166,6 +1166,14 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "ReturnWalk":
                 return_walk.collect(sys.modules[__name__], event, folder)
+            if args.probe == "StreetMemory":
+                path = safe(folder / "streets.tsv")
+                if path.is_file() and 0 < path.stat().st_size < 4096:
+                    raw = path.read_text("utf-8-sig")
+                    if raw.endswith("\n") and all(re.fullmatch(
+                            r"(?:scan|path|weak|turn|done|closed|failed)(?:\t[-A-Za-z0-9_]{1,32}){1,12}", line)
+                            for line in raw.splitlines()):
+                        event["streets"] = raw.splitlines()
             if args.probe == "KitTown":
                 path = safe(folder / "kits.tsv")
                 if path.is_file() and 0 < path.stat().st_size < MiB:
@@ -1740,6 +1748,12 @@ def launch(meta, args, env, index, write):
         resale.verify_closed(sys.modules[__name__], meta)
     if args.probe == "ReturnWalk":
         return_walk.verify_closed(sys.modules[__name__], meta)
+    if args.probe == "StreetMemory":
+        streets = event.get("streets", [])
+        require([k.split("\t")[0] for k in streets] ==
+                ["scan", "path", "path", "path", "weak", "scan", "turn", "scan", "scan", "scan", "scan", "done", "closed"]
+                and [int(k.split("\t")[-1]) for k in streets if k.startswith("scan\t")] == [7, 4, 4, 4, 6, 7]
+                and all(r["bodies"] == r["residents"] == 1 for r in rows), "Street memory or roster mismatch")
     if args.probe == "KitTown":
         import matched
         kits = event.get("kits", [])
@@ -1876,7 +1890,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "KitTown", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
+                                             "Bags", "Dressings", "KitTown", "StreetMemory", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
@@ -2215,6 +2229,10 @@ def main():
     if args.probe == "Bags":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods in (1, 2)
                 and args.people == 0, "Sterile bag bounds")
+    if args.probe == "StreetMemory":
+        require(args.world == "empty" and not args.cold and args.cpu == "six" and args.arch == "x86" and
+                args.source == "HEAD" and not (args.people or args.slots or args.profile or args.twice or
+                args.queue_audit), "Sterile street study")
     if args.probe == "KitTown":
         require(args.world == "empty" and args.cold and args.cpu == "six" and args.arch == "x86" and
                 args.source == "HEAD" and args.seconds == 8 and args.periods == 2 and
@@ -2347,7 +2365,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "KitTown", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("SmithCarry", "KitTown", "StreetMemory", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or

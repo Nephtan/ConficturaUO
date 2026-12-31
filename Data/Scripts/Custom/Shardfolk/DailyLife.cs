@@ -70,7 +70,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
             internal bool Current(ResidentMobile body, DateTime now)
             {
+                // Resolving a stacked floor also depends on the walker's current elevation.
                 return now < Until && body.Map == Stop.Facet &&
+                    (Stop.Purpose != SiteUse.Shop || body.Z == Origin.Z) &&
                     (body.Location == Origin || (Explored != null && Explored.Contains(body.Location))) && Stop.Exists();
             }
 
@@ -138,6 +140,16 @@ namespace Server.Custom.Confictura.Shardfolk
             internal bool TriedFieldEdge;
             internal FieldReach Field;
             internal MissedVisit Recent, Prior, TriedVisit;
+            internal MissedVisit MissedShop, PriorShopMiss;
+
+            internal bool Missed(Waypoint site)
+            {
+                if ((Recent != null && Recent.Matches(site)) || (Prior != null && Prior.Matches(site)))
+                    return true;
+                return site.Purpose == SiteUse.Shop &&
+                    ((MissedShop != null && MissedShop.Matches(site)) ||
+                    (PriorShopMiss != null && PriorShopMiss.Matches(site)));
+            }
 
             // An unfinished search says nothing about access. Give a different
             // social stop one turn, then consider the same host normally again.
@@ -924,6 +936,26 @@ namespace Server.Custom.Confictura.Shardfolk
             RememberMiss(body, trip, now);
             if (stop.Purpose == SiteUse.Citizen && Math.Abs(body.Z - stop.Focus.Z) > 16 && route.Expanded <= 512)
                 trip.Recent.Explored = new List<Point3D>(route.DiscoveredTiles);
+
+            // Only a completed local search can rule out every side of this counter.
+            // A failed gathering or social trip must not displace both suppliers.
+            if (stop.Purpose != SiteUse.Shop || !route.AtStart || route.Surveyor != body ||
+                route.Expanded > 512 || !stop.Exists() || stop.Entity is Server.Mobiles.BaseHealer ||
+                !TownTrade.Regular(stop.Entity as Server.Mobiles.BaseVendor) || HasApproach(route, stop))
+                return;
+
+            trip.Recent.Explored = new List<Point3D>(route.DiscoveredTiles);
+            if (trip.MissedShop != null && !trip.MissedShop.Matches(stop))
+                trip.PriorShopMiss = trip.MissedShop;
+            trip.MissedShop = trip.Recent;
+        }
+
+        private static bool HasApproach(RoadGraph.Search route, Waypoint stop)
+        {
+            foreach (Point3D point in route.DiscoveredTiles)
+                if (RoadGraph.Distance(point, stop.Focus) <= stop.Reach && Math.Abs(point.Z - stop.Focus.Z) <= 16)
+                    return true;
+            return false;
         }
 
         private static bool ExactWork(WorkRoute.Need work)
@@ -947,9 +979,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
             // A failed walk to one square says nothing about another side of the station.
             // Only remember a disconnected floor if no explored tile is even in range.
-            foreach (Point3D point in route.DiscoveredTiles)
-                if (RoadGraph.Distance(point, stop.Focus) <= stop.Reach && Math.Abs(point.Z - stop.Focus.Z) <= 16)
-                    return;
+            if (HasApproach(route, stop))
+                return;
 
             RememberMiss(body, trip, now);
             trip.Recent.WorkSpot = true;
@@ -998,8 +1029,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Waypoint site = trip.Scan.AdvanceWithin(body, ref budget);
                 if (site == null)
                     return null;
-                if (((trip.Recent != null && trip.Recent.Matches(site)) ||
-                    (trip.Prior != null && trip.Prior.Matches(site))) &&
+                if (trip.Missed(site) &&
                     !StandingSpots.Near(body.Map, body.Location, site.Focus, Math.Min(site.Reach, 2)))
                     Notice(body, "skip", "closed-route");
                 else if (gather && !FieldWork.WorthVisiting(body, site))
@@ -1541,6 +1571,50 @@ namespace Server.Custom.Confictura.Shardfolk
             return false;
         }
 
+        private static Outing CurrentOuting(ResidentMobile body, ResidentRecord profile, int period, Shift shift, DateTime now)
+        {
+            Outing trip;
+            if (!Days.TryGetValue(body, out trip) || trip.Period != period)
+            {
+                Outing lastTrip = trip;
+                trip = new Outing();
+                if (lastTrip != null)
+                {
+                    trip.Recent = lastTrip.Recent;
+                    trip.Prior = lastTrip.Prior;
+                    trip.MissedShop = lastTrip.MissedShop;
+                    trip.PriorShopMiss = lastTrip.PriorShopMiss;
+                    trip.TriedVisit = lastTrip.TriedVisit;
+                    trip.BankStreets = lastTrip.BankStreets;
+                    if (lastTrip.CheckedWorkshops)
+                        trip.DeferredWorkshop = lastTrip.DeferredWorkshop;
+                    if (lastTrip.Work == WorkRoute.Need.None && lastTrip.Last != null &&
+                        lastTrip.Last.Purpose == SiteUse.Shop && lastTrip.Last.Entity != null)
+                        trip.PreviousShop = lastTrip.Last.Entity.Serial;
+                }
+                trip.Period = period;
+                trip.Epoch = profile.IntentEpoch;
+                Days[body] = trip;
+                Notice(body, "task", shift.ToString());
+            }
+            if (trip.Recent != null && !trip.Recent.Current(body, now))
+                trip.Recent = null;
+            if (trip.Prior != null && !trip.Prior.Current(body, now))
+                trip.Prior = null;
+            if (trip.PriorShopMiss != null && !trip.PriorShopMiss.Current(body, now))
+                trip.PriorShopMiss = null;
+            if (trip.MissedShop != null && !trip.MissedShop.Current(body, now))
+            {
+                trip.MissedShop = trip.PriorShopMiss;
+                trip.PriorShopMiss = null;
+            }
+            if (trip.BankStreets != null && !trip.BankStreets.Current(body, now))
+                trip.BankStreets = null;
+            if (trip.Field != null && !trip.Field.Current(body, now))
+                trip.Field = null;
+            return trip;
+        }
+
         private static bool Advance(ResidentMobile body, ResidentRecord profile, DateTime now)
         {
             now = now.ToUniversalTime();
@@ -1688,36 +1762,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 Errands.Appetite(body, profile, now) || Outfitter.UsePurchase(body, profile)))
                 return true;
 
-            Outing trip;
-            if (!Days.TryGetValue(body, out trip) || trip.Period != period)
-            {
-                Outing lastTrip = trip;
-                trip = new Outing();
-                if (lastTrip != null)
-                {
-                    trip.Recent = lastTrip.Recent;
-                    trip.Prior = lastTrip.Prior;
-                    trip.TriedVisit = lastTrip.TriedVisit;
-                    trip.BankStreets = lastTrip.BankStreets;
-                    if (lastTrip.CheckedWorkshops)
-                        trip.DeferredWorkshop = lastTrip.DeferredWorkshop;
-                    if (lastTrip.Work == WorkRoute.Need.None && lastTrip.Last != null &&
-                        lastTrip.Last.Purpose == SiteUse.Shop && lastTrip.Last.Entity != null)
-                        trip.PreviousShop = lastTrip.Last.Entity.Serial;
-                }
-                trip.Period = period;
-                trip.Epoch = profile.IntentEpoch;
-                Days[body] = trip;
-                Notice(body, "task", shift.ToString());
-            }
-            if (trip.Recent != null && !trip.Recent.Current(body, now))
-                trip.Recent = null;
-            if (trip.Prior != null && !trip.Prior.Current(body, now))
-                trip.Prior = null;
-            if (trip.BankStreets != null && !trip.BankStreets.Current(body, now))
-                trip.BankStreets = null;
-            if (trip.Field != null && !trip.Field.Current(body, now))
-                trip.Field = null;
+            Outing trip = CurrentOuting(body, profile, period, shift, now);
             if (trip.Epoch != profile.IntentEpoch)
             {
                 trip.PaidStockEpoch = null;

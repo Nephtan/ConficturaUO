@@ -1,0 +1,197 @@
+// Disposable empty-world controls. Real terrain, counter scans and bounded graph searches.
+// Targets and outing boundaries are directed. No client, imported world, work or save.
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Server.Mobiles;
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    public static partial class ResidentRegistry
+    {
+        internal static ResidentMobile StreetTinker(Point3D home)
+        {
+            if (!Healthy || Count != 0 || World.Mobiles.Count != 0)
+                throw new InvalidOperationException("Expected empty world");
+            Pause(false);
+            if (!AdmitCareer(Map.Lodor, home, "tinker", "street-tinker", null).StartsWith("Created."))
+                throw new InvalidOperationException("Opening unavailable");
+            return DirectoryBodies()[0];
+        }
+    }
+
+    public static class StreetMemory
+    {
+        private const string Output = "_lw/streets.tsv";
+
+        public static void Initialize()
+        {
+            if (!Core.Service || Environment.CurrentDirectory != Environment.GetEnvironmentVariable("LW_ROOT") ||
+                Environment.GetEnvironmentVariable("LW_STERILE") != "1" ||
+                Environment.GetEnvironmentVariable("LW_LOCKED") != "0" ||
+                Environment.GetEnvironmentVariable("LW_INDEX") != "0" ||
+                Environment.GetEnvironmentVariable("LW_SAVE") != "0" || File.Exists(Output))
+                throw new InvalidOperationException("Street study mode");
+            LW.Session.Observed += Observe;
+        }
+
+        internal static void Record(params object[] fields)
+        {
+            File.AppendAllText(Output, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        internal static void Check(bool ok, string name)
+        {
+            if (!ok)
+            {
+                Record("failed", name);
+                throw new InvalidOperationException("Street study " + name);
+            }
+        }
+
+        private static void Observe(string kind)
+        {
+            if (kind == "started")
+            {
+                DailyLife.StreetStudy();
+                ResidentRegistry.Pause(true);
+            }
+            if (kind == "end")
+            {
+                Check(ResidentRegistry.Paused && ResidentRegistry.Healthy && ResidentRegistry.Count == 1, "roster");
+                Record("closed", 1);
+            }
+        }
+    }
+
+    internal static partial class DailyLife
+    {
+        private static Waypoint StreetHost(BaseVendor vendor, int x, int y, int z)
+        {
+            vendor.MoveToWorld(new Point3D(x, y, z), Map.Lodor);
+            Waypoint stop = Waypoint.For(vendor);
+            StreetMemory.Check(stop != null && stop.Purpose == SiteUse.Shop && stop.Exists(), vendor.GetType().Name);
+            return stop;
+        }
+
+        private static RoadGraph.Search StreetPath(ResidentMobile body, Waypoint stop, Point3D square, DateTime now)
+        {
+            RoadGraph.Search route = RoadGraph.Search.Approach(body, square, null);
+            route.Advance(4096, now);
+            StreetMemory.Record("path", stop.Entity.GetType().Name, stop.Focus.X, stop.Focus.Y, stop.Focus.Z,
+                square.X, square.Y, square.Z, route.Expanded, route.Exhausted, HasApproach(route, stop),
+                route.Path != null ? route.Path.Count : -1);
+            StreetMemory.Check(route.AtStart && square != stop.Focus && route.Finished, "path");
+            return route;
+        }
+
+        private static void StreetFailure(ResidentMobile body, Outing trip, Waypoint shop, RoadGraph.Search route, DateTime now)
+        {
+            trip.Walking = true;
+            trip.Target = shop;
+            MissedHost(body, trip.Epoch, shop.Focus, route, now);
+            trip.Walking = false;
+            trip.Target = null;
+        }
+
+        private static int ShopMask(ResidentMobile body, Outing trip, WorkRoute.Need work, Waypoint a, Waypoint b, Waypoint c)
+        {
+            trip.Scan = new SiteScan(body.Map, body.Location, SiteUse.Shop, 40, work == WorkRoute.Need.WorkshopSupply);
+            int mask = 0;
+            for (int n = 0; !trip.Scan.Finished && n < 64; ++n)
+            {
+                Waypoint site = NextSite(body, trip, work, 4);
+                if (site != null)
+                    mask |= site.Entity == a.Entity ? 1 : site.Entity == b.Entity ? 2 : site.Entity == c.Entity ? 4 : 8;
+            }
+            StreetMemory.Check(trip.Scan.Finished, "scan");
+            trip.Scan = null;
+            StreetMemory.Record("scan", work, body.X, body.Y, body.Z, mask);
+            return mask;
+        }
+
+        private static Outing StreetTurn(ResidentMobile body, ResidentRecord person, DateTime now)
+        {
+            int period;
+            Shift shift = Current(person, out period);
+            return CurrentOuting(body, person, period, shift, now);
+        }
+
+        internal static void StreetStudy()
+        {
+            Point3D home = new Point3D(6806, 3698, 40), counter = new Point3D(6806, 3694, 40);
+            ResidentMobile body = ResidentRegistry.StreetTinker(home);
+            ResidentRecord person = ResidentRegistry.ActiveProfile(body);
+            StreetMemory.Check(person != null && person.Trade == "Tinkering" && body.Location == home, "job");
+            Waypoint a = StreetHost(new Blacksmith(), 6831, 3685, 20);
+            Waypoint b = StreetHost(new IronWorker(), 6828, 3679, 20);
+            Waypoint c = StreetHost(new Tinker(), 6804, 3692, 40);
+            DateTime now = DateTime.UtcNow;
+            Outing trip = StreetTurn(body, person, now);
+            StreetMemory.Check(ShopMask(body, trip, WorkRoute.Need.Factor, a, b, c) == 7, "opening");
+
+            RoadGraph.Search first = StreetPath(body, a, new Point3D(6829, 3683, 20), now);
+            RoadGraph.Search second = StreetPath(body, b, new Point3D(6826, 3679, 20), now);
+            RoadGraph.Search shortWalk = StreetPath(body, c, counter, now);
+            StreetMemory.Check(first.Exhausted && second.Exhausted && !HasApproach(first, a) &&
+                !HasApproach(second, b) && HasApproach(first, c) && first.Discovered(counter) &&
+                second.Discovered(counter) && shortWalk.Path != null && shortWalk.Path.Count > 0, "terrain");
+
+            RoadGraph.Search limited = new RoadGraph.Search(body, first.Goal, 1, null);
+            limited.Advance(4, now);
+            StreetFailure(body, trip, a, limited, now);
+            StreetMemory.Check(limited.Finished && !limited.Exhausted && trip.Recent == null, "limited");
+            RoadGraph.Search traffic = RoadGraph.Search.Approach(body, second.Goal, null);
+            traffic.ClearApproach = true;
+            traffic.Advance(4096, now);
+            StreetFailure(body, trip, b, traffic, now);
+            StreetMemory.Check(traffic.Exhausted && trip.Recent == null, "traffic");
+            // Ask the negative control about the accessible host on the same explored street.
+            StreetFailure(body, trip, c, first, now);
+            StreetMemory.Check(trip.Recent != null && trip.MissedShop == null, "other-side");
+            StreetMemory.Record("weak", limited.Expanded, traffic.Expanded, HasApproach(first, c));
+
+            StreetFailure(body, trip, a, first, now);
+            StreetFailure(body, trip, b, second, now);
+            StreetMemory.Check(trip.MissedShop != null && trip.PriorShopMiss != null &&
+                trip.MissedShop.Matches(b) && trip.PriorShopMiss.Matches(a), "both");
+            MissedVisit old = trip.MissedShop;
+            MissedVisit stacked = new MissedVisit { Stop = a, Origin = new Point3D(body.X, body.Y, body.Z + 1),
+                Until = old.Until, Explored = new List<Point3D> { home } };
+            StreetMemory.Check(!stacked.Current(body, now) && old.Current(body, now) &&
+                !old.Current(body, now.AddMinutes(3)), "floor-or-expiry");
+            // Two unrelated misses displace both ordinary records, even before moving.
+            trip.Target = new Waypoint(SiteUse.Mountain, body.Map, home, 2, 0, false);
+            RememberMiss(body, trip, now);
+            trip.Target = new Waypoint(SiteUse.Citizen, body.Map, counter, 2, 0, false);
+            RememberMiss(body, trip, now);
+            StreetMemory.Check(trip.Recent.Stop.Purpose == SiteUse.Citizen && trip.Prior.Stop.Purpose == SiteUse.Mountain &&
+                ShopMask(body, trip, WorkRoute.Need.Factor, a, b, c) == 4, "displaced");
+            trip.VisitedStalls = new List<Serial> { c.Entity.Serial };
+            FinishOuting(body, person, "study");
+            int steps = 0;
+            foreach (RoadGraph.Link link in shortWalk.Path)
+            {
+                body.Direction = link.Heading;
+                body.Move(body.Direction);
+                StreetMemory.Check(body.Location == link.End, "step");
+                ++steps;
+            }
+            Outing next = StreetTurn(body, person, now.AddSeconds(5));
+            StreetMemory.Record("turn", steps, trip.Period, next.Period, next.Recent == null, next.Prior == null);
+            StreetMemory.Check(body.Location == counter && next != trip && next.VisitedStalls == null &&
+                next.Recent == null && next.Prior == null && next.Missed(a) && next.Missed(b) &&
+                ShopMask(body, next, WorkRoute.Need.WorkshopSupply, a, b, c) == 4 &&
+                ShopMask(body, next, WorkRoute.Need.Factor, a, b, c) == 4, "second-turn");
+
+            ((Mobile)b.Entity).MoveToWorld(new Point3D(6827, 3679, 20), Map.Lodor);
+            next = StreetTurn(body, person, now.AddSeconds(6));
+            StreetMemory.Check(!old.Current(body, now) && next.MissedShop.Matches(a) && next.PriorShopMiss == null &&
+                ShopMask(body, next, WorkRoute.Need.WorkshopSupply, a, b, c) == 6, "moved");
+            next = StreetTurn(body, person, now.AddMinutes(3));
+            StreetMemory.Check(next.MissedShop == null &&
+                ShopMask(body, next, WorkRoute.Need.Factor, a, b, c) == 7, "expires");
+            StreetMemory.Record("done", 1);
+        }
+    }
+}

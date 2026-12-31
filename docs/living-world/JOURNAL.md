@@ -2768,3 +2768,7 @@ The empty-world preflight built the isolated seven-site observation and verified
 ## 2026-12-31 09:11 UTC · M4-112 · One tinker gave current and expired Day replies and kept her tool
 
 lw404 at 0836be44 verified both ordinary questions and a real Stealing cursor in ClassicUO. The matching issued item refusal occurred 5.541 seconds before expiry. Across 36 observations the same 36-use tool, 993g, base skill total and receipt count survived, with the same 66 paired files on final read.
+
+## 2026-12-31 09:25 UTC · M4-113 · Ravendark's bare streets connect the three counters
+
+lw405 recorded three routes before rejecting the prepared disconnection assumption. A tinker could reach the two lower shops on the base map. Keep the stopped prefix and check the actual frozen town with no save or account import.
