@@ -1,8 +1,8 @@
 # Talking to Shardfolk and offline doubles
 
-**Walk up, say their name and ask one question. Wait about seven seconds before your next line.** The answer appears over their head for you alone. Other people nearby can hear what you say.
+**Walk up, say their name and ask one question. Wait about seven seconds before your next line.** Look above their head or in your journal. People nearby can hear both sides of an ordinary conversation.
 
-> **Visibility update pending verification.** This page describes the last build tested with players. The candidate update would let nearby players hear ordinary replies, shared welcomes and resident-to-resident speech by the same rules as player speech, normally up to 15 tiles from each speaker. A whispered reply would carry one tile. You could hear just one side of a conversation. Private menus and sensitive information would stay private. The six-tile range for asking a question is a separate rule.
+> **Who can hear?** Stand within six tiles to ask a question. The answer travels up to 15 tiles from the speaker. Whisper from the next tile and the reply carries just one tile. Someone standing that close can still hear it.
 
 With assisted conversation off, the game recognizes the phrases on this page and picks a written reply. It can use the speaker's occupation, current activity, surroundings and memories. A friendly question at the end of an answer doesn't open free-form chat.
 
@@ -42,7 +42,7 @@ Use the name itself. Leave off titles, trades and the Offline double label. A **
 
 For names that are ordinary words, such as Will or Rose, the comma makes your intent clear. A whole name has to match. A nickname or a name buried in a sentence won't do. If two visible people match, even a bystander who cannot talk can make the choice ambiguous. Use a distinctive full name or move closer and whisper. Two identical full names still need separating.
 
-**Range and privacy.** Ordinary questions reach six tiles. Whisper reaches one. Yells, emotes, guild, alliance and party chat don't ask personal questions. Your own ordinary speech can carry up to 15 tiles. The private answer goes to your connection. Don't put personal information in local speech.
+**Range and privacy.** You can hear a speaker you can see under the usual local speech rules. Each speaker has a separate audience. Yells, emotes, guild, alliance and party chat don't ask personal questions. Public offers, directions and ordinary advice may be overheard. Only you get the details of a remembered encounter, a lesson offer for your character or an inventory count from your pack. Keep personal information out of local speech.
 
 ## Greetings and goodbyes
 
@@ -111,7 +111,7 @@ These work with residents and doubles. Each asks for a preference or a short bit
 
 The game expects `do you like sea?` exactly. Adding “the” changes the question.
 
-**Follow up with `why?` or `how so?`** after an answer in this section. You can also say `Nola, why?` or `Nola, how so?` Stay near the same person, in the same region, during the same login. Keep whispering if you started with a whisper. A bare follow-up keeps the shorter range. A named follow-up using a wider channel can fail.
+**Follow up with `why?` or `how so?`** after an answer in this section. You can also say `Nola, why?` or `Nola, how so?` Stay near the same person, in the same region, during the same login. Keep whispering if you started with a whisper. A bare follow-up keeps the reply within whisper range, even if you say the follow-up aloud. Others nearby can still hear your question. A named follow-up using a wider channel can fail.
 
 The 45-second window starts when the answer is delivered. A follow-up doesn't extend it. A new personal answer replaces the topic. An ordinary answer about something else, even a greeting, clears it. Fighting, disconnecting or closing the conversation can also interrupt it. A day, trade or work reply doesn't set up a follow-up.
 
@@ -140,7 +140,7 @@ Only a Player can make this request. Other professions can suggest finding a mus
 | Fieldcraft, the market | Torches |
 | Archery or marksmanship | Arrows, bolts, harpoon ropes, throwing weapons, mage eyes or krystals, depending on equipment. You may be asked to check the weapon yourself. |
 
-When a simple recipe is available the double may give an amount. If **you lead its party**, it can count matching loose, visible, movable items directly in your backpack and mention a shortage. It doesn't search your bags within bags, your bank or the original player's belongings.
+When a simple recipe is available the double may give an amount. If **you lead its party**, it can count matching loose, visible, movable items directly in your backpack and mention a shortage. That report goes only to you. It doesn't search your bags within bags, your bank or the original player's belongings.
 
 At a suitable nearby counter, the reply may mention visible stock or say it can't confirm any. Both of you must be close to the seller and you must have access. A short reply may omit that part. This doesn't check every shop, reserve stock, place an order or give you the item. Ask for `status` as a party order to check the companion's bandages instead.
 
@@ -200,9 +200,9 @@ Doubles begin defensive. An attack order alone doesn't qualify a double to start
 
 ## Overhearing neighbors
 
-Residents can start conversations with one another without you saying anything. In the reviewed version you can hear a line if you're alive, visible and within ten tiles of **both** residents with a clear view of both. A neighbor can ask a question you can't use yourself. The other resident may share news of a visit or mention a tool they need. An answer can follow a few seconds later or be interrupted. There's no requirement for you to answer. Their own chatter is spaced out by area, with a minimum of 50 seconds in the reviewed settings. That wait doesn't apply to your named questions.
+Residents can start conversations with one another without you saying anything. You can hear just one side. For example, stand 15 tiles from a tinker and 16 from the smith behind them. If you have a clear view, you can hear the tinker. The smith's reply is too far away. A neighbor can ask a question you can't use yourself. The other resident may share news of a visit or mention a tool they need. An answer can follow a few seconds later or be interrupted. There's no requirement for you to answer. Their own chatter is spaced out by area, with a minimum of 50 seconds in the reviewed settings. That wait doesn't apply to your named questions.
 
-Two visible players in one party who return together within five tiles of a resident may get a shared welcome. The first encounter can establish recognition. Allow at least three minutes between meetings. Work, location and time of day matter. This welcome currently goes to the two visitors.
+Two visible players in one party who return together within five tiles of a resident may get a shared welcome. The first encounter can establish recognition. Allow at least three minutes between meetings. Work, location and time of day matter. Anyone close enough to hear the resident can hear that welcome.
 
 Doubles can visit people, study or stop for company. A visit alone doesn't mean there will be audible conversation between them. The reviewed neighbor-to-neighbor exchanges are between Shardfolk.
 
@@ -250,8 +250,10 @@ If the timed check still fails, report the exact in-game phrase, type of speaker
 
 ## What has been seen in game
 
-These are examples from earlier isolated ClassicUO visits. The phrase tables above follow the reviewed game source.
+These examples come from isolated ClassicUO visits. The phrase tables above follow the reviewed game source.
 
+- **Timing** · In `lw438`, Orin used an Access Level Stone to play at Player rank. Nola answered his greeting. He asked `Nola, what do you do?` after 2.56 seconds and got silence. At 8.24 seconds after the greeting, the same question got an answer about her clock design.
+- **Hearing** · A bystander one tile away heard both sides of Nola and Torin’s chat. Someone 15 tiles from Nola and 16 from Torin heard only Nola. The first bystander also heard whispered answers from Nola and Mira. Both kept the same range when Orin asked `Why?` aloud. Neither bystander received Orin’s personal recognition or lesson replies.
 - **Resident** · In `lw404`, `Nola, how's your day?` during a tinker's break produced “I'm puzzling out a catch you could open with one hand.” A later day question after the break produced “I'm wondering how small I could make a working clock.” Both appeared in the client journal.
 - **Double** · In `lw397`, Mira described practicing her stance without ammunition and recommended arrows. Nola described woodwork and cloth and leather. Four of five replies were witnessed on screen. The server recorded the fifth, which advised three leather for gloves. Mira also joined and left through the party controls.
 - **Music** · In `lw370`, `Olinda, play a song?` received “I'm not taking requests at the moment.” No performance or payment followed.
@@ -260,19 +262,19 @@ These are examples from earlier isolated ClassicUO visits. The phrase tables abo
 <details>
 <summary>Reference for wiki maintainers</summary>
 
-Reviewed revision `7ed2832b` · game tree `40fbd254817d7fb5995b321db7fb27cfc9452566`. The delivery change in `3e6424fc` has matched player speech in a packet-level comparison. Connected checks are pending. The local vocabulary consists of 96 shared phrases including the two conditional follow-ups and 17 specific preferences, four resident performance forms and two double supply questions. The 42 party order forms include one resident-only action. Counts exclude address formats and optional punctuation.
+Local test revision `c1b8a1d2` · game tree `073e097aab7b9c021479f039379b47cd805c79e9`. The local vocabulary consists of 96 shared phrases including the two conditional follow-ups and 17 specific preferences, four resident performance forms and two double supply questions. The 42 party order forms include one resident-only action. Counts exclude address formats and optional punctuation.
 
 Paths below are relative to the repository. Files with just a name are in `Data/Scripts/Custom/Shardfolk/`.
 
 | Check | Source |
 |---|---|
 | Player speech and priority | `Data/System/Source/Network/PacketHandlers.cs` speech packets, `Data/System/Source/Mobile.cs` DoSpeech and OnSaid, `Data/System/Source/EventSink.cs` SpeechEventArgs and InvokeSpeechResolved, `Data/Scripts/System/Chat/General/General.cs` OnSpeech |
-| Questions, naming, reply timing and delivery | `LocalTalk.cs` Question, Eligible, Mentions, Addressed, RoomCourtesy, InTheRoom, ConversationWord, Address, Parse, CompanionReply.Finish, Listen, Begin and Deliver, plus Speak on the candidate |
+| Questions, naming, reply timing and delivery | `LocalTalk.cs` Question, Eligible, Mentions, Addressed, RoomCourtesy, InTheRoom, ConversationWord, Address, Parse, CompanionReply.Finish, Listen, Begin, Deliver and Speak, with audience rules from `Data/System/Source/Mobile.cs` DoSpeech |
 | Preferences, settings and follow-up | `SocialTalk.cs` SetTalk, Interest, Nouns, Detail, Prior, ContinueWith and Flavor, `DialogueProvider.cs` Open and Available |
 | Identity, rank and location | `ResidentRegistry.cs` Attached and IsHumanOnline, `Data/Scripts/Custom/Access Level Stone [2.0]/AccessLevelStone.cs` OnDoubleClick, `ActorRoutine.cs` Perceives, `RoadGraph.cs` PublicFloor, `Locality.cs` Interval, `LocalGuide.cs` PointOut |
-| Recognition and background speech | `Acquaintance.cs` Save, Recall, Spoke and Arrival, `Neighborhood.cs` Witness, Speak, Welcome, LastVisit and HasTime, `CompanionMemory.cs` Find, Remember and Restore |
-| Double and services | `CompanionTalk.cs` Identify and Reply, `CompanionLife.cs` Best, Work, Today and Supplies, `Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs` Available and OnGoldGiven, `StreetTradeMenu.cs` ShowStreetTrade and TradeReply, `Recital.cs` Ask, `TradeTerms.cs` and `Data/Shardfolk/Commerce.cfg` |
+| Recognition and background speech | `Acquaintance.cs` Save, Recall, Spoke and Arrival, `Neighborhood.cs` CanConverse, Speak, Welcome, LastVisit and HasTime, `CompanionMemory.cs` Find, Remember and Restore |
+| Double and services | `CompanionTalk.cs` Identify and Reply, `CompanionLife.cs` Best, Work, Today and Supplies, `Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs` Available and OnGoldGiven, `StreetTradeMenu.cs` ShowStreetTrade, TradeReply, BowTerms and BowVisit, `Recital.cs` Ask, `TradeTerms.cs` and `Data/Shardfolk/Commerce.cfg` |
 | Menus and party | `Data/Scripts/Mobiles/Base/` PlayerMobile.cs, BaseCreature.cs and TrainingQuoteGump.cs, `Data/Scripts/System/Misc/` ContextMenu.cs and Party.cs, `Data/Scripts/System/Chat/General/Chat3Party.cs`, `CompanionParty.cs`, `CompanionOrders.cs`, `CompanionCombat.cs`, `CompanionGrowth.cs`, `CompanionStance.cs` and `CompanionAid.cs` |
-| Recorded visits | `docs/living-world/M4.md` and `docs/living-world/evidence/` for lw370, lw397, lw404 and lw411 |
+| Recorded visits | `docs/living-world/M4.md` and `docs/living-world/evidence/` for lw370, lw397, lw404, lw411 and lw438 |
 
 </details>

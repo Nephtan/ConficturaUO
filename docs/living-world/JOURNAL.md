@@ -3084,3 +3084,7 @@ Six boots and 30 custody cuts. The prepared six-board parcel settled once for 6g
 ## 2026-12-31 23:21 UTC · M4-191 · First forward save and resident pulse timing
 
 lw437 advanced G31 to G32 in place. Verified 440 entries, 400 residents, 1,504 linked doubles and one native shutdown. All 231 folded receipts reconcile. Travel was the largest interval in 811 of 892 pulses. No double outing turns or connected latency evidence here.
+
+## 2026-12-31 23:26 UTC · M4-192 · Local speech, two distances and staff resurrection
+
+lw438. Nola answered the same named question after the pause. Both listeners received the intended lines, 11 and 5. Orin alone saw the personal replies. The stone changed his character to Player and back. Staff restored Torin once. The isolated scene made no save.
