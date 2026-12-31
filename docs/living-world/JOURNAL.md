@@ -2824,3 +2824,7 @@ Use one separate zero-resident 11-file cold copy with native World.Save(true, tr
 ## 2026-12-31 11:25 UTC · M4-126 · Five long pauses inside durable file flushes
 
 Direct save without automatic rotation on the isolated empty world. G2–31 callback p95 5,379.56 ms. Six forced flushes occupied 86.6–94.7% of the five multi-second pauses. Preserved 31 native signals and publications and all 66 active and previous files through a cold reopen. Compressed cadence only. Keep the latency check open.
+
+## 2026-12-31 11:32 UTC · M4-127 · Time two ordinary bandage attempts against healer eligibility
+
+Isolate one Player, healer and tinker. First try player restoration. Only after that genuine success start a second death to test a real delayed race against ordinary healer service. Keep stock, paid attempts and actual resurrections separate.

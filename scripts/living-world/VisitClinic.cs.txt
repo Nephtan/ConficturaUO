@@ -1,0 +1,261 @@
+// Disposable local Player. Two prepared deaths, ordinary 30-second service and timers.
+using System;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    internal static class VisitClinic
+    {
+        private const string Log = "_lw/clinic.tsv";
+        private static readonly Point3D Post = new Point3D(3003, 973, 0);
+        private static PlayerMobile Visitor;
+        internal static ResidentMobile Patient;
+        private static Healer Medic;
+        private static TinkerTools Tool;
+        private static Bandage Supply;
+        private static DoubleTombstone Stone;
+        private static int Boot, Round, Started, Ended, Number, Revivals;
+        private static bool Left, FirstRescue;
+        private static readonly Point3D Site = new Point3D(3002, 972, 0);
+
+        private static void Write(params object[] values)
+        {
+            File.AppendAllText(Log, String.Join("\t", values) + Environment.NewLine);
+        }
+
+        private static void Need(bool valid, string phase)
+        {
+            if (!valid)
+            {
+                Write("fault", phase);
+                throw new InvalidOperationException("Rescue visit: " + phase);
+            }
+        }
+
+        private static void SetUp(Account account)
+        {
+            Need(account.Count == 0 && World.Mobiles.Count == 0 && ResidentRegistry.Count == 0, "empty");
+            account.Young = false;
+            Visitor = new PlayerMobile();
+            account[0] = Visitor;
+            using (new Server.Misc.RegenRates.RatePreview(Visitor))
+                Visitor.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Visitor);
+            Visitor.Name = "Alric";
+            Visitor.Race = Race.Human;
+            Visitor.Body = 400;
+            Visitor.Hunger = Visitor.Thirst = 20;
+            Visitor.InitStats(60, 10, 10);
+            foreach (SkillName skill in new SkillName[] { SkillName.Healing, SkillName.Anatomy })
+            {
+                Visitor.Skills[skill].Cap = 120;
+                Visitor.Skills[skill].Base = 120;
+            }
+            Visitor.AddItem(new Shirt());
+            Visitor.AddItem(new LongPants());
+            Visitor.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            Visitor.AddItem(pack);
+            pack.AddItem(new Bandage(3) { Location = new Point3D(84, 70, 0) });
+            Visitor.LogoutMap = Map.Sosaria;
+            Visitor.LogoutLocation = Post;
+            Need(Visitor.Map == Map.Internal && Map.Sosaria.CanFit(Post, 16, true, true), "arrival");
+
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(Post, Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Create(staff, "tinker", "clinic-maker").StartsWith("Created."), "admit");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Patient = ResidentRegistry.DirectoryBodies()[0];
+            Patient.MoveToWorld(Site, Map.Sosaria);
+            Patient.Hunger = Patient.Thirst = 20;
+            ResidentRegistry.Pause(true);
+            Point3D point = new Point3D(3002, 974, 0);
+            if (!Map.Sosaria.CanFit(point, 16, true, true) || !RoadGraph.PublicFloor(Map.Sosaria, point))
+                point = new Point3D(3003, 972, 0);
+            Need(Map.Sosaria.CanFit(point, 16, true, true) && RoadGraph.PublicFloor(Map.Sosaria, point), "ground");
+            Medic = new Healer();
+            Medic.Home = point;
+            Medic.RangeHome = 0;
+            Medic.MoveToWorld(point, Map.Sosaria);
+        }
+
+        internal static void Start(Account account)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Boot >= 0 && Boot <= 2 && !File.Exists(Log) && NetState.Instances.Count == 0 &&
+                ResidentRegistry.Healthy && !DialogueProvider.Available, "setup");
+            if (Boot == 0)
+                SetUp(account);
+            else
+            {
+                Visitor = (PlayerMobile)account[0];
+                Patient = ResidentRegistry.DirectoryBodies()[0];
+                foreach (Mobile m in World.Mobiles.Values)
+                    if (m is Healer)
+                    {
+                        Need(Medic == null, "duplicate");
+                        Medic = (Healer)m;
+                    }
+            }
+            Need(account.Count == 1 && Visitor.Account == account && Visitor.AccessLevel == AccessLevel.Player &&
+                Visitor.NetState == null && Visitor.Player && !Visitor.Blessed && !Patient.Player &&
+                Patient.Account == null && Patient.NetState == null && ResidentRegistry.Count == 1 &&
+                ResidentRegistry.ActiveProfile(Patient).Request == "clinic-maker" && ResidentRegistry.Paused, "role");
+
+            Supply = Visitor.Backpack.FindItemByType(typeof(Bandage)) as Bandage;
+            Tool = Patient.Backpack.FindItemByType(typeof(TinkerTools)) as TinkerTools;
+            Need(Medic != null && Tool != null && Supply != null, "stock");
+            if (Boot < 2)
+                Need(Patient.Location == Site && Patient.Map == Map.Sosaria && Patient.Alive &&
+                    Supply.Amount == 3 && Visitor.Skills.Healing.Base == 120 && Visitor.Skills.Anatomy.Base == 120, "place");
+
+            Cut(Boot == 0 ? "prepared" : "loaded");
+            EventSink.Login += delegate(LoginEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor && NetState.Instances.Count == 1 &&
+                    Visitor.Map == Patient.Map && Visitor.Location == Post && Visitor.CanSee(Patient), "login");
+                Cut("login");
+                Timer.DelayCall(TimeSpan.FromSeconds(20), Fall);
+            };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e)
+            {
+                Need(Boot == 1 && e.Mobile == Visitor, "exit");
+                Left = true;
+                ResidentRegistry.Pause(true);
+                Cut("disconnect");
+            };
+            ActorRoutine.Observed += delegate(Mobile actor, BaseAI shell, string decision, DateTime time)
+            {
+                if (actor == Patient && (decision == "return-home" || decision == "return-healer"))
+                    Write("service", Round, DateTime.UtcNow.Ticks, decision, actor.Serial.Value, actor.Alive);
+            };
+            Session.Observed += Cut;
+        }
+
+        private static void Fall()
+        {
+            if (Left)
+                return;
+            ResidentRecord person = ResidentRegistry.ActiveProfile(Patient);
+            Need(Visitor.NetState != null && Patient.Alive && !Patient.Deleted && !Patient.Frozen &&
+                Patient.Location == Site && person.Deaths == Round && Round < 2 &&
+                (Stone == null || Stone.Deleted), "preparation");
+            ++Round;
+            ResidentRegistry.Pause(false);
+            Patient.Kill();
+            Stone = Patient.Memorial;
+            Need(!Patient.Alive && person.Deaths == Round && Stone != null && Stone.Current &&
+                Stone.Serial == Patient.MemorialSerial && Stone.ItemID == 0x1167 && !Stone.Movable &&
+                Stone.Map == Patient.Map && Stone.Location == Site, "marker");
+            Cut("death");
+            Timer.DelayCall(TimeSpan.FromSeconds(0.2), Observe);
+        }
+
+        private static void Observe()
+        {
+            if (Left)
+                return;
+            if (!Patient.Alive || Ended < Started)
+            {
+                Timer.DelayCall(TimeSpan.FromSeconds(0.2), Observe);
+                return;
+            }
+            ResidentRegistry.Pause(true);
+            Cut("alive");
+            if (Round == 1 && Started == 1 && Ended == 1 && FirstRescue)
+                Timer.DelayCall(TimeSpan.FromSeconds(12), Fall);
+        }
+
+        internal static void Applied(Mobile from, Mobile actor, DoubleTombstone marker, Item item)
+        {
+            if (actor != Patient)
+                return;
+            Need(from == Visitor && marker == Stone && item == Supply, "application");
+            ++Started;
+            Cut("paid");
+        }
+
+        internal static void Result(Mobile from, Mobile actor, DoubleTombstone marker, bool rejected)
+        {
+            if (actor != Patient)
+                return;
+            Need(from == Visitor && marker == Stone, "callback");
+            ++Ended;
+            Cut(rejected ? "stale" : "current");
+        }
+
+        internal static void Revived(Mobile actor)
+        {
+            if (actor == Patient)
+                Write("revived", Round, DateTime.UtcNow.Ticks, actor.Serial.Value, actor.Alive,
+                    ++Revivals, Patient.MemorialSerial, Stone.Deleted);
+        }
+
+        internal static void Help(Mobile actor, Mobile helper, int fee)
+        {
+            if (actor == Patient && Round == 1 && helper == Visitor && Patient.Alive)
+                FirstRescue = true;
+            if (actor == Patient)
+                Write("help", Round, DateTime.UtcNow.Ticks, actor.Serial.Value, actor.Alive,
+                    helper == null ? 0 : helper.Serial.Value, fee, actor.Hits);
+        }
+
+        internal static void BeforeWrite()
+        {
+            Need(ResidentRegistry.Healthy && ResidentRegistry.Paused && NetState.Instances.Count == 0, "write");
+        }
+
+        internal static void Cut(string phase)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Patient);
+            Need(p != null && Patient.Kit != null && Patient.Kit.Valid(Patient, p) && !Patient.Deleted &&
+                Tool.Parent == Patient.Backpack && PersonalKit.Price(p, Tool) == 7 &&
+                Supply.Parent == Visitor.Backpack && !PersonalKit.Personal(Supply) &&
+                Medic != null && !Medic.Deleted && Patient.Corpse == null, "custody");
+
+            BankBox bank = Patient.FindBankNoCreate();
+            Need(bank != null, "bank");
+            int stones = 0;
+            ++Number;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is DoubleTombstone)
+                    ++stones;
+                Corpse corpse = item as Corpse;
+                Need(corpse == null || corpse.Owner != Patient, "corpse");
+                if (item.RootParent == Patient)
+                    Write("owned", Number, item.Serial.Value, item.GetType().Name, item.Amount,
+                        item.Parent == Patient ? Patient.Serial.Value : ((Item)item.Parent).Serial.Value, (int)item.Layer);
+            }
+
+            Write("cut", phase, DateTime.UtcNow.Ticks, Visitor.Serial.Value, Patient.Serial.Value, p.Id,
+                p.Incarnation, Visitor.Backpack.Serial.Value, Patient.Backpack.Serial.Value, Medic.Serial.Value,
+                Patient.Kit.Basis, Tool.Serial.Value, Tool.UsesRemaining, Supply.Serial.Value, Supply.Amount,
+                ResidentLoss.Purse(Patient), bank.GetAmount(typeof(Gold)), p.ReturnFees, p.Deaths,
+                p.DiedUtc, p.ReturnUtc, Patient.MemorialSerial, stones, Patient.Alive, Patient.Hits,
+                Patient.Memorial != null && Patient.Memorial.Current, Visitor.CanSee(Patient),
+                Patient.Memorial != null && Visitor.CanSee(Patient.Memorial), Patient.Frozen,
+                Visitor.NetState != null, ResidentRegistry.Paused, Round, Started, Ended, Revivals, Number,
+                Patient.X, Patient.Y, Patient.Z, Visitor.InRange(Patient, 1),
+                Stone == null ? 0 : Stone.Serial.Value, Stone != null && Stone.Deleted,
+                Medic.X, Medic.Y, Medic.Z, p.Transactions.Count, p.LastCorpse, p.LostGold);
+        }
+    }
+}
