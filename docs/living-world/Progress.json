@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T17:09:15Z",
-  "resume": "Run lw432 once through ordinary Statistics, a connected save and read-only G2. Then run lw431 with parallel offline work.",
+  "updated": "2026-12-31T17:13:50Z",
+  "resume": "Run registered lw431 on the single isolated host. Prepare matched x64 latency, login and stalled-work checks and reconcile remaining implementation issues while the clock runs.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -95,7 +95,8 @@
         "M4-157",
         "M4-158",
         "M4-159",
-        "M4-161"
+        "M4-161",
+        "M4-164"
       ]
     },
     {
@@ -737,7 +738,8 @@
         "M4-158",
         "M4-159",
         "M4-160",
-        "M4-161"
+        "M4-161",
+        "M4-164"
       ]
     },
     {
@@ -866,7 +868,8 @@
         "M4-147",
         "M4-155",
         "M4-159",
-        "M4-163"
+        "M4-163",
+        "M4-164"
       ]
     },
     {
@@ -986,7 +989,8 @@
         "M4-160",
         "M4-161",
         "M4-162",
-        "M4-163"
+        "M4-163",
+        "M4-164"
       ]
     }
   ],
@@ -1108,7 +1112,8 @@
         "M4-157",
         "M4-158",
         "M4-159",
-        "M4-161"
+        "M4-161",
+        "M4-164"
       ]
     },
     "projectTruth": {
@@ -2401,7 +2406,8 @@
         "M4-158",
         "M4-159",
         "M4-160",
-        "M4-161"
+        "M4-161",
+        "M4-164"
       ]
     },
     "allHenchmen": {
@@ -2531,7 +2537,8 @@
         "M4-141",
         "M4-142",
         "M4-159",
-        "M4-163"
+        "M4-163",
+        "M4-164"
       ]
     },
     "regressionSuites": {
@@ -2766,7 +2773,8 @@
         "M4-160",
         "M4-161",
         "M4-162",
-        "M4-163"
+        "M4-163",
+        "M4-164"
       ]
     },
     "restoreRollback": {
@@ -2992,7 +3000,8 @@
         "M4-160",
         "M4-161",
         "M4-162",
-        "M4-163"
+        "M4-163",
+        "M4-164"
       ]
     },
     "cleanShutdown": {
@@ -15962,6 +15971,13 @@
       "utc": "2026-12-31T17:09:15Z",
       "summary": "Register the uninstrumented x64 executable for a connected world save",
       "receipts": []
+    },
+    "M4-164": {
+      "utc": "2026-12-31T17:13:50Z",
+      "summary": "Confirm ClassicUO replies, one connected x64 save and cold G2",
+      "receipts": [
+        "lw432.json.gz"
+      ]
     }
   }
 }

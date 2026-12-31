@@ -2972,3 +2972,7 @@ Reserved lw431 for a supervised wall-clock comparison at 400 residents after the
 ## 2026-12-31 17:09 UTC · M4-163 · Register the uninstrumented x64 executable for a connected world save
 
 The connected Player path precedes the longer lw431 observation. Prepared 6,777 staged scripts, seven negative reader cases, and the unchanged lw429 historical read. No client or save credit yet.
+
+## 2026-12-31 17:13 UTC · M4-164 · Confirm ClassicUO replies, one connected x64 save and cold G2
+
+lw432 on d8b76cbf confirmed before/after Statistics replies and a 427.25 ms directed save with 53 intervening updates before observed idle. In 66 seconds, 400 planned and 73 doubles ran active AI. All 66 files matched through cold G2. All 11 source fingerprints intact, listener and stage released.
