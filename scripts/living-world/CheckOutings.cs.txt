@@ -1,0 +1,86 @@
+// Unconnected dressing and speech controls, independent of the native visit.
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Items;
+
+namespace LW
+{
+    public static class CheckOutings
+    {
+        private static int Count;
+
+        private static void Check(bool ok, string code)
+        {
+            if (!ok)
+                throw new InvalidOperationException(code);
+            ++Count;
+        }
+
+        private static CharacterClone Copy()
+        {
+            CharacterClone body = new CharacterClone(new Mobile());
+            body.Body = 400;
+            body.AddItem(new Backpack());
+            return body;
+        }
+
+        private static void Ranged(BaseWeapon weapon, string advice)
+        {
+            CharacterClone body = Copy();
+            body.Skills[SkillName.Marksmanship].Base = 50;
+            body.Skills[SkillName.Anatomy].Base = 100;
+            body.Skills[SkillName.Bowcraft].Base = 50;
+            body.AddItem(weapon);
+            Check(body.Weapon == weapon && weapon.Parent == body, weapon.GetType().Name);
+            string supplies = CompanionLife.Supplies(body, new Mobile());
+            Check(supplies.Contains(advice) && !supplies.Contains("boards"), supplies);
+        }
+
+        public static void Run()
+        {
+            Check(!Directory.Exists("Saves"), "Not empty");
+            Core.DataDirectories.Add(Directory.GetCurrentDirectory());
+            Server.Misc.MapDefinitions.Configure();
+            World.Load();
+            CharacterClone mage = Copy();
+            mage.Skills[SkillName.Meditation].Base = 100;
+            mage.Skills[SkillName.MagicResist].Base = 100;
+            Check(CompanionLife.Work(mage).Contains("finding"), "No school");
+            mage.Skills[SkillName.Blacksmith].Base = 80;
+            mage.Skills[SkillName.Magery].Base = 80;
+            Spellbook book = new Spellbook();
+            mage.Backpack.DropItem(book);
+            Check(CompanionLife.Work(mage).Contains("main interest is metalwork."), "Packed");
+            mage.AddItem(book);
+            Check(Spellbook.FindEquippedSpellbook(mage) == book &&
+                CompanionLife.Work(mage).Contains("main interest is magic."), "Worn");
+            mage.Backpack.DropItem(book);
+            mage.AddItem(new BookOfNinjitsu());
+            Check(CompanionLife.Work(mage).Contains("main interest is metalwork."), "Other school");
+            Ranged(new Bow(), "arrows");
+            Ranged(new Crossbow(), "bolts");
+            Ranged(new Harpoon(), "harpoon ropes");
+            Ranged(new ThrowingGloves(), "throwing weapons");
+            Ranged(new WizardStaff(), "mage eyes");
+            Ranged(new KilrathiGun(), "krystals");
+            Ranged(new LevelBow(), "arrows");
+            Ranged(new GiftHeavyCrossbow(), "bolts");
+            CharacterClone idle = Copy();
+            idle.Skills[SkillName.Marksmanship].Base = 50;
+            Check(CompanionLife.Supplies(idle, new Mobile()).Contains("Check what"), "Unknown weapon");
+            CompanionLife plan = idle.Outing = new CompanionLife();
+            MethodInfo visit = typeof(CompanionLife).GetMethod("Visit", BindingFlags.NonPublic | BindingFlags.Instance);
+            Point3D start = idle.Location;
+            for (int i = 0; i < 4; ++i)
+            {
+                visit.Invoke(plan, new object[] { idle, new Point3D(100, 100, 0), false, DateTime.UtcNow });
+                Check(idle.Location == start && idle.Backpack.Items.Count == 0, "Far pause");
+            }
+            Console.WriteLine("Outings passed {0} checks, eight weapons, packed/worn books, stationary pause", Count);
+        }
+    }
+}

@@ -68,6 +68,9 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
+        private static readonly Interest Archery = new Interest("archery", typeof(Arrow), "arrows",
+            new Type[] { typeof(ArcherGuildmaster), typeof(Bowyer), typeof(RangerGuildmaster) }, SkillName.Marksmanship);
+
         private static readonly Interest[] Trades = new Interest[]
         {
             new Interest("metalwork", typeof(IronIngot), "iron ingots",
@@ -106,8 +109,9 @@ namespace Server.Custom.Confictura.Shardfolk
                 new Type[] { typeof(Bard) }, SkillName.Musicianship, SkillName.Peacemaking,
                 SkillName.Discordance, SkillName.Provocation),
             new Interest("bows and arrows", typeof(Board), "boards",
-                new Type[] { typeof(Bowyer) }, SkillName.Bowcraft, SkillName.Marksmanship)
+                new Type[] { typeof(Bowyer) }, SkillName.Bowcraft)
                 .For(() => DefBowFletching.CraftSystem, typeof(Bow), "a bow"),
+            Archery,
             new Interest("fieldcraft", typeof(Torch), "torches",
                 new Type[] { typeof(RangerGuildmaster) }, SkillName.Tracking, SkillName.Camping,
                 SkillName.Stealth, SkillName.Hiding, SkillName.Searching, SkillName.Forensics),
@@ -119,35 +123,112 @@ namespace Server.Custom.Confictura.Shardfolk
                 new Type[] { typeof(BaseVendor) }, SkillName.Mercantile, SkillName.Psychology)
         };
 
-        private static Interest Best(CharacterClone body)
+        private static Type Ammunition(CharacterClone body)
         {
-            int best = 0;
-            Interest selected = null;
-            foreach (Interest interest in Trades)
-                foreach (SkillName name in interest.Skills)
-                {
-                    int value = body.Skills[name].BaseFixedPoint;
-                    if (value > best)
-                    {
-                        best = value;
-                        selected = interest;
-                    }
-                }
-            return selected;
+            BaseWeapon held = body.Weapon as BaseWeapon;
+            if (held == null || held.Deleted || held.Parent != body)
+                return null;
+            if (held is BaseRanged)
+                return ((BaseRanged)held).AmmoType;
+            if (held is BaseWizardStaff)
+                return ((BaseWizardStaff)held).AmmoType;
+            if (held is BaseKilrathi)
+                return ((BaseKilrathi)held).AmmoType;
+            return null;
         }
 
+        private static Interest Ranged(CharacterClone body)
+        {
+            Type ammo = Ammunition(body);
+            if (ammo == typeof(Arrow))
+                return Archery;
+            string label = ammo == typeof(Bolt) ? "bolts" : ammo == typeof(HarpoonRope) ? "harpoon ropes" :
+                ammo == typeof(ThrowingWeapon) ? "throwing weapons" : ammo == typeof(MageEye) ? "mage eyes" :
+                ammo == typeof(Krystal) ? "krystals" : null;
+            return new Interest("marksmanship", label == null ? null : ammo, label, Archery.Hosts, SkillName.Marksmanship);
+        }
+
+        private static bool MatchesBook(SpellbookType school, SkillName name)
+        {
+            switch (school)
+            {
+                case SpellbookType.Regular: return name == SkillName.Magery;
+                case SpellbookType.Necromancer: return name == SkillName.Necromancy;
+                case SpellbookType.Elementalism: return name == SkillName.Elementalism;
+                case SpellbookType.Song: return name == SkillName.Musicianship;
+                case SpellbookType.Samurai: return name == SkillName.Bushido;
+                case SpellbookType.Ninja: return name == SkillName.Ninjitsu;
+                case SpellbookType.Paladin:
+                case SpellbookType.DeathKnight: return name == SkillName.Knightship;
+                case SpellbookType.HolyMan: return name == SkillName.Spiritualism;
+                case SpellbookType.Mystic: return name == SkillName.FistFighting;
+            }
+            return false;
+        }
+
+        private static Interest Best(CharacterClone body, out Interest second)
+        {
+            // A supporting skill by itself doesn't make a healer, caster, smith or fighter.
+            BaseWeapon weapon = body.Weapon as BaseWeapon;
+            bool armed = weapon != null && !weapon.Deleted && weapon.Parent == body;
+            SkillName held = armed ? weapon.GetUsedSkill(body, true) : SkillName.FistFighting;
+            Spellbook book = Spellbook.FindEquippedSpellbook(body);
+            SpellbookType school = book == null || book.Deleted || book.Parent != body ?
+                SpellbookType.Invalid : book.SpellbookType;
+            Interest first = null;
+            second = null;
+            int best = 0, next = 0;
+            foreach (Interest interest in Trades)
+            {
+                int score = 0;
+                foreach (SkillName name in interest.Skills)
+                {
+                    if (name == SkillName.Anatomy || name == SkillName.MagicResist || name == SkillName.ArmsLore ||
+                        name == SkillName.Meditation || name == SkillName.Tactics || name == SkillName.Parry)
+                        continue;
+                    int level = body.Skills[name].BaseFixedPoint;
+                    if (level > 0 && ((armed && name == held) || MatchesBook(school, name)))
+                        level += 100;
+                    score = Math.Max(score, level);
+                }
+                if (score > best)
+                {
+                    next = best;
+                    second = first;
+                    best = score;
+                    first = interest;
+                }
+                else if (score > next)
+                {
+                    next = score;
+                    second = interest;
+                }
+            }
+            if (second == Archery)
+                second = Ranged(body);
+            return first == Archery ? Ranged(body) : first;
+        }
+
+        private enum Activity { Rest, Walking, Visiting, Patrol, Drill, Study }
+
+        private Activity m_Action;
         private Interest m_Interest;
         private Mobile m_Host;
         private long m_Generation, m_HostGeneration;
-        private DateTime m_Next, m_Until;
-        private bool m_Watching, m_Return;
+        private DateTime m_Next, m_Until, m_Revisit, m_ShowUntil;
+        private Serial m_Last;
+        private int m_Turn, m_Strides;
+        private Direction m_Heading;
+        private bool m_Sidestepped;
 
         internal static string Work(CharacterClone body)
         {
-            Interest focus = Best(body);
+            Interest other;
+            Interest focus = Best(body, out other);
             if (focus == null)
                 return "I'm still finding my trade.";
-            return "I take a particular interest in " + focus.Name + ".";
+            return other == null ? "I take a particular interest in " + focus.Name + "." :
+                "My main interest is " + focus.Name + ". I also know a little about " + other.Name + ".";
         }
 
         private static long Loose(Mobile visitor, Type kind)
@@ -200,10 +281,17 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Supplies(CharacterClone body, Mobile visitor)
         {
-            Interest trade = Best(body);
+            Interest other;
+            Interest trade = Best(body, out other);
+            CompanionLife plan = body.Outing;
+            if (plan != null && plan.m_Action == Activity.Visiting && plan.m_ShowUntil > DateTime.UtcNow &&
+                plan.m_Interest != null && plan.AtHost(body) && body.InRange(plan.m_Host, 1) && Free(body))
+                trade = plan.m_Interest;
             if (trade == null)
                 return "I'm still finding my trade.";
 
+            if (trade.Supply == null)
+                return "Check what your ranged weapon takes before setting out.";
             string advice;
             int needed = trade.Requirement(out advice);
             if (CompanionParty.Guide(body) == visitor && visitor.Backpack != null && visitor.Backpack.Parent == visitor)
@@ -214,7 +302,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     advice += " Short by " + (needed - held) + ".";
             }
             int shelf = Shelf(body, visitor, trade);
-            string market = shelf > 0 ? " I see " + shelf + " for sale here." : " I see none for sale.";
+            string market = shelf > 0 ? " I see " + shelf + " for sale here." : " I can't confirm stock here.";
             return advice.Length + market.Length <= 103 ? advice + market : advice;
         }
 
@@ -228,24 +316,51 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static string Today(CharacterClone body, DateTime now)
         {
             CompanionLife plan = body.Outing;
-            if (plan != null && plan.m_Watching && plan.m_Next > now && plan.AtHost(body) && body.InRange(plan.m_Host, 1))
-                return "I'm studying " + plan.m_Interest.Name + " here. Ask me 'What supplies do I need?'";
-            if (!Day(body))
-                return "It's quiet time for me. I'll be looking about again in daylight.";
-            return Work(body);
+            if (plan == null || plan.m_ShowUntil <= now || !Free(body))
+                return Work(body);
+            Interest focus = plan.m_Interest;
+            switch (plan.m_Action)
+            {
+                case Activity.Walking:
+                    if (!plan.AtHost(body))
+                        return Work(body);
+                    return focus == null ? "I'm going to see who's about." :
+                        "I'm heading over to learn a little more about " + focus.Name + ".";
+                case Activity.Visiting:
+                    if (!plan.AtHost(body) || !body.InRange(plan.m_Host, 1))
+                        return Work(body);
+                    return focus == null ? "I'm stopping here for the company." :
+                        "I'm studying " + focus.Name + " here. Ask me 'What supplies do I need?'";
+                case Activity.Patrol:
+                    return "I'm keeping an eye on the paths nearby.";
+                case Activity.Drill:
+                    Type ammo = Ammunition(body);
+                    if (ammo != null && focus.Skills[0] == SkillName.Marksmanship)
+                        return BaseRanged.HasDoubleAmmo(body, ammo) ?
+                            "I'm working on my aim without firing." : "I'm out of ammunition. Just practicing my stance.";
+                    return "I'm practicing my footwork.";
+                case Activity.Study:
+                    if (focus.Skills[0] == SkillName.Healing && body.Cloth() == null)
+                        return "I'm reviewing first aid. I've no bandages left.";
+                    return "I'm going over what I know of " + focus.Name + ".";
+                default:
+                    return "I'm taking a moment to rest.";
+            }
         }
 
         private static bool CanMeet(CharacterClone body, Mobile host, Interest trade, out long generation)
         {
             generation = 0;
             if (host == null || host.Deleted || !host.Alive || host.Hidden || host.Warmode || host.Combatant != null ||
-                host.Region != body.Region || !trade.Matches(host) || !ActorRoutine.Perceives(body, host, 7) ||
+                host.Region != body.Region || (trade != null && !trade.Matches(host)) || !ActorRoutine.Perceives(body, host, 7) ||
                 !RoadGraph.PublicFloor(body.Map, host.Location))
                 return false;
             Capability roles = WorldActors.Resolve(host, out generation);
-            return generation != 0 && (roles & (Capability.Trade | Capability.Heal | Capability.Teacher)) != 0 &&
-                (roles & (Capability.Summon | Capability.PlayerShop | Capability.Controlled | Capability.Contract |
-                    Capability.Clone | Capability.Familiar)) == 0;
+            if (generation == 0 || (roles & (Capability.Summon | Capability.PlayerShop | Capability.Controlled |
+                Capability.Contract | Capability.Clone | Capability.Familiar)) != 0)
+                return false;
+            return trade == null ? Waypoint.GatheringHost(host) || CivicWalk.Neighbor(host) :
+                (roles & (Capability.Trade | Capability.Heal | Capability.Teacher)) != 0;
         }
 
         private bool AtHost(CharacterClone body)
@@ -259,13 +374,11 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Abs(point.X - home.X) <= 6 && Math.Abs(point.Y - home.Y) <= 6 && Math.Abs(point.Z - home.Z) <= 8;
         }
 
-        private void Choose(CharacterClone body, Point3D home, DateTime now)
+        private bool Choose(CharacterClone body, Point3D home, DateTime now, Interest first, Interest second, bool company)
         {
-            m_Interest = Best(body);
-            if (m_Interest == null)
-                return;
-            double best = Double.MaxValue;
+            // Consider a secondary trade or a social stop during the same bounded scan.
             int seen = 0;
+            double best = Double.MaxValue;
             IPooledEnumerable nearby = body.GetMobilesInRange(7);
             try
             {
@@ -273,23 +386,34 @@ namespace Server.Custom.Confictura.Shardfolk
                 {
                     if (++seen > 64)
                         break;
-                    long generation;
-                    if (!Within(home, host.Location) || !CanMeet(body, host, m_Interest, out generation))
+                    if ((host.Serial == m_Last && now < m_Revisit) || !Within(home, host.Location))
                         continue;
-                    double distance = body.GetDistanceToSqrt(host);
-                    if (distance < best)
-                    {
-                        best = distance;
-                        m_Host = host;
-                        m_HostGeneration = generation;
-                    }
+                    bool gathering = Waypoint.GatheringHost(host) || CivicWalk.Neighbor(host);
+                    Interest match = company && gathering ? null : first != null && first.Matches(host) ? first :
+                        second != null && second.Matches(host) ? second : null;
+                    if (match == null && !gathering)
+                        continue;
+                    long generation;
+                    if (!CanMeet(body, host, match, out generation))
+                        continue;
+                    double score = body.GetDistanceToSqrt(host);
+                    if (match == null ? !company : match != first)
+                        score += 3;
+                    if (score >= best)
+                        continue;
+                    best = score;
+                    m_Interest = match;
+                    m_Host = host;
+                    m_HostGeneration = generation;
                 }
             }
             finally
             {
                 nearby.Free();
             }
+            m_Sidestepped = false;
             m_Until = now.AddSeconds(35);
+            return m_Host != null;
         }
 
         private static bool Step(CharacterClone body, Direction direction, Point3D home, DateTime now)
@@ -306,60 +430,113 @@ namespace Server.Custom.Confictura.Shardfolk
             return body.Move(direction);
         }
 
-        private bool Visit(CharacterClone body, Point3D home, DateTime now)
+        private void Leave(DateTime now)
         {
-            if (m_Watching)
-            {
-                m_Host = null;
-                m_Watching = false;
-                m_Return = true;
-            }
+            m_Last = m_Host.Serial;
+            m_Revisit = now.AddSeconds(75);
+            m_Host = null;
+            m_HostGeneration = 0;
+        }
 
-            if (m_Host == null && !m_Return && Day(body))
-                Choose(body, home, now);
-            if (m_Host != null)
+        private bool Approach(CharacterClone body, Point3D home, DateTime now)
+        {
+            if (now < m_Until && AtHost(body) && Day(body))
             {
-                if (now < m_Until && AtHost(body) && Day(body))
+                Direction direction = body.GetDirectionTo(m_Host);
+                if (body.InRange(m_Host, 1))
                 {
-                    if (body.InRange(m_Host, 1))
-                    {
-                        body.Direction = body.GetDirectionTo(m_Host);
-                        if (body.Body.IsHuman && !body.Mounted)
-                            body.Animate(32, 5, 1, true, false, 0);
-                        m_Watching = true;
-                        m_Next = now.AddSeconds(16 + (int)body.Serial % 8);
-                        return true;
-                    }
-                    if (Step(body, body.GetDirectionTo(m_Host), home, now))
+                    body.Direction = direction;
+                    m_Action = Activity.Visiting;
+                    m_Next = now.AddSeconds(16 + (int)body.Serial % 8);
+                    if (body.Body.IsHuman && !body.Mounted)
+                        body.Animate(32, 5, 1, true, false, 0);
+                    return true;
+                }
+                m_Action = Activity.Walking;
+                if (Step(body, direction, home, now))
+                    return true;
+                if (!m_Sidestepped)
+                {
+                    m_Sidestepped = true;
+                    int side = ((int)body.Serial & 1) == 0 ? 1 : 7;
+                    if (Step(body, (Direction)(((int)direction + side) & 7), home, now))
                         return true;
                 }
-                m_Host = null;
-                m_Return = true;
-                m_Next = now.AddSeconds(4);
-                return true;
+            }
+            Leave(now);
+            return false;
+        }
+
+        private void Quiet(CharacterClone body, Interest focus, DateTime now)
+        {
+            m_Strides = 0;
+            m_Interest = focus;
+            m_Action = Activity.Rest;
+            m_Next = now.AddSeconds(15 + Utility.Random(15));
+            if (focus == null)
+                return;
+            SkillName skill = focus.Skills[0];
+            m_Action = skill == SkillName.Swords || skill == SkillName.Marksmanship ? Activity.Drill : Activity.Study;
+            // A stance or a gesture only. No combat swing, cast, item use or skill check.
+            if (body.Body.IsHuman && !body.Mounted)
+                body.Animate(m_Action == Activity.Drill ? 31 : 5, 5, 1, true, false, 0);
+        }
+
+        private void Visit(CharacterClone body, Point3D home, bool local, DateTime now)
+        {
+            if (m_Action == Activity.Visiting)
+                Leave(now);
+            if (!local || !Day(body))
+            {
+                if (m_Host != null)
+                    Leave(now);
+                Interest other;
+                Quiet(body, m_Turn++ % 3 == 1 ? Best(body, out other) : null, now);
+                return;
+            }
+            if (m_Action == Activity.Patrol && m_Strides > 0)
+            {
+                --m_Strides;
+                if (!Step(body, m_Heading, home, now))
+                    Quiet(body, null, now);
+                return;
             }
 
-            if (body.Location != home)
+            if (m_Host != null && Approach(body, home, now))
+                return;
+            Interest second;
+            Interest first = Best(body, out second);
+            int turn = m_Turn++ % 5;
+            if ((turn == 0 || turn == 2) && Choose(body, home, now, first, second, turn == 2))
             {
-                m_Return = true;
-                if (!Step(body, body.GetDirectionTo(home), home, now))
-                    m_Next = now.AddSeconds(9);
-                return true;
+                if (!Approach(body, home, now))
+                {
+                    Quiet(body, m_Interest, now);
+                    if (turn == 0)
+                        ++m_Turn;
+                }
+                return;
             }
+            if (turn == 0 || turn == 3)
+            {
+                m_Heading = body.InRange(home, 3) ? (Direction)Utility.Random(8) : body.GetDirectionTo(home);
+                if (Step(body, m_Heading, home, now))
+                {
+                    m_Action = Activity.Patrol;
+                    m_Strides = 1 + Utility.Random(3);
+                    return;
+                }
+            }
+            Quiet(body, turn == 4 ? null : turn == 2 && second != null ? second : first, now);
+        }
 
-            if (!m_Return && Day(body))
-            {
-                // No appropriate shop in sight. Take a short turn near the point of arrival.
-                Step(body, (Direction)Utility.Random(8), home, now);
-                m_Return = true;
-                m_Next = now.AddSeconds(10);
-            }
-            else
-            {
-                m_Return = false;
-                m_Next = now.AddSeconds(32 + (int)body.Serial % 23);
-            }
-            return true;
+        private static bool Free(CharacterClone body)
+        {
+            return !body.Warmode && body.Combatant == null && body.FocusMob == null && !body.Hidden && !body.Poisoned &&
+                body.Aggressed.Count == 0 && body.Aggressors.Count == 0 && !body.BardPacified && !body.BardProvoked &&
+                body.Target == null && body.Holding == null && body.Spell == null && !body.Paralyzed && !body.Frozen &&
+                !body.DisallowAllMoves && !body.CantWalk && body.WalkRegion == null &&
+                BandageContext.GetClockContext(body) == null && !TurnBasedCombatBridge.IsParticipant(body);
         }
 
         internal static bool Wander(CharacterClone body, BaseAI shell)
@@ -368,12 +545,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
 
             if (ResidentRegistry.Paused || World.Loading || World.Saving || !body.Available ||
-                body.AIObject != shell ||
-                body.Warmode || body.Combatant != null || body.FocusMob != null || body.Hidden || body.Poisoned ||
-                body.Aggressed.Count != 0 || body.Aggressors.Count != 0 || body.BardPacified || body.BardProvoked ||
-                body.Target != null || body.Holding != null || body.Spell != null || body.Paralyzed || body.Frozen ||
-                body.DisallowAllMoves || body.CantWalk || body.WalkRegion != null || TurnBasedCombatBridge.IsParticipant(body))
+                body.AIObject != shell || !Free(body))
+            {
+                body.Outing = null;
                 return false;
+            }
 
             DateTime now = DateTime.UtcNow;
             CompanionLife plan = body.Outing;
@@ -381,13 +557,14 @@ namespace Server.Custom.Confictura.Shardfolk
                 return true;
 
             Mobile original = body.Original;
-            if (original == null || body.Map != original.LogoutMap || !Within(original.LogoutLocation, body.Location) ||
-                !body.Map.GetSector(body).Active || CompanionTalk.Identify(body) != LocalTalk.Voice.Double)
+            if (original == null || !WorldActors.Playable(body.Map) || !body.Map.GetSector(body).Active ||
+                CompanionTalk.Identify(body) != LocalTalk.Voice.Double || !RoadGraph.PublicFloor(body.Map, body.Location) ||
+                Locality.Interval(body) == 0)
                 return false;
+
             Point3D home = original.LogoutLocation;
-            if (Region.Find(home, body.Map) != body.Region || !RoadGraph.PublicFloor(body.Map, home) ||
-                !RoadGraph.PublicFloor(body.Map, body.Location) || Locality.Interval(body) == 0)
-                return false;
+            bool local = body.Map == original.LogoutMap && Within(home, body.Location) &&
+                Region.Find(home, body.Map) == body.Region && RoadGraph.PublicFloor(body.Map, home);
             long generation;
             WorldActors.Resolve(body, out generation);
             if (plan == null || generation != plan.m_Generation)
@@ -396,8 +573,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 plan.m_Generation = generation;
             }
             plan.m_Next = now.AddSeconds(2);
-            if (DailyLife.CivicSlot(body, now) && !LocalTalk.Speaking(body, now))
-                return plan.Visit(body, home, now);
+            if (!LocalTalk.Speaking(body, now) && DailyLife.CivicSlot(body, now))
+            {
+                plan.Visit(body, home, local, now);
+                plan.m_ShowUntil = plan.m_Next;
+            }
             return true;
         }
     }

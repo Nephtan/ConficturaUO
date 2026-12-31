@@ -144,6 +144,9 @@ namespace Server.Mobiles
                 return true;
 
             Mobile foe = CompanionParty.DoubleOpponent(body);
+            if (foe != null || body.Target != null || body.Spell != null ||
+                body.Aggressors.Count != 0 || body.Aggressed.Count != 0)
+                body.Outing = null;
             if (foe != null)
             {
                 if (Action != ActionType.Combat)
@@ -164,7 +167,10 @@ namespace Server.Mobiles
             }
             if (body.Spell != null || BandageContext.GetClockContext(body) != null ||
                 CompanionParty.AidHire(body) || TryToHeal())
+            {
+                body.Outing = null;
                 return true;
+            }
 
             // Outside a joined fight move clear of an attacker instead of killing
             // unattended. No conjured allies, pets, corpse harvesting or generated ammo.
