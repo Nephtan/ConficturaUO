@@ -11,6 +11,7 @@ import sys
 import client_load as wave
 import loop_town
 import peer_visit
+import stall_watch
 
 KINDS = tuple(peer_visit.RATES)
 
@@ -273,6 +274,7 @@ def verify(meta):
     hz = int(boot["runtime"][-1])
     marks = timers(trace, hz, loops, base)
     actions, entries, tally = traffic(boot, trace, loops, marks)
+    stalls = [stall_watch.read(seq, base, len(actors)) for seq in (trace, cold)]
     profiles = [v[1:] for v in trace if v[0] == "roster"]
     assert [r[0] for r in profiles] == ["start","opening","logged","end"]
     assert len([r for r in cold if r[0]=="roster"]) == 2
@@ -296,7 +298,7 @@ def verify(meta):
     return dict(arm=meta["campaign"], coldFiles=len(meta["waveImages"][0]), actors=len(actors),
                 kit=sum(int(a[8]) for a in actors), exactHomes=homes,
                 logins=describe(t[0] for t in entries), game=describe(t[1] for t in entries),
-                completed=len(actions), alert=dict(tally), money=3*111, roster=profiles,
+                completed=len(actions), alert=dict(tally), money=3*111, roster=profiles, stalls=stalls,
                 first=marks[0], warm=metrics, resources=resource(boot,marks),
                 outcomes=dict(ordinary=sum(m["accepted"] == 1 for m in warm), timeouts=sum(
                     m["accepted"] == 0 and m["number"]%2==1 for m in warm)),
@@ -403,7 +405,8 @@ def exercise():
     wrong["wave"]["runs"][0]["people"][0]["replies"][0][3]-=500
     bad(traffic,wrong,trace,loops,marks)
     assert report(loops,marks[1:],reply,hz,38022,258022)["clients"]["move"]["roundTrip"]["n"] > 400
-    return dict(syntheticSaves=31, falseCases=15, replies=len(reply), pairedLogins=6)
+    return dict(syntheticSaves=31, falseCases=15, replies=len(reply), pairedLogins=6,
+                stalls=stall_watch.controls())
 
 
 def closed(label):

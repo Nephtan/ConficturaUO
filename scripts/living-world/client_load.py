@@ -3,6 +3,7 @@ import base64
 import hashlib
 import re
 import sys
+import stall_watch
 import zlib
 
 import crowd
@@ -18,7 +19,7 @@ BASE_TREE = "ad45509ce2c0a4fcf73b0d8ad6730ceefece6f65"
 TREE = "40fbd254817d7fb5995b321db7fb27cfc9452566"
 ARMS = {"lw433": ("control", 0), "lw434": ("distributed", 400), "lw435": ("disabled", 0)}
 REGISTRY = {"control": "d4eec81359d8f8c7de9db76184e410cba7418e0a2bbbb4f1c1993ad0c8c3f923",
-            "integrated": "b0b40d7f2558e0a3af68f0dd8cc43fce9581a468c7360815a525afb2a9cc6939"}
+            "integrated": "d7674e011d3f3afe260e6266ca273d7005b6e3cc2e70d14db90838056a57d622"}
 SIGNAL = """        public static System.Action<Mobile, int, int> LWInbound;
         public static long LWSignal;
         public static int LWSignalCount;
@@ -78,7 +79,7 @@ def core(lab, meta):
     meta["waveDrivers"] = {k: lab.sha(lab.here/k) for k in (
         "lab.py", "machine.py", "client_load.py", "loop_town.py", "LoopClock.cs.txt", "owner_world.py",
         "crowd.py", "visit_fair.py", "VisitFair.cs.txt", "Wave.cs.txt", "Slots.cs.txt", "Session.cs.txt",
-        "peer_visit.py", "check_peer_visit.py", "check_client_load.py", "wide_world.py", "save_town.py")}
+        "stall_watch.py", "peer_visit.py", "check_peer_visit.py", "check_client_load.py", "wide_world.py", "save_town.py")}
     meta["waveDrivers"]["dictionary"] = lab.sha(peer_visit.SOURCE)
     assert lab.sha(lab.stage/"Data/System/Source/Network/Compression.cs") == meta["waveDrivers"]["dictionary"]
 
@@ -117,7 +118,7 @@ def install(lab, meta):
         admission = template[template.index("\nnamespace Server.Custom.Confictura.Shardfolk"):]
         admission = one(admission, 'File.AppendAllText("_lw/fair.tsv", placed.ToString());',
                         'File.WriteAllText("_lw/homes.tsv", placed.ToString());')
-        change("LWWave.cs", lambda raw: raw+admission)
+        stall_watch.install(change, one, admission)
         files = meta["districts"] = {}
         for stem in ("Population", "Places", "HomeQuotas"):
             path = lab.safe(lab.stage/"Data/Shardfolk"/(stem+".cfg"))
@@ -138,7 +139,7 @@ def retain(lab, event, folder):
         raw = path.read_bytes()
         if key != "clock":
             pattern = (r"home\t(?:[0-9-]+\t){6}[A-Za-z]+" if key == "homes" else
-                       r"(?:login|leave|purse|actor|sample|armed|answer|input|roster|save)"
+                       r"(?:login|leave|purse|actor|sample|armed|answer|input|roster|save|stall)"
                        r"(?:\t(?:opened|end|pulse|started|start|opening|logged|[A-Za-z0-9-]{1,64})){1,16}")
             assert all(re.fullmatch(pattern, v) for v in raw.decode("utf-8-sig").splitlines())
         event[key] = dict(bytes=len(raw), digest=hashlib.sha256(raw).hexdigest(),

@@ -2988,3 +2988,7 @@ Reconciled the three earlier 400-person cohorts and added independent per-destin
 ## 2026-12-31 17:57 UTC · M4-167 · Match the compatibility register to the stock runtime sources
 
 Regenerated two derived files. The native configuration reader rejected stale and unknown records, then accepted all 6,770 paths with combat still disabled. The 123 clean x64 inputs matched the archive and lw429. Tracked x86 differed by line endings on four paths only. See M4.md for prior drift, compiler path failure and corrected component result. No core or gameplay edit.
+
+## 2026-12-31 18:08 UTC · M4-168 · Separate merchant travel from actual sales
+
+Read the 400-person ledgers on lw427, lw428 and lw430. All 109 merchants moved, 1,154 arrivals, only three meals after funding. Woodcutters received 9,751 of 11,378g gross Sale credits. Accounting has no prior fold on those three cuts. Added role_bills.py and test-only stall_watch.py to separate purchase channels in the planned Wave comparison without creating demand. Ledger, sparse-stage and existing response controls passed. Recompiled the prospective 6,773-script test source, zero errors, 52 warnings. lw431 G5 had drained before the source check, no concurrent service launched.
