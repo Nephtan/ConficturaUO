@@ -336,8 +336,8 @@ def prepare(meta, args, predecessor=None):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit")))
-    measure = (args.probe in ("CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
+    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("KitBridge", "ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit")))
+    measure = (args.probe in ("KitBridge", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
                or (args.probe in ("EstateBridge", "QuestBridge") and not native_control)
                or args.trade_audit or "nativeGate" in meta)
@@ -422,6 +422,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "WriteEdge":
         import write_edge
         write_edge.install(sys.modules[__name__], meta)
+    if args.probe == "KitBridge":
+        import kit_bridge
+        kit_bridge.install(sys.modules[__name__], meta)
     if args.probe == "EstateBridge":
         import estate_bridge
         estate_bridge.install(sys.modules[__name__], meta)
@@ -785,8 +788,10 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         event["stepStates"] = steps
     dual_cadence |= first
     if stamped is not None or file.exists():
-        if meta["args"].get("slots") or meta["args"]["probe"] in ("ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
+        if meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
+            if meta["args"]["probe"] == "KitBridge":
+                require(count == 1, "Unexpected upgrade slot count")
             if meta["args"]["probe"] == "ContractSave":
                 require(count == 12, "Unexpected companion slot count")
             if meta["args"]["probe"] == "StableReturn":
@@ -983,6 +988,10 @@ def launch(meta, args, env, index, write):
         import write_edge
         require(index in (0, 1, 2, 90, 91) and write == (index < 2) and seconds == 8,
                 "Unexpected fault sequence")
+    if args.probe == "KitBridge":
+        import kit_bridge
+        require(index in range(4) and write == (index < 3) and
+                (meta["source"] == kit_bridge.OLD) == (index == 0), "Unexpected upgrade boot")
     if args.probe in ("EstateBridge", "QuestBridge"):
         import estate_bridge
         require(index in range(5) and write == (index < 3) and native_control == (index in (0, 4)),
@@ -1167,6 +1176,8 @@ def launch(meta, args, env, index, write):
                 event["watchMs"] = watch
             if args.probe == "ReturnWalk":
                 return_walk.collect(sys.modules[__name__], event, folder)
+            if args.probe == "KitBridge":
+                kit_bridge.collect(sys.modules[__name__], event, folder)
             if args.probe == "StreetMemory":
                 path = safe(folder / "streets.tsv")
                 if path.is_file() and 0 < path.stat().st_size < 4096:
@@ -1893,7 +1904,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "KitTown", "StreetMemory", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
+                                             "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
@@ -2233,6 +2244,9 @@ def main():
     if args.probe == "Bags":
         require(args.world == "empty" and args.cold and args.seconds == 8 and args.periods in (1, 2)
                 and args.people == 0, "Sterile bag bounds")
+    if args.probe == "KitBridge":
+        import kit_bridge
+        kit_bridge.lock(sys.modules[__name__], args)
     if args.probe == "StreetMemory":
         require(args.world == "frozen" and args.slots and not args.cold and args.cpu == "six" and
                 args.arch == "x86" and args.source == "HEAD" and not (args.people or args.profile or
@@ -2369,7 +2383,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "KitTown", "StreetMemory", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("SmithCarry", "KitTown", "KitBridge", "StreetMemory", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or
@@ -2377,7 +2391,9 @@ def main():
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
-            if args.probe == "EstateBridge":
+            if args.probe == "KitBridge":
+                kit_bridge.series(sys.modules[__name__], args, meta, used)
+            elif args.probe == "EstateBridge":
                 driver = original_estate if args.label == "lw377" else estate_bridge
                 driver.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "QuestBridge":
@@ -2397,7 +2413,7 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe in ("EstateBridge", "QuestBridge"):
+            if args.probe in ("KitBridge", "EstateBridge", "QuestBridge"):
                 require(meta.get("bridgeClosed"), "Incomplete recovery")
             elif "nativeGate" in meta:
                 import native_reservation

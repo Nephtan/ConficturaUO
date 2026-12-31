@@ -2776,3 +2776,7 @@ lw405 recorded three routes before rejecting the prepared disconnection assumpti
 ## 2026-12-31 09:28 UTC · M4-114 · Two unreachable shops and a four-step alternative
 
 The frozen town reproduced two exhausted searches. On the next outing Factor and WorkshopSupply still considered the reachable tinker plus ten other shops. Relocation and the three-minute boundary restored eligibility. This was a directed navigation check with no transaction or save.
+
+## 2026-12-31 09:38 UTC · M4-115 · Prepare a v2-to-v3 property and settings recovery
+
+Use one synthetic account and actual previous software to check the distinction between already funded residents, a new personal implement and a player's ordinary item of that type. Require a different newer purse and recovery from the G2 automatic slot including G1 and Info. Preflight covers construction and comparison only.

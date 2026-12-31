@@ -1,0 +1,340 @@
+// Disposable serial-compatibility check. No account data from a real world.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class KitBridge
+    {
+        private const string Output = "_lw/upgrade.tsv";
+        private const BindingFlags Private = BindingFlags.Static | BindingFlags.NonPublic;
+        private static readonly List<Serial> Seen = new List<Serial>();
+        private static int Boot;
+        private static Account Slot;
+        private static PlayerMobile Player;
+        private static Gold Marker;
+
+        private static void Note(params object[] fields)
+        {
+            File.AppendAllText(Output, String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Require(bool state, string name)
+        {
+            if (!state)
+            {
+                Note("failed", name);
+                throw new InvalidOperationException("Kit bridge " + name);
+            }
+        }
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_WRITER") == "1" && !File.Exists(Output) &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 3 ? "1" : "0"), "mode");
+#if V2_WRITER
+            Require(Boot == 0 && World.Mobiles.Count == 0 && Accounts.Count == 0 &&
+                ResidentRegistry.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"), "empty");
+            Slot = new Account("lw-kit-holder", Guid.NewGuid().ToString("N"));
+            Slot.Banned = true;
+            Slot.Young = false;
+#else
+            Require(Boot >= 1 && Boot <= 3 && ResidentRegistry.Paused &&
+                ResidentRegistry.Count == (Boot == 1 ? 1 : 2), "prior");
+            Slot = Accounts.GetAccount("lw-kit-holder") as Account;
+#endif
+            Require(ResidentRegistry.Healthy && !DialogueProvider.Available && Accounts.Count == 1 &&
+                NetState.Instances.Count == 0 && Slot != null && Slot.Banned && !Slot.Young &&
+                Slot.AccessLevel == AccessLevel.Player && Slot.Count == (Boot == 0 ? 0 : 1), "locked");
+            Session.Locked = 1;
+            File.WriteAllText("_lw/locked.tsv", "1");
+            Session.Observed += Observe;
+        }
+
+        private static void Nest(Container target, int amount)
+        {
+            Bag pouch = new Bag();
+            Bag inner = new Bag();
+            target.DropItem(pouch);
+            pouch.DropItem(inner);
+            inner.DropItem(new Gold(amount));
+        }
+
+        private static void Seed()
+        {
+            Player = new PlayerMobile();
+            Slot[0] = Player;
+            using (new Server.Misc.RegenRates.RatePreview(Player))
+                Player.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(Player);
+            Player.Name = "Kit holder";
+            Player.Body = 400;
+            Player.InitStats(60, 30, 30);
+            Player.Hits = Player.HitsMax;
+            Player.Stam = Player.StamMax;
+            Player.Mana = Player.ManaMax;
+            if (Player.Backpack == null)
+                Player.AddItem(new Backpack());
+            Player.MoveToWorld(new Point3D(3706, 1139, 0), Map.Sosaria);
+            Player.Skills[SkillName.Swords].Base = 50;
+            Player.Skills[SkillName.Swords].SetLockNoRelay(SkillLock.Locked);
+            Player.Skills[SkillName.Mining].Base = 20;
+            Player.Skills[SkillName.Mining].SetLockNoRelay(SkillLock.Down);
+            Require(Player.EquipItem(new Longsword()), "sword");
+            Nest(Player.Backpack, 119);
+            Nest(Player.BankBox, 11);
+            Player.Backpack.DropItem(new Tongs());
+            Player.LogoutMap = Player.Map;
+            Player.LogoutLocation = Player.Location;
+            Player.Internalize();
+        }
+
+        private static ResidentMobile Admit(bool old)
+        {
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            staff.AccessLevel = AccessLevel.Administrator;
+            string key = old ? "prior-kit" : "new-kit";
+            staff.MoveToWorld(old ? new Point3D(2989, 1096, 5) : new Point3D(2975, 1024, 0), Map.Sosaria);
+            string outcome = ResidentRegistry.Create(staff, old ? "tinker" : "blacksmith", key);
+            staff.Delete();
+            Require(outcome.StartsWith("Created."), "admit");
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                if (ResidentRegistry.ActiveProfile(body).Request == key)
+                    return body;
+            throw new InvalidOperationException("Unregistered subject");
+        }
+
+        // Direct one eligible planner turn. Establish still has to own the work step,
+        // issue a real ticket and move the actual gold under the old build.
+        private static void Funding(ResidentMobile actor, bool due)
+        {
+            DailyLife.Slice(true);
+            typeof(DailyLife).GetField("FirstLogin", Private).SetValue(null, DateTime.UtcNow.AddMinutes(-1));
+            object entry = ((IDictionary)typeof(ActorRoutine).GetField("Entries", Private).GetValue(null))[actor];
+            entry.GetType().GetField("Due").SetValue(entry, DateTime.MinValue);
+            int turns = 0;
+            bool valid = false;
+            ActorRoutine.Planner select = delegate(ResidentMobile worker, ResidentRecord person, DateTime now)
+            {
+                ActorRoutine.Offer(worker, ActorRoutine.Activity.Work, delegate(ResidentMobile body, ResidentRecord p, DateTime at)
+                {
+                    ++turns;
+                    int before = body.Backpack.GetAmount(typeof(Gold));
+                    bool ready = ResidentEconomy.Ready(body, p);
+                    bool issued = ResidentEconomy.Establish(body, p);
+                    int after = body.Backpack.GetAmount(typeof(Gold));
+                    valid = ready && worker == actor && body == actor && p == person &&
+                        issued == due && after - before == (due ? 1000 : 0) &&
+                        TradeBook.Funded(p) == 1000 && p.Transactions.Count == 1;
+                    Note("funding", body.Serial.Value, ready, issued, before, after, p.Transactions.Count);
+                    return true;
+                });
+            };
+            ActorRoutine.Planning += select;
+            try
+            {
+                typeof(ActorRoutine).GetMethod("Decide", Private).Invoke(null, new object[] { entry, false });
+            }
+            finally
+            {
+                ActorRoutine.Planning -= select;
+            }
+            Require(turns == 1 && valid, "work");
+        }
+
+        private static T Single<T>(List<Item> items) where T : Item
+        {
+            T found = null;
+            foreach (Item item in items)
+                if (item is T)
+                {
+                    Require(found == null, "duplicate");
+                    found = (T)item;
+                }
+            Require(found != null, "missing-" + typeof(T).Name);
+            return found;
+        }
+
+        private static void ItemRow(string cut, Mobile body, IEntity parent, Item item)
+        {
+            Require(item != null && !item.Deleted && World.FindItem(item.Serial) == item && Object.ReferenceEquals(item.Parent, parent) &&
+                item.RootParent == body && !Seen.Contains(item.Serial), "parent");
+            Seen.Add(item.Serial);
+            BaseTool tool = item as BaseTool;
+            BaseWeapon weapon = item as BaseWeapon;
+            int cost = 0;
+#if !V2_WRITER
+            ResidentMobile worker = body as ResidentMobile;
+            if (worker != null)
+                cost = PersonalKit.Price(ResidentRegistry.ActiveProfile(worker), item);
+            Require(PersonalKit.Personal(item) == (cost > 0), "issue");
+#endif
+            if (body is CharacterClone)
+                Require(!item.Movable && !(item is BankBox) && cost == 0, "duplicate-item");
+            Note("item", cut, body.Serial.Value, item.Serial.Value, parent.Serial.Value, item.GetType().Name,
+                item.ItemID, item.Hue, item.Amount, (int)item.Layer, item.Movable,
+                tool == null ? -1 : tool.UsesRemaining, weapon == null ? -1 : weapon.HitPoints,
+                weapon == null ? -1 : weapon.MaxHitPoints, cost);
+            foreach (Item child in item.Items)
+                ItemRow(cut, body, item, child);
+        }
+
+        private static void Track(string cut, Mobile body)
+        {
+            Require(body != null && !body.Deleted && World.FindMobile(body.Serial) == body && body.Alive &&
+                body.NetState == null, "mobile");
+            foreach (Item item in body.Items)
+                ItemRow(cut, body, body, item);
+        }
+
+        private static Gold Purse(Container root)
+        {
+            Bag first = Single<Bag>(root.Items);
+            Bag last = Single<Bag>(first.Items);
+            Require(first.Items.Count == 1 && last.Items.Count == 1, "nest");
+            return Single<Gold>(last.Items);
+        }
+
+        private static void Snapshot(string cut)
+        {
+            Seen.Clear();
+            Require(ResidentRegistry.Healthy && ResidentRegistry.Paused && Accounts.Count == 1 &&
+                Session.Locked == 1 && NetState.Instances.Count == 0 && Slot[0] == Player && Slot.Banned &&
+                Slot.Count == 1 && Player.Account == Slot && Player.Player && Player.AccessLevel == AccessLevel.Player &&
+                Player.Map == Map.Internal && Player.LogoutMap == Map.Sosaria, "owner");
+            Track(cut, Player);
+            Longsword sword = Single<Longsword>(Player.Items);
+            Tongs own = Single<Tongs>(Player.Backpack.Items);
+            BankBox bank = Player.FindBankNoCreate();
+            Require(sword.Parent == Player && Player.FindItemOnLayer(sword.Layer) == sword &&
+                bank != null && bank.Owner == Player && bank.Parent == Player, "equipment");
+            Marker = Purse(Player.Backpack);
+            Gold deposit = Purse(bank);
+            Skill swords = Player.Skills[SkillName.Swords], mining = Player.Skills[SkillName.Mining];
+            Require(deposit.Amount == 11 && swords.BaseFixedPoint == 500 && swords.Lock == SkillLock.Locked &&
+                mining.BaseFixedPoint == 200 && mining.Lock == SkillLock.Down, "skills");
+            Note("owner", cut, Player.Serial.Value, Player.LogoutMap.MapIndex, Player.LogoutLocation.X, Player.LogoutLocation.Y,
+                Player.LogoutLocation.Z, Player.RawStr, Player.RawDex, Player.RawInt, Player.Skills.Total,
+                Player.Skills.Cap, swords.BaseFixedPoint, swords.Lock, mining.BaseFixedPoint, mining.Lock,
+                sword.Serial.Value, own.Serial.Value, Player.Backpack.Serial.Value, bank.Serial.Value,
+                Marker.Serial.Value, Marker.Amount, deposit.Serial.Value, deposit.Amount);
+
+            int count = 0;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                Require(p != null && body.Account == null && !body.Player && body.Serial.Value == p.Serial && body.ProfileKey == p.Id &&
+                    body.Incarnation == p.Incarnation, "binding");
+                bool old = p.Request == "prior-kit";
+                Require((old || p.Request == "new-kit") && p.Trade == (old ? "Tinkering" : "Blacksmith") &&
+                    TradeBook.Funded(p) == 1000 && p.Transactions.Count == 1 && p.Transactions[0].Kind == "Grant" &&
+                    p.Transactions[0].State == "Settled" && p.Transactions[0].Gold == 1000 &&
+                    TradeBook.Reserve(p) == 250 && body.FindBankNoCreate().Items.Count == 0, "ticket");
+                IssuedPiece.Validate(body, p);
+                Track(cut, body);
+                int cost = 0, implement = 0;
+#if !V2_WRITER
+                if (old)
+                    Require(body.Kit == null, "retrofit");
+                else
+                {
+                    Require(body.Kit != null && body.Kit.Valid(body, p), "kit");
+                    Tongs tongs = Single<Tongs>(body.Backpack.Items);
+                    cost = body.Kit.Basis;
+                    implement = tongs.Serial.Value;
+                    Require(tongs != own && PersonalKit.Price(p, tongs) == 13 && cost == 13 &&
+                        PersonalKit.Price(p, own) == 0 && tongs.UsesRemaining > 0, "tongs");
+                }
+#endif
+                int cash = body.Backpack.GetAmount(typeof(Gold));
+                Require(cash + cost == 1000, "budget");
+                Note("actor", cut, body.Serial.Value, p.Id, p.Incarnation, p.Request, p.Job, p.Trade,
+                    body.Map.MapIndex, body.X, body.Y, body.Z, body.RawStr, body.RawDex, body.RawInt,
+                    body.Skills.Total, p.Transactions.Count, p.Transactions[0].Gold, cash, cost, implement);
+                ++count;
+            }
+            Require(count == ResidentRegistry.Count && count == (Boot == 0 || (Boot == 1 && cut == "input") ? 1 : 2),
+                "roster");
+            CharacterClone copy = null;
+            foreach (Mobile actor in World.Mobiles.Values)
+                if (actor is CharacterClone)
+                {
+                    Require(copy == null, "duplicate-copy");
+                    copy = (CharacterClone)actor;
+                    Require(copy.Original == Player && copy.Account == null && !copy.Player &&
+                        copy.ControlMaster == null && copy.ControlSlots == 0 && copy.FindBankNoCreate() == null, "copy");
+                    Track(cut, copy);
+                }
+            Note("copy", cut, copy == null ? 0 : copy.Serial.Value, Seen.Count);
+        }
+
+        internal static void Publish()
+        {
+            Require(Boot >= 0 && Boot < 3 && ResidentStore.Failure == null &&
+                Server.Misc.AutoSave.BackupFailure == null, "save");
+            if (Boot == 0)
+                World.Save(false, false);
+            else if (Boot == 1)
+                Server.Misc.AutoSave.Save();
+            else
+                Server.Misc.AutoSave.Save(true);
+        }
+
+        private static void Observe(string cut)
+        {
+            if (cut == "started")
+            {
+                if (Boot == 0)
+                {
+                    Seed();
+                    Funding(Admit(true), true);
+                    ResidentRegistry.Pause(true);
+                }
+                else
+                {
+                    Player = Slot[0] as PlayerMobile;
+                    Snapshot("input");
+                    if (Boot == 1)
+                    {
+                        ResidentMobile older = ResidentRegistry.DirectoryBodies()[0];
+                        ResidentMobile newer = Admit(false);
+                        Funding(older, false);
+                        Funding(newer, false);
+                        ResidentRegistry.Pause(true);
+                    }
+                    if (Boot == 2)
+                    {
+                        Require(Marker.Amount == 119, "prior-count");
+                        Marker.Consume(1);
+                    }
+                }
+                Snapshot("opened");
+            }
+            else if (cut == "end" || cut == "saved")
+            {
+                if (cut == "saved")
+                {
+                    Require(!ResidentStore.Writing && ResidentStore.Published != null && ResidentStore.Failure == null &&
+                        Server.Misc.AutoSave.BackupFailure == null && Boot < 3, "publication");
+                    Note("published", Boot, ResidentStore.Published);
+                }
+                Snapshot(cut);
+            }
+        }
+    }
+}
