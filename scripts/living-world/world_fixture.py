@@ -75,7 +75,8 @@ def stage(lab,meta,label):
              sum(v[0] for v in facts.values())==original["bytes"],"projection-output")
         world.check_indices(folder)
         need(cut==w.current(),"newer-parent")
-        meta["comparison"] = reason
+        # "comparison" denotes a historical multi-arm replay in the lab readers.
+        meta["checkpointUse"] = reason
         return original
 
 

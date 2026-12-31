@@ -27,7 +27,9 @@ def program(lab,args,meta):
     target.mkdir()
     for name,data in ((candidate_image.PROGRAM,exe),(candidate_image.CONFIG,configuration)):
         store.fresh(target/name,data)
-    info = dict(hostProfile=dict(meta["hostProfile"]),config=store.sha(configuration))
+    # Preserve the flags from the pinned build. This selects an existing executable.
+    info = dict(hostProfile=dict(meta["hostProfile"]),config=store.sha(configuration),
+                flags=reference["images"]["x64"]["flags"],builtIn="lw432")
     machine.image(lab,args,info,target/candidate_image.PROGRAM)
     need(info["exe"]==reference["exe"] and info["config"]==reference["config"],"candidate-image")
     meta.update(images={"x64":info},dependencies=deps,coreInputs=files,candidate=record["zip"])
