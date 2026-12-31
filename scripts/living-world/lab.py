@@ -728,7 +728,7 @@ def prepare(meta, args, predecessor=None):
                 isinstance(predecessor, Parent) and predecessor.pair["sequence"] == 1, "Tool parent only")
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
-    elif args.world == "frozen" and args.probe == "SaveTown" and args.label == "lw427":
+    elif args.world == "frozen" and args.probe == "SaveTown" and args.label in ("lw427","lw428"):
         import crowd
         meta["input"] = crowd.project(sys.modules[__name__])
     elif args.world == "frozen":
@@ -839,9 +839,12 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                 require(count == 5, "Unexpected pending contract count")
             if meta["args"]["probe"] in ("EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
                 require(count == 2, "Unexpected estate slot count")
-            if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] == "lw427":
-                require(count == 1490, "Expected only the December 23 ordinary slots")
-            require(0 < count <= 1500 and count == meta.setdefault("locked", count), "Slot population drift")
+            if meta["args"]["probe"] == "SaveTown" and meta["args"]["label"] in ("lw427","lw428"):
+                expected = 2123 if meta["args"]["label"] == "lw428" else 1490
+                require(count == expected, "Expected exactly the locked cohort")
+            else:
+                require(0 < count <= 1500, "Slot population bounds")
+            require(count == meta.setdefault("locked", count), "Slot population drift")
             event["locked"] = count
         for line in (stamped[0] if stamped is not None else file.read_text("utf-8-sig").splitlines()):
             row = line.split("\t")
@@ -1229,7 +1232,7 @@ def launch(meta, args, env, index, write):
                 kit_bridge.collect(sys.modules[__name__], event, folder)
             if args.probe in ("SaveTown", "SavePhase"):
                 save_town = save_series_probe(args.probe)
-                if args.probe == "SaveTown" and args.label == "lw427":
+                if args.probe == "SaveTown" and args.label in ("lw427","lw428"):
                     import crowd
                     crowd.collect(sys.modules[__name__], event, folder)
                 else:

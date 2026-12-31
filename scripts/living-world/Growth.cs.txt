@@ -1,0 +1,363 @@
+// Synthetic, locked, account-free inputs until Slots assigns unrelated banned local records.
+// No names, coordinates or items from saved players are used to construct this cohort.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Items;
+using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class Growth
+    {
+        private const int Total = 633;
+        private static readonly Dictionary<Mobile, int> Profiles = new Dictionary<Mobile, int>();
+
+        // Pair, main, secondary, pool, group, Str, Dex, Int, skill tenths, clothing. Anonymous grouped medians.
+        private static readonly int[,] Builds =
+        {
+            { 0, (int)SkillName.Mining, (int)SkillName.Blacksmith, 99, 64, 148, 26, 28, 1000, 750, 1 },
+            { 0, (int)SkillName.Mining, (int)SkillName.Blacksmith, 99, 35, 60, 10, 10, 500, 500, 0 },
+            { 1, (int)SkillName.Blacksmith, (int)SkillName.Mining, 99, 64, 148, 26, 28, 750, 1000, 1 },
+            { 1, (int)SkillName.Blacksmith, (int)SkillName.Mining, 99, 35, 60, 10, 10, 500, 500, 0 },
+            { 2, (int)SkillName.Tinkering, (int)SkillName.Mining, 68, 68, 150, 31, 30, 785, 1000, 1 },
+            { 3, (int)SkillName.Lumberjacking, (int)SkillName.Carpentry, 27, 22, 142, 30, 30, 878, 724, 1 },
+            { 3, (int)SkillName.Lumberjacking, (int)SkillName.Carpentry, 27, 5, 95, 73, 91, 900, 909, 2 },
+            { 4, (int)SkillName.Carpentry, (int)SkillName.Lumberjacking, 27, 22, 142, 30, 30, 724, 878, 1 },
+            { 4, (int)SkillName.Carpentry, (int)SkillName.Lumberjacking, 27, 5, 95, 73, 91, 909, 900, 2 },
+            { 5, (int)SkillName.Bowcraft, (int)SkillName.Lumberjacking, 22, 22, 110, 50, 23, 664, 860, 2 },
+            { 6, (int)SkillName.Tailoring, (int)SkillName.ArmsLore, 16, 16, 133, 48, 42, 1000, 978, 2 },
+            { 7, (int)SkillName.Mercantile, (int)SkillName.ArmsLore, 27, 21, 100, 12, 19, 625, 584, 2 },
+            { 7, (int)SkillName.Mercantile, (int)SkillName.ArmsLore, 27, 6, 65, 60, 48, 592, 786, 2 },
+            { 8, (int)SkillName.Magery, (int)SkillName.Meditation, 207, 61, 118, 19, 42, 915, 1000, 2 },
+            { 8, (int)SkillName.Magery, (int)SkillName.Meditation, 207, 60, 25, 10, 45, 500, 500, 1 },
+            { 8, (int)SkillName.Magery, (int)SkillName.Meditation, 207, 51, 59, 21, 99, 904, 1000, 2 },
+            { 8, (int)SkillName.Magery, (int)SkillName.Meditation, 207, 35, 95, 43, 67, 1000, 1000, 2 },
+            { 9, (int)SkillName.Musicianship, (int)SkillName.Begging, 67, 35, 113, 44, 51, 950, 0, 2 },
+            { 9, (int)SkillName.Musicianship, (int)SkillName.Begging, 67, 15, 100, 66, 54, 1000, 0, 2 },
+            { 9, (int)SkillName.Musicianship, (int)SkillName.Begging, 67, 9, 86, 117, 37, 1000, 0, 2 },
+            { 9, (int)SkillName.Musicianship, (int)SkillName.Begging, 67, 8, 76, 36, 116, 1000, 0, 2 },
+            { 10, (int)SkillName.Healing, (int)SkillName.Swords, 154, 57, 125, 67, 25, 801, 1000, 2 },
+            { 10, (int)SkillName.Healing, (int)SkillName.Swords, 154, 48, 35, 35, 10, 500, 500, 1 },
+            { 10, (int)SkillName.Healing, (int)SkillName.Swords, 154, 27, 100, 85, 41, 1000, 1000, 2 },
+            { 10, (int)SkillName.Healing, (int)SkillName.Swords, 154, 12, 100, 122, 40, 1000, 1000, 2 },
+            { 10, (int)SkillName.Healing, (int)SkillName.Swords, 154, 10, 60, 12, 10, 500, 500, 0 },
+            { 11, (int)SkillName.Healing, (int)SkillName.Fencing, 20, 13, 100, 50, 23, 711, 1000, 2 },
+            { 11, (int)SkillName.Healing, (int)SkillName.Fencing, 20, 7, 85, 100, 38, 800, 1000, 2 },
+            { 12, (int)SkillName.Healing, (int)SkillName.Bludgeoning, 15, 15, 95, 50, 25, 638, 950, 2 },
+            { 13, (int)SkillName.Healing, (int)SkillName.Marksmanship, 35, 17, 100, 43, 20, 538, 677, 2 },
+            { 13, (int)SkillName.Healing, (int)SkillName.Marksmanship, 35, 13, 85, 85, 38, 777, 1000, 2 },
+            { 13, (int)SkillName.Healing, (int)SkillName.Marksmanship, 35, 5, 91, 120, 49, 1000, 1000, 2 },
+        };
+
+        private static int Profile(int index)
+        {
+            int pair = index % 14;
+            int count = (Total + 13 - pair) / 14;
+            int offset = 0;
+            // Quantiles within each pool. A character can be in more than one reference pool.
+            for (int row = 0; row < Builds.GetLength(0); ++row)
+            {
+                if (Builds[row,0] != pair)
+                    continue;
+                offset += Builds[row,4];
+                if ((2 * (index / 14) + 1) * Builds[row,3] < 2 * count * offset)
+                    return row;
+            }
+            throw new InvalidDataException("Synthetic profile missing");
+        }
+
+        // Some separate stat medians sum to more than the starting cap. Preserve the build's balance.
+        private static int Stat(int row, int field, int cap)
+        {
+            int value = Builds[row,field];
+            int sum = Builds[row,5] + Builds[row,6] + Builds[row,7];
+            return sum <= cap ? value : value * cap / sum;
+        }
+
+        private static void Dress(PlayerMobile player, int row)
+        {
+            player.AddItem(new Shirt());
+            player.AddItem(new LongPants());
+            player.AddItem(new Shoes());
+            if (Builds[row,10] == 1)
+                player.AddItem(new Robe());
+            if (Builds[row,10] == 2)
+            {
+                player.AddItem(new LeatherChest());
+                player.AddItem(new LeatherGloves());
+                player.AddItem(new LeatherLegs());
+            }
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            player.AddItem(pack);
+            switch (Builds[row,0])
+            {
+                case 0: pack.DropItem(new Pickaxe()); break;
+                case 1: pack.DropItem(new Tongs()); break;
+                case 2: pack.DropItem(new TinkerTools()); break;
+                case 3: pack.DropItem(new Hatchet()); break;
+                case 4: pack.DropItem(new Saw()); break;
+                case 5: pack.DropItem(new FletcherTools()); break;
+                case 6: pack.DropItem(new SewingKit()); pack.DropItem(new Scissors()); break;
+                case 7: break;
+                case 8:
+                    player.AddItem(new Spellbook(8UL));
+                    pack.DropItem(new Garlic(3));
+                    pack.DropItem(new Ginseng(3));
+                    pack.DropItem(new SpidersSilk(3));
+                    break;
+                case 9: pack.DropItem(new Lute()); break;
+                case 10: player.AddItem(new Longsword()); break;
+                case 11: player.AddItem(new Kryss()); break;
+                case 12: player.AddItem(new Club()); break;
+                case 13: player.AddItem(new Bow()); pack.DropItem(new Arrow(12)); break;
+                default: throw new InvalidDataException("Synthetic kit missing");
+            }
+            if (Builds[row,0] >= 10)
+                pack.DropItem(new Bandage(6));
+        }
+
+        private sealed class Site
+        {
+            internal Map Facet;
+            internal Point3D Spot;
+        }
+
+        private static void TrySite(Map map, string district, int x, int y, int z, List<Site> sites, int stop)
+        {
+            if (sites.Count >= stop || x < 1 || y < 1 || x >= map.Width || y >= map.Height)
+                return;
+            Point3D spot = new Point3D(x, y, z);
+            if (!RoadGraph.Standing(map, spot))
+            {
+                spot = new Point3D(x, y, map.GetAverageZ(x, y));
+                if (!RoadGraph.Standing(map, spot))
+                    return;
+            }
+            Region r = Region.Find(spot, map);
+            if (!Copies.LWPermitted(r) || r.Name != district || !map.CanFit(spot, 16, true, true))
+                return;
+            sites.Add(new Site { Facet = map, Spot = spot });
+        }
+
+        private static List<Site> Streets()
+        {
+            List<List<Site>> sets = new List<List<Site>>();
+            foreach (string line in File.ReadAllLines("Data/Shardfolk/Settlements.cfg"))
+            {
+                string[] columns = line.Split('|');
+                if (columns[0] != "town")
+                    continue;
+                Map map = Map.Maps[Int32.Parse(columns[1])];
+                string name = columns[2];
+                int x = Int32.Parse(columns[3]), y = Int32.Parse(columns[4]), z = Int32.Parse(columns[5]);
+                int stop = name == "the City of Britain" || name == "the City of Lodoria" ||
+                    name == "the City of Kuldara" ? 105 : 28;
+                List<Site> set = new List<Site>();
+                for (int r = 2; r <= 25 && set.Count < stop; ++r)
+                    for (int d = -r; d < r && set.Count < stop; ++d)
+                    {
+                        TrySite(map, name, x + d, y - r, z, set, stop);
+                        TrySite(map, name, x + r, y + d, z, set, stop);
+                        TrySite(map, name, x - d, y + r, z, set, stop);
+                        TrySite(map, name, x - r, y - d, z, set, stop);
+                    }
+                sets.Add(set);
+                if (stop > 28)
+                    for (int i = 0; i < 4; ++i)
+                        sets.Add(set);
+            }
+            List<Site> output = new List<Site>();
+            while (output.Count < Total)
+            {
+                int before = output.Count;
+                foreach (List<Site> set in sets)
+                {
+                    if (set.Count == 0 || output.Count == Total)
+                        continue;
+                    output.Add(set[0]);
+                    set.RemoveAt(0);
+                }
+                if (output.Count == before)
+                    throw new InvalidDataException("Not enough ordinary public home locations");
+            }
+            return output;
+        }
+
+        // Before the native initialization pass. The old world is never used as a source of extra identities.
+        internal static void Prepare(bool fresh)
+        {
+            if (fresh)
+            {
+                List<Site> sites = Streets();
+                using (BinaryWriter writer = new BinaryWriter(File.Open("_lw/synthetic.bin", FileMode.CreateNew, FileAccess.Write)))
+                    for (int i = 0; i < sites.Count; ++i)
+                    {
+                        int row = Profile((i * 107) % Total);
+                        PlayerMobile player = new PlayerMobile();
+                        using (new Server.Misc.RegenRates.RatePreview(player))
+                            player.Player = true;
+                        Server.Misc.CharacterCreation.ApplyStartingCaps(player);
+                        player.Name = "Example " + i;
+                        player.Race = Race.Human;
+                        player.Female = (i & 1) == 0;
+                        player.Body = player.Female ? 401 : 400;
+                        player.Hunger = player.Thirst = 20;
+                        player.InitStats(Stat(row, 5, player.StatCap), Stat(row, 6, player.StatCap), Stat(row, 7, player.StatCap));
+                        player.Skills[(SkillName)Builds[row,1]].BaseFixedPoint = Builds[row,8];
+                        player.Skills[(SkillName)Builds[row,2]].BaseFixedPoint = Builds[row,9];
+                        Dress(player, row);
+                        player.LogoutMap = sites[i].Facet;
+                        player.LogoutLocation = sites[i].Spot;
+                        if (!player.Alive || player.Map != Map.Internal || player.NetState != null)
+                            throw new InvalidDataException("Synthetic presence");
+                        Profiles.Add(player, row);
+                        writer.Write(player.Serial.Value);
+                        writer.Write(row);
+                    }
+            }
+            else
+            {
+                using (BinaryReader reader = new BinaryReader(File.OpenRead("_lw0/synthetic.bin")))
+                {
+                    for (int i = 0; i < Total; ++i)
+                    {
+                        PlayerMobile player = World.FindMobile(reader.ReadInt32()) as PlayerMobile;
+                        int row = reader.ReadInt32();
+                        if (player == null || row != Profile((i * 107) % Total))
+                            throw new InvalidDataException("Missing synthetic offline source");
+                        Profiles.Add(player, row);
+                    }
+                    if (reader.BaseStream.Position != reader.BaseStream.Length)
+                        throw new InvalidDataException("Synthetic index mismatch");
+                }
+            }
+            if (Profiles.Count != Total)
+                throw new InvalidDataException("Missing synthetic examples");
+        }
+
+        internal static bool Added(CharacterClone body)
+        {
+            return body.Original != null && Profiles.ContainsKey(body.Original);
+        }
+
+        private static void Inventory(List<string> facts, Item item, int parent)
+        {
+            facts.Add(String.Join(" ", "item", parent, item.Serial.Value, item.GetType().FullName, item.Amount,
+                (int)item.Layer, item.Hue));
+            foreach (Item child in item.Items)
+                if (!child.Deleted && child.Parent == item)
+                    Inventory(facts, child, item.Serial.Value);
+        }
+
+        internal static void Fingerprint(string cut)
+        {
+            List<string> facts = new List<string>();
+            int[] classes = new int[Builds.GetLength(0)];
+            foreach (KeyValuePair<Mobile, int> entry in Profiles)
+            {
+                Mobile body = entry.Key;
+                int row = entry.Value;
+                if (!body.Alive || body.Deleted || body.Backpack == null || body.Account == null ||
+                    body.Account[0] != body || body.Map != Map.Internal || body.NetState != null ||
+                    body.AccessLevel != AccessLevel.Player || body.StatCap != 250 || body.RawStr != Stat(row, 5, 250) ||
+                    body.RawDex != Stat(row, 6, 250) || body.RawInt != Stat(row, 7, 250) ||
+                    body.Skills.Total > body.Skills.Cap || body.Skills[(SkillName)Builds[row,1]].BaseFixedPoint != Builds[row,8] ||
+                    body.Skills[(SkillName)Builds[row,2]].BaseFixedPoint != Builds[row,9])
+                    throw new InvalidDataException("Synthetic original changed");
+                ++classes[row];
+                facts.Add(String.Join(" ", "source", body.Serial.Value, row, body.RawStr, body.RawDex,
+                    body.RawInt, body.Skills.Total, body.LogoutMap.MapIndex, body.LogoutLocation.X,
+                    body.LogoutLocation.Y, body.LogoutLocation.Z));
+                foreach (Item item in body.Items)
+                    if (!item.Deleted && item.Parent == body && !(item is BankBox))
+                        Inventory(facts, item, body.Serial.Value);
+            }
+            facts.Sort(StringComparer.Ordinal);
+            using (SHA256 hash = SHA256.Create())
+            {
+                string digest = BitConverter.ToString(hash.ComputeHash(
+                    Encoding.UTF8.GetBytes(String.Join("\n", facts)))).Replace("-", "");
+                File.AppendAllText("_lw/growth.tsv", String.Join("\t", cut, Profiles.Count, facts.Count,
+                    digest, String.Join("\t", classes)) + Environment.NewLine);
+            }
+        }
+    }
+
+    // No serials, names, speech, or membership lists leave this aggregate.
+    internal static class CivicTrace
+    {
+        private sealed class Start
+        {
+            internal int Group;
+            internal long When;
+        }
+
+        private static readonly Dictionary<CompanionLife, Start> Pending = new Dictionary<CompanionLife, Start>();
+        private static readonly List<long>[] Delays = { new List<long>(), new List<long>() };
+        private static readonly int[] Prior = new int[2], Asked = new int[2], Offers = new int[2], Cancelled = new int[2];
+
+        internal static void Join(CompanionLife plan, CharacterClone actor)
+        {
+            int group = Growth.Added(actor) ? 1 : 0;
+            ++Asked[group];
+            Pending.Add(plan, new Start { Group = group, When = System.Diagnostics.Stopwatch.GetTimestamp() });
+        }
+
+        internal static void Offer(CompanionLife plan)
+        {
+            ++Offers[Pending[plan].Group];
+        }
+
+        internal static void Serve(CompanionLife plan)
+        {
+            Start began = Pending[plan];
+            Pending.Remove(plan);
+            Delays[began.Group].Add(System.Diagnostics.Stopwatch.GetTimestamp() - began.When);
+        }
+
+        internal static void Leave(CompanionLife plan)
+        {
+            Start began;
+            if (Pending.TryGetValue(plan, out began))
+            {
+                ++Cancelled[began.Group];
+                Pending.Remove(plan);
+            }
+        }
+
+        internal static void Flush(int phase)
+        {
+            long stamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            for (int g = 0; g < 2; ++g)
+            {
+                List<long> v = Delays[g];
+                v.Sort();
+                int left = 0;
+                long oldest = 0;
+                foreach (Start began in Pending.Values)
+                {
+                    if (began.Group == g)
+                    {
+                        ++left;
+                        oldest = Math.Max(oldest, stamp - began.When);
+                    }
+                }
+                int n = v.Count;
+                File.AppendAllText("_lw/turns.tsv", String.Join("\t", phase, g, Prior[g], Asked[g], Offers[g],
+                    n, Cancelled[g], left, oldest, n == 0 ? 0 : v[(n-1)/2], n == 0 ? 0 : v[(95*n-1)/100],
+                    n == 0 ? 0 : v[n-1]) + Environment.NewLine);
+                v.Clear();
+                Prior[g] = left;
+                Asked[g] = Offers[g] = Cancelled[g] = 0;
+            }
+        }
+    }
+}

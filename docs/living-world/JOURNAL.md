@@ -2940,3 +2940,7 @@ lw427 reached 400 in 34 towns and made 31 saves. A new process matched the captu
 ## 2026-12-31 15:24 UTC · M4-155 · Share existing planning time with waiting offline doubles
 
 lw428s started with the two script edits in a disposable empty world. The previous 10,832 missed requests remain a failed service result. Native load and 44 component checks are complete. Exercise actual ordinary idle actions under load.
+
+## 2026-12-31 15:26 UTC · M4-156 · Prepare an isolated 400 plus 1,505 growth workload
+
+lw428 uses the same December 23 copy with 633 new offline originals, all 32 anonymous grouped builds, 2,123 locked accounts in total and no human client. The original double group and additional group have separate service and outcome counters.

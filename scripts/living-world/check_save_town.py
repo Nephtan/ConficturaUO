@@ -105,8 +105,8 @@ def people(boot, cut, target):
 
 def check_arm(arm):
     target = arm["target"]
-    crowded = arm["args"]["label"] == study.CROWD_LABEL
-    locked = 1490 if crowded else 1486
+    crowded = arm["args"]["label"] in study.CROWDS
+    locked = 2123 if arm["args"]["label"] == study.GROWTH_LABEL else 1490 if crowded else 1486
     boot, cold = arm["boots"]
     label = arm["args"]["label"]
     tree, registry = study.registration(label)
@@ -153,10 +153,10 @@ def check_arm(arm):
         assert list(map(int,p[4:8]))==[actor["facet"],*actor["home"]] and p[8:10]==[actor["role"],actor["trade"]]
     dispatch = records(boot,"dispatch")
     assert not records(cold,"dispatch")
-    if label in (study.NATIVE_LABEL, study.CROWD_LABEL):
+    if label in (study.NATIVE_LABEL, *study.CROWDS):
         import save_bills
         save_bills.verify(arm, fixed, marks[30][5])
-    if label in (study.CLOSE_LABEL,study.NATIVE_LABEL,study.CROWD_LABEL,*study.DIAGNOSTICS):
+    if label in (study.CLOSE_LABEL,study.NATIVE_LABEL,*study.CROWDS,*study.DIAGNOSTICS):
         assert len(dispatch) == 31 and set(boot["strategies"]) == {"parallel"}
     else:
         assert not dispatch
@@ -217,7 +217,7 @@ def preflight(options_for_run=None):
 
     def inspect(lab, args, meta, env):
         assert not (lab.stage/"Saves").exists() and meta["dataTree"] == tree
-        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (6 if args.label == study.CROWD_LABEL else 3)
+        assert env["LW_LOCKED"] == "1" and len(meta["saveClocks"]) == (9 if args.label == study.GROWTH_LABEL else 6 if args.label == study.CROWD_LABEL else 3)
         result = register.proof(lab)
         print("Inputs",result["files"],result["inputs"],flush=True)
         compile_stage(lab,env)
