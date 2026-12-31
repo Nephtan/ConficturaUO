@@ -327,9 +327,12 @@ def prepare(meta, args, predecessor=None):
     if "workBoundary" in meta:
         import work_boundary
         work_boundary.core(sys.modules[__name__], meta)
-    if args.probe == "LoopTown":
+    if args.probe in ("LoopTown", "SaveTown"):
         import loop_town
         loop_town.core(sys.modules[__name__], meta)
+        if args.probe == "SaveTown":
+            import save_town
+            save_town.core(sys.modules[__name__], meta)
     meta.update(logical=logical, port=port, probes={})
     env.update(LW_ROOT=str(stage), LW_PORT=str(port), LW_MASK=str(sum(1 << i for i in logical)),
                LW_SECONDS=str(args.seconds), POWERSHELL_TELEMETRY_OPTOUT="1")
@@ -466,6 +469,8 @@ def prepare(meta, args, predecessor=None):
         if args.queue_audit:
             import queue_audit
             queue_audit.script(sys.modules[__name__], meta, intervals=True)
+    if args.probe == "SaveTown":
+        save_town.install(sys.modules[__name__], meta)
     if args.probe == "Cadence":
         import cadence
         cadence.install(sys.modules[__name__], meta)
@@ -715,7 +720,7 @@ def prepare(meta, args, predecessor=None):
         predecessor.copy_into_empty(sys.modules[__name__])
         meta.update(restored=predecessor.pair, matchedFiles=len(predecessor.hashes))
     elif args.world == "frozen":
-        meta["input"] = restore(world_only=args.probe in ("StreetMemory", "LoopTown"))
+        meta["input"] = restore(world_only=args.probe in ("StreetMemory", "LoopTown", "SaveTown"))
     elif args.world == "legacy":
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
@@ -949,7 +954,11 @@ def launch(meta, args, env, index, write):
         seconds = 8
     if "nativeGate" in meta and index == 3:
         seconds = 6
-    automatic = args.probe == "Cadence" and index == 1
+    automatic = (args.probe == "Cadence" and index == 1) or (args.probe == "SaveTown" and index == 0)
+    if args.probe == "SaveTown":
+        require(index in (0, 1) and write == (index == 0), "Unexpected save series boot")
+        if not automatic:
+            seconds = 8
     if args.probe == "Cadence" and not automatic:
         seconds = 8
     if (args.probe in ("Visit", "CounterSale", "ToolReturn") and index == 2) or (args.probe == "Leases" and index == 1):
@@ -1108,7 +1117,7 @@ def launch(meta, args, env, index, write):
     available(port)
     action = "client visit" if client else "save" if write else "read"
     if automatic:
-        action = "wait for configured timer"
+        action = "directed timer callbacks" if args.probe == "SaveTown" else "wait for configured timer"
     print("Starting", args.world, index, action, flush=True)
     start = time.monotonic()
     awake = awake_ms()
@@ -1184,6 +1193,9 @@ def launch(meta, args, env, index, write):
                 return_walk.collect(sys.modules[__name__], event, folder)
             if args.probe == "KitBridge":
                 kit_bridge.collect(sys.modules[__name__], event, folder)
+            if args.probe == "SaveTown":
+                import save_town
+                save_town.collect(sys.modules[__name__], event, folder)
             if args.probe == "LoopTown":
                 import loop_town
                 loop_town.collect(sys.modules[__name__], event, folder)
@@ -1682,7 +1694,10 @@ def launch(meta, args, env, index, write):
         require(manual_cut(event), "Unreconciled Town save or rotation")
     if automatic:
         require(write and not (folder / "save.tsv").exists(), "Unexpected manual cut")
-        cadence.archive(sys.modules[__name__], meta, event)
+        if args.probe == "SaveTown":
+            save_town.archive(sys.modules[__name__], meta, event)
+        else:
+            cadence.archive(sys.modules[__name__], meta, event)
     elif write:
         pause, drain, freq = map(int, (folder / "save.tsv").read_text().split())
         event.update(pauseMs=round(1000*pause/freq, 4), drainMs=round(1000*drain/freq, 4), pair=verify_pair())
@@ -1917,7 +1932,7 @@ def main():
     parser.add_argument("--deficit-only", action="store_true")
     parser.add_argument("--passage", choices=("ordinary", "changed", "cancel", "lost", "ring", "tired", "reload", "baker"))
     parser.add_argument("--probe", choices=["Recovery", "Books", "Town", "Gardens", "NativeMarket", "Scale",
-                                             "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
+                                             "Bags", "Dressings", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "Dispatch", "Reserve", "Legacy", "Progression", "Openings",
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
@@ -2161,7 +2176,7 @@ def main():
             "Local group or full ten-resident supply observation only")
     require(not args.slots or (args.world == "frozen" and
                                ((args.probe in ("StreetMemory", "LoopTown") and not args.cold) or
-                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale",
+                                (args.cold and (args.probe in ("Scale", "Districts", "Terrain", "CounterSale", "SaveTown",
                                                               "VendorCensus", "CatalogPair") or args.cycle)))),
             "Only synthetic locked roster in frozen scale, geography and supply studies")
     require(not args.custody or (args.world == "frozen" and args.cold and args.periods <= 2 and
@@ -2263,6 +2278,9 @@ def main():
     if args.probe == "KitBridge":
         import kit_bridge
         kit_bridge.lock(sys.modules[__name__], args)
+    if args.probe == "SaveTown":
+        import save_town
+        save_town.lock(sys.modules[__name__], args)
     if args.probe == "LoopTown":
         import loop_town
         loop_town.lock(sys.modules[__name__], args)
@@ -2402,7 +2420,7 @@ def main():
                 boots=[], success=False)
     with exclusive() as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or
@@ -2410,7 +2428,9 @@ def main():
             import check_lab_listener
             meta["listenerPreflight"] = check_lab_listener.check(sys.modules[__name__])
         try:
-            if args.probe == "LoopTown":
+            if args.probe == "SaveTown":
+                save_town.series(sys.modules[__name__], args, meta, used)
+            elif args.probe == "LoopTown":
                 loop_town.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "KitBridge":
                 kit_bridge.series(sys.modules[__name__], args, meta, used)
@@ -2434,7 +2454,9 @@ def main():
                     viewer.series(sys.modules[__name__], args, meta, env)
                 else:
                     launch(meta, args, env, 0, args.cold)
-            if args.probe == "LoopTown":
+            if args.probe == "SaveTown":
+                require(meta.get("saveSeriesClosed"), "Incomplete automatic save comparison")
+            elif args.probe == "LoopTown":
                 require(meta.get("loopClosed"), "Incomplete loop comparison")
             elif args.probe in ("KitBridge", "EstateBridge", "QuestBridge"):
                 require(meta.get("bridgeClosed"), "Incomplete recovery")

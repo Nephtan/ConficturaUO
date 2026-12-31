@@ -1,0 +1,186 @@
+"""Measure native OnTick in independent 0/25 disposable full worlds. Never start a client."""
+from hashlib import sha256
+import re
+import sys
+
+import check_backup_package as package
+import check_backup_slot as strict
+import loop_town
+import umbra
+import visit_rotation
+
+TREE = loop_town.TREE
+ARGS = ["lw410", "--world", "frozen", "--slots", "--cold", "--arch", "x86", "--cpu", "six",
+        "--seconds", "510", "--probe", "SaveTown"]
+REGISTRY = "d3bd4f9ce95561df1dcd9451603a3cb3d8f2ee1638051040e7c9e4349bd192df"
+
+
+def lock(lab, args):
+    lab.require(__debug__ and sys.argv[1:] == ARGS and args.cold and args.slots and
+                lab.git("rev-parse","HEAD:Data") == TREE and not lab.git("status","--porcelain") and
+                not (lab.root/"docs/living-world/evidence"/(args.label+".json.gz")).exists(),
+                "Full-world comparison inputs")
+
+
+def core(lab, meta):
+    # Preserve World.Save semantics. Stamp the native signal at entry, before Set.
+    world = lab.safe(lab.stage/"Data/System/Source/World.cs")
+    before = lab.sha(world)
+    needle = "        public static void NotifyDiskWriteComplete()\n        {"
+    body = umbra.one(world.read_text("utf-8-sig"), needle,
+        "        public static long LWNative;\n        public static int LWSignals;\n" + needle + """
+            System.Threading.Interlocked.Exchange(ref LWNative, System.Diagnostics.Stopwatch.GetTimestamp());
+            System.Threading.Interlocked.Increment(ref LWSignals);""")
+    lab.atomic(world, body.encode("utf-8-sig"))
+    meta["signal"] = [before,lab.sha(world)]
+
+
+def install(lab, meta):
+    lab.install(meta,"LoopTown")
+    overlays = meta["saveClocks"] = {}
+    meta["timeDrivers"] = {p:lab.sha(lab.here/p) for p in ("lab.py","save_town.py","loop_town.py",
+        "visit_rotation.py","check_save_town.py","settings.py","machine.py","check_backup_slot.py","check_backup_package.py","umbra.py")}
+
+    def edit(name, pairs):
+        path = lab.safe(lab.stage/lab.SCRIPT/name)
+        before = lab.sha(path)
+        text = path.read_text("utf-8-sig")
+        for left, right in pairs:
+            text = umbra.one(text,left,right)
+        lab.atomic(path,text.encode("utf-8-sig"))
+        overlays[name] = [before,lab.sha(path)]
+
+    def mark(site, number, after=False):
+        indent = site[:len(site)-len(site.lstrip())]
+        point = indent + "LW.SaveTown.Mark(%d);" % number
+        return site, site+"\n"+point if after else point+"\n"+site
+
+    pin = "            ResidentStore.Text(pin, header + contents);"
+    edit("System/Misc/AutoSave.cs",[
+        mark("            Stopwatch totalWatch = Stopwatch.StartNew();",1),
+        mark("                World.Save(true, permitBackgroundWrite);",2),
+        mark("                worldSaveCompleted = true;",5),
+        (pin,"            LW.SaveTown.Sealing(report, header + contents);\n"+pin),
+        mark("                report.Visible = true;",14,True)])
+    filing = "                m_Published = name;"
+    sizes = "            Array.Sort(order, delegate(int x, int y) { return lengths[y].CompareTo(lengths[x]); });"
+    edit("Custom/Shardfolk/ResidentStore.cs",[
+        mark("            Check(m_Frozen == null && Idle.WaitOne(0) && m_Failure == null);",3),
+        mark("        }\n\n        internal static void Written()",4),
+        mark("                World.WaitForNativeWrites();",7),
+        mark("                string name = Key(state);",8),
+        mark("                    string[] entries = Archive(state, history, temp);",9),
+        (sizes,"""            LW.SaveTown.NativeBytes = 0;
+            foreach (long size in lengths)
+                LW.SaveTown.NativeBytes += size;
+""" + sizes),
+        mark("                    StringBuilder manifest = new StringBuilder();",10),
+        ("                bool rotated;","                bool rotated;\n                string digest;"),
+        ("                    string digest = Digest(file);","                    digest = Digest(file);"),
+        (filing,filing+"\n                LW.SaveTown.Publishing(name, digest);"),
+        mark("            Check(backup.SavesMoved && rotated && File.ReadAllText(Previous) == backup.Head);",12),
+        mark("                    Idle.Set();",15)])
+
+
+def collect(lab, event, folder):
+    loop_town.collect(lab,event,folder)
+    path = lab.safe(folder/"saves.tsv")
+    if path.is_file() and 0 < path.stat().st_size < 256*1024:
+        lines = path.read_text("utf-8-sig").splitlines()
+        if all(re.fullmatch(r"(?:save|end|active|person|roster|prepared)(?:\t[-a-zA-Z0-9_]{1,80}){2,29}",x) for x in lines):
+            event["automatic"] = lines
+
+
+def records(boot, key):
+    return [v.split("\t")[1:] for v in boot["automatic"] if v.startswith(key+"\t")]
+
+
+def archive(lab, meta, event):
+    lab.require(event["index"] == 0 and event["rows"][-1]["saves"] == 31 and
+                len(records(event,"save")) == 31 and len(event["strategies"]) == 31, "Incomplete callback series")
+    event["pair"] = lab.verify_pair()
+    event["previous"] = lab.verify_pair(True)
+
+
+def room(lab, other, projected=0):
+    lab.space()
+    used = lab.usage([lab.stage])
+    lab.require(lab.stage.parent == lab.scratch and lab.stage.resolve() == lab.stage and
+                other + used + projected + 600*lab.MiB < 6*lab.GiB, "Measured series storage")
+    return used
+
+
+def keep(lab, arm):
+    from matched import stage_files
+    boot = arm["boots"][0]
+    marks = records(boot,"save")
+    assert [int(r[0]) for r in marks] == list(range(1,32))
+    assert all(re.fullmatch(r"[A-F0-9]{64}", r[6]) for r in marks)
+    assert all(re.fullmatch(r"[A-F0-9]{64}", r[7]) for r in marks[1:])
+    current = arm["image"] = {p.as_posix():h for p,h in stage_files(lab).items()}
+    keys = package.verify(current,marks[-1][6],marks[-2][6])
+    assert list(keys) == [marks[-1][5],marks[-2][5]]
+    package.profiles(lab.stage,current,keys)
+    root = lab.safe(lab.stage/"Backups")
+    labels = [lab.safe(f) for f in (root/"Paired").iterdir()]
+    assert len(labels) == 6
+    slots = arm["slotsAfter"] = []
+    for offset, label in enumerate(visit_rotation.LABELS):
+        n = 30 - offset
+        path, = [p for p in labels if p.name.startswith(label+" (")]
+        pin = marks[n][7].lower()
+        # The receipt is computed by the incoming save, the prior manifests at publication.
+        files = package.inventory(path, flat=True)
+        world = strict.pinned_world(path,files,pin)
+        pair, _ = strict.paired(files, marks[n-1][6], marks[n-2][6], world=world, receipt_sha256=pin)
+        package.profiles(path,files,pair)
+        assert list(pair) == [marks[n-1][5],marks[n-2][5]]
+        slots.append(dict(label=path.name, world=world, keys=pair, pin=pin, files=files))
+    assert {lab.safe(f).name:lab.sha(f) for f in (root/"PairedPins").iterdir()} == {
+        s["world"]+"-"+s["keys"][0]+".txt":s["pin"] for s in slots}
+    legacy, = [lab.safe(p/"Saves") for p in root.glob("Unpaired-*")]
+    arm["legacy"] = {p.relative_to(legacy.parent).as_posix():lab.sha(lab.safe(p))
+                     for p in legacy.rglob("*") if p.is_file()}
+    assert arm["legacy"] == arm["worldBefore"]
+
+
+def series(lab, args, meta, used):
+    import estate_bridge
+    from matched import stage_files
+
+    def observe(arm, count):
+        env = lab.prepare(arm,args)
+        lab.require(arm["registryProof"]["inputs"] == REGISTRY and arm["dataTree"] == TREE and
+                    arm["testPolicy"] == "M4-95", "Wrong save series build")
+        file = lab.safe(lab.stage/loop_town.SITES)
+        original = file.read_bytes()
+        lab.atomic(file,loop_town.plan(original,count))
+        arm.update(target=count, settingsBefore=lab.sha(lab.stage/"Info/settings.xml"),
+                   planBefore=sha256(original).hexdigest(),planAfter=lab.sha(file),
+                   worldBefore=loop_town.world(lab), otherBytes=used)
+        # At peak, legacy plus an active triple and seven overlapping two-image slots.
+        # Reserve separately for metadata and the usual continuation headroom.
+        arm["stageBytes"] = room(lab,used,(17*144+48)*lab.MiB)
+        arm["budget"] = 6*lab.GiB - used - arm["stageBytes"] - (600+48)*lab.MiB
+        env.update(LW_TARGET=str(count), LW_BUDGET=str(arm["budget"]))
+        print("Local automatic series",count,"residents. Native image allowance",arm["budget"]//17//lab.MiB,"MiB",flush=True)
+        lab.launch(arm,args,env,0,True)
+        lab.available(lab.port)
+        arm["writtenBytes"] = room(lab,used)
+        arm["infoAfter"] = visit_rotation.info(lab)
+        keep(lab,arm)
+        lab.require(lab.sha(file) == arm["planAfter"], "Changed settlement target")
+        print("Six checked slots. Reopening current pair",count,flush=True)
+        lab.launch(arm,args,env,1,False)
+        lab.available(lab.port)
+        arm["readBytes"] = room(lab,used)
+        arm["readImage"] = {p.as_posix():h for p,h in stage_files(lab).items()}
+        lab.require(arm["readImage"] == arm["image"] and lab.sha(file) == arm["planAfter"], "Cold write")
+
+    empty = meta["emptyRoster"] = dict(args=vars(args), boots=[])
+    with estate_bridge.workspace(lab,lab.stage,used):
+        observe(empty,0)
+    observe(meta,25)
+    meta["saveSeriesClosed"] = True
+    import check_save_town
+    check_save_town.compare(meta)

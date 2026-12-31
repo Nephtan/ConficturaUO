@@ -2800,3 +2800,7 @@ Registered lw409 on unmodified gameplay. The first no-server preparation rejecte
 ## 2026-12-31 10:25 UTC · M4-120 · Stale staff confirmation refused in ClassicUO
 
 At 578419e0 the real staff toolbar appeared. Cancel, ordinary nearby addition, concurrent command, rejection of the previous confirmation and lower population target behaved as intended. Chandi and Penn showed in the directory. Both returned under the same identities and grants on the read-only boot, with all 66 paired files unchanged. Client closed normally. No menu defect reproduced. Preserve A07 as a different full-world stop.
+
+## 2026-12-31 10:41 UTC · M4-121 · Register full-world automatic save timings with zero and 25 residents
+
+Compare separate disposable copies with six-processor affinity, keeping the actual selected strategy. Check each drained generation, 30 warm callbacks, publication, six retained slots and a cold active pair. The 6 GiB scope is local to this study. Staged compile and offline controls passed before runtime.

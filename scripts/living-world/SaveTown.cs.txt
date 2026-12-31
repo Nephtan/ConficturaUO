@@ -1,0 +1,194 @@
+// Only the disposable copy uses the compressed cadence and these monotonic clock marks.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using Server;
+using Server.Misc;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static class SaveTown
+    {
+        private sealed class Trigger : AutoSave
+        {
+            internal void Fire() { base.OnTick(); }
+        }
+
+        private static readonly FieldInfo Batch = typeof(ResidentRegistry).GetField("m_Batch",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        private static readonly long[] Steps = new long[16];
+        private static Trigger Pulse;
+        private static int Target, Boot, Number, Pass, Deferred;
+        private static long Ready, Largest;
+        internal static long NativeBytes;
+        private static long Budget;
+        private static string Head, Stamp, Prior;
+        private static AutoSave.BackupReport Backup;
+        private static bool Busy;
+        private static StringBuilder PendingRoster;
+        private const string Log = "_lw/saves.tsv";
+
+        public static void Initialize()
+        {
+            Require(Core.Service && Batch != null && !File.Exists(Log) &&
+                Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0" &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 1 &&
+                Int64.TryParse(Environment.GetEnvironmentVariable("LW_BUDGET"), out Budget) &&
+                Budget > 0 && Budget < 6L * 1024 * 1024 * 1024 &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_TARGET"), out Target) && (Target == 0 || Target == 25));
+            Session.Observed += Observe;
+        }
+
+        private static void Require(bool pass)
+        {
+            if (!pass)
+                throw new InvalidOperationException("Automatic save observation incomplete");
+        }
+
+        internal static void Mark(int index)
+        {
+            Steps[index] = Stopwatch.GetTimestamp();
+        }
+
+        internal static void Publishing(string key, string digest)
+        {
+            Head = key;
+            Stamp = digest;
+            Mark(11);
+        }
+
+        internal static void Sealing(AutoSave.BackupReport report, string receipt)
+        {
+            Backup = report;
+            using (System.Security.Cryptography.SHA256 hash = System.Security.Cryptography.SHA256.Create())
+                Prior = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(receipt))).Replace("-", "");
+            Mark(13);
+        }
+
+        private static void Row(params object[] values)
+        {
+            string line = String.Join("\t", values);
+            if (PendingRoster == null)
+                File.AppendAllText(Log, line + Environment.NewLine);
+            else
+                PendingRoster.AppendLine(line);
+        }
+
+        private static void Identities(string cut)
+        {
+            int count = 0;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(body);
+                Require(p != null && !body.Player && body.NetState == null && body.Account == null &&
+                    p.Serial == body.Serial.Value && p.Id == body.ProfileKey && p.Incarnation == body.Incarnation &&
+                    body.Kit != null && body.Kit.Valid(body, p) && body.Backpack != null);
+                Row("person", cut, p.Id, p.Incarnation, p.Request, p.Serial, p.MapIndex, p.X, p.Y, p.Z,
+                    p.Job, String.IsNullOrEmpty(p.Trade) ? "-" : p.Trade, body.Kit.Basis,
+                    body.Backpack.Serial.Value, TradeBook.Funded(p));
+                ++count;
+            }
+            Row("roster", cut, count, ResidentStore.Published ?? "-");
+        }
+
+        private static void Observe(string cut)
+        {
+            Require(ResidentRegistry.Healthy && !DialogueProvider.Available && NetState.Instances.Count == 0 &&
+                Session.Locked == 1486 && AutoSave.BackupFailure == null && ResidentStore.Failure == null);
+            if (cut == "started")
+            {
+                Require(!ResidentStore.Writing && (ResidentStore.Published == null) == (Boot == 0));
+                if (Boot == 0)
+                {
+                    Pulse = new Trigger();
+                    // Inspect the native completion flag once per main loop. Never wait in the save callback.
+                    Core.Slice += Finish;
+                    Session.EarlyFinish = delegate { return Number == 31 && !Busy; };
+                    Timer.DelayCall(TimeSpan.FromSeconds(75), TimeSpan.FromSeconds(8), Request);
+                }
+                else
+                    Identities("opened");
+            }
+            if (cut == "end")
+            {
+                if (Busy)
+                {
+                    World.WaitForWriteCompletion();
+                    Finish();
+                }
+                Identities("end");
+                Row("end", Number, Deferred, ResidentStore.Writing ? 1 : 0, World.LWSignals);
+            }
+            if (Ready == 0 && ResidentRegistry.ActiveCount == Target && Batch.GetValue(null) == null)
+            {
+                Ready = Stopwatch.GetTimestamp();
+                Row("active", Ready, Target, Core.LWCompleted);
+            }
+        }
+
+        private static void Request()
+        {
+            if (Number == 31)
+                return;
+            if (Busy || Ready == 0 || Stopwatch.GetTimestamp() - Ready < 25 * Stopwatch.Frequency)
+            {
+                ++Deferred;
+                return;
+            }
+            Require(Boot == 0 && ResidentRegistry.Healthy && !World.Saving && !ResidentStore.Writing &&
+                ResidentStore.Failure == null && AutoSave.BackupFailure == null && AutoSave.SavesEnabled &&
+                !AutoRestart.Restarting && NetState.Instances.Count == 0 && Batch.GetValue(null) == null &&
+                ResidentRegistry.ActiveCount == Target && World.LWSignals == Number);
+            Require(Budget >= 17 * Math.Max(Largest, 144L * 1024 * 1024));
+            if (Number == 30)
+            {
+                // Avoid 26 separate file appends in the populated G31 timer. Flush after the measured pass.
+                long start = Stopwatch.GetTimestamp();
+                PendingRoster = new StringBuilder();
+                Identities("last");
+                Row("prepared", start, Stopwatch.GetTimestamp());
+            }
+            Head = Stamp = Prior = null;
+            Backup = null;
+            Array.Clear(Steps, 0, Steps.Length);
+            Pass = Core.LWCompleted;
+            Busy = true;
+            ++Number;
+            Mark(0);
+            Pulse.Fire();
+            Mark(6);
+        }
+
+        private static void Finish()
+        {
+            if (!Busy || ResidentStore.Writing || Core.LWCompleted <= Pass)
+                return;
+            long observed = Stopwatch.GetTimestamp();
+            // The native writer sets Idle after Remember and backup processing.
+            ResidentStore.SaveTime[] history = ResidentStore.History();
+            Require(history.Length != 0 && history[0].Written && history[0].Number == Number &&
+                history[0].Residents == Target && ResidentStore.Failure == null && ResidentRegistry.Healthy &&
+                AutoSave.BackupFailure == null && World.LWSignals == Number && Head != null &&
+                Head == ResidentStore.Published && Stamp != null && (Backup != null) == (Number > 1));
+            if (Backup != null)
+                Require(Backup.Visible && Backup.SavesMoved && Prior != null);
+            if (PendingRoster != null)
+            {
+                File.AppendAllText(Log, PendingRoster.ToString());
+                PendingRoster = null;
+            }
+            Largest = Math.Max(Largest, NativeBytes);
+            Row("save", Number, Pass, World.LWNative, observed, Core.LWCompleted, Head, Stamp, Prior ?? "-",
+                Backup == null ? 0 : Backup.RotatedBackups, Backup == null ? 0 : Backup.DeletedBackups,
+                (long)Math.Round(history[0].CaptureMs * 1000), (long)Math.Round(history[0].WriterMs * 1000),
+                NativeBytes, String.Join("\t", Steps));
+            Busy = false;
+        }
+    }
+}

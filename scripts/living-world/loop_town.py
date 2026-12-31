@@ -137,12 +137,17 @@ def series(lab, args, meta, used):
     meta["loopClosed"] = True
 
 
-def timeline(arm):
-    boot, = arm["boots"]
+def timeline(arm, *, rotating=False):
+    if rotating:
+        boot = arm["boots"][0]
+    else:
+        boot, = arm["boots"]
     assert arm["input"]["included"] == 11 and arm["input"]["originalAccounts"] == 0
-    assert boot["index"] == 0 and boot["locked"] == 1486 and not boot["save"] and boot["audited"]
-    assert boot["forceCompile"] and len(arm["worldBefore"]) == 11 and arm["worldBefore"] == arm["worldAfter"]
-    assert all(x["accounts"] == 1486 and x["clients"] == x["saves"] == x["carry"] == 0
+    assert boot["index"] == 0 and boot["locked"] == 1486 and boot["save"] == rotating and boot["audited"]
+    assert boot["forceCompile"] and len(arm["worldBefore"]) == 11
+    if not rotating:
+        assert arm["worldBefore"] == arm["worldAfter"] and all(x["saves"] == 0 for x in boot["rows"])
+    assert all(x["accounts"] == 1486 and x["clients"] == x["carry"] == 0
                and x["bodies"] == x["residents"] <= arm["target"] for x in boot["rows"])
     hz = int(boot["runtime"][-1])
     stamps = list(struct.iter_unpack("<10q", unpack(boot, "clock")))
