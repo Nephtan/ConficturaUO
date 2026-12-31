@@ -2908,3 +2908,7 @@ The 25-person comparison finished with 4,185 completed pages and unchanged cold 
 ## 2026-12-31 14:06 UTC · M4-147 · Separate page initiation from checking and retiring older backups
 
 Registered one disposable population with the two page-start choices alternating order in consecutive pairs. Independently timestamp oldest-slot ownership, inventory, digests, receipt comparison, file and directory deletion. All arrival, storage and durability checks remain. The control reader rejected 14 conflicting records.
+
+## 2026-12-31 14:16 UTC · M4-148 · Queued starts shortened 14 of 15 paired save callbacks
+
+lw424 at 2380c0c4 finished with 31 drained saves, a matched cold G31 and six verified slots. The two longest cycles were adjacent and used different initiation paths. Account for a 40g gap between later snapshots of the transaction list with exact capture cuts on the next populated series. Proceed to an uninstrumented core build check. No client, production change or release decision.

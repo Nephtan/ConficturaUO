@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T14:06:10Z",
-  "resume": "Run python -B -X utf8 scripts/living-world/lab.py lw424 --world frozen --slots --cold --arch x86 --cpu six --seconds 510 --probe SaveTown once. Compare both orders, all later update stalls, retirement phases, cold resident and account-free input evidence before considering any build change.",
+  "updated": "2026-12-31T14:16:21Z",
+  "resume": "Verify the two-file queued-page candidate with the actual uninstrumented core, real compile, background and inline writes and cold read. Compare capture and cold bills in the next matched 0/25 timing series. Keep client work, mixed towns and extended proof separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -82,7 +82,8 @@
         "M4-136",
         "M4-138",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     {
@@ -242,7 +243,8 @@
         "M4-120",
         "M4-134",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     {
@@ -594,7 +596,8 @@
         "M4-124",
         "M4-134",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     {
@@ -926,7 +929,8 @@
         "M4-144",
         "M4-145",
         "M4-146",
-        "M4-147"
+        "M4-147",
+        "M4-148"
       ]
     }
   ],
@@ -1033,7 +1037,8 @@
         "M4-136",
         "M4-138",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     "projectTruth": {
@@ -1203,7 +1208,8 @@
         "M4-118",
         "M4-134",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     "humanCountContinuity": {
@@ -1654,7 +1660,8 @@
         "M4-118",
         "M4-134",
         "M4-144",
-        "M4-146"
+        "M4-146",
+        "M4-148"
       ]
     },
     "professionLivelihoods": {
@@ -2638,7 +2645,8 @@
         "M4-144",
         "M4-145",
         "M4-146",
-        "M4-147"
+        "M4-147",
+        "M4-148"
       ]
     },
     "restoreRollback": {
@@ -2851,7 +2859,8 @@
         "M4-144",
         "M4-145",
         "M4-146",
-        "M4-147"
+        "M4-147",
+        "M4-148"
       ]
     },
     "cleanShutdown": {
@@ -15725,6 +15734,13 @@
       "utc": "2026-12-31T14:06:10Z",
       "summary": "Separate page initiation from checking and retiring older backups",
       "receipts": []
+    },
+    "M4-148": {
+      "utc": "2026-12-31T14:16:21Z",
+      "summary": "Queued starts shortened 14 of 15 paired save callbacks",
+      "receipts": [
+        "lw424.json.gz"
+      ]
     }
   }
 }
