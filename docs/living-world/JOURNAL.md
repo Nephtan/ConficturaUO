@@ -2932,3 +2932,7 @@ Two arms, 62 publications. Warm callback p95 331 / 348 ms at 0 / 25 residents. E
 ## 2026-12-31 14:52 UTC · M4-153 · Register the 400-resident December 23 workload
 
 Direct launch-population trial with native activity census and private test-only limits. Observe 871 saved doubles separately from thinking and movement. Include controlled sector changes and paired restart. Scope and reference mix in M4-153.
+
+## 2026-12-31 15:16 UTC · M4-154 · Four hundred residents fill every plan while 872 doubles are loaded
+
+lw427 reached 400 in 34 towns and made 31 saves. A new process matched the captured G31 identities, 1,810 direct ledger entries and 66 hashes. In active areas 86 then 79 doubles made 10,832 requests. None could take a turn. Residents used all 12 slots on every one of the 1,399 busy pulses. Keep that failure and address the observed service gap.
