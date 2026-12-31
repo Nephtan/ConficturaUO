@@ -2864,3 +2864,7 @@ The seven staged observation edits compiled with 120 core files and 6,776 script
 ## 2026-12-31 12:48 UTC · M4-136 · One cast restored two patients and left the fourth-tile marker intact
 
 [lw417](evidence/lw417.json.gz) remains a failed host check. I compared the newly allocated empty bank box against the visitor's starting inventory. Both genuine saves verified and the targeted correction reconciles all 25 cuts. The original session ended before the last cold boot. A complementary multi-method visit can cover surviving marker identity and post-revival cold custody.
+
+## 2026-12-31 12:54 UTC · M4-137 · Registered the direct spell and area follow-up
+
+Compile-only staging matched all 6,777 script inputs and 120 core files. Twelve staged path edits, no world copy or server. The two positive controls and 30 adverse transcripts passed before the player visit.

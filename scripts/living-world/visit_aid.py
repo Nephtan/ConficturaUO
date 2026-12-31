@@ -12,6 +12,9 @@ REGISTRY = "81245e5f74dae89dea04377747949b1ea4c9930c2fc790dca52973f2bfd8a4f9"
 
 
 def lock(lab):
+    if sys.argv[-2:] == ["--visit-aid", "remedy"]:
+        import visit_remedy
+        return visit_remedy.lock(lab)
     if sys.argv[-2:] == ["--visit-aid", "sacrifice"]:
         import visit_sacrifice
         return visit_sacrifice.lock(lab)
@@ -37,6 +40,9 @@ def lock(lab):
 
 
 def pin(meta):
+    if meta["args"].get("visit_aid") == "remedy":
+        import visit_remedy
+        return visit_remedy.pin(meta)
     if meta["args"].get("visit_aid") == "sacrifice":
         import visit_sacrifice
         return visit_sacrifice.pin(meta)
@@ -68,6 +74,9 @@ def install(lab, meta):
     bid = meta["args"].get("visit_aid") == "bid"
     clinic = meta["args"].get("visit_aid") == "clinic"
     sacrifice = meta["args"].get("visit_aid") == "sacrifice"
+    remedy = meta["args"].get("visit_aid") == "remedy"
+    if remedy:
+        import visit_remedy as spec
     if sacrifice:
         import visit_sacrifice as spec
     if clinic:
@@ -112,7 +121,7 @@ def install(lab, meta):
         ("Accounts.Count == 1 && Account.Count <=", "Accounts.Count == 2 && Account.Count <="),
         (watch, "            VisitAid.Start(Account);\n" + watch)])
 
-    if sacrifice:
+    if sacrifice or remedy:
         spec.install(lab, meta, edit)
         return guard(lab, base, edit, True, True, sacrifice=True)
 
@@ -201,8 +210,9 @@ def collect(lab, event, folder):
     path = lab.safe(folder/"aid.tsv")
     if path.exists():
         rows = path.read_text("utf-8-sig").splitlines()
-        lab.require(0 < len(rows) <= 5000 and all(re.fullmatch(
-            r"(?:cut|double|action|loss|item|cast|magic|copy|maker|rite|near|stock)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
+        maximum = 8500 if any(r.startswith("maker\t") for r in rows) else 5000
+        lab.require(0 < len(rows) <= maximum and all(re.fullmatch(
+            r"(?:cut|double|action|loss|item|cast|magic|copy|maker|rite|near|stock|treat)(?:\t[-a-zA-Z0-9_+/=]+)+", r)
             or re.fullmatch(r"stop\t[0-9]+\t[a-z ]{1,40}", r) for r in rows),
             "Unexpected double evidence")
         event["aid"] = rows
@@ -211,7 +221,9 @@ def collect(lab, event, folder):
 
 
 def series(lab, args, meta, env):
-    if getattr(args,"visit_aid",None) == "sacrifice":
+    if getattr(args,"visit_aid",None) == "remedy":
+        import visit_remedy as check
+    elif getattr(args,"visit_aid",None) == "sacrifice":
         import visit_sacrifice as check
     elif getattr(args,"visit_aid",None) == "clinic":
         import visit_clinic as check

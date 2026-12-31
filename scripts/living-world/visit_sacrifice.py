@@ -29,24 +29,25 @@ def pin(meta):
         raise RuntimeError("Mixed patient registration mismatch")
 
 
-def install(lab, meta, edit):
+def install(lab, meta, edit, *, remedies=False):
     for key in ("visit_sacrifice.py","visit_quiet.py","check_backup_package.py"):
         meta["aidInputs"]["drivers"][key] = lab.sha(lab.here/key)
     lab.install(meta,"VisitSacrifice")
     # Keep the VisitAid actor, no live-world inhabitants and no party filler.
+    names = '{ "Mira", "Nola", "Elsa", "Iris", "Rosa" }' if remedies else '{ "Mira", "Nola" }'
+    positions = ("                WaitingPlaces();" if remedies else
+                 "                Sites[0] = Open(3);\n                Sites[1] = Open(4);")
     edit("LWVisitAid.cs",[
         ("internal static class VisitAid","internal static partial class VisitAid"),
-        ('{ "Mira", "Nola", "Elsa" }','{ "Mira", "Nola" }'),
-        ('{ new Point3D(960,1031,0), new Point3D(962,1031,0), new Point3D(962,1029,0) }','new Point3D[2]'),
+        ('{ "Mira", "Nola", "Elsa" }',names),
+        ('{ new Point3D(960,1031,0), new Point3D(962,1031,0), new Point3D(962,1029,0) }','new Point3D[5]' if remedies else 'new Point3D[2]'),
         ('p.InitStats(60, 10, 10);','p.InitStats(offline ? 60 : 30, 10, offline ? 10 : 40);'),
         ('            Equip(p, pack);','            Knight(p, pack);'),
         ('offline ? Sites[slot] : new Point3D(961,1030,0)','offline ? Sites[slot] : Post'),
         ("Accounts.Count == 2 && ResidentRegistry.Count == 0 &&",
          "Accounts.Count == 2 && ResidentRegistry.Count == (Boot == 0 ? 0 : 1) &&"),
         ('                Visitor = Create(visitor, false, 0);',
-         '''                Sites[0] = Open(3);
-                Sites[1] = Open(4);
-                Visitor = Create(visitor, false, 0);'''),
+         positions + '\n                Visitor = Create(visitor, false, 0);'),
         ('            Need(Visitor != null && Visitor.Account == visitor',
          '''            if (Boot == 0)
                 PrepareMaker();
@@ -174,10 +175,10 @@ def prefix(boots):
     return previous[0][0],ids,cuts
 
 
-def outcome(rows,visitor,ids,book):
+def outcome(rows,visitor,ids,book,*,karma=10000):
     near = [r for r in rows if r[0]=="near"]
     acts = [r for r in rows if r[0]=="rite"]
-    assert all(len(r)==21 and r[3]==visitor and r[4]=="10000" and r[9:11]==["0",book] for r in acts)
+    assert all(len(r)==21 and r[3]==visitor and r[4]==str(karma) and r[9:11]==["0",book] for r in acts)
     assert [r[2] for r in acts]==["request","begin","paid","found","found","offer","offer","spent","end"]
     assert all(int(a[1])<=int(b[1]) for a,b in zip(acts,acts[1:]))
     assert [int(r[5]) for r in acts] == [60,60] + [30]*7

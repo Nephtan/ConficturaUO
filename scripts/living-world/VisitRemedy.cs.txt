@@ -1,0 +1,64 @@
+// Test only. Log completed effects at the native item and marker callbacks.
+using System;
+using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    internal static partial class VisitAid
+    {
+        private static void WaitingPlaces()
+        {
+            // Keep the three hand targets separated from Alric and from the central resident.
+            Sites[0] = Open(3);
+            Sites[1] = Open(4);
+            int[] xs = { -1, 1, 1, -1, 0, 1, 0 };
+            int[] ys = { 1, 1, -1, 0, 1, 0, -1 };
+            int n = 2;
+            Map map = Map.Sosaria;
+            Point3D eye = new Point3D(Post.X, Post.Y, Post.Z + 14);
+            for (int i = 0; i < xs.Length && n < Sites.Length; ++i)
+            {
+                Point3D p = new Point3D(Post.X + xs[i], Post.Y + ys[i], Post.Z);
+                if (map.CanFit(p, 16, true, true) && RoadGraph.PublicFloor(map, p) &&
+                    map.LineOfSight(eye, new Point3D(p.X, p.Y, p.Z+14)) &&
+                    map.LineOfSight(eye, new Point3D(p.X, p.Y, p.Z+1)))
+                    Sites[n++] = p;
+            }
+            Need(n == Sites.Length, "sites");
+        }
+
+        private static void Remedies(PlayerMobile p, Backpack pack)
+        {
+            foreach (SkillName skill in new SkillName[] { SkillName.Magery, SkillName.Necromancy, SkillName.Druidism })
+            {
+                p.Skills[skill].Cap = 120;
+                p.Skills[skill].Base = 120;
+            }
+            Put(pack, new ResurrectionScroll(), 48);
+            Put(pack, new VampireGiftScroll(), 84);
+            Put(pack, new RestorativeSoilPotion(), 121);
+            Put(pack, new Gold(100), 158);
+            Put(pack, new BookOfChivalry(), 70);
+            pack.FindItemByType(typeof(BookOfChivalry)).Location = new Point3D(70, 118, 0);
+            p.BankBox.DropItem(new Gold(7));
+        }
+
+        internal static void Treat(string stage, Mobile healer, Item source, DoubleTombstone stone, Mobile patient)
+        {
+            if (Boot != 1 || healer != Visitor || source == null)
+                return;
+
+            Write("treat", DateTime.UtcNow.Ticks, stage, Id(healer), Id(source), source.GetType().Name,
+                source.Deleted, source.Parent == healer.Backpack, healer.Mana, healer.Karma,
+                healer.Backpack.GetAmount(typeof(Jar)), Id(stone), Id(patient),
+                stone != null && stone.Deleted, patient != null && patient.Alive,
+                healer.X, healer.Y, healer.Z, healer.NetState != null, healer.AccessLevel,
+                patient == null ? 0 : patient.X, patient == null ? 0 : patient.Y, patient == null ? 0 : patient.Z,
+                healer.TithingPoints);
+        }
+    }
+}
