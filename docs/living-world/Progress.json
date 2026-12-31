@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2026-12-31T22:44:30Z",
-  "resume": "Use the same G31 controlled projection for lw439, lw434 and lw435. Continue G31 in place after exact cohort reconciliation. Complete the synthetic estate, connected voices, seven candidate suites and discovery. No world reset.",
+  "updated": "2026-12-31T23:06:15Z",
+  "resume": "Finish the controlled client comparison, synthetic estate, in-place G31 session and connected speech. Keep all evidence with the most recent generation. Reconcile the seven suites and final inventory on the release candidate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -657,7 +657,8 @@
         "M4-161",
         "M4-168",
         "M4-182",
-        "M4-186"
+        "M4-186",
+        "M4-188"
       ]
     },
     {
@@ -779,7 +780,8 @@
         "M4-180",
         "M4-181",
         "M4-183",
-        "M4-186"
+        "M4-186",
+        "M4-188"
       ]
     },
     {
@@ -1056,7 +1058,8 @@
         "M4-181",
         "M4-183",
         "M4-186",
-        "M4-187"
+        "M4-187",
+        "M4-188"
       ]
     }
   ],
@@ -1858,7 +1861,8 @@
         "M4-161",
         "M4-168",
         "M4-182",
-        "M4-186"
+        "M4-186",
+        "M4-188"
       ]
     },
     "professionLivelihoods": {
@@ -2521,7 +2525,8 @@
         "M4-180",
         "M4-181",
         "M4-183",
-        "M4-186"
+        "M4-186",
+        "M4-188"
       ]
     },
     "allHenchmen": {
@@ -2908,7 +2913,8 @@
         "M4-181",
         "M4-183",
         "M4-186",
-        "M4-187"
+        "M4-187",
+        "M4-188"
       ]
     },
     "restoreRollback": {
@@ -3143,7 +3149,8 @@
         "M4-174",
         "M4-175",
         "M4-179",
-        "M4-186"
+        "M4-186",
+        "M4-188"
       ]
     },
     "cleanShutdown": {
@@ -16268,6 +16275,13 @@
       "summary": "Fix comparison-only counters for the actual runtime compiler",
       "receipts": [
         "lw433.json.gz"
+      ]
+    },
+    "M4-188": {
+      "utc": "2026-12-31T23:06:15Z",
+      "summary": "Carry actual G31 links into the next session",
+      "receipts": [
+        "m4-186-lifetime.json"
       ]
     }
   }

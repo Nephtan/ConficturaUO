@@ -85,7 +85,12 @@ def origin(arm):
     fixed = town.people(first,"last",400)
     links = find(first["crowd"],"links\tsnapshot")[1:]
     growth = find(first["growth"],"snapshot")
-    need(links[:4]==["1505","0","0","872"] and links[5]=="633" and growth[0]=="633","cohorts")
+    # Use the actual snapshot and cold graph. One fallen original-world double
+    # retired before the end of lw431. lw430 remains the earlier intact comparator.
+    baseline = {"lw430":872, "lw431":871}[arm["args"]["label"]]
+    cold = arm["boots"][1]
+    need(links[:4]==[str(baseline+633),"0","0",str(baseline)] and links[5]=="633" and growth[0]=="633"
+         and all(find(cold["crowd"],"links\t"+k)[1:]==links for k in ("open","end")),"cohorts")
     return dict(roster=actor_pin(fixed),doubles=links,synthetic=growth)
 
 
@@ -99,7 +104,7 @@ def identities(parent,arm,log,groups):
              "changed-actor-or-grant")
         need(find(log,"links\t"+cut)[1:]==ref["doubles"] and find(groups,cut)==ref["synthetic"],"changed-link")
     need(len(find(log,"published"))==5,"save-witness")
-    return dict(people=400,original=872,added=633,roster=ref["roster"],
+    return dict(people=400,original=int(ref["doubles"][3]),added=633,roster=ref["roster"],
                 doubles=sha(encode(ref["doubles"])),synthetic=sha(encode(ref["synthetic"])))
 
 def reserve(lab,other):

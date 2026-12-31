@@ -106,20 +106,20 @@ def locality(rows):
             pair = group.setdefault(name,[0,0])
             pair[0] += a
             pair[1] += b
-    need({k:v["loaded"] for k,v in result.items()}==dict(baseline=872,extra=633),"cohort")
+    need({k:v["loaded"] for k,v in result.items()}==dict(baseline=871,extra=633),"cohort")
     return result
 
 
 def location_controls():
     # A quiet displaced visitor at noon, and a local walk then contact.
-    a = [239,872,1,1,0,0,1,1,0,0,1,1,1,1,0,0,0,0,0,0,1,1,0,0]
+    a = [239,871,1,1,0,0,1,1,0,0,1,1,1,1,0,0,0,0,0,0,1,1,0,0]
     b = [463,633,2,1,2,1,2,1,2,1,0,0,0,0,1,1,1,1,0,0,0,0,0,0]
     result = locality([a,b])
     assert result["baseline"]["fixedLight"]==[1,1] and result["extra"]["moved"]==[1,1]
-    idle = locality([[0,872]+[0]*22,[256,633]+[0]*22])
+    idle = locality([[0,871]+[0]*22,[256,633]+[0]*22])
     assert idle["baseline"]["turn"]==[0,0]
     cases = sum(reject(locality,rows) for rows in ([],[a],[a,a,b],[a,b[:-1]],[b,a]))
-    for i,x in ((0,207),(0,233),(0,111),(0,3),(1,873),(2,0),(3,2),(4,1),(6,0),(8,1),
+    for i,x in ((0,207),(0,233),(0,111),(0,3),(1,872),(2,0),(3,2),(4,1),(6,0),(8,1),
                 (10,0),(11,0),(12,2),(14,1),(20,2),(21,-1)):
         changed = a[:]
         changed[i] = x
@@ -224,6 +224,17 @@ def controls():
     for alt in (samples[:-1],samples[1:],samples+samples[:1],
                 [r.replace("\t872\t","\t871\t") if r.startswith("links") else r for r in samples]):
         cases += reject(live.identities,cut,arm,alt,groups)
+    actual = live.closed()
+    parent,opening,extra = readings(actual)
+    onward = live.identities(parent,actual,opening,extra)
+    need(witness["original"]==872 and onward["original"]==871 and
+         witness["doubles"]!=onward["doubles"],"changed-cohort")
+    prior_links = live.find(actual["boots"][0]["crowd"],"links\topen")[1:]
+    mixed = ["links\tstarted\t"+"\t".join(prior_links) if r.startswith("links\tstarted\t") else r
+             for r in opening]
+    cases += reject(live.identities,parent,actual,mixed,extra)
+    wrong = dict(actual,boots=[actual["boots"][0],arm["boots"][1]])
+    cases += reject(live.origin,wrong)
     print("Checked the rotating pair",prior["number"],current["number"],"records",reading["rows"],
           "first plan",len(plan),"synthetic reader comparison",witness["people"],"rejected",cases)
 

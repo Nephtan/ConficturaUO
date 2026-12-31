@@ -3068,3 +3068,7 @@ The protected handoff matches lw431, all 400 identities, 66 paired files and six
 ## 2026-12-31 22:44 UTC · M4-187 · Fix comparison-only counters for the actual runtime compiler
 
 lw433 failed before service. Identical source inputs reproduced CS0246. Both corrected x64 script sets passed native compile-only. The failed control remains closed.
+
+## 2026-12-31 23:06 UTC · M4-188 · Carry actual G31 links into the next session
+
+A fallen double at G18 and its matching tombstone were gone at G19. The original character persisted. Use 871 plus 633, preserve the exact saved links, and retain the G31 career aggregate.
