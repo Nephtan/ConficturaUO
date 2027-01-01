@@ -191,7 +191,7 @@ Written local answers work without an online account or an outside service. You 
 
 **What the switch can do.** Assistance supplies words only. It cannot award loot, authorize a payment, issue an order, make someone join, change memory or alter the rules of a fight. The optional Cloudflare helper ships **off**. It requires [private setup](../README.md#optional-cloudflare-dialogue), an Administrator switching it on for that server session and your own opt-in for this login.
 
-When all three are in place, a general social question in ordinary English speech can use an invented role, setting and topic for the reply. Your actual words, identity, private memories and inventory stay here. Whispers and follow-up questions such as “Why?” use local answers. Switch back with `[FolkTalk local`. If staff turn the service off, you would need to opt in again after it returns.
+When all three are in place, a general social question in ordinary English speech can use an invented role, setting and topic for the reply. Your actual words, identity, private memories and inventory stay here. Whispers, “Why?” and “How so?” always use local answers. If you’ve opted in, a new social question right after a named greeting can still use assistance. Switch back with `[FolkTalk local`. If staff turn the service off, you would need to opt in again after it returns.
 
 <a id="r10"></a>
 

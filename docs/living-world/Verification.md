@@ -86,4 +86,6 @@ Read the hashes as SHA-256 of decompressed JSON and of the corresponding source 
 
 ## Review scope
 
+Independent QA accepted `caef1a130cc17c4041445fee31266bb975fc0c9c` for local integration review. The subsequent wording clarification follows [LocalTalk.ContinueNow](../../Data/Scripts/Custom/Shardfolk/LocalTalk.cs) and [SocialTalk](../../Data/Scripts/Custom/Shardfolk/SocialTalk.cs). An eligible question after a greeting can use assistance with consent. “Why?” and “How so?” always use local dialogue.
+
 Preserve the earlier [QA limits](release/Handoff.md#separate-three-kinds-of-evidence). The seven historical suites and representative connected load observations apply at their recorded revisions. The operator deferred blinded human participation, voluntary return and the exhaustive human-equivalence matrix. No fresh large-world migration, timed soak or customer-data test was performed here. G37 remains stopped. Local integration has no authority to merge, publish, activate a production account or deploy.

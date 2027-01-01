@@ -82,7 +82,7 @@ Expect `Prepared. Credential present.`, today’s reserved count and `Locked: Fa
 
 Use the opening bracket only. Administrators can also use `[Bots` → **Admin** → **Enable assistance for this run** or **Switch to local replies**. Refresh a stale page before changing the setting.
 
-Ordinary replies keep normal speech range. The helper receives an approved fictional role, social topic and scene, then builds its own short prompt. Actual player speech, identities, coordinates, account data and private memories are excluded. Specific nouns, follow-ups, whispers, orders, transactions and game decisions stay local. `[FolkTalk share` cannot open a detail channel in installed mode. See the [player guide](../wiki/Talking_to_Shardfolk_and_Offline_Doubles.md#conversation-settings).
+Ordinary replies keep normal speech range. The helper receives an approved fictional role, social topic and scene, then builds its own short prompt. Actual player speech, identities, coordinates, account data and private memories are excluded. Specific nouns, “Why?”, “How so?”, whispers, orders, transactions and game decisions stay local. After a named greeting, a player who opted in can immediately ask an eligible social question and receive assistance. `[FolkTalk share` cannot open a detail channel in installed mode. See the [player guide](../wiki/Talking_to_Shardfolk_and_Offline_Doubles.md#conversation-settings).
 
 ### Limits and failure handling
 
