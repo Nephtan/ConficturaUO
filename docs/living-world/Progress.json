@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T10:15:10Z",
-  "resume": "Stop at verified G37 or its newest successor. No repeat or rollback. Independent QA owns certification. Jeremy decides the timing of independent play and voluntary return, external dialogue scope and older exhaustive comparisons. Keep provider off and production untouched.",
+  "updated": "2027-01-01T15:00:52Z",
+  "resume": "Verify optional Cloudflare Free dialogue and on/off behavior in a separate synthetic world after confirming the current Free allowance. Keep G37 stopped. No recruiting, wider comparisons or deployment. Independent QA reviews the representative release.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -932,8 +932,8 @@
       ],
       "historical": "Active",
       "status": "Active",
-      "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Real authorized Free provider proof separately blocked until permitted. Mocks cannot close it.",
-      "next": "Keep synthetic cancellation, consent and player history distinct from the current client. Review changed retention and current permissions. Real external service still requires separate authorization.",
+      "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Verify real Cloudflare Free delivery and the toggle in a separate synthetic ClassicUO visit. Mocks cannot close it.",
+      "next": "Verify the same-account Free plan and daily usage before a synthetic provider call. Keep the existing M4-225 interruption evidence separate.",
       "reports": [
         "D1",
         "V9",
@@ -3705,11 +3705,11 @@
       ]
     },
     "blindedObservation": {
-      "status": "Open",
+      "status": "Owner-deferred",
       "results": []
     },
     "independentTesters": {
-      "status": "Open",
+      "status": "Owner-deferred",
       "results": []
     },
     "recoveryMigration": {
@@ -3819,7 +3819,7 @@
     "H49": "Withheld. Do not change deposit priority.",
     "H33": "Seafarer comparison only. No default.",
     "fixture": "Continue the newest successful generation of the December 23 world-only test lineage under CONTINUITY.md. Retain progress, identities, custody, settings, synthetic links and rotating backups. Exclude original accounts and private chat. Never replace the continuing world with a comparison, upgrade or recovery demonstration. December 13 was the historical fixture.",
-    "provider": "Use existing setup subject to free limits and synthetic-only check at freeze.",
+    "provider": "Authorized synthetic ClassicUO verification only. Confirm Free plan, daily usage, hard caps and opt-in. Keep all real data local. Do not enable on the continuing or live shard.",
     "P14": {
       "utc": "2026-12-25T14:44:00Z",
       "ownerPolicy": "Keep current stop until progress is verified (recommended).",
@@ -5743,6 +5743,24 @@
       "source": "M4-95",
       "owner": "Jeremy via Scout, 31 December 2026 00:12:40 CT",
       "intent": "Observe trends without terminating healthy tests. No attempt ceiling. Preserve isolation, integrity, real resource protections, historical failures and natural gameplay."
+    },
+    "residentRelease": {
+      "owner": "Jeremy",
+      "day": "2027-01-01",
+      "timesCT": {
+        "humanPlay": "08:53",
+        "cloudflareFreeLive": "08:56",
+        "comparisons": "08:57"
+      },
+      "deferred": [
+        "blindedObservation",
+        "independentTesters"
+      ],
+      "comparisons": "Owner-deferred",
+      "representativeResidents": 400,
+      "cloudflareFreeLive": "Required",
+      "retained": "Player permissions, fair treatment and rewards, property, charges, responsive play, save integrity, recovery and rollback.",
+      "source": "M4-STATUS.md#release-decisions"
     }
   },
   "failedRevisions": {

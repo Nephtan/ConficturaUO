@@ -12,6 +12,7 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT/"docs/living-world"
 FILES = DOC/"evidence"
+DEFERRED = {"blindedObservation", "independentTesters"}
 
 
 def check_ledger(state):
@@ -22,12 +23,21 @@ def check_ledger(state):
     studies = state["studies"]
     for section in ("checks","additional"):
         for name,record in state[section].items():
-            assert record["status"] in ("Open","Active","Superseded","Passed"),name
+            assert record["status"] in ("Open","Active","Superseded","Passed","Owner-deferred"),name
+            if record["status"] == "Owner-deferred":
+                assert section == "additional" and name in DEFERRED and not record["results"],name
             assert not set(record["results"])-set(studies), name
     for phase in state["phases"]:
         assert sorted(phase["checks"])==sorted(k for k,v in state["checks"].items() if v["phase"]==phase["id"])
         assert not set(phase["reports"])-set(studies),phase["id"]
     assert state["checks"]["earnedPrivateHomes"]["status"]=="Superseded"
+    # The frozen reviews predate Jeremy's January 1 scope decision.
+    if "residentRelease" in state["decisions"]:
+        scope = state["decisions"]["residentRelease"]
+        assert scope["owner"]=="Jeremy" and scope["day"]=="2027-01-01"
+        assert scope["comparisons"]=="Owner-deferred" and scope["representativeResidents"]==400
+        assert scope["cloudflareFreeLive"]=="Required" and set(scope["deferred"])==DEFERRED
+        assert all(state["additional"][key]["status"]=="Owner-deferred" for key in DEFERRED)
     decision = state["decisions"]["milestones"]
     assert decision["active"]==decision["next"]=="M4"
     assert set(decision["completed"])=={"M1","M2","M3"}
@@ -90,12 +100,14 @@ def crosswalk(state,guide):
         assert key not in indexed and key in state[group] and state[group][key].get("phase")==phase,row
         assert ("**Open." in row[1])==(state[group][key]["status"]=="Open"),row
         assert ("**Superseded**" in row[1])==(state[group][key]["status"]=="Superseded"),row
+        assert ("**Owner-deferred.**" in row[1])==(state[group][key]["status"]=="Owner-deferred"),row
         indexed.add(key)
     assert indexed==set(state["checks"]) | set(state["additional"])
     assert stories==["A working town","A night away","A dangerous road","A town under pressure",
                      "The quiet service failure","A world that remembers"]
     assert Counter(x["status"] for x in state["checks"].values())==dict(Active=32,Open=1,Superseded=1)
-    assert Counter(x["status"] for x in state["additional"].values())==dict(Active=14,Open=2)
+    human_status = "Owner-deferred" if "residentRelease" in state["decisions"] else "Open"
+    assert Counter(x["status"] for x in state["additional"].values())=={"Active":14,human_status:2}
 
 
 def links(guide):
@@ -116,6 +128,7 @@ if __name__=="__main__":
         raise SystemExit("Run with assertions enabled.")
     data = json.loads((DOC/"Progress.json").read_text(encoding="utf8"))
     page = (DOC/"M4-STATUS.md").read_text(encoding="utf8")
+    assert "residentRelease" in data["decisions"]
     check_ledger(data)
     receipts(data["studies"])
     crosswalk(data,page)

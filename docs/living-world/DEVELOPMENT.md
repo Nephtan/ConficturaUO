@@ -1,5 +1,7 @@
 # Development contract · LivingWorld
 
+**January 1 release scope.** [Jeremy’s three decisions](M4-STATUS.md#release-decisions) govern the earlier requirements below. Independent blinded play, voluntary return and the exhaustive comparison matrix are owner-deferred without passing credit. Keep the representative resident scope and all player protections. Verify the optional provider and its toggle in a separate synthetic ClassicUO visit using the reviewed Free allowance only. Do not start the continuing shard for this visit.
+
 **Continuing test world, December 31.** Jeremy directed us to keep progress across visits and studies. Resume the newest successful save of the isolated world, with its identities, assets, settings and rotating backups intact. [World continuity](CONTINUITY.md) supersedes earlier instructions to start over from a frozen save or to replay an older backup as a routine check. Keep historical evidence, the original source and production separate.
 
 **Current disposable test policy, December 31.** [Jeremy’s direction](M4.md#m4-95--observe-healthy-tests-through-ordinary-fluctuations) supersedes the earlier growth stops, artificial timeouts and attempt ceilings for future local tests. Keep the measurements, historical results, isolation, real resource limits, liveness and integrity requirements. No change to game rules or production permissions.

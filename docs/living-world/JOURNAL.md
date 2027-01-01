@@ -3268,3 +3268,9 @@ lw472 recorded Alric and Torin at the same raised portal and landing, 2.522 seco
 ## 2027-01-01 10:15 UTC · M4-237 · G36 opens on the corrected build
 
 lw473 reopened G36 in place, matched all 400 profiles, grants, 871+633 links and 1,795 opening ledger rows. One publication, G37 with G36 previous and six slots G36–31. The stopped file check passed. Added 27 sales for 215g. First callback 629.58 ms, drain 1,711.19 ms, no clients. Keep first-save and connected evidence separate.
+
+## 2027-01-01 15:00 UTC · Release scope after M4-237
+
+Jeremy deferred independent blinded play and voluntary return at 08:53 CT on January 1. He required the optional Cloudflare Free check with a toggle at 08:56 and chose representative resident coverage at 08:57. The wider matrix is deferred. No deferred item earns a pass. The [checklist](M4-STATUS.md#release-decisions) retains player protections, fairness, responsiveness, save and recovery requirements. Preserve the historical reviews as recorded. G37 stays stopped.
+
+The approved local helper checked only the format of the existing Windows credential. [Cloudflare’s rates](https://developers.cloudflare.com/workers-ai/platform/pricing/) match the configured [Gemma model](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) at 9,091 input and 27,273 output neurons per million tokens. The worker reserves 12 neurons per attempt with 1,024 input and 64 output tokens. At preflight the January 1 UTC allowance had no review on file. No inference request, authentication or ClassicUO result at this step.
