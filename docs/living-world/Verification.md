@@ -2,7 +2,23 @@
 
 [Operator instructions](README.md) · [Expansion notes](release/Expansion-notes.md) · [M4-242 handoff](release/Handoff.md) · [Historical file register](release/Changes.csv)
 
-**Phase 13, January 1, 2027.** Candidate for local review. The deployment unit for a GitHub Desktop update is the full approved checkout. The ZIP described here is a reproducible comparison of changed runtime files against the stated base. It is insufficient by itself for an installation.
+The deployment unit for a GitHub Desktop update is the full approved checkout. The ZIP is a reproducible comparison of changed runtime files against the stated expansion base. It is insufficient by itself for an installation.
+
+## Daily cap update
+
+The candidate starts at `33f95a3fe7a3a1f21e4623664c8a5ccfdd708090` and retains all six map updates since `989ad846`. The only behavior change raises the shared daily attempt limit from 100 to 500. See [limits](README.md#limits-and-failure-handling) and [update and rollback](README.md#updating-the-daily-cap).
+
+The [selected manifest](../../ops/living-world/manifests/selected.json) overlays the same [accepted list](../../ops/living-world/manifests/accepted.json). Compared with the previous 612-member package, 609 files retain their hashes. The following three Windows file SHA-256 values change together. The previous hashes and unchanged executable hash are in the [Phase 13 tables](#runtime-bytes).
+
+| Windows file | Candidate SHA-256 |
+| --- | --- |
+| `ops/living-world/WorkersAI.py` | `7a91c53f9b26e5de1f719335f940297e387996f726c24e1f32cf0152662405a5` |
+| `Data/Scripts/Custom/Shardfolk/DialogueProvider.cs` | `84c5498deb01da3c12368d77a28ae3dcbe7a7f7336d77cf9fa8f84d62af0ff54` |
+| `docs/turn-based-combat/compatibility-register.csv` | `79126977b5d6f89995824624056caf86932019a8705cef9814bc4123d2d4340b` |
+
+The register uses the script's normalized LF source hash `48D54DB470AF8C1F38F8EE6B777E1FA321474E24870CE59DF58149FE2C74A7C9`. The script pins the helper bytes above. The new comparison ZIP `delta-70c84e285b52.zip` contains 612 members, 3,664,851 bytes, SHA-256 `70c84e285b5249f3e22c1b9296b736b5dc4fa27ec097d5eb8cbfdcff9db9da0b`.
+
+**Static review and packaging only.** The manifest uses [release.py](../../ops/living-world/release.py)'s inventory and ZIP format. Its `compile` field identifies inputs only. No verification scripts, helper, builds, tests, game processes or provider calls ran for this update. All results below describe earlier revisions.
 
 ## What changed after the accepted expansion
 
@@ -13,14 +29,14 @@
 | Accepted expansion | `d369748630fc65a3006fe3bda5d52aa14bc304a0` | Data tree `7412ece4039017f70e2c70c456f16ce851addcca` |
 | Archived history | [e93171b7](https://github.com/Nephtan/ConficturaUO/tree/e93171b736647f66777f40915da7a9fb1aafc587) | Historical source, all study references and [checklist](https://github.com/Nephtan/ConficturaUO/blob/e93171b736647f66777f40915da7a9fb1aafc587/docs/living-world/M4-STATUS.md) |
 | Integrated gameplay | `8cc59410` | Same accepted Data tree, 608 changes from base, exact accepted x64 program and runtime register |
-| Installed provider | `e6792d6d` | Current Data tree `62b6af378c553b92ef63481be803987185fc9136`. Only `DialogueProvider.cs` changed in Data versus the archive |
+| Installed provider | `e6792d6d` | Phase 13 Data tree `62b6af378c553b92ef63481be803987185fc9136`. Only `DialogueProvider.cs` changed in Data versus the archive |
 | Portable tooling | `e22d1675`, `efb0a1e7` and `7a464db2` | Delivery checks, profile switch, focused components and recovery. Documentation is maintained separately from the executable payload |
 
 The [five historical CSV registers](release/Technical-appendix.md) retain the accepted comparison. Read paths in those tables relative to the archived checkout, with repository access if required. Historical tools, private fixtures, running worlds, test logs and large receipts stay outside the curated update. The original [lw478 result](https://github.com/Nephtan/ConficturaUO/blob/e93171b736647f66777f40915da7a9fb1aafc587/docs/living-world/evidence/lw478.json.gz) is retained there. `Saves`, `Backups`, `ShardfolkState` and `Export/Shardfolk.tsv` stay out of version control.
 
 ### Runtime bytes
 
-The accepted [611-file list](../../ops/living-world/manifests/accepted.json) plus the [two replacements and one addition](../../ops/living-world/manifests/selected.json) define **612** files. Exactly **609** members remain byte-identical. Two are replaced and one is new. The first table below gives SHA-256 digests for the reproducible archives and common program. The next lists every changed or added member relative to the accepted archive.
+The accepted [611-file list](../../ops/living-world/manifests/accepted.json) plus the [Phase 13 selection at 33f95a3f](https://github.com/Nephtan/ConficturaUO/blob/33f95a3fe7a3a1f21e4623664c8a5ccfdd708090/ops/living-world/manifests/selected.json) define **612** files. Exactly **609** members remain byte-identical. Two are replaced and one is new. The first table below gives SHA-256 digests for the reproducible archives and common program. The next lists every changed or added member relative to the accepted archive.
 
 | File | SHA-256 |
 | --- | --- |
@@ -29,7 +45,7 @@ The accepted [611-file list](../../ops/living-world/manifests/accepted.json) plu
 | Root `ConficturaServer.exe`, AMD64 PE32+ | `ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2` |
 | `ConficturaServer.exe.config` | `d048758d79c6e1e10b3e38064132de82c9f1d055547fbbbc03badc2c7bde383a` |
 
-| Current member | Purpose | Windows file SHA-256 |
+| Phase 13 member at `33f95a3f` | Purpose | Windows file SHA-256 |
 | --- | --- | --- |
 | [DialogueProvider.cs](../../Data/Scripts/Custom/Shardfolk/DialogueProvider.cs) | Installed helper selection, digest check, process isolation and fallback | `1c54d35d6bfcdc51d95b3f871c7cf5f23ea6a0a76d3719065ea5411c09272bf5` |
 | [Combat register](../turn-based-combat/compatibility-register.csv) | One updated normalized script hash | `8be790a3f2860555e549c6108edcefe37513ed8c41dc35476fcfc2aa69b3191a` |

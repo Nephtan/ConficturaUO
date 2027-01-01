@@ -86,11 +86,21 @@ Ordinary replies keep normal speech range. The helper receives an approved ficti
 
 ### Limits and failure handling
 
-At the January 1 review the Free allocation was 10,000 neurons per UTC day. Each attempt reserves 12 before sending, even on cancellation or failure, based on a 1,024-input and 64-output token budget. The helper permits up to 100 attempts per UTC day, at most 1,200 reserved neurons, and stops earlier if the prepared baseline plus reservations would exceed 8,000. It shares a meter for this Cloudflare account under this Windows identity. It cannot see use by a different identity, device or app. Recheck plan and rates before re-enabling after a change.
+At the January 1 review the Free allocation was 10,000 neurons per UTC day. Each attempt reserves 12 before sending, even on cancellation or failure, based on a 1,024-input and 64-output token budget. The helper permits **up to 500 attempts per UTC day** across the shard, at most 6,000 reserved neurons. The prepared baseline plus reservations may never exceed 8,000. The meter is shared for this Cloudflare account under this Windows identity. It cannot see use by a different identity, device or app. Recheck plan and rates before re-enabling after a change.
+
+A baseline of 6,800 still allows only 100 attempts that day, leaving at most 99 after one reservation. A full 500 requires a baseline of 2,000 or less. The next UTC day starts at 00:00 UTC. The helper rolls the counters forward on the next successful meter transaction. Locks and retry deadlines still apply. Status shows the nominal maximum. The baseline and prior reservations determine how much remains.
 
 Only one request can be active. The bridge limits requests per visitor to one in ten seconds and per speaker to one in six. It stops waiting after four seconds. A busy or unavailable worker, a refusal, timeout or unsuitable suggestion uses local dialogue for a still-valid conversation. Leaving, losing eligibility or switching off discards stale work. There is no replay. A sent request may already count.
 
 For [Cloudflare errors](https://developers.cloudflare.com/workers-ai/platform/errors/), 429/3036 waits through the UTC day. Temporary capacity refusals take at least five minutes and respect longer `Retry-After` values up to one year. Credential denials, paid-model requirements and detected token overruns lock assistance pending review. Turn it off, check the plan, limits, worker hash, sign-in and credential privately. Confirm the cause is resolved before preparing again. If the meter is missing or damaged preserve it for inspection and stay local.
+
+### Updating the daily cap
+
+Use the [package hashes](Verification.md#daily-cap-update) before scheduling the update. Confirm the running program path and start time, installed files, Git revision and intended local profile. Startup module IDs cannot establish file hashes. If multiple processes use the installation, identify the listener and parent processes and account for every instance before maintenance. Hold on any unexplained difference. All instances must have exited before copying or pulling.
+
+After approval, use `[BotLlm off`, let active work finish and follow the [stopped-server procedure](#during-downtime) for the exact approved revision. Keep the same installation path, Windows identity, Python installation and newest meter. No new credential or `--prepare` is needed for this change. The running scripts pin the helper hash, so install the helper, script and register together and **restart once with `-nocache`**. The executable stays the same. Assistance starts off. Staff and players can opt back in as usual.
+
+**If assistance fails**, leave it off and continue with local dialogue. Preserve the newest meter across any rollback. The old helper validates the saved count against 100 **before** applying UTC rollover. A stored count above 100 blocks further reservations by that helper even after midnight. Keep assistance off until the matching 500-cap release is restored or the owner approves a recovery plan. Never rewind, reset or edit the meter to fit the old limit.
 
 ## Backups, recovery and rollback
 
