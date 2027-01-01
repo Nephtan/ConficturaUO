@@ -13,9 +13,9 @@ import matched
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw459"
+LABEL = "lw460"
 TREE = candidate_image.RECOVERY.tree
-REGISTRY = "4b182de8e414797305ccd575d4a5ea141470679164af69eb5e7c53654f3960b8"
+REGISTRY = "7615ed43508d17e402cd202608696cfd0a83062359ef0fe26f757dfe61bdddf0"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "night_return.py",

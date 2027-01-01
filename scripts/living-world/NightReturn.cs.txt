@@ -59,8 +59,11 @@ namespace LW
         // Normal region eligibility, including logout delay, applies to both destinations.
         private static void Place()
         {
-            BaseRegion inn = new BaseRegion("Test Inn", Map.Sosaria, 9000, new Rectangle2D(2987, 954, 34, 36));
-            inn.NoLogoutDelay = true;
+            // Both are XML regions. A dynamic region outranks even a higher-priority XML region.
+            XmlDocument xml = new XmlDocument();
+            xml.LoadXml("<region name='Test Inn' priority='9000'><logoutDelay active='false'/>" +
+                "<rect x='2987' y='954' width='34' height='36'/></region>");
+            BaseRegion inn = new BaseRegion(xml.DocumentElement, Map.Sosaria, null);
             inn.Register();
             Inn = inn;
             for (int dx = -4; dx <= 4 && Sites == null; ++dx)
@@ -79,8 +82,7 @@ namespace LW
                         Sites = candidates;
                 }
             }
-            Need(Sites != null, "street");
-            XmlDocument xml = new XmlDocument();
+            Need(Sites != null && inn.NoLogoutDelay, "street");
             xml.LoadXml(String.Format("<region name='Test Start' priority='9010'><rect x='{0}' y='{1}' width='1' height='1'/></region>",
                 Sites[4].X, Sites[4].Y));
             Excluded = new StartRegion(xml.DocumentElement, Map.Sosaria, null);

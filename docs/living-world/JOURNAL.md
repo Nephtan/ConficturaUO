@@ -3188,3 +3188,7 @@ In lw458 Orin listed ten iron for 6g and went offline. Nola bought the stack in 
 ## 2027-01-01 05:38 UTC · M4-217 · Trace the changed methods to their observations
 
 Mapped the 147 inv08 differences to 114 current entries and two shared replacements for 33 older keys. Compared current and inherited sources, 32 LivingWorld records, 43 prior case records, 52 session hashes and 29 distinct source archives. Two council records have sessions only. The administrator save and resurrection actions remain separate. Earlier foundry loads do not establish the new CantWalk assignment. This handoff makes no UI or gameplay claim from source identity alone. No lab or world movement.
+
+## 2027-01-01 06:09 UTC · M4-218 · Overlapping test regions prevented startup
+
+The empty party visit stopped in the test setup before a service pulse. Native dynamic regions outrank the test's XML exclusion. Both areas now use XML. No gameplay result, write or continuing-world change.
