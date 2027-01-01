@@ -83,6 +83,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 m_Fallen = false;
                 RemoveMemorial();
                 Hidden = false;
+                // The native refresh ran while Fallen still hid us from living bystanders.
+                SendIncomingPacket();
                 if (AIObject != null)
                     AIObject.Activate();
             }
