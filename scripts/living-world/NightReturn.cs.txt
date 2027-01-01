@@ -1,0 +1,427 @@
+// Only compiled into the sterile synthetic visit. No save or client from a real account.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Xml;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+using Server.Regions;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static int Boot, Entered, Left, Logged;
+        private static Point3D[] Sites;
+        private static DateTime Departed;
+        private static HenchmanFighterItem Contract;
+        private static Gold Payment;
+        private static Horse Ride;
+        private static Bandage Stock;
+        private static CharacterClone Previous;
+        private static Mobile PreviousMount;
+        private static Item PreviousPack, PreviousStock;
+        private static string Last;
+        private static bool Mounted, Mixed, Ready, Asked, Returned, Paid, SecondHire, Clear;
+        private static Region Inn, Excluded;
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static int Id(IEntity e)
+        {
+            return e == null ? 0 : e.Serial.Value;
+        }
+
+        // Normal region eligibility, including logout delay, applies to both destinations.
+        private static void Place()
+        {
+            BaseRegion inn = new BaseRegion("Test Inn", Map.Sosaria, 9000, new Rectangle2D(2987, 954, 34, 36));
+            inn.NoLogoutDelay = true;
+            inn.Register();
+            Inn = inn;
+            for (int dx = -4; dx <= 4 && Sites == null; ++dx)
+            {
+                for (int dy = -4; dy <= 4 && Sites == null; ++dy)
+                {
+                    int x = 3002 + dx, y = 973 + dy;
+                    Point3D[] candidates = { new Point3D(x, y, 0), new Point3D(x - 2, y + 2, 0),
+                        new Point3D(x + 1, y - 1, 0), new Point3D(x, y - 1, 0), new Point3D(x + 4, y + 4, 0) };
+                    bool good = true;
+                    foreach (Point3D p in candidates)
+                        good &= Map.Sosaria.CanFit(p, 16, true, false) &&
+                            Region.Find(p, Map.Sosaria) == Inn &&
+                            Map.Sosaria.LineOfSight(new Point3D(x, y, 14), new Point3D(p.X, p.Y, 14));
+                    if (good)
+                        Sites = candidates;
+                }
+            }
+            Need(Sites != null, "street");
+            XmlDocument xml = new XmlDocument();
+            xml.LoadXml(String.Format("<region name='Test Start' priority='9010'><rect x='{0}' y='{1}' width='1' height='1'/></region>",
+                Sites[4].X, Sites[4].Y));
+            Excluded = new StartRegion(xml.DocumentElement, Map.Sosaria, null);
+            Excluded.Register();
+            Need(Region.Find(Sites[4], Map.Sosaria) == Excluded, "start");
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 3, "initial");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24, "synthetic");
+                if (Boot == 0)
+                {
+                    Need(Accounts.GetAccount(id) == null, "duplicate");
+                    new Account(id, key);
+                }
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Place();
+            Session.Locked = 3;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy &&
+                ResidentRegistry.Count == 0, "sterile");
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && a.AccessLevel == AccessLevel.Player && !a.Banned &&
+                    a.Count == (Boot == 0 ? 0 : 1), "account");
+                Seats[i] = Boot == 0 ? Make(a, Names[i], Sites[i]) : a[0];
+                Need(Seats[i] != null && Seats[i].Player && Seats[i].Name == Names[i] &&
+                    Seats[i].AccessLevel == AccessLevel.Player, "player");
+            }
+            if (Boot == 0)
+            {
+                Seats[0].Backpack.DropItem(new Gold(196));
+                Contract = new HenchmanFighterItem();
+                Contract.HenchName = "Pip";
+                Contract.HenchTimer = 300;
+                Contract.HenchBandages = 7;
+                Payment = new Gold(25);
+                Seats[1].Backpack.AddItem(Contract);
+                Seats[1].Backpack.AddItem(Payment);
+                Seats[2].Skills.Anatomy.Base = 60.0;
+                Stock = new Bandage(3);
+                Seats[2].Backpack.AddItem(Stock);
+                Ride = new Horse();
+                Ride.MoveToWorld(Sites[3], Map.Sosaria);
+                Need(Ride.SetControlMaster(Seats[2]), "horse");
+                File.WriteAllLines("_lw/cast", new string[] { Id(Contract).ToString(), Id(Payment).ToString(),
+                    Id(Ride).ToString(), Id(Stock).ToString() });
+            }
+            string[] ids = File.ReadAllLines((Boot == 0 ? "_lw" : "_lw0") + "/cast");
+            Contract = World.FindItem(Int32.Parse(ids[0])) as HenchmanFighterItem;
+            Ride = World.FindMobile(Int32.Parse(ids[2])) as Horse;
+            Stock = World.FindItem(Int32.Parse(ids[3])) as Bandage;
+            Need(Ride != null && Ride.ControlMaster == Seats[2] && Stock != null &&
+                Stock.RootParent == Seats[2] && Contract != null && Contract.RootParent == Seats[1], "property");
+            Row("cast", Id(Seats[0]), Id(Seats[1]), Id(Seats[2]), Id(Contract), ids[1], Id(Ride),
+                Id(Stock), Stopwatch.Frequency, Boot);
+            for (int i = 0; i < Sites.Length; ++i)
+                Row("site", i, Sites[i].X, Sites[i].Y, Sites[i].Z);
+            Report("opening");
+            Session.Observed += Report;
+            if (Boot == 2)
+                return;
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            EventSink.Logout += delegate(LogoutEventArgs e)
+            {
+                Mobile m = e.Mobile;
+                int i = Array.IndexOf(Seats, m);
+                Need(i >= 0 && (Logged & (1 << i)) == 0, "logout");
+                Logged |= 1 << i;
+                Row("logout", i, m.Region == Inn, m.Region == Excluded, m.NetState == null, m.Mounted,
+                    CloneOfflinePlayerCharacters.IsValidRegion((PlayerMobile)m));
+            };
+            ResidentRegistry.Pause(false);
+            CompanionParty.Ordered += delegate(Mobile owner, Mobile body, string order)
+            {
+                Row("order", Id(owner), Id(body), order);
+                Report("command");
+            };
+            Core.Slice += Inspect;
+            Session.EarlyFinish = delegate { return Left == 7 && Logged == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            if (Boot == 0)
+                File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) == 0 && actor.Account[0] == actor &&
+                actor.Account.AccessLevel == AccessLevel.Player && actor.AccessLevel == AccessLevel.Player &&
+                actor.Region == Inn && actor.Map == Map.Sosaria && actor.NetState != null && actor.NetState.Running &&
+                actor.NetState.Unpack && actor.Player && Accounts.Count == 3, "login");
+            Entered |= 1 << index;
+            Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z, actor.Mounted, actor.Followers);
+            if (Boot == 1 && index == 0)
+                File.WriteAllText("_lw/start-voices", "1");
+            if (Entered != 7)
+                return;
+            if (Boot == 0)
+            {
+                Ride.MoveToWorld(Sites[3], Map.Sosaria);
+                Ride.ControlOrder = OrderType.Stay;
+            }
+            Report("ready");
+            if (Boot == 0)
+                File.WriteAllText("_lw/mount", "1");
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            Departed = DateTime.UtcNow;
+            if (index == 0)
+                File.WriteAllText("_lw/end-voices", "1");
+        }
+
+        private static CharacterClone Copy()
+        {
+            CharacterClone found = null;
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c == null || c.Deleted || c.Original != Seats[2])
+                    continue;
+                Need(found == null, "duplicate");
+                found = c;
+            }
+            return found;
+        }
+
+        private static HenchmanFighter Hire()
+        {
+            return Contract.HenchSerial == 0 ? null : World.FindMobile(Contract.HenchSerial) as HenchmanFighter;
+        }
+
+        private static int Mask(Party group, Mobile m, int value)
+        {
+            return m != null && group != null && group.Contains(m) ? value : 0;
+        }
+
+        private static void Report(string kind)
+        {
+            CharacterClone copy = Copy();
+            Mobile pupil = Seats[0], holder = Seats[1], original = Seats[2];
+            HenchmanFighter hire = Hire();
+            Party group = Party.Get(pupil);
+            int mask = Mask(group, pupil, 1) | Mask(group, holder, 2) | Mask(group, copy, 4) | Mask(group, hire, 8);
+            Row("group", kind, Entered, Left, Logged, mask, group == null ? 0 : group.Count,
+                group == null ? 0 : group.Candidates.Count, Id(group == null ? null : group.Leader),
+                pupil.Followers, holder.Followers, original.Followers, copy != null && CompanionParty.Guide(copy) == pupil,
+                ResidentRegistry.Paused);
+            Row("contract", kind, Id(Contract.RootParent as Mobile), Contract.Visible, Contract.HenchSerial,
+                Contract.HenchTimer, Contract.HenchBandages, Id(hire), hire == null ? 0 : hire.Fame,
+                hire == null ? 0 : hire.Hunger, hire == null ? 0 : hire.ControlSlots,
+                hire != null && hire.CompanionToken == Contract, hire != null && hire.IsStabled,
+                hire != null && HenchmanFunctions.Deployed(hire));
+            Row("funds", kind, Id(pupil.Backpack), pupil.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(pupil),
+                pupil.Skills.Anatomy.BaseFixedPoint, Id(holder.Backpack), holder.Backpack.GetAmount(typeof(Gold)),
+                Banker.GetBalance(holder), Id(original.Backpack), original.Backpack.GetAmount(typeof(Gold)),
+                Banker.GetBalance(original), original.Skills.Anatomy.BaseFixedPoint, Contract.HenchDead);
+            Row("rider", kind, Id(original.Mount as Mobile), Id(Ride.Rider), Id(Ride.ControlMaster),
+                Ride.Controlled, Ride.IsStabled, Id(Stock), Stock.Amount, Id(Stock.RootParent as Mobile),
+                original.Map == Map.Internal, original.NetState != null, original.BodyValue,
+                original.Account[0] == original);
+            if (copy != null)
+            {
+                Item wraps = copy.Backpack.FindItemByType(typeof(Bandage));
+                MountClone look = copy.Mount as MountClone;
+                Row("double", kind, Id(copy), Id(copy.Backpack), Id(wraps),
+                    wraps == null ? 0 : wraps.Amount, Id(look), look != null && look.Rider == copy &&
+                    look.ControlMaster == null && !look.Controlled && look.BodyValue == Ride.BodyValue,
+                    copy.ControlSlots, copy.Available, copy.Skills.Anatomy.BaseFixedPoint,
+                    copy.BodyValue, copy.X, copy.Y);
+                Row("state", kind, LocalTalk.Pending(copy), LocalTalk.Pending(pupil),
+                    CompanionParty.HasSeat(copy), copy.CheckTeachingMatch(pupil), copy.Alive, copy.Hidden);
+            }
+        }
+
+        public static void Answer(Mobile from, Mobile actor, string topic)
+        {
+            if (from == Seats[0] && actor == Previous)
+                Row("reply", Id(actor), topic);
+        }
+
+        public static void BeginReply(Mobile from, Mobile actor, string topic)
+        {
+            if (Boot == 1 && !Asked && actor == Previous && from == Seats[0] && actor != null)
+            {
+                Asked = true;
+                Row("pending", Id(actor), topic, LocalTalk.Pending(actor), LocalTalk.Pending(from));
+                File.WriteAllText("_lw/return", "1");
+            }
+        }
+
+        public static void Closed(Mobile actor, bool answered)
+        {
+            if (actor == Previous)
+                Row("closed", Id(actor), answered, LocalTalk.Pending(actor), LocalTalk.Pending(Seats[0]),
+                    Seats[2].NetState != null, actor.Deleted);
+        }
+
+        public static void Decision(Mobile owner, Mobile body, bool accept, bool refused)
+        {
+            Row("decision", Id(owner), Id(body), accept, refused);
+        }
+
+        private static void Inspect()
+        {
+            CharacterClone copy = Copy();
+            HenchmanFighter hire = Hire();
+            PlayerMobile pupil = (PlayerMobile)Seats[0];
+            PlayerMobile holder = (PlayerMobile)Seats[1];
+            PlayerMobile original = (PlayerMobile)Seats[2];
+            Party group = Party.Get(pupil);
+            if (copy != null && Previous == null && original.Map == Map.Internal)
+            {
+                Previous = copy;
+                PreviousMount = copy.Mount as Mobile;
+                PreviousPack = copy.Backpack;
+                PreviousStock = PreviousPack == null ? null : copy.Backpack.FindItemByType(typeof(Bandage));
+                Report("away");
+            }
+
+            string status = String.Join("/", Entered, Left, Logged, Id(hire), hire == null ? 0 : hire.Fame,
+                Contract.Visible, group == null ? 0 : group.Count, group == null ? 0 : group.Candidates.Count,
+                Id(copy), pupil.Skills.Anatomy.BaseFixedPoint, pupil.TrainingQuote != null, Asked);
+            if (status != Last)
+            {
+                Last = status;
+                Row("change", status);
+                Report("change");
+            }
+
+            if (Boot == 0 && !Mounted && Entered == 7 && Ride.Rider == original && Ride.Controlled)
+            {
+                Mounted = true;
+                Report("mounted");
+                File.WriteAllText("_lw/mounted", "1");
+            }
+            if (Boot == 0 && copy != null && Left == 4 && Logged == 4 && !Ready)
+            {
+                Ready = true;
+                File.WriteAllText("_lw/hire", "1");
+            }
+            if (Boot == 0 && Ready && hire != null && !File.Exists("_lw/deployed"))
+                File.WriteAllText("_lw/deployed", Id(hire).ToString());
+            if (Boot == 0 && !Paid && Ready && hire != null && Payment.Deleted && holder.Holding == null)
+            {
+                Paid = true;
+                Report("paid");
+                File.WriteAllText("_lw/paid", "1");
+            }
+            if (Boot == 0 && !Mixed && group != null && group.Count == 4 && hire != null && copy != null)
+            {
+                Mixed = true;
+                Report("mixed");
+            }
+            if (Boot != 1)
+                return;
+            if (!Ready && (Entered & 2) != 0 && Contract.Visible && Contract.HenchSerial == 0)
+            {
+                Ready = true;
+                Report("token");
+                File.WriteAllText("_lw/hire", "1");
+            }
+            if (!SecondHire && Ready && hire != null)
+            {
+                SecondHire = true;
+                Report("renewed");
+            }
+            if (Entered == 7 && !Returned)
+            {
+                Returned = true;
+                Report("returned");
+                Row("gone", Id(Previous), Previous != null && Previous.Deleted,
+                    PreviousMount != null && PreviousMount.Deleted, PreviousPack != null && PreviousPack.Deleted,
+                    PreviousStock != null && PreviousStock.Deleted, copy == null, LocalTalk.Pending(pupil),
+                    CompanionParty.HasSeat(Previous));
+                File.WriteAllText("_lw/present", "1");
+            }
+            if (Returned && SecondHire && !Clear && Left == 0 && File.Exists("_lw/continued"))
+            {
+                Clear = true;
+                // Move only the consenting synthetic protocol character onto the excluded test square.
+                original.MoveToWorld(Sites[4], Map.Sosaria);
+                Row("excluded", original.Region == Excluded, original.Mounted,
+                    CloneOfflinePlayerCharacters.IsValidRegion(original));
+                Report("continued");
+            }
+        }
+    }
+}
