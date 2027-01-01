@@ -3244,3 +3244,7 @@ Two public guards reached the event. All 432 guard aggression events passed the 
 ## 2027-01-01 08:46 UTC · M4-231 · Source comparison and earlier contested kills
 
 Rechecked the two x64 archives. Five scripts changed one helper each, with the register regenerated. The two filtered method signatures in those files match inv08. Eleven earlier session references and eight EF8 situations support the bounded road account. Separate the 68 assembly deaths with their own direct aggression awards from ordinary corpse sharing. No invader death in either recent visit. Kept the earlier suite and trial versions. No world boot or rule change.
+
+## 2027-01-01 08:56 UTC · M4-232 · Direct mechanical awards and player shares
+
+Five synthetic deaths on the selected package separated guard duty, a bystander, aggression without damage and shared credit. The native mechanical bonus predates this candidate. No change to gameplay. The first control stopped on an incorrect criminality assumption. See M4-232 for the exact totals, scope and receipt.

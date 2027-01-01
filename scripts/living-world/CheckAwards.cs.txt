@@ -1,0 +1,145 @@
+// Synthetic actors only. Exercise death dispatch without login, AI timers or a save.
+using System;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Items;
+using Server.Engines.PartySystem;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+
+internal static class CheckAwards
+{
+    private static void Need(bool ok, string phase)
+    {
+        if (!ok)
+            throw new InvalidOperationException(phase);
+    }
+
+    private static PlayerMobile Visitor(string label)
+    {
+        PlayerMobile p = new PlayerMobile();
+        p.Name = label;
+        p.Race = Race.Human;
+        p.Body = 400;
+        p.InitStats(70, 60, 45);
+        p.Player = true;
+        p.AccessLevel = AccessLevel.Player;
+        p.KarmaLocked = false;
+        p.AddItem(new Backpack());
+        return p;
+    }
+
+    private static void Place(Mobile m, int x, int y)
+    {
+        m.MoveToWorld(new Point3D(x, y, 0), Map.Sosaria);
+        m.Fame = m.Karma = 0;
+    }
+
+    private static bool Act(Mobile from, Mobile to, int damage)
+    {
+        Need(from.CanBeHarmful(to, false), "permission "+from.Name);
+        bool criminal = from.IsHarmfulCriminal(to);
+        Need(!criminal || (from is Overseer && to.Player && damage==0), "unexpected crime "+from.Name);
+        from.DoHarmful(to);
+        if (damage > 0)
+            to.Damage(damage, from);
+        return criminal;
+    }
+
+    private static string Scores(Mobile m)
+    {
+        return String.Join(",", m.Fame, m.Karma, m.Kills);
+    }
+
+    private static void Trial(string action, int x)
+    {
+        int y = 1000;
+        PlayerMobile original = Visitor("Original"), fighter = Visitor("Fighter");
+        PlayerMobile partner = Visitor("Ally"), viewer = Visitor("Viewer");
+        CharacterClone copy = new CharacterClone(original);
+        copy.Body = 400;
+        copy.Name = "Double";
+        copy.InitStats(70, 60, 45);
+        TownGuards guard = new TownGuards();
+        bool leader = action == "leader";
+        BaseCreature target = leader ? (BaseCreature)new LordBlackThornBot() : new Overseer();
+        Place(guard, x-1, y);
+        Place(fighter, x+1, y);
+        Place(partner, x+1, y+1);
+        Place(copy, x-1, y-1);
+        Place(viewer, x, y-1);
+        Place(target, x, y);
+        target.Fame = 1000;
+        target.Karma = -1000;
+        target.Hits = target.HitsMax;
+        Need(!target.NoKillAwards && !target.Summoned && !target.Controlled &&
+             (leader || !((BaseAssembly)target).Crafted), "target");
+        Need(viewer.Player && fighter.Player && partner.Player && !guard.Player && !copy.Player &&
+             copy.GetDamageMaster(target)==null && copy.ControlSlots==0 && original.Map==Map.Internal &&
+             Scores(original)=="0,0,0" && viewer.Party==null && viewer.InRange(target, 1), "roles");
+        // Force membership only. Test native award division, not invitation or combat AI.
+        Party party = new Party(fighter);
+        fighter.Party = party;
+        party.Add(partner);
+        party.Add(copy);
+        Need(Party.Get(fighter)==party && Party.Get(partner)==party && party.Count==3, "party");
+        int hp = target.Hits;
+        bool participated = action=="mixed" || leader;
+        bool crime = action=="defender" && Act(target, fighter, 0);
+        if (participated || action=="aggression")
+            Act(fighter, target, participated ? 40 : 0);
+        int credit = 0;
+        foreach (DamageEntry entry in target.DamageEntries)
+            if (entry.Damager==fighter)
+                credit += entry.DamageGiven;
+        Need(target.Hits==hp-credit && credit==(participated ? 40 : 0), "contribution");
+        int remaining = target.Hits;
+        Act(guard, target, remaining+1);
+        Corpse remains = target.Corpse as Corpse;
+        Need(target.Deleted && remains!=null && !remains.Deleted && remains.Owner==target, "dispatch "+action);
+        Need(remains.Aggressors.Count==(participated ? 1 : 0) &&
+            remains.Aggressors.Contains(fighter)==participated, "corpse "+action);
+        Need(!remains.Aggressors.Contains(viewer) && !remains.Aggressors.Contains(copy) &&
+            !remains.Aggressors.Contains(original) && !remains.Aggressors.Contains(guard), "other claim");
+        Console.WriteLine("award\t"+String.Join("\t", action, target.GetType().Name, credit,
+            remaining+1, remains.Aggressors.Count, Scores(fighter), Scores(partner),
+            Scores(copy), Scores(original), Scores(viewer), Scores(guard),
+            target.Fame, target.Karma, crime ? 1 : 0));
+        Need(Scores(original)=="0,0,0" && Scores(viewer)=="0,0,0" &&
+            Scores(copy)=="0,0,0" && copy.Original==original && original.Map==Map.Internal, "unearned "+action);
+    }
+
+    public static int Main()
+    {
+        try
+        {
+            Core.Assembly = typeof(Core).Assembly;
+            Need(IntPtr.Size==8 && Directory.GetCurrentDirectory()==Core.BaseDirectory &&
+                !Directory.Exists("Saves") && !Directory.Exists("ShardfolkState"), "empty root");
+            ScriptCompiler.Assemblies = new Assembly[] { typeof(Overseer).Assembly };
+            Core.DataDirectories.Add(Core.BaseDirectory);
+            MapDefinitions.Configure();
+            RaceDefinitions.Configure();
+            World.Load();
+            Corpse.Initialize();
+            NotorietyHandlers.Initialize();
+            Need(World.Mobiles.Count==0 && World.Items.Count==0, "empty start");
+            int x = 1000;
+            foreach (string name in new string[] {"guard","defender","aggression","mixed","leader"})
+            {
+                Trial(name, x);
+                x += 60;
+            }
+            Need(!Directory.Exists("Saves") && !Directory.Exists("ShardfolkState"), "writes");
+            Console.WriteLine("complete\t5");
+            return 0;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e.ToString());
+            return 1;
+        }
+    }
+}
