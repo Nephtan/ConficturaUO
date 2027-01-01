@@ -84,7 +84,7 @@ def prepare(lab, meta, env):
         meta["voiceHooks"][path] = [before,lab.sha(target)]
 
 
-def summary(meta):
+def summary(meta, closed=False):
     import check_machine
     assert __debug__ and meta["args"]["label"] == LABEL and meta["args"]["world"] == "empty"
     assert meta["args"]["arch"] == "x64" and meta["args"]["cold"] and meta["args"]["periods"] == 2
@@ -110,15 +110,16 @@ def summary(meta):
         pairs.verify(b["termsImage"], boots[min(i,1)]["pair"]["manifest"], first["pair"]["manifest"] if i else None)
         if i < 2:
             assert b["pair"]["sequence"] == i+1 and b["publication"]["people"] == i
+            assert b["strategies"] == ["parallel"] and check_machine.published(b)
         if i == 1:
             assert b["client"]["established"] and b["client"]["exit"] == 0 and not b["client"].get("watchdog")
         else:
             assert not b.get("client") and all(not v["clients"] for v in b["rows"])
     assert back["termsImage"] == cold["termsImage"]
-    return examine(rows)
+    return examine(rows, closed)
 
 
-def examine(boots):
+def examine(boots, closed=False):
     def all_of(seq, name):
         return [r for r in seq if r[0] == name]
 
@@ -141,7 +142,10 @@ def examine(boots):
     assert frequency > 0
     first, second = all_of(visit, "cross")
     assert first[2:] == [gate,player,start,exit_tile,"True","MovementReq","True","False"]
-    assert second[2:4] == [gate,resident] and second[5:] == [exit_tile,"True","Enter","False","True"]
+    # The sealed call-stack probe saw no named Enter frame. Keep that limitation.
+    # Cross runs inside the actual gate after MoveToWorld, before the arrival acknowledgement.
+    origin = "Other" if closed else "Enter"
+    assert second[2:4] == [gate,resident] and second[5:] == [exit_tile,"True",origin,"False","True"]
     m,x,y,z = step(second[4])
     assert m == 1 and max(abs(x-3520),abs(y-3308)) == 1 and abs(z-17) > 16
     passages = all_of(visit, "passage")
@@ -162,6 +166,9 @@ def examine(boots):
     timeline = [seated,first,plan] + passages[1:-1] + [second,landed,charge]
     assert all(visit.index(a) < visit.index(b) for a,b in zip(timeline,timeline[1:]))
     assert visit.index(out) > visit.index(landed)
+    if closed:
+        assert plan[7] == "1/3520/3311/0" and second[4] == start and landed[6] == "1/2999/1029/0"
+        assert out[6] == "True" and visit.index(out) > visit.index(charge)
     readings = [
         ["0","0","0","0","False","False"], ["1","1",counter,"0","False","True"],
         ["2","1",counter,"0","True","True"]]
@@ -207,9 +214,36 @@ def examine(boots):
                 assert people[0][7] == "1/3520/3310/0"
             else:
                 assert people[0][7] == all_of(visit,"mage")[-1][7]
-    return dict(stair=17, stand=second[4], occupied=len(passages)==3,
+    return dict(stair=17, stand=second[4], occupied=len(passages)==3, residentFrame=origin,
                 elapsedMs=round(1000*(int(second[1])-int(first[1]))/frequency,3),
                 price=price, pack=100-price, bank=7, readerBefore=[False,True], coldFiles=66)
+
+
+def controls(meta):
+    from copy import deepcopy
+    changes = [
+        (1, "reader", 0, 6, "True"), (2, "reader", 0, 7, "False"),
+        (1, "route", 0, 7, "16"), (1, "route", 0, 10, "True"),
+        (1, "cross", 0, 7, "Other"), (1, "cross", 1, 7, "MovementReq"),
+        (1, "cross", 1, 2, "0"), (1, "cross", 1, 4, "1/3520/3310/0"),
+        (1, "cross", 1, 8, "True"), (1, "passage", 1, 7, "1/2998/1030/0"),
+        (1, "passage", 0, 8, "False"), (1, "party", 1, 2, "True"),
+        (1, "charge", 0, 8, "False"), (1, "charge", 0, 4, "0"),
+        (1, "charge", 0, 6, "4"), (2, "cut", 0, 6, "100"),
+        (2, "stock", 0, 9, "0"), (2, "stock", 0, 10, "0"),
+        (2, "mage", -1, 4, "0"), (2, "mage", -1, 9, "True")]
+    rows = [[s.split("\t") for s in b["voices"]] for b in meta["boots"]]
+    for i, kind, occurrence, field, value in changes:
+        trial = deepcopy(rows)
+        row = [r for r in trial[i] if r[0] == kind][occurrence]
+        assert row[field] != value
+        row[field] = value
+        try:
+            examine(trial, closed=True)
+        except AssertionError:
+            continue
+        raise AssertionError((i, kind, occurrence, field))
+    return len(changes)
 
 
 if __name__=="__main__":
@@ -227,5 +261,10 @@ if __name__=="__main__":
     for path, pins in meta["voiceHooks"].items():
         assert any([sha256(v).hexdigest(),sha256(observe(path,v)).hexdigest()]==pins
                    for v in source("Data/Scripts/"+path))
-    assert meta["success"] and summary(meta)==meta["terms"]
-    print(sha256(raw).hexdigest(),meta["terms"])
+    import check_machine
+    assert sha256(raw).hexdigest() == "4320f174792e674bd512a46de3cb0d63cdbc86e5d3de91e346767020c3485efe"
+    assert meta["head"] == "dffa5b87784b2f3e2710b40db06f3c180ad29306"
+    assert not meta["success"] and meta["failure"] == "AssertionError" and "terms" not in meta
+    assert not check_machine.check(meta)
+    print("Original assertion failed. Physical observations", summary(meta, closed=True))
+    print("Rejected mutations", controls(meta))

@@ -3260,3 +3260,7 @@ Reconciled 23 retained records, twelve session references in eight directed case
 ## 2027-01-01 09:48 UTC · M4-235 · Release evidence on the corrected party build
 
 The corrected package review is fixed at d74f8029. Its 178 files link the existing 56 obligations, 91 actions and 69 source entries. All 598 earlier receipts matched. Twelve negative checks rejected changed records and false credit. The 10% elapsed diagnostic remains failed. The surviving connected stair and old foundry reader questions are separate from the continuing G36 world. QA retains certification. No client, server or save access.
+
+## 2027-01-01 10:05 UTC · M4-236 · A party crosses the ladder and buys the saved ingot
+
+lw472 recorded Alric and Torin at the same raised portal and landing, 2.522 seconds apart. The v0 counter loaded stationary before AI, charged 5g and surrendered the same ingot. G2 retained the pack, ingot and all 66 files. Preserve success=false for the missing Enter stack frame. The separate reader checks the physical travel events and rejected 20 altered observations. M4-217 counts retain their original revision. The older citations for Acquaintance.Save now match by method and lw466 matches the later file. G36 untouched.

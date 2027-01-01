@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T09:48:13Z",
-  "resume": "Resolve only the stepped companion passage and opt-in IronCounter reader coverage. Preserve G36 or its latest verified successor. Keep the provider off. QA owns certification. Unbriefed independent play and the disposition of broader historical comparisons and the Free check need owner direction.",
+  "updated": "2027-01-01T10:05:58Z",
+  "resume": "Continue only from G36 or its newest verified successor. Capture the first ordinary cold opening after the party correction without a reset. Keep the provider off. QA owns acceptance. Owner scope still covers independent observation and return, external dialogue and older exhaustive comparisons.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -715,7 +715,8 @@
         "M4-215",
         "M4-216",
         "M4-224",
-        "M4-233"
+        "M4-233",
+        "M4-236"
       ]
     },
     {
@@ -916,7 +917,8 @@
         "M4-226",
         "M4-231",
         "M4-232",
-        "M4-234"
+        "M4-234",
+        "M4-236"
       ]
     },
     {
@@ -1062,7 +1064,8 @@
         "M4-231",
         "M4-232",
         "M4-233",
-        "M4-235"
+        "M4-235",
+        "M4-236"
       ]
     },
     {
@@ -2085,7 +2088,8 @@
         "M4-210",
         "M4-212",
         "M4-216",
-        "M4-233"
+        "M4-233",
+        "M4-236"
       ]
     },
     "professionLivelihoods": {
@@ -2849,7 +2853,8 @@
         "M4-226",
         "M4-231",
         "M4-232",
-        "M4-234"
+        "M4-234",
+        "M4-236"
       ]
     },
     "cloudflareFreeLive": {
@@ -2971,7 +2976,8 @@
         "M4-226",
         "M4-229",
         "M4-230",
-        "M4-233"
+        "M4-233",
+        "M4-236"
       ]
     },
     "regressionSuites": {
@@ -3755,7 +3761,8 @@
         "M4-227",
         "M4-231",
         "M4-234",
-        "M4-235"
+        "M4-235",
+        "M4-236"
       ]
     },
     "sourceFreeze": {
@@ -17126,6 +17133,16 @@
         "m4-235-interactions.tsv"
       ],
       "revision": "d74f80293c4bab9fa9587391c23c3c63d275e988",
+      "release": false
+    },
+    "M4-236": {
+      "utc": "2027-01-01T10:05:58Z",
+      "summary": "A party crosses the ladder and buys the saved ingot",
+      "receipts": [
+        "lw472.json.gz"
+      ],
+      "revision": "dffa5b87784b2f3e2710b40db06f3c180ad29306",
+      "raw": "4320f174792e674bd512a46de3cb0d63cdbc86e5d3de91e346767020c3485efe",
       "release": false
     }
   }
