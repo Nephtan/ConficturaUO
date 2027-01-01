@@ -41,6 +41,11 @@ namespace Server.Custom.Confictura.Shardfolk
         private static string Last = "local";
         internal static event Action<string, int> Observed;
 
+        private static string WorkerPath(string mode)
+        {
+            return mode == "workers-free" ? Root + @"\LivingWorldFree\worker.py" : Root + @"\Dialogue\worker.py";
+        }
+
         internal static void Open()
         {
             string mode = Environment.GetEnvironmentVariable("SF_DIALOGUE_MODE");
@@ -53,7 +58,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 !File.Exists(Path.Combine(run, @"_lab\synthetic.dpapi")) || File.Exists(Path.Combine(run, @"_lab\origin")) ||
                 Environment.GetEnvironmentVariable("SF_LAB_FIXTURE") != "synthetic" ||
                 python != @"C:\Python313\python.exe" || !File.Exists(python) ||
-                !File.Exists(Root + @"\Dialogue\worker.py"))
+                !File.Exists(WorkerPath(mode)))
                 return;
 
             Python = python;
@@ -301,7 +306,7 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (work.Cancelled || Elapsed(work) >= 4000)
                     return;
                 ProcessStartInfo info = new ProcessStartInfo(Python,
-                    "-I -S -B \"" + Root + "\\Dialogue\\worker.py\"");
+                    "-I -S -B \"" + WorkerPath(Mode) + "\"");
                 info.WorkingDirectory = Root;
                 info.UseShellExecute = false;
                 info.CreateNoWindow = true;

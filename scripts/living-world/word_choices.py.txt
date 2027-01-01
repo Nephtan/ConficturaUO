@@ -1,0 +1,38 @@
+# This function is included verbatim in the supervised LivingWorld Free worker.
+# The original prompt validates the entire frame and supplies the only question.
+def guided_prompt(line):
+    from voices import ROLES, VOCAB
+    data = json.loads(prompt(line))
+    role, topic, scene, detail = line.split('|')
+    alias, job, images = ROLES[role]
+    cues = images.replace(',', '')
+    topics = {
+        'Joy': cues,
+        'Sound': 'sound singing laughter hearing bells',
+        'Taste': 'bread apples cheese honey soup stew tea',
+        'Rest': 'sitting resting evening hearth reading watching',
+        'Journey': 'road stars trail walking journey',
+        'Craft': 'work hands tools shaping craft',
+        'Song': 'music songs melody singing',
+        'Company': 'friends laughter stories company',
+        'Season': 'winter spring summer autumn',
+        'Wish': 'stars dreams home friends',
+        'Scent': 'smell scent aroma',
+        'Tale': 'tales stories legends',
+        'Why': cues,
+    }
+    focus = topics[topic] if detail == '-' else detail
+    other = ('a an the my of on in by with at and after near under around over '
+             'warm soft bright gentle quiet first fresh sweet light cold '
+             'evening morning fire air rain together hearing sharing seeing ' + cues)
+    options = ' '.join(w for w in dict.fromkeys(other.split()) if w not in focus.split())
+    insist(set((focus + ' ' + options).split()) <= VOCAB, 'input')
+    instruction = (
+        f'You are {alias}, a {job}. Mood {scene.lower()}. Write one sensory preference. '
+        'Start exactly with I love or I enjoy. Add 4 to 8 lowercase words, then a period. '
+        'No names, commands, advice, prices, game facts, quotes or other text. '
+        f'Include a word from [{focus}]. Use ONLY these extra words [{options}].'
+    )
+    insist(len(instruction) + len(data['messages'][1]['content']) <= 600, 'input')
+    data['messages'][0]['content'] = instruction
+    return json.dumps(data, ensure_ascii=True, separators=(',', ':')).encode('ascii')
