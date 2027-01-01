@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T00:13:58Z",
-  "resume": "G33 is current. Address the silent response immediately following a greeting and verify the changed conversation on synthetic clients. Keep the 10% elapsed result visible for QA.",
+  "updated": "2027-01-01T00:19:43Z",
+  "resume": "M4 in progress. Implement persistent player corpses, ghost travel and current-death aid. Verify the changed paths and conversation pacing in isolated cases. Preserve G33 and advance only from its newest confirmed descendant.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -109,7 +109,8 @@
         "M4-187",
         "M4-193",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-198"
       ]
     },
     {
@@ -730,7 +731,8 @@
         "M4-141",
         "M4-142",
         "M4-167",
-        "M4-180"
+        "M4-180",
+        "M4-198"
       ]
     },
     {
@@ -798,7 +800,8 @@
         "M4-191",
         "M4-192",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-198"
       ]
     },
     {
@@ -942,7 +945,8 @@
         "M4-179",
         "M4-180",
         "M4-185",
-        "M4-192"
+        "M4-192",
+        "M4-198"
       ]
     },
     {
@@ -1227,7 +1231,8 @@
         "M4-187",
         "M4-193",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-198"
       ]
     },
     "projectTruth": {
@@ -2472,7 +2477,8 @@
         "M4-141",
         "M4-142",
         "M4-167",
-        "M4-180"
+        "M4-180",
+        "M4-198"
       ]
     },
     "realHuntParity": {
@@ -2571,7 +2577,8 @@
         "M4-191",
         "M4-192",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-198"
       ]
     },
     "allHenchmen": {
@@ -2711,7 +2718,8 @@
         "M4-163",
         "M4-164",
         "M4-180",
-        "M4-192"
+        "M4-192",
+        "M4-198"
       ]
     },
     "regressionSuites": {
@@ -16412,6 +16420,13 @@
       "receipts": [
         "m4-197-stock.json",
         "lw442.json.gz"
+      ]
+    },
+    "M4-198": {
+      "utc": "2027-01-01T00:19:43Z",
+      "summary": "Claiming a body and asking a follow-up",
+      "receipts": [
+        "m4-198-stock.json"
       ]
     }
   }

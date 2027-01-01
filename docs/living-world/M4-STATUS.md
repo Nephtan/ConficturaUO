@@ -2,6 +2,8 @@
 
 **Milestone 4 remains open.** A player has walked around a busy Britain, traded with a resident and helped a fallen resident in separate local visits. The [three-client comparison](M4.md#m4-189--three-clients-through-thirty-warm-saves) met the warm save target. [The revised route work](M4.md#m4-196--time-between-updates-and-time-players-waited) brought ping inside the limit. Elapsed update time still missed it. Slow inputs during saves remain important. A private test result does not change production.
 
+**New recovery rules are open.** [M4-198](M4.md#m4-198--claiming-a-body-and-asking-a-follow-up) supersedes timed marker expiry and stationary hidden patients. Keep the prior tests for the portions that still apply. Verify ghost travel, persistent property, voluntary player return, current-death targeting, competing aid and the revised conversation pace on isolated copies.
+
 ## What players have seen
 
 - An ordinary visitor [sold four bandages for 8g](M4.md#m4-124--mira-paid-an-ordinary-player-for-the-missing-bandages) directly to a resident. Rejecting the short stack and declining the review left custody unchanged. One confirmed transaction survived reopening.

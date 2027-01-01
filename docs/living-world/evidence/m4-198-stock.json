@@ -1,0 +1,24 @@
+{
+  "assembly": "5e903015d8c5968e292dfc51a9d637580bec171390e69ab6ce543a043baf575a",
+  "changed": {
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs": "547bd2fd581b67e85de9bd21f042a7ad09439e31712742ea4e0657e504acfb61",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs": "d1e75cc9adb8d39b13e845f0342201abe6fd6abb44ce63345b4388c460d6fd59",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs": "2a57bc08169f350b63d6d1689c7fcf94c49eb01a13f5d412f180609f82ff9007",
+    "Data/Scripts/Custom/Shardfolk/CompanionLife.cs": "edc0549aed1a89de58b90a9cc5df3213a346327794abdeb912506a5ff2041720",
+    "Data/Scripts/Custom/Shardfolk/LocalTalk.cs": "a858bda676316eafc58995a0cc7d439417137effe110c81b5d389515d4aefb6a",
+    "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs": "b1c95e289b85671d2d0a99eac48a834975322217ebbc99d8d710579448cef1c8",
+    "Data/Scripts/Custom/Shardfolk/SocialTalk.cs": "9ece1118d35624a37b1cbc60f3a253d06badb66495292eadf00ec6d9f3efef2d"
+  },
+  "compiler": {},
+  "core": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "diagnostics": 0,
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "register": "8aaf502e9411d94e33e63e37ac0c9dc50395f47e81381d0fdac330b7d1aeaea6",
+  "scripts": {
+    "bytes": 61795301,
+    "files": 6770,
+    "sha256": "854d4d1fd82a333d20b56283d00ca0fe07b30a1afb4343a977d7e50c30145f69"
+  },
+  "serialization": 0
+}

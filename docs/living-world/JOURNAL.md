@@ -3108,3 +3108,7 @@ Reused four sealed comparisons. The revised elapsed indicator failed. Among 340 
 ## 2027-01-01 00:13 UTC · M4-197 · G33 and daylight walks by existing doubles
 
 Upgraded seven reviewed code inputs around G32 and verified one forward save. Of 871 existing doubles, 49 used the restored opening point and 46 walked. All 227 eligible retained non-human forms were already correct. Only one added double reached a host. G33 retained all 400 residents, 1,504 linked doubles, updated ledger and six paired slots.
+
+## 2027-01-01 00:19 UTC · M4-198 · Claiming a body and asking a follow-up
+
+Recorded the updated recovery rules. Stock compilation passed for 415b8e19. Connected follow-up and changed death behavior remain open. The evolving world is untouched.
