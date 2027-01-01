@@ -45,3 +45,7 @@ Use `python -B -X utf8 scripts/living-world/check_turnover.py --roles` for the [
 ## First forward save
 
 [G32 succeeded](M4.md#m4-191--forward-from-g31-with-one-native-save). The installation now owns its saved world. Continue in place from the latest verified publication. The recorded G31 handoff and the separate controlled comparisons are historical. Keep the running installation even if an export or a later check fails.
+
+## Continuing after the script update
+
+[G33 succeeded](M4.md#m4-197--existing-doubles-walk-near-their-saved-positions). Use the newest verified CURRENT and its corresponding installation, including the exact four runtime configuration overrides. The [G32 program transfer](../../scripts/living-world/world_patch.py) preserves the previous **code only** in the protected Program-before-G33 directory. This directory contains no save to restore. A partial installation must be reconciled against its two program inventories before any further startup. Preserve the most recent published pair and backups independently of that work. The 16 sector centers are local activity instrumentation for this observation.

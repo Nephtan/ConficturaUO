@@ -1,0 +1,31 @@
+{
+  "assembly": "2872e7b1c3e5f95dfbb2511ec8b2272129375c0558b795530fbbe9b48da5e56b",
+  "changed": {
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs": "547bd2fd581b67e85de9bd21f042a7ad09439e31712742ea4e0657e504acfb61",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs": "d1e75cc9adb8d39b13e845f0342201abe6fd6abb44ce63345b4388c460d6fd59",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs": "2a57bc08169f350b63d6d1689c7fcf94c49eb01a13f5d412f180609f82ff9007",
+    "Data/Scripts/Custom/Shardfolk/CompanionLife.cs": "edc0549aed1a89de58b90a9cc5df3213a346327794abdeb912506a5ff2041720",
+    "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs": "b1c95e289b85671d2d0a99eac48a834975322217ebbc99d8d710579448cef1c8"
+  },
+  "compiler": {},
+  "core": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "diagnostics": 0,
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "register": "22d56ac3fd04218ce2c377829aa599511585c21c88d8ffdaf4e4efdb9eea02aa",
+  "scripts": {
+    "bytes": 61794155,
+    "files": 6770,
+    "sha256": "8fd72aadd83dad57cf6554e2f9672524073372ab709d0b33f879822e441dcd22"
+  },
+  "serialization": 0,
+  "source": "aea3a74bb64d24da5d6923f245d8ecd74164a8bd",
+  "data": "fed906e0383b17acfd8348f8711c13719a98da6e",
+  "files": 6777,
+  "command": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "scope": "Uninstrumented x64 compile with listed script delta against M4-186. No service or private data."
+}

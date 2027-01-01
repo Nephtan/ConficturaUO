@@ -3104,3 +3104,7 @@ At bab0668c the stock compiler passed. lw441 showed 172 incorrect effective copi
 ## 2027-01-01 00:02 UTC · M4-196 · Player response during the main loop wait
 
 Reused four sealed comparisons. The revised elapsed indicator failed. Among 340 inputs sent after waiting already exceeded the target the remaining wait p95 was 0.41 ms. Of 31 answers at least 150 ms after schedule, 30 overlapped a save callback. Keep the skipped input, slower tail versus lw434 and pending capacity review visible.
+
+## 2027-01-01 00:13 UTC · M4-197 · G33 and daylight walks by existing doubles
+
+Upgraded seven reviewed code inputs around G32 and verified one forward save. Of 871 existing doubles, 49 used the restored opening point and 46 walked. All 227 eligible retained non-human forms were already correct. Only one added double reached a host. G33 retained all 400 residents, 1,504 linked doubles, updated ledger and six paired slots.
