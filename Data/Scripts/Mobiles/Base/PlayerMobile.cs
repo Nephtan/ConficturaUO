@@ -3287,8 +3287,12 @@ namespace Server.Mobiles
             return res;
         }
 
+        // Session-local identity for deferred aid, including deaths with no corpse.
+        internal int DeathSequence { get; private set; }
+
         public override void OnDeath(Container c)
         {
+            ++DeathSequence;
             if (m_NonAutoreinsuredItems > 0)
             {
                 SendLocalizedMessage(1061115);
@@ -5332,12 +5336,6 @@ namespace Server.Mobiles
 
         public override bool CanSee(Mobile m)
         {
-            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
-                m as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
-            if ((copy != null && copy.Fallen) ||
-                (AccessLevel == AccessLevel.Player && m != this &&
-                    Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m) && !m.Alive))
-                return false;
 
             if (m is CharacterStatue)
                 ((CharacterStatue)m).OnRequestedAnimation(this);

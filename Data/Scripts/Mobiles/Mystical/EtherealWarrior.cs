@@ -91,7 +91,7 @@ namespace Server.Mobiles
                             else
                             {
                                 from.CloseGump(typeof(ResurrectGump));
-                                from.SendGump(new ResurrectGump(from, ResurrectMessage.Healer));
+                                from.SendGump(new ResurrectGump(from, this, 4, null));
                             }
                         }
                     }

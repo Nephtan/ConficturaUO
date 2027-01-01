@@ -72,7 +72,11 @@ namespace Server.Mobiles
             m.FixedEffect(0x376A, 10, 16);
 
             m.CloseGump(typeof(ResurrectCostGump));
-            m.SendGump(new ResurrectCostGump(m, 1));
+            m.SendGump(new ResurrectCostGump(m, 1, null, delegate(Mobile ghost)
+            {
+                return !Deleted && Alive && !ghost.Frozen && Map == ghost.Map && InRange(ghost, 6) &&
+                    InLOS(ghost) && CanAttend(ghost);
+            }));
         }
 
         public virtual void OfferHeal(PlayerMobile m)

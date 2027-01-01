@@ -57,7 +57,7 @@ namespace Server.Spells.Chivalry
             if (CheckSequence())
             {
                 List<Mobile> targets = new List<Mobile>();
-                Dictionary<Mobile, DoubleTombstone> fallen = new Dictionary<Mobile, DoubleTombstone>();
+                Dictionary<Mobile, Item> fallen = new Dictionary<Mobile, Item>();
 
                 IPooledEnumerable eable = Caster.GetMobilesInRange(3); // TODO: Validate range
 
@@ -68,14 +68,14 @@ namespace Server.Spells.Chivalry
                         if (m is BaseCreature && ((BaseCreature)m).IsAnimatedDead)
                             continue;
 
-                        CharacterClone copy = m as CharacterClone;
-                        ResidentMobile resident = m as ResidentMobile;
-                        if ((copy != null && copy.Fallen) || (resident != null && !resident.Alive && resident.MemorialSerial != 0))
+                        if (!m.Alive)
                         {
-                            DoubleTombstone marker = resident != null ? resident.Memorial : copy.Memorial;
-                            if (marker == null || marker.Patient(Caster, 3) != m || fallen.ContainsKey(m))
-                                continue;
-                            fallen.Add(m, marker);
+                            if (ResurrectionTarget.CanAid(m, Caster, 3, null) && !fallen.ContainsKey(m))
+                            {
+                                targets.Add(m);
+                                fallen.Add(m, null);
+                            }
+                            continue;
                         }
 
                         if (
@@ -90,6 +90,29 @@ namespace Server.Spells.Chivalry
                 finally
                 {
                     eable.Free();
+                }
+
+                // One resurrection roll per death, even with both ghost and body nearby.
+                // A distant ghost must not supply reach or consent for a second patient.
+                IPooledEnumerable sites = Caster.GetItemsInRange(3);
+                try
+                {
+                    foreach (Item item in sites)
+                    {
+                        Item site = ResurrectionTarget.Site(item);
+                        if (site == null)
+                            continue;
+                        Mobile patient = ResurrectionTarget.Patient(Caster, 3, site);
+                        if (patient != null && !fallen.ContainsKey(patient) && ResurrectionTarget.CanReturn(patient, site))
+                        {
+                            targets.Add(patient);
+                            fallen.Add(patient, site);
+                        }
+                    }
+                }
+                finally
+                {
+                    sites.Free();
                 }
 
                 Caster.PlaySound(0x244);
@@ -116,7 +139,7 @@ namespace Server.Spells.Chivalry
                         if (resChance > Utility.RandomDouble())
                         {
                             m.FixedParticles(0x375A, 1, 15, 5005, 5, 3, EffectLayer.Head);
-                            DoubleTombstone marker;
+                            Item marker;
                             fallen.TryGetValue(m, out marker);
                             if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 3, marker))
                                 continue;

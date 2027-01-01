@@ -32,7 +32,7 @@ namespace Server.Spells.Elementalism
             Target(m, null);
         }
 
-        private void Target(Mobile m, DoubleTombstone marker)
+        private void Target(Mobile m, Item marker)
         {
             string elm = ElementalSpell.GetElement(Caster);
             string orb = "air";
@@ -108,18 +108,18 @@ namespace Server.Spells.Elementalism
             {
                 Caster.SendLocalizedMessage(501041); // Target is not dead.
             }
-            else if (!Caster.InRange(m, 2))
+            else if (!ResurrectionTarget.InRange(Caster, m, 2, marker))
             {
                 Caster.SendLocalizedMessage(501042); // Target is not close enough.
             }
-            else if (!DoubleTombstone.Fits(m, marker))
+            else if (!ResurrectionTarget.Fits(m, marker))
             {
                 Caster.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if ((m is PlayerMobile || marker != null) && CheckBSequence(m, true, marker))
+            else if (ResurrectionTarget.Subject(m) && CheckBSequence(m, true, marker))
             {
-                SpellHelper.Turn(Caster, m);
+                SpellHelper.Turn(Caster, (IPoint3D)marker ?? m);
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x3039, 10, 16, hue, 0);
@@ -129,7 +129,7 @@ namespace Server.Spells.Elementalism
             else if (marker == null && m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
             {
                 BaseCreature pet = (BaseCreature)m;
-                SpellHelper.Turn(Caster, m);
+                SpellHelper.Turn(Caster, (IPoint3D)marker ?? m);
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x3039, 10, 16, hue, 0);
@@ -224,10 +224,10 @@ namespace Server.Spells.Elementalism
 
             protected override void OnTarget(Mobile from, object o)
             {
-                DoubleTombstone marker = o as DoubleTombstone;
+                Item marker = ResurrectionTarget.Site(o);
                 if (marker != null)
                 {
-                    Mobile patient = marker.Aim(from, 1);
+                    Mobile patient = ResurrectionTarget.Aim(from, 1, marker);
                     if (patient != null)
                         m_Owner.Target(patient, marker);
                 }

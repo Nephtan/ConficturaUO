@@ -60,7 +60,7 @@ namespace Server.Items
             Target(m, from, potion, null);
         }
 
-        private void Target(Mobile m, Mobile from, ResurrectPotion potion, DoubleTombstone marker)
+        private void Target(Mobile m, Mobile from, ResurrectPotion potion, Item marker)
         {
             if (marker == null && !from.CanSee(m))
             {
@@ -74,19 +74,18 @@ namespace Server.Items
             {
                 from.SendLocalizedMessage(501041); // Target is not dead.
             }
-            else if (!from.InRange(m, 2))
+            else if (!ResurrectionTarget.InRange(from, m, 2, marker))
             {
                 from.SendLocalizedMessage(501042); // Target is not close enough.
             }
-            else if (!DoubleTombstone.Fits(m, marker))
+            else if (!ResurrectionTarget.Fits(m, marker))
             {
                 from.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile || marker != null)
+            else if (ResurrectionTarget.Subject(m))
             {
-                if ((marker != null || m is Server.Custom.Confictura.Shardfolk.ResidentMobile) &&
-                    (potion != this || !Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion)))
+                if (potion != this || !Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion))
                 {
                     if (marker != null)
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, marker);
@@ -206,10 +205,10 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object o)
             {
-                DoubleTombstone marker = o as DoubleTombstone;
+                Item marker = ResurrectionTarget.Site(o);
                 if (marker != null)
                 {
-                    Mobile patient = marker.Aim(from, 1);
+                    Mobile patient = ResurrectionTarget.Aim(from, 1, marker);
                     if (patient != null)
                         m_Potion.Target(patient, from, m_Potion, marker);
                 }

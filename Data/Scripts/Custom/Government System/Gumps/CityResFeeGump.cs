@@ -80,9 +80,9 @@ namespace Server.Gumps
             from.SendGump(new ResurrectCostGump(from, 2, this));
         }
 
-        internal void Accept(PlayerMobile from)
+        internal void Accept(PlayerMobile from, RevivalChoice offer, int choice)
         {
-            if (!Valid(from) || !Terms.Revive(from, m_City))
+            if (!Valid(from) || !Terms.Revive(from, m_City, offer, choice))
             {
                 if (!from.Alive)
                     from.SendMessage("You remain a ghost. Nothing was charged. Request a new offer at the stone.");

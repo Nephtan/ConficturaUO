@@ -164,7 +164,7 @@ namespace Server.Items
         }
 
         // A hired henchman's paid supply is recorded on its contract.
-        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage, DoubleTombstone marker = null)
+        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage, Item marker = null)
         {
             TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(
                 new TurnActionRequest(
@@ -224,12 +224,12 @@ namespace Server.Items
                     return;
                 }
 
-                DoubleTombstone marker = targeted as DoubleTombstone;
+                Item marker = ResurrectionTarget.Site(targeted);
                 if (marker != null || targeted is Mobile)
                 {
                     if (from.InRange(m_Bandage.GetWorldLocation(), Bandage.Range))
                     {
-                        Mobile patient = marker == null ? (Mobile)targeted : marker.Aim(from, Range);
+                        Mobile patient = marker == null ? (Mobile)targeted : ResurrectionTarget.Aim(from, Range, marker);
                         if (patient != null && TryApplyStock(from, patient, m_Bandage, marker))
                         {
                             m_Bandage.Consume();
@@ -551,7 +551,12 @@ namespace Server.Items
         }
 
         internal Func<bool> CompanionPermit;
-        private DoubleTombstone m_Marker;
+        private Item m_Marker;
+        private Point3D m_TargetPoint;
+        private Map m_TargetMap;
+        private DoubleTombstone m_PatientStone;
+        private int m_Death;
+        private bool m_Rescue;
 
         public void EndHeal()
         {
@@ -563,8 +568,15 @@ namespace Server.Items
             if (m_Healer.Deleted || m_Patient.Deleted || (CompanionPermit != null && !CompanionPermit()))
                 return;
 
-            // A second death of the same mobile presents a different marker.
-            if (m_Marker != null && m_Marker.Patient(m_Healer, Bandage.Range) != m_Patient)
+            // Both the selected item and this particular death must still be current.
+            PlayerMobile human = m_Patient as PlayerMobile;
+            if (m_Rescue && (m_Patient.Alive || m_Patient.Deleted ||
+                (human != null && human.DeathSequence != m_Death) ||
+                m_PatientStone != ResurrectionTarget.Memorial(m_Patient) ||
+                (m_Marker != null && (m_Marker.Map != m_TargetMap || m_Marker.Location != m_TargetPoint)) ||
+                !ResurrectionTarget.CanAid(m_Patient, m_Healer, Bandage.Range, m_Marker)))
+                return;
+            if (!m_Rescue && !m_Patient.Alive && ResurrectionTarget.Subject(m_Patient))
                 return;
 
             int healerNumber = -1,
@@ -583,7 +595,7 @@ namespace Server.Items
                 patientNumber = -1;
                 playSound = false;
             }
-            else if (!m_Healer.InRange(m_Patient, Bandage.Range))
+            else if (!ResurrectionTarget.InRange(m_Healer, m_Patient, Bandage.Range, m_Marker))
             {
                 healerNumber = 500963; // You did not stay close enough to heal your target.
                 patientNumber = -1;
@@ -607,7 +619,7 @@ namespace Server.Items
                     )
                 ) //TODO: Dbl check doesn't check for faction of the horse here?
                 {
-                    if (!DoubleTombstone.Fits(m_Patient, m_Marker))
+                    if (!ResurrectionTarget.Fits(m_Patient, m_Marker))
                     {
                         healerNumber = 501042; // Target can not be resurrected at that location.
                         patientNumber = 502391; // Thou can not be resurrected there!
@@ -840,14 +852,13 @@ namespace Server.Items
             return BeginHeal(healer, patient, null);
         }
 
-        internal static BandageContext BeginHeal(Mobile healer, Mobile patient, DoubleTombstone marker)
+        internal static BandageContext BeginHeal(Mobile healer, Mobile patient, Item marker)
         {
             if (healer == null || patient == null || healer.Deleted || patient.Deleted)
                 return null;
 
-            if (marker != null && marker.Patient(healer, Bandage.Range) != patient)
-                return null;
-            if (marker == null && patient is CharacterClone && ((CharacterClone)patient).Fallen)
+            if ((marker != null || (!patient.Alive && ResurrectionTarget.Subject(patient))) &&
+                !ResurrectionTarget.CanAid(patient, healer, Bandage.Range, marker))
                 return null;
 
             if (!healer.CanBeginAction(typeof(VeterinarySupplies)))
@@ -881,7 +892,7 @@ namespace Server.Items
             }
             else if (
                 !patient.Alive
-                && !DoubleTombstone.Fits(patient, marker)
+                && !ResurrectionTarget.Fits(patient, marker)
             )
             {
                 healer.LocalOverheadMessage(MessageType.Regular, 1150, 501042); // Target cannot be resurrected at that location.
@@ -936,6 +947,18 @@ namespace Server.Items
 
                 context = new BandageContext(healer, patient, TimeSpan.FromMilliseconds(seconds));
                 context.m_Marker = marker;
+                context.m_Rescue = !patient.Alive && ResurrectionTarget.Subject(patient);
+                if (context.m_Rescue)
+                {
+                    context.m_PatientStone = ResurrectionTarget.Memorial(patient);
+                    if (patient is PlayerMobile)
+                        context.m_Death = ((PlayerMobile)patient).DeathSequence;
+                    if (marker != null)
+                    {
+                        context.m_TargetPoint = marker.Location;
+                        context.m_TargetMap = marker.Map;
+                    }
+                }
 
                 context.m_Registered = true;
                 TurnBasedCombatBridge.EffectTimerChanged(
