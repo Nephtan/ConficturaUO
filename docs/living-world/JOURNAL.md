@@ -3132,3 +3132,7 @@ lw446 confirmed the returning double and same equipment without refresh, quoted 
 ## 2027-01-01 01:49 UTC · M4-203 · Unresolved property, both legacy ghosts and temporary hardship
 
 The prior writer saved an overdue player corpse and two companion markers. The new reader kept the hammer, applied only the copy's loss and preserved G2 through cold load.
+
+## 2027-01-01 02:02 UTC · M4-204 · Eight declines, one body return and two companions
+
+The ordinary helper targeted one current player corpse eight ways, then cast Noble Sacrifice through the Book of Chivalry. Exactly three patients, one return each, two markers cleared and four items still on the player corpse. Protocol patient choices. Sterile world only. See [M4-204](M4.md#m4-204--one-body-and-three-distinct-patients).
