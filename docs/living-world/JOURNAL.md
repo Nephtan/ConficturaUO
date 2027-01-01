@@ -3224,3 +3224,7 @@ On the M4-220 package Orin bought a hammer during the retry delay. Hettie took t
 ## 2027-01-01 07:45 UTC · M4-226 · Who may join a fight
 
 One party arrival memory, a directed room request and four member transitions. After Orin hit for 14, Mira warned, accepted and dealt 15. Corwin intervened. Mira stopped and refused. Five private replies, no kill, zero follower charge and no save. Isolated ClassicUO and two protocol visitors. The receipt reader rejected 13 altered cases.
+
+## 2027-01-01 07:57 UTC · M4-227 · The corrected party build continued from G35
+
+The private shard opened G35 on the M4-220 program and saved G36. All 400 residents, 871 existing links, 633 added links and 400 funding records matched. The 440-file checkpoint retains G35, the active pair and six rotating backups. Totals explain all 408 folded receipts. Sales rose by 26 for 199g. The first callback took 536.02 ms. No clients or daylight turns in this visit. Continue from the newest verified CURRENT.
