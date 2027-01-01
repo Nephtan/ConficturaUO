@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T07:29:11Z",
-  "resume": "Keep G35 or its newest verified successor. Bind the party changes to ordinary arrival, room and contested combat on the selected package. Reconcile prior pressure and road observations, current operator and release obligations. Provider remains off. No deployment.",
+  "updated": "2027-01-01T07:45:04Z",
+  "resume": "Keep G35 or its newest verified successor. Link the current candidate and the pressure, road and operator evidence to the consolidated release checklist. Preserve the raw failures, provider off and owner-only decisions. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -774,7 +774,8 @@
         "M4-203",
         "M4-204",
         "M4-207",
-        "M4-209"
+        "M4-209",
+        "M4-226"
       ]
     },
     {
@@ -858,7 +859,8 @@
         "M4-220",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-226"
       ]
     },
     {
@@ -893,7 +895,8 @@
         "M4-220",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-226"
       ]
     },
     {
@@ -1031,7 +1034,8 @@
         "M4-222",
         "M4-223",
         "M4-224",
-        "M4-225"
+        "M4-225",
+        "M4-226"
       ]
     },
     {
@@ -2623,7 +2627,8 @@
         "M4-203",
         "M4-204",
         "M4-207",
-        "M4-209"
+        "M4-209",
+        "M4-226"
       ]
     },
     "realHuntParity": {
@@ -2738,7 +2743,8 @@
         "M4-220",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-226"
       ]
     },
     "allHenchmen": {
@@ -2790,7 +2796,8 @@
         "M4-220",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-226"
       ]
     },
     "cloudflareFreeLive": {
@@ -2908,7 +2915,8 @@
         "M4-222",
         "M4-223",
         "M4-224",
-        "M4-225"
+        "M4-225",
+        "M4-226"
       ]
     },
     "regressionSuites": {
@@ -3000,7 +3008,8 @@
         "M4-222",
         "M4-223",
         "M4-224",
-        "M4-225"
+        "M4-225",
+        "M4-226"
       ]
     },
     "scaleAndSoak": {
@@ -3671,7 +3680,8 @@
         "M4-221",
         "M4-223",
         "M4-224",
-        "M4-225"
+        "M4-225",
+        "M4-226"
       ]
     },
     "sourceFreeze": {
@@ -16924,6 +16934,16 @@
       ],
       "revision": "da3a758f",
       "raw": "9841a26e1fad73eb1790aae41cabe12ec785f8e0d3795de0ce2b5b6a4c25a7a5",
+      "release": false
+    },
+    "M4-226": {
+      "utc": "2027-01-01T07:45:04Z",
+      "summary": "Who may join a fight",
+      "receipts": [
+        "lw466.json.gz"
+      ],
+      "revision": "3fee701c",
+      "raw": "02377425b12eb20399932f983ee0830366ca3c2970b90a1d175ddcd4ffff98f9",
       "release": false
     }
   }

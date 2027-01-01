@@ -3220,3 +3220,7 @@ After a mounted double joined, original selection canceled the pending reply and
 ## 2027-01-01 07:29 UTC · M4-225 · A late reply, an outage and a 21g sale
 
 On the M4-220 package Orin bought a hammer during the retry delay. Hettie took two steps and heard four ordered answers. The discarded result never arrived. One synthetic recovery answer, three local replies, command and Admin switches, holder restored. Worker replaced, no external use. Keep earlier E11 usage and combat scope separate.
+
+## 2027-01-01 07:45 UTC · M4-226 · Who may join a fight
+
+One party arrival memory, a directed room request and four member transitions. After Orin hit for 14, Mira warned, accepted and dealt 15. Corwin intervened. Mira stopped and refused. Five private replies, no kill, zero follower charge and no save. Isolated ClassicUO and two protocol visitors. The receipt reader rejected 13 altered cases.

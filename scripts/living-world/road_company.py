@@ -170,3 +170,158 @@ def seal(lab, meta, event):
                 and len(event["hearing"]["players"]) == 2 and "failure" not in event["hearing"],
                 "Incomplete party visit")
     print("Party rows", len(event["voices"]), flush=True)
+
+
+RUN = "3fee701c4eddcbbdaed5ba637860c61558b88e3e"
+RAW = "02377425b12eb20399932f983ee0830366ca3c2970b90a1d175ddcd4ffff98f9"
+
+
+def bindings(data):
+    import check_machine
+    import subprocess
+    assert (data["success"] and not data["edits"] and data["source"] == data["head"] == RUN
+            and data["dataTree"] == TREE and data["candidate"] == candidate_image.ROSTER.archive
+            and data["exe"] == candidate_image.SHA and data["registryProof"]["inputs"] == REGISTRY
+            and data["args"]["label"] == LABEL and data["args"]["world"] == "empty"
+            and data["args"]["probe"] == "Voices" and check_machine.check(data))
+    def source(file):
+        return subprocess.check_output(["git", "show", RUN + ":" + file], cwd=RECEIPT.parents[3])
+
+    assert set(data["voiceInputs"]) == set(INPUTS)
+    for name, digest in data["voiceInputs"].items():
+        blob = source("scripts/living-world/" + name)
+        assert digest in (sha256(blob).hexdigest(), sha256(blob.replace(b"\n", b"\r\n")).hexdigest())
+    assert not data.get("voiceHooks")
+    assert data["voiceInputs"]["RoadCompany.cs.txt"] == data["probes"]["Voices"]
+
+
+def summary(boot):
+    rows = [r.split("\t") for r in boot["voices"]]
+    h = boot["hearing"]
+    hz = h["hz"]
+    assert (boot["shutdownMarks"] == dict(exiting=1, shutdown=1, done=True)
+            and boot["client"]["exit"] == 0 and boot["client"]["established"] and "failure" not in h
+            and not boot["save"] and boot["rows"][-1]["clients"] == 0
+            and all(r["accounts"] == 4 and r["bodies"] == 3 and r["healthy"] == "True"
+                    and r["saves"] == 0 for r in boot["rows"]))
+    ticks = [int(r[1]) for r in rows]
+    assert ticks == sorted(ticks)
+
+    def many(key):
+        return [r for r in rows if r[0] == key]
+
+    def fields(key):
+        return [" ".join(r[2:]) for r in many(key)]
+
+    cast, = many("cast")
+    assert len(set(cast[2:10])) == 8 and hz == int(cast[10])
+    orin, hettie, corwin, host, first, second, double, original = cast[2:10]
+    assert not many("fail") and fields("ready") == ["True False True"]
+    assert sorted(r[2:5] for r in many("in")) == [[str(i),"Player","False"] for i in range(3)]
+    assert sorted(fields("out")) == ["%d Player Player" % i for i in range(3)]
+    sites = {int(r[2]): r[3:] for r in many("site")}
+    assert len(sites) == len(many("site")) == 9
+    assert all(r[5:] == sites[int(r[2])] for r in many("in"))
+    assert fields("arrival") == ["1 True 2 True"]
+    company, = many("company")
+    assert company[2:] == [host, hettie] + sites[7][:2] + sites[3][:2] + ["True", "True"]
+    room, = many("room")
+    assert room[2:] == [first, second] + sites[4][:2] + sites[5][:2] + sites[7][:2] + ["7"]
+    leaders = h["players"]
+    assert len(leaders) == 2
+    assert [r[-1] for r in leaders[0]["replies"] if r[0] == "move"] in ([1, 2], [2])
+    changes = many("roster")
+    assert [int(r[3]) for r in changes] == [0,1,2,3,4,3,2,3,2]
+    assert all(r[4:7] == ["True"]*3 and r[-1] == "0" for r in changes[2:])
+    assert all(r[7:10] == ["False"]*3 for r in (changes[2], changes[6], changes[8]))
+    assert changes[4][7:10] == ["True","True","False"] and changes[7][7:10] == ["False","False","True"]
+    after, = many("after")
+    assert after[2:4] != room[4:6] and after[4:6] != room[6:8] and after[6] == "4"
+    clock = h["steps"]
+    assert (clock["human"] < int(changes[2][1]) < int(company[1]) < int(room[1]) < int(after[1]) <
+            clock["releaseone"] < clock["releasetwo"] < clock["double"] < clock["passive"])
+    lines = ["I'll wait for your attack order.", "I can't attack that.",
+             "That could kill us. Repeat on the same foe within twenty seconds.",
+             "As you wish. Stay close!", "I can't attack that."]
+    heard = h["heard"]
+    assert [p[1:] for p in heard] == [[1, 6, 0xae, 0, sha256(s.encode()).hexdigest()] for s in lines]
+    assert [r[0] for r in heard] == sorted(r[0] for r in heard)
+    assert [r[2:] for r in many("answer")] == [[str(n), hettie, double, "spoken/" + order]
+                for n,order in [(10,"Passive"), (11,"Refuse"), (13,"Warn"), (14,"Attack"), (16,"Refuse")]]
+    foe, = many("foe")
+    assert foe[3:6] == sites[8] and foe[-2:] == ["True","True"] and foe[2] not in cast[2:10]
+    wanted = [("human", orin), ("first", first), ("second", second), ("double", double)]
+    wanted += [(k, foe[2]) for k in ("idle", "assist", "confirm", "challenge")]
+    assert [(k,str(serial)) for k,t,serial,f in h["targets"]] == wanted
+    assert all(h["steps"][k] < t and f == int(str(serial)==foe[2]) for k,t,serial,f in h["targets"])
+    assert len(many("foe")) == 1 and len(many("result")) == 1
+    assert fields("result") == ["2 True True True True True 0 1 5"]
+    fights = many("fight")
+    assert all(r[5] == "0" and r[10] == "True" for r in fights)
+    def state(phase):
+        return [r for r in fights if int(r[2]) == phase]
+    assert all(state(i) for i in range(11,18))
+    assert state(11)[0][3:8] == ["2","0","0","0","0"]
+    assert int(state(12)[-1][4]) > 0 and state(12)[-1][3] == "7"
+    assert any(r[3] == "15" and int(r[6]) > 0 and r[7] == "0" for r in state(14))
+    assert state(15)[-1][3] == "1" and int(state(15)[-1][7]) > 0
+    assert all(r[6] == state(15)[-1][6] and int(r[3]) & 14 == 0 for r in state(16) + state(17))
+    when = {name:t for name,t,serial,f in h["targets"]}
+    assert (int(state(11)[0][1]) < when["idle"] < int(state(12)[-1][1]) < when["assist"] <
+            when["confirm"] < int(state(14)[-1][1]) < clock["interfere"] < int(state(15)[-1][1]) <
+            when["challenge"] < int(state(17)[0][1]) < clock["releasecopy"])
+    assert when["confirm"] - when["assist"] < hz*20
+    assert all(state(15)[-1][i] == "True" for i in (10,12))
+    assert all(r[9] == "False" for r in state(16)+state(17))
+    assert int(state(17)[-1][7]) > int(state(15)[-1][7])
+    finish, = many("finish")
+    assert finish[2:5] == state(17)[-1][4:5] + state(17)[-1][6:8]
+    assert finish[6:] == ["True","False","True","True","True"]
+    assert int(finish[1]) - int(state(16)[0][1]) >= 4 * hz
+    cuts = many("cut")
+    assert cuts[-1][2:6] == ["end","19","7","7"]
+    assert all(r[6:14] == ["True"]*5 + ["2","2","7"] for r in cuts)
+    return dict(room=room[2:], after=fields("after"), party=fields("result"),
+                hits=finish[2:5], cuts=len(cuts), targets=len(h["targets"]),
+                interval=(int(finish[1])-int(state(16)[0][1]))/hz)
+
+
+def controls(boot):
+    from copy import deepcopy
+    tests = {
+        "overheard": lambda b: b["hearing"]["heard"][1].__setitem__(1,2),
+        "stale": lambda b: b["hearing"]["targets"][6].__setitem__(1,b["hearing"]["targets"][5][1]),
+        "different foe": lambda b: b["hearing"]["targets"][-1].__setitem__(2,0),
+        "step": lambda b: next(r for r in b["hearing"]["players"][0]["replies"]
+                               if r[0]=="move" and r[-1]==2).__setitem__(-1,0)}
+    for name, key, index, value in (("identity","company",3,"0"), ("members","arrival",4,"1"),
+                                    ("yield","room",10,"3"), ("retained","result",5,"False"),
+                                    ("silent","answer",5,"spoken/Attack"), ("late hit","fight",6,"99"),
+                                    ("still legal","fight",3,"7"), ("follower","roster",10,"1"),
+                                    ("stock","cut",12,"3")):
+        def change(b,k=key,i=index,s=value):
+            j = max(j for j,r in enumerate(b["voices"]) if r.startswith(k+"\t"))
+            fields = b["voices"][j].split("\t")
+            fields[i] = s
+            b["voices"][j] = "\t".join(fields)
+        tests[name] = change
+    for name, change in tests.items():
+        changed = deepcopy(boot)
+        change(changed)
+        try:
+            summary(changed)
+        except AssertionError:
+            continue
+        raise AssertionError(name)
+    return len(tests)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--closed"] or not __debug__:
+        raise SystemExit("Use --closed with assertions")
+    raw = gzip.decompress(RECEIPT.read_bytes())
+    assert sha256(raw).hexdigest() == RAW
+    data = json.loads(raw)
+    bindings(data)
+    one, = data["boots"]
+    print(summary(one), "rejected", controls(one))
