@@ -146,6 +146,18 @@ def turn_costs(records):
     return result
 
 
+def remains(rows):
+    need(len(rows)==3, "remains-count")
+    for line,cut in zip(rows,("started","end","saved")):
+        p = line.split("\t")
+        need(len(p)==11 and p[0]==cut and re.fullmatch("[0-9A-F]{64}",p[-1])
+             and all(re.fullmatch("[0-9]{1,9}",x) for x in p[1:-1]),"remains-format")
+        claims,empty,bones,items,released,residents,doubles,other,current = map(int,p[1:-1])
+        need(empty<=claims and bones<=claims and current<=residents+doubles+other and
+             (not items or empty<claims),"remains-tally")
+    return rows
+
+
 def verify_visit(label,digest):
     need(re.fullmatch(r"lw[0-9]{3,5}",label) and re.fullmatch("[0-9a-f]{64}",digest),"visit-key")
     raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence"/(label+".json.gz")))
@@ -184,6 +196,14 @@ def verify_visit(label,digest):
         if n>=32:
             need(live.rows(folder,"forms")==data["forms"],"form-tally")
             print("Retained links and race counts",data["forms"])
+        if n>=33:
+            need(live.rows(folder,"remains")==remains(data["remains"]),"claim-tally")
+            if n==33:
+                import world_patch
+                need(data["prior"]["checkpoint"]==world_patch.G33 and
+                     set(data["upgrade"])==world_patch.recovery_paths(w.lab),"upgrade-inputs")
+            print("Unclaimed, empty, bones, direct items, resolved, residents, copies, other, current, digest",
+                  data["remains"])
     print(json.dumps(locality(data["locality"],n>=32),sort_keys=True))
 
 
@@ -197,6 +217,20 @@ def upgrade_controls():
         altered = dict(after)
         altered[key] = before[key] if key in world_patch.PATHS else "extra"
         bad += reject(world_patch.changes,before,altered)
+    paths = world_patch.recovery_paths(w.lab)
+    before = {p:"before" for p in paths|{"Saves/native","core.dll"}}
+    after = {p:("after" if p in paths else before[p]) for p in before}
+    need(len(world_patch.changes(before,after,paths))==46,"recovery-program-scope")
+    for key in before:
+        altered = dict(after)
+        altered[key] = before[key] if key in paths else "extra"
+        bad += reject(world_patch.changes,before,altered,paths)
+    lines = [k+"\t2\t1\t1\t4\t0\t0\t1\t0\t1\t"+"F"*64 for k in ("started","end","saved")]
+    remains(lines)
+    bad += reject(remains, lines[1:])
+    bad += reject(remains, lines[::-1])
+    bad += reject(remains, [l.replace("1\t4", "3\t4") for l in lines])
+    bad += reject(remains, [l.replace("1\tF", "2\tF") for l in lines])
     distant = [221,871]+[1,1]*7+[0,0]*4
     extra = [256,633]+[0]*22
     need(locality([distant,extra],True)["baseline"]["moved"]==[1,1],"local-move")
@@ -229,7 +263,7 @@ def controls():
     raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence/lw430.json.gz"))
     need(w.sha(raw)=="b2fef5f9c95227de8b541a4102a687ef614d62e0df609aade315e6f630b34f42","archive")
     arm = json.loads(raw)
-    from candidate_image import REVIEW,SPEECH
+    from candidate_image import REVIEW,SPEECH,RECOVERY
     test = copy.deepcopy(current)
     test.update(origin="lw431",number=31,source=REVIEW.tree)
     stock = base()
@@ -241,7 +275,11 @@ def controls():
     cases += reject(work.seed_plan,test,dict(stock,unknown="x"),config)
     follow = dict(test,origin="lw437",number=32,source=SPEECH.tree)
     need(work.target(test)==SPEECH.tree and work.target(follow)==live.onward.LOCAL_TREE,"approved-programs")
-    for wrong in [dict(test,source=SPEECH.tree),dict(test,number=30),dict(test,origin="other"),
+    legacy = dict(follow,origin="lw442",number=33,source=live.onward.LOCAL_TREE)
+    upgraded = dict(legacy,number=34,source=RECOVERY.tree,origin="lw449")
+    need(work.target(legacy)==work.target(upgraded)==RECOVERY.tree, "approved-recovery")
+    for wrong in [dict(legacy,origin="other"),dict(legacy,source=RECOVERY.tree),
+                  dict(upgraded,source=live.onward.LOCAL_TREE),dict(test,source=SPEECH.tree),dict(test,number=30),dict(test,origin="other"),
                   dict(follow,source=REVIEW.tree),dict(follow,origin="lw431"),dict(follow,number=31)]:
         cases += reject(work.target,wrong)
     for key in stock:

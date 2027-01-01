@@ -155,6 +155,7 @@ def accept(lab,meta,cut,arm):
     # The persisted pair is independent of the timing observations.
     meta["turns"] = rows(folder,"turns")
     meta["forms"] = rows(folder,"forms")
+    meta["remains"] = rows(folder,"remains")
     return child
 
 
@@ -162,7 +163,7 @@ def run(lab,args):
     """One ordinary forward session. A failed launch leaves the working tree intact."""
     import check_lab_listener
     need(__debug__ and re.fullmatch(r"lw[0-9]{3,5}",args.label) and sys.argv[1:]==command(args.label)
-         and lab.git("rev-parse","HEAD:Data")==onward.LOCAL_TREE and
+         and lab.git("rev-parse","HEAD:Data")==onward.candidate_image.RECOVERY.tree and
          not lab.git("status","--porcelain"),"onward-arguments")
     lab.preflight()
     result = lab.scratch/(args.label+".json")
@@ -185,7 +186,7 @@ def run(lab,args):
         original = lab.stage
         try:
             meta["listenerPreflight"] = check_lab_listener.check(lab)
-            if cut["number"]==32:
+            if cut["number"]==33:
                 meta["upgrade"] = world_patch.install(lab,args,cut,other)
             lab.stage = work.SHARD
             env = work.prepare(lab,args,meta,cut,arm)

@@ -265,6 +265,58 @@ namespace LW
             File.WriteAllText("_lw/locality.tsv", data.ToString());
         }
 
+        // A population count and aggregate fingerprint, without names or exported object IDs.
+        private static void Remains(string cut)
+        {
+            int claims = 0, empty = 0, bones = 0, contents = 0, released = 0;
+            int residents = 0, copies = 0, other = 0, current = 0;
+            List<string> entries = new List<string>();
+            foreach (Item item in World.Items.Values)
+            {
+                Corpse corpse = item as Corpse;
+                if (corpse != null && corpse.PlayerRemains)
+                {
+                    if (!corpse.AwaitingClaim)
+                    {
+                        ++released;
+                        continue;
+                    }
+                    ++claims;
+                    if (corpse.EmptyAndSettled)
+                        ++empty;
+                    if (corpse.IsBones)
+                        ++bones;
+                    string parent = ((int)corpse.Serial).ToString();
+                    entries.Add(parent);
+                    foreach (Item child in corpse.Items)
+                    {
+                        ++contents;
+                        entries.Add(parent + "." + (int)child.Serial + "." + child.Amount);
+                    }
+                }
+                DoubleTombstone marker = item as DoubleTombstone;
+                if (marker != null)
+                {
+                    if (marker.Subject is ResidentMobile)
+                        ++residents;
+                    else if (marker.Subject is CharacterClone)
+                        ++copies;
+                    else
+                        ++other;
+                    if (marker.Current)
+                        ++current;
+                }
+            }
+            entries.Sort(StringComparer.Ordinal);
+            using (SHA256 digest = SHA256.Create())
+            {
+                string key = BitConverter.ToString(digest.ComputeHash(Encoding.ASCII.GetBytes(
+                    String.Join("\n", entries.ToArray())))).Replace("-", "");
+                File.AppendAllText("_lw/remains.tsv", String.Join("\t", new object[] { cut, claims, empty, bones,
+                    contents, released, residents, copies, other, current, key }) + Environment.NewLine);
+            }
+        }
+
         private static void Read(string cut)
         {
             if (cut == "pulse")
@@ -300,6 +352,7 @@ namespace LW
                 Row("published", Head, Manifest, Receipt, Rotation.RotatedBackups, Rotation.DeletedBackups);
                 File.WriteAllText("_lw/closing.tsv", SaveBills.Bills(SaveBills.Frozen));
             }
+            Remains(cut);
             File.AppendAllText("_lw/onward.tsv", Rows.ToString());
             Rows.Length = 0;
         }

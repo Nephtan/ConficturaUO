@@ -9,6 +9,8 @@ COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
 REGISTRY = "31fbdc36e708aeabf109e7143c5fd355f154cd8998bf9a490e0d14cec736b47d"
 LOCAL_TREE = "fed906e0383b17acfd8348f8711c13719a98da6e"
 LOCAL_REGISTRY = "8569626bd41b9879c5bd00b5d1a174fefa42339128ea5a367e41cadf68d59cbb"
+RECOVERY_REGISTRY = "fb16431f88044ae5f2039a84eb352d2be04d859500c14b52b81c5229171ee102"
+RECOVERY_SCOPE = "5593a1cc817e464c302fa3b87225a09a4f053b75e6d1ce75444c0e6cd23d2ce6"
 CHANGES = frozenset([
     "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs",
     "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
@@ -18,14 +20,27 @@ CHANGES = frozenset([
 ])
 
 
+def recovery_scripts(lab):
+    paths = sorted("Data/"+p for p in lab.git("diff","--no-renames","--name-only",LOCAL_TREE,
+                                              candidate_image.RECOVERY.tree).splitlines())
+    need(len(paths)==44 and all(k.startswith("Data/Scripts/") and k.endswith(".cs") for k in paths)
+         and store.sha(store.encode(paths))==RECOVERY_SCOPE,"recovery-files")
+    return frozenset(paths)
+
+
 def registry(tree):
+    if tree == candidate_image.RECOVERY.tree:
+        return RECOVERY_REGISTRY
     need(tree in (LOCAL_TREE, candidate_image.SPEECH.tree), "unknown-program")
     return LOCAL_REGISTRY if tree == LOCAL_TREE else REGISTRY
 
 
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
-    record,exe,configuration = candidate_image.inputs(candidate_image.SPEECH)
+    advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
+    build = candidate_image.RECOVERY if advancing else candidate_image.SPEECH
+    predecessor = candidate_image.SPEECH if advancing else candidate_image.REVIEW
+    record,exe,configuration = candidate_image.inputs(build)
     reference = check_candidate.evidence(432)
     if args.probe == "Voices" and args.label != "lw438":
         voice_offer = lab.speech_driver(args)
@@ -35,6 +50,9 @@ def program(lab,args,meta):
         import grave_bridge
         need(args.world=="empty" and meta["dataTree"] in grave_bridge.PINS and args.label==grave_bridge.ARGS[0],
              "unregistered-upgrade")
+    elif advancing:
+        need(args.world=="continuing" and lab.git("rev-parse","HEAD:Data")==build.tree
+             and recovery_scripts(lab) <= set(record["updatedScripts"]), "unregistered-recovery")
     elif meta["dataTree"] == LOCAL_TREE:
         changed = lab.git("diff", "--name-only", candidate_image.SPEECH.commit, "HEAD", "--", "Data").splitlines()
         need(args.probe=="Onward" and args.world=="continuing" and set(changed)==CHANGES,
@@ -47,8 +65,8 @@ def program(lab,args,meta):
              and not {"bin","obj"}.intersection(p.relative_to(core).parts)}
     deps = {p.name:lab.sha(lab.safe(p)) for p in lab.stage.glob("*.dll")}
     need(args.arch=="x64" and args.cpu=="six" and not args.overlay and not args.other_reader
-         and not meta["edits"] and candidate_image.SPEECH.tree==record["data"]
-         and reference["dataTree"]==candidate_image.REVIEW.tree and record["predecessor"]==candidate_image.REVIEW.archive
+         and not meta["edits"] and build.tree==record["data"]
+         and reference["dataTree"]==candidate_image.REVIEW.tree and record["predecessor"]==predecessor.archive
          and files==reference["coreInputs"] and len(files)==123 and deps==reference["dependencies"]
          and len(deps)==4 and meta["hostProfile"]["selector"]=="native","candidate-inputs")
     target = lab.safe(lab.stage/"_imagex64")
