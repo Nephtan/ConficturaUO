@@ -6,8 +6,8 @@
                 return;
 
             DialogueProvider.Request work = (DialogueProvider.Request)Field(typeof(DialogueProvider), "Active");
-            bool market = work.Frame == "workers-free|synthetic|Blacksmith|Season|Market|-";
-            bool clean = outcome == "topic" && (market || work.Frame == "workers-free|synthetic|Blacksmith|Season|Quiet|-") &&
+            bool market = work.Frame == "workers-free|synthetic|Socialite|Joy|Market|-";
+            bool clean = outcome == "topic" && (market || work.Frame == "workers-free|synthetic|Socialite|Joy|Quiet|-") &&
                 !DialogueProvider.Details && DialogueProvider.Revision == 2 && Entered == 7 && Left == 0 &&
                 Answers == 1 && Count == 0 && !work.Cancelled && work.Epoch == 2 &&
                 LocalTalk.FreeOpted(Seats[0]) && LocalTalk.Pending(Seats[0]) && LocalTalk.Pending(Peer) &&
@@ -17,7 +17,7 @@
                 DialogueProvider.Cancel(work);
                 Need(false, "scope");
             }
-            Row("frame", ++Count, "Blacksmith", "Season", market ? "Market" : "Quiet", "noWord");
+            Row("frame", ++Count, "Socialite", "Joy", market ? "Market" : "Quiet", "noWord");
         }
 
         private static object Field(Type type, string name)
