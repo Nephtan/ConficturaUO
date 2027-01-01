@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T06:52:07Z",
-  "resume": "Check the interruption on original login and the subsequent logout on excluded ground with the M4-220 candidate. Keep lw461 and lw462 interrupted. Continue civic, pressure, field, operator and service checks against the shared list. Preserve G35 or its successor.",
+  "updated": "2027-01-01T06:57:46Z",
+  "resume": "Preserve G35 or later. Keep the M4-220 archive and M4-221 through 223 scoped results. Cover remaining civic payments and office controls, companion combat and movement, event/operator paths and local service failure. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -856,7 +856,8 @@
         "M4-219",
         "M4-220",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     {
@@ -890,7 +891,8 @@
         "M4-219",
         "M4-220",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     {
@@ -1024,7 +1026,8 @@
         "M4-218",
         "M4-219",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     {
@@ -2728,7 +2731,8 @@
         "M4-219",
         "M4-220",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     "allHenchmen": {
@@ -2743,7 +2747,8 @@
         "M4-17",
         "M4-219",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-223"
       ]
     },
     "realParties": {
@@ -2778,7 +2783,8 @@
         "M4-219",
         "M4-220",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     "cloudflareFreeLive": {
@@ -2892,7 +2898,8 @@
         "M4-217",
         "M4-219",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     "regressionSuites": {
@@ -2981,7 +2988,8 @@
         "M4-218",
         "M4-219",
         "M4-221",
-        "M4-222"
+        "M4-222",
+        "M4-223"
       ]
     },
     "scaleAndSoak": {
@@ -3649,7 +3657,8 @@
         "M4-216",
         "M4-217",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-223"
       ]
     },
     "sourceFreeze": {
@@ -16871,6 +16880,17 @@
       ],
       "revision": "aad9e840",
       "raw": "6bf072ee7138485e8779cf0fb8fa26ce3dbd8e5df9d5c8b107c905367daa50f5",
+      "release": false
+    },
+    "M4-223": {
+      "utc": "2027-01-01T06:57:46Z",
+      "summary": "The original returns mid-question",
+      "receipts": [
+        "lw463.json.gz"
+      ],
+      "revision": "12e04cf8",
+      "raw": "afa22715293aeb6dc03d1973be98e2a578e51459d9124932d1a346f02d08efb3",
+      "hostPass": false,
       "release": false
     }
   }

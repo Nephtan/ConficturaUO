@@ -3208,3 +3208,7 @@ The corrected party reached G1 after the ClassicUO leader left, then reopened wi
 ## 2027-01-01 06:52 UTC · M4-222 · A coin is not a hire
 
 A single unquoted gold drop on a mounted double was refused in ClassicUO. Same coin and purse on cold restart. lw462 failed later before the second invitation with a protocol socket closed. No G2. Restrict the next selection wait to the interval after a fresh invitation. No login or gameplay rule change.
+
+## 2027-01-01 06:57 UTC · M4-223 · The original returns mid-question
+
+After a mounted double joined, original selection canceled the pending reply and dissolved the party. Original and copied horse, pack and wraps were distinct. Hettie retained the paid fighter and the last read returned its contract at 325. 43/66/66 files. The host rejected pre-login automatic horse stabling after all boots. The revised reader checks the actual sequence while preserving the failed result.

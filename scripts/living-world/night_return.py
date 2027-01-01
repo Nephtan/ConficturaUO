@@ -1,5 +1,7 @@
 """Invite the returning player's double and interrupt a pending local answer on original login."""
 import gzip
+import hashlib
+from itertools import groupby
 import json
 from pathlib import Path
 import secrets
@@ -213,8 +215,7 @@ def summary(meta):
     assert meta["probes"]["Voices"] == meta["voiceInputs"]["NightReturn.cs.txt"]
     assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Custom/Shardfolk/CompanionParty.cs"}
     assert meta["viewer"]["access"] == "Player" and not meta["viewer"]["plugins"]
-    if meta['success']:
-        assert check_machine.check(meta)
+    assert check_machine.check(meta) == meta["success"]
     first, back, cold = boots = meta["boots"]
     rows = [[line.split("\t") for line in b["voices"]] for b in boots]
 
@@ -254,8 +255,25 @@ def summary(meta):
             assert b["nightImage"] == back["nightImage"] and not b.get("client") and not b.get("hearing")
         if i:
             assert one(i-1,"funds","saved") == one(i,"funds","opening")
-        for r in many(i,"rider"):
-            assert r[5:11] == [original,"True","False",supply,"3",original] and r[13:] == ["400","True"]
+        assert not b.get("forced") and b["shutdownMarks"] == dict(exiting=1,shutdown=1,done=True)
+        if i < 2:
+            assert b["strategies"] == ["parallel"] and check_machine.published(b)
+        # A startup horse can enter automatic stabling until the owner logs in.
+        riders = many(i,"rider")
+        mounted = [ride,original,original,"True","False"]
+        unmounted = ["0","0",original,"True","False"]
+        stable = ["0","0","0","False","True"]
+        phases = [state for state, group in groupby(r[3:8] for r in riders)]
+        if i == 0:
+            assert phases == [unmounted,stable,unmounted,mounted]
+            first_login = int(many(i,"in","2")[0][1])
+            assert all(int(r[1]) < first_login for r in riders if r[3:8] == stable)
+            assert one(i,"rider","ready")[:5] == unmounted
+            assert one(i,"rider","mounted")[:5] == mounted
+        else:
+            assert phases == [mounted]
+        for r in riders:
+            assert r[8:11] == [supply,"3",original] and r[13:] == ["400","True"]
         for r in many(i,"contract"):
             assert r[3] == holder
         for r in many(i,"funds"):
@@ -308,12 +326,28 @@ def summary(meta):
     assert formed < p["listedAgain"] <= since <= p["released"] <= stopped <= login
     assert login + int(hz)*6 <= int(many(1,"group","end")[0][1])
     assert all(any(r[0]=="speak" and r[-1]==1 for r in v["replies"]) for v in p["players"])
+    deploy, = p["actions"]
+    assert deploy[:2] == ["deploy",1] and p["listedAgain"] <= deploy[2] <= since
+    assert all(r[3:13] == away[:10] for i in range(3) for r in many(i,"double"))
+    assert all(v["times"]["entered"] < next(r[2] for r in v["replies"] if r[0] == "speak")
+               for v in p["players"])
+    assert one(1,"closed")[4:] == ["True","False"]
+    assert one(1,"group","returned")[3:11] == ["0","0","0","0","0","1","1","False"]
+    assert not many(2,"double")
+    assert not any(int(r[1]) >= stopped for r in many(1,"double"))
+    for i in (0,1):
+        for section in ("funds","rider","contract","coin"):
+            assert one(i,section,"saved") == one(i+1,section,"opening")
+        assert one(i,"contract","saved")[6:12] == ["325","7","1","True","True","True"]
     return dict(seats=2, hireGold=25, remaining=325, pendingWithSeat=True,
                 closeMs=round((stopped-since)*1000/int(hz),3), mounted=True, excluded=True)
 
 
 if __name__ == "__main__":
     assert __debug__ and sys.argv[1:] == ["--closed"]
-    data = json.loads(gzip.decompress(RECEIPT.read_bytes()))
-    assert data["success"] and summary(data) == data["night"]
-    print(data["night"])
+    raw = gzip.decompress(RECEIPT.read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == "afa22715293aeb6dc03d1973be98e2a578e51459d9124932d1a346f02d08efb3"
+    data = json.loads(raw)
+    assert data["head"] == "12e04cf8ff7e8fa626eafa0c350bc821121dff0f"
+    assert not data["success"] and data["failure"] == "AssertionError" and "night" not in data
+    print("Original assertion failed. Reconciled observation", summary(data))
