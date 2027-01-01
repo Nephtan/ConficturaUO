@@ -1,0 +1,389 @@
+// Directed local scenario. Every account, city, grant and ballot is synthetic.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static int Boot, Entered, Left, Counter;
+        private static Point3D[] Sites;
+        private static DateTime Departed;
+        private static ResidentMobile Member;
+        private static CityManagementStone Town;
+        private static CityVotingStone Poll;
+        private static CityLandLord Keeper;
+        private static BankChest Vault;
+        private static bool Tallied;
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static int Id(IEntity e)
+        {
+            return e == null ? 0 : e.Serial.Value;
+        }
+
+        private static bool Place(int x, int y)
+        {
+            Point3D[] sites = { new Point3D(x,y,0), new Point3D(x+3,y-2,0), new Point3D(x+3,y-3,0),
+                new Point3D(x-4,y-2,0), new Point3D(x-4,y-3,0), new Point3D(x+2,y-2,0),
+                new Point3D(x-2,y+2,0), new Point3D(x,y+2,0), new Point3D(x+1,y+2,0),
+                new Point3D(x+2,y+2,0), new Point3D(x,y+1,0) };
+            Map map = Map.Sosaria;
+            for (int i = 0; i < sites.Length; ++i)
+            {
+                Point3D p = sites[i];
+                if (!map.CanFit(p,16,true,true) || !RoadGraph.PublicFloor(map, p) ||
+                    !map.LineOfSight(new Point3D(x,y,14),new Point3D(p.X,p.Y,14)))
+                    return false;
+            }
+            Sites = sites;
+            return true;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 3, "initial");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24, "synthetic");
+                if (Boot == 0)
+                {
+                    Need(Accounts.GetAccount(id) == null, "duplicate");
+                    new Account(id, key);
+                }
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Session.Locked = 3;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy, "empty");
+            if (Boot == 0)
+            {
+                for (int dx = 0; dx <= 22 && Sites == null; ++dx)
+                    for (int dy = 0; dy <= 22 && Sites == null; ++dy)
+                        if (Place(3000 + dx, 972 + dy))
+                            break;
+                Need(Sites != null, "street");
+            }
+            else
+            {
+                Sites = new Point3D[11];
+                string[] ids = File.ReadAllLines("_lw0/council");
+                Member = World.FindMobile(Int32.Parse(ids[0])) as ResidentMobile;
+                Town = World.FindItem(Int32.Parse(ids[1])) as CityManagementStone;
+                Poll = World.FindItem(Int32.Parse(ids[2])) as CityVotingStone;
+                Keeper = World.FindMobile(Int32.Parse(ids[3])) as CityLandLord;
+                Vault = World.FindItem(Int32.Parse(ids[4])) as BankChest;
+                for (int i = 0; i < Sites.Length; ++i)
+                    Sites[i] = new Point3D(Int32.Parse(ids[5 + i*2]), Int32.Parse(ids[6 + i*2]), 0);
+            }
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && a.AccessLevel == AccessLevel.Player && !a.Banned &&
+                    a.Count == (Boot == 0 ? 0 : 1), "account");
+                Seats[i] = Boot == 0 ? Make(a, Names[i], Sites[i]) : a[0];
+                Need(Seats[i] != null && Seats[i].Player && Seats[i].Name == Names[i] &&
+                    Seats[i].AccessLevel == AccessLevel.Player, "player");
+            }
+            if (Boot == 0)
+                Setup();
+            ResidentRegistry.Pause(true);
+            Need(Member != null && Member.Alive && Member.Location == Sites[3] && Vault != null &&
+                ResidentRegistry.Count == 1 && ResidentRegistry.ActiveProfile(Member).Job == "Merchant" &&
+                Town != null && Town.PCRegion != null && Town.PCRegion.Registered &&
+                Poll != null && Poll.Stone == Town && Town.VoteStone == Poll &&
+                Keeper != null && Keeper.Sign != null && Keeper.Sign.ActiveMarketKeeper == Keeper &&
+                Keeper.Stone == Town && Keeper.Location == Sites[7] && Vault.Location == Sites[4], "identity");
+            Row("cast", Id(Seats[0]), Id(Seats[1]), Id(Seats[2]), Id(Member), Id(Keeper), Id(Town),
+                Id(Poll), Id(Vault), Stopwatch.Frequency);
+            for (int i = 0; i < Sites.Length; ++i)
+                Row("site", i, Sites[i].X, Sites[i].Y, Sites[i].Z);
+            Report("opening");
+            Session.Observed += Report;
+            if (Boot == 2)
+                return;
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            ActorRoutine.Planning += Plan;
+            Core.Slice += Inspect;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        private static void Setup()
+        {
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                Need(ResidentRegistry.Named(staff, "Nola", "Merchant", null).StartsWith("Created."), "merchant");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                if (body.Name == "Nola")
+                    Member = body;
+            Need(Member != null, "resident");
+            Member.MoveToWorld(Sites[3], Map.Sosaria);
+            // One prepared ownership-neutral balance split. Never fund a resident twice.
+            Gold purse = Member.Backpack.FindItemByType(typeof(Gold)) as Gold;
+            Need(purse != null && purse.Amount == 1000 && Banker.GetBalance(Member) == 0, "opening-grant");
+            purse.Amount -= 43;
+            Member.BankBox.AddItem(new Gold(43));
+            Vault = new BankChest();
+            Vault.Movable = false;
+            Vault.MoveToWorld(Sites[4], Map.Sosaria);
+            PlayerMobile Mayor = (PlayerMobile)Seats[0];
+            Point3D sign = Sites[0];
+            Rectangle2D area = new Rectangle2D(sign.X - 16, sign.Y - 16, 32, 32);
+            Town = new CityManagementStone();
+            Town.CityName = "Old Mill";
+            Town.Level = 1;
+            Town.Mayor = Mayor;
+            Town.Center = new Point2D(sign.X, sign.Y);
+            Town.RegionCoords = PlayerGovernmentSystem.FormatRegion(area);
+            Town.Coords = new ArrayList { area };
+            Town.Citizens = new ArrayList { Mayor, Seats[1], Seats[2], Member };
+            Mayor.City = Town;
+            Mayor.CityTitle = "Mayor";
+            Town.toDelete = new ArrayList();
+            Town.isLockedDown = new ArrayList();
+            Town.Sponsored = new ArrayList();
+            Town.Vendors = new ArrayList();
+            Town.AddOns = new ArrayList();
+            Town.Waring = new ArrayList();
+            Town.WarsDeclared = new ArrayList();
+            Town.WarsInvited = new ArrayList();
+            Town.Allegiances = new ArrayList();
+            Town.AllegiancesDeclared = new ArrayList();
+            Town.AllegiancesInvited = new ArrayList();
+            Town.Gardens = new ArrayList();
+            Town.Parks = new ArrayList();
+            for (int i = 1; i < Seats.Length; ++i)
+            {
+                PlayerMobile citizen = (PlayerMobile)Seats[i];
+                citizen.City = Town;
+                citizen.CityTitle = "Citizen";
+            }
+            Member.City = Town;
+            Member.CityTitle = "Citizen";
+            Town.MoveToWorld(Sites[5], Map.Sosaria);
+            Town.UpdateRegion();
+            Poll = new CityVotingStone();
+            Poll.Stone = Town;
+            Town.VoteStone = Poll;
+            Poll.Voters = new ArrayList();
+            Poll.RunnerOne = Seats[1];
+            Poll.RunnerTwo = Mayor;
+            Poll.MoveToWorld(Sites[6], Map.Sosaria);
+            Town.toDelete.Add(Poll);
+            // All three public setters must ignore a resident holding citizenship.
+            Town.AssistMayor = Member;
+            Town.Mayor = Member;
+            Poll.RunnerOne = Member;
+            Need(Town.Mayor == Mayor && Town.AssistMayor == null && Poll.RunnerOne == Seats[1]
+                && !CityHomes.PlayerOffice(Member) && Town.Citizens.Contains(Member), "eligibility");
+            CityHomes.Assess(Member, Town, 37);
+            Need(Member.OwesBackTaxes && ResidentRegistry.ActiveProfile(Member).CityBills.Count == 1, "bill");
+
+            Town.HasMarket = true;
+            CivicSign market = new CivicSign();
+            market.Type = CivicSignType.Market;
+            market.Stone = Town;
+            market.toDelete = new ArrayList();
+            Town.toDelete.Add(market);
+            market.MoveToWorld(new Point3D(Sites[10].X, Sites[10].Y, 7), Map.Sosaria);
+            Point3D at = Sites[7];
+            CivicMarketKeeperSlot.Create(market,
+                new Rectangle3D[] { new Rectangle3D(at.X, at.Y, -15, 3, 2, 45) }, at, Map.Sosaria);
+            Keeper = market.ActiveMarketKeeper;
+            Need(Keeper != null, "market");
+
+            List<string> ids = new List<string>();
+            foreach (IEntity e in new IEntity[] { Member, Town, Poll, Keeper, Vault })
+                ids.Add(Id(e).ToString());
+            foreach (Point3D site in Sites)
+            {
+                ids.Add(site.X.ToString());
+                ids.Add(site.Y.ToString());
+            }
+            File.WriteAllLines("_lw/council", ids.ToArray());
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) == 0 && actor.Account[0] == actor &&
+                actor.Account.AccessLevel == AccessLevel.Player &&
+                actor.AccessLevel == actor.Account.AccessLevel && actor.Location == Sites[index] &&
+                actor.Map == Map.Sosaria && actor.NetState != null && actor.NetState.Running &&
+                actor.NetState.Unpack && actor.Player && Accounts.Count == 3, "login");
+            Entered |= 1 << index;
+            Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z);
+            if (Entered != 7)
+                return;
+            ResidentRegistry.Pause(false);
+            Need(!ResidentRegistry.Paused && Member.Alive && !Member.Hidden, "cast");
+            Report("ready");
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            Departed = DateTime.UtcNow;
+            if (index == 0)
+                File.WriteAllText("_lw/end-voices", "1");
+            if (Left == 7)
+                ResidentRegistry.Pause(true);
+        }
+
+        // Present the normal bank arrival on two real turns after the expelled citizen's cold read.
+        private static void Plan(ResidentMobile actor, ResidentRecord profile, DateTime now)
+        {
+            Need(actor == Member && profile == ResidentRegistry.ActiveProfile(Member), "planner");
+            Need(ActorRoutine.Offer(actor, ActorRoutine.Activity.Work,
+                delegate(ResidentMobile body, ResidentRecord person, DateTime at)
+                {
+                    DateTime utc = at.ToUniversalTime();
+                    if (Boot == 1 && Entered == 7 && Left == 0 && Counter < 2 && DailyLife.Started(person, utc))
+                    {
+                        Waypoint site = Waypoint.For(Vault);
+                        ++Counter;
+                        Row("bank", Counter, TownTrade.AtBank(body, person, site), ActorRoutine.OwnsStep(body),
+                            ResidentEconomy.Ready(body, person), body.InLOS(Vault), body.InRange(Vault, 4));
+                        Report("before" + Counter);
+                        Errands.Arrive(body, person, site, utc, false);
+                        Report("after" + Counter);
+                    }
+                    return true;
+                }), "offer");
+        }
+
+        private static void Inspect()
+        {
+            if (Boot != 1 || Tallied || Entered != 7 || Left != 0 || !Seats[0].HasGump(typeof(CityMarketGump)))
+                return;
+            // Tally the saved vote while the former mayor's market menu is still open.
+            Tallied = true;
+            Report("ballot");
+            Poll.TallyVotes();
+            Report("elected");
+        }
+
+        public static void Response(string menu, NetState session, RelayInfo input)
+        {
+            int who = session == null ? -1 : Array.IndexOf(Seats, session.Mobile);
+            Row("menu", menu, who, input == null ? -1 : input.ButtonID, Entered, Left);
+            Report(menu);
+        }
+
+        private static int Mask(ArrayList list)
+        {
+            int value = list.Contains(Member) ? 8 : 0;
+            for (int i = 0; i < 3; ++i)
+                if (list.Contains(Seats[i]))
+                    value |= 1 << i;
+            return value;
+        }
+
+        private static void Report(string key)
+        {
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Member);
+            Need(Accounts.Count == 3 && ResidentRegistry.Healthy && p != null && p.CityBills.Count <= 1 &&
+                ResidentRegistry.Count == 1 && Town.Citizens != null && Poll.Voters != null, "state");
+            CityBill due = p.CityBills.Count == 0 ? null : p.CityBills[0];
+            Row("town", key, Id(Town.Mayor), Id(Town.AssistMayor), Town.Citizens.Count, Mask(Town.Citizens),
+                Id(((PlayerMobile)Seats[0]).City), Id(((PlayerMobile)Seats[1]).City), Id(((PlayerMobile)Seats[2]).City),
+                Id(Member.City), CityHomes.PlayerOffice(Member), Member.ShowCityTitle);
+            Row("votes", key, Id(Poll.RunnerOne), Id(Poll.RunnerTwo), Poll.RunnerOneVotes, Poll.RunnerTwoVotes,
+                Poll.Voters.Count, Mask(Poll.Voters));
+            Row("terms", key, Id(Keeper), Id(Keeper.Sign), Id(Keeper.Sign.ActiveMarketKeeper), Id(Keeper.Stone),
+                Keeper.RentCost, (int)Keeper.Duration, Keeper.CanSetTerms(Seats[0]), Keeper.CanSetTerms(Seats[1]));
+            Row("bill", key, Member.OwesBackTaxes, Member.BackTaxesAmount, p.CityBills.Count, due == null ? 0 : due.Due,
+                due == null ? 0 : due.Creditor, due == null ? 0 : due.Owner, due != null && due.Stone == Town,
+                due != null && due.Review, Town.CityTreasury, Member.Backpack.GetAmount(typeof(Gold)),
+                Banker.GetBalance(Member), p.Transactions.Count);
+            Row("packs", key, Id(Member), Id(Member.Backpack), Id(Member.FindBankNoCreate()),
+                Banker.GetBalance(Seats[0]), Banker.GetBalance(Seats[1]), Banker.GetBalance(Seats[2]),
+                Id(Seats[0].Backpack), Id(Seats[1].Backpack), Id(Seats[2].Backpack), p.Incarnation);
+        }
+    }
+}
