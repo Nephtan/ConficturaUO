@@ -1,0 +1,104 @@
+// Single invented customer, two passive listeners. Real prices, replies and order menu.
+using System;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static Gold Purse;
+        private static Board Timber;
+        private static Bowyer Counter;
+        private static bool ReadyBow, EmptyMenu, EmptyQuote, Moved;
+
+        private static void StockBow()
+        {
+            Maker.Skills.Bowcraft.Base = 70;
+            Timber = new Board(7);
+            Maker.Backpack.DropItem(Timber);
+            CraftWork.Boards(Maker, Timber, 7, 7);
+            Counter = new Bowyer();
+            Counter.CantWalk = true;
+            Counter.MoveToWorld(Sites[6], Map.Sosaria);
+            Purse = new Gold(100);
+            Seats[0].BankBox.DropItem(Purse);
+        }
+
+        private static void Money(string key, int value)
+        {
+            Mobile customer = Seats[0];
+            ResidentRecord profile = ResidentRegistry.ActiveProfile(Maker);
+            Need(profile != null && !Purse.Deleted && Purse.Amount == 100 && Timber.Parent == Maker.Backpack &&
+                (Purse.Parent == customer.BankBox || Purse.Parent == customer.Backpack), "property");
+            Row(key, value, customer.AccessLevel, customer.Backpack.GetAmount(typeof(Gold)),
+                customer.BankBox.GetAmount(typeof(Gold)), Purse.Serial.Value, Timber.Serial.Value,
+                Timber.Amount, Maker.Backpack.GetAmount(typeof(Bow)), profile.Transactions.Count,
+                Maker.Backpack.GetAmount(typeof(Gold)), Maker.Location == Sites[3]);
+        }
+
+        private static void ObserveBow(Mobile customer)
+        {
+            if (!ReadyBow && customer.AccessLevel == AccessLevel.Player &&
+                DailyLife.Started(ResidentRegistry.ActiveProfile(Maker), DateTime.UtcNow))
+            {
+                ReadyBow = true;
+                ResidentRecord worker = ResidentRegistry.ActiveProfile(Maker);
+                int retail = MerchantWork.Ask(typeof(Bow));
+                Row("stock", worker.Trade, (int)Maker.Skills.Bowcraft.Base, retail,
+                    CraftWork.BowEstimate(Maker, worker, retail), ResidentEconomy.PublicStop(Maker, Counter),
+                    Counter.AtCounter(customer), DailyLife.CanHearBow(Maker), ActorRoutine.OwnsRoutine(Maker),
+                    Maker.OnBreak, (int)Counter.Serial);
+                Money("before", 0);
+                customer.SendMessage("The comparison can begin. Your 100 gold is still in the bank.");
+            }
+            if (!Moved && EmptyMenu && EmptyQuote)
+            {
+                Need(ReadyBow && Purse.Parent == customer.BankBox, "transfer");
+                customer.Backpack.DropItem(Purse);
+                Moved = true;
+                Money("funded", 100);
+                customer.SendMessage("The same 100 gold has moved from your bank to your pack.");
+            }
+        }
+
+        internal static void BowMenu(Mobile customer, ResidentMobile worker, bool shown, bool market)
+        {
+            if (customer != Seats[0] || worker != Maker)
+                return;
+            Money("menu", shown ? 1 : 0);
+            Row("market", market, ReadyBow, Moved, customer.CanSee(Counter), customer.InLOS(Counter),
+                Counter.CheckVendorAccess(customer));
+            if (ReadyBow && !Moved && market && !shown)
+                EmptyMenu = true;
+        }
+
+        internal static void BowResponse(Mobile customer, ResidentMobile worker, string action, int value)
+        {
+            Need(customer == Seats[0] && worker == Maker, "buyer");
+            Money(action, value);
+        }
+
+        internal static void Terms(Mobile customer, Mobile worker, string text, bool personal, int reach)
+        {
+            if (customer != Seats[0] || worker != Maker)
+                return;
+            Row("terms", personal, reach, Digest(text), customer.AccessLevel, Moved, ReadyBow);
+            if (!personal && !Moved && ReadyBow && text.StartsWith("A plain bow would be about "))
+                EmptyQuote = true;
+        }
+
+        internal static void Mode(Mobile from, string setting, int count, bool muted, bool opted, bool share)
+        {
+            Need(from == Seats[0] && from.AccessLevel == AccessLevel.Player && !DialogueProvider.Available, "human");
+            switch (setting)
+            {
+                case "on": case "local": case "mute": case "share": case "forget": case "status":
+                    Row("setting", count == 0 ? "bare" : setting, DialogueProvider.Available, muted, opted, share);
+                    break;
+            }
+        }
+    }
+}

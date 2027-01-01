@@ -39,7 +39,7 @@ def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
     tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
-    updated = advancing or tested or (args.probe=="Voices" and args.label in ("lw450","lw451"))
+    updated = advancing or tested or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455"))
     build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
     predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)
