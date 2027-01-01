@@ -152,6 +152,12 @@ namespace Server.Misc
             return null;
         }
 
+        internal static void ApplyStartingCaps(PlayerMobile character)
+        {
+            character.StatCap = 250;
+            MyServerSettings.SkillBegin("default", character);
+        }
+
         private static void EventSink_CharacterCreated(CharacterCreatedEventArgs args)
         {
             if (args == null || args.State == null)
@@ -177,9 +183,10 @@ namespace Server.Misc
             args.Mobile = newChar;
             m_Mobile = newChar;
 
-            newChar.Player = true;
-            newChar.StatCap = 250;
-            Server.Misc.MyServerSettings.SkillBegin("default", (PlayerMobile)newChar);
+            // Calculating the first timer delays is not a recovery or skill attempt.
+            using (new RegenRates.RatePreview(newChar))
+                newChar.Player = true;
+            ApplyStartingCaps((PlayerMobile)newChar);
             newChar.AccessLevel = account.AccessLevel;
             newChar.Female = args.Female;
             newChar.Race = Race.Human;
@@ -416,6 +423,8 @@ namespace Server.Misc
                     wm != m
                     && !wm.Deleted
                     && wm is PlayerMobile
+                    // Accountless residents must never force a human into the rename prompt at login.
+                    && !(wm is Server.Custom.Confictura.Shardfolk.ResidentMobile)
                     && Insensitive.Equals(wm.RawName, name)
                 ) //Filter Mobiles by PlayerMobile type and do the name check in one go, no need for another list.
                     return false; // No need to clear anything since we did not make any temporary lists.

@@ -129,6 +129,11 @@ namespace Server.Spells.Seventh
         [DispellableField]
         private class InternalItem : Moongate
         {
+            internal override Moongate TravelEntrance
+            {
+                get { return this; }
+            }
+
             public override bool ShowLodorWarning
             {
                 get { return false; }

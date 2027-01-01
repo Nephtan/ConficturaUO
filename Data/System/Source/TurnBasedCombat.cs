@@ -79,6 +79,9 @@ namespace Server
     {
         private readonly long m_ID;
 
+        public Target Cursor { get; internal set; }
+        public bool ResolvingTarget { get; internal set; }
+
         public long ID
         {
             get { return m_ID; }
@@ -146,6 +149,18 @@ namespace Server
             m_Handled = handled;
             m_Lease = lease;
             m_Message = message;
+        }
+
+        // Nested actions can create the cursor, but only the outer reservation
+        // owns it. Never adopt a cursor that predated the current action.
+        public bool HoldTarget(object previous, Target current)
+        {
+            if (current == null || Object.ReferenceEquals(previous, current))
+                return false;
+
+            if (m_Lease != null)
+                m_Lease.Cursor = current;
+            return true;
         }
 
         public static TurnActionDecision Allow()
@@ -475,6 +490,13 @@ namespace Server
 
         public static IDisposable BeginPendingActionScope(Mobile mobile)
         {
+            TurnActionLease unused;
+            return BeginPendingActionScope(mobile, null, out unused);
+        }
+
+        internal static IDisposable BeginPendingActionScope(Mobile mobile, Target cursor, out TurnActionLease resolving)
+        {
+            resolving = null;
             ITurnBasedCombatHandler handler = m_Handler;
 
             if (handler == null || mobile == null)
@@ -488,7 +510,15 @@ namespace Server
                 if (!handler.Enabled)
                     return m_EmptyScope;
 
-                return BeginActionScope(handler.GetPendingActionLease(mobile));
+                TurnActionLease lease = handler.GetPendingActionLease(mobile);
+                if (lease != null && cursor != null && lease.Cursor == cursor && !lease.ResolvingTarget)
+                {
+                    // Only this invocation may finish this reservation after its group disbands.
+                    resolving = lease;
+                    lease.ResolvingTarget = true;
+                }
+
+                return BeginActionScope(lease);
             }
             catch (Exception ex)
             {

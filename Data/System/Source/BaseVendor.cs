@@ -92,12 +92,26 @@ namespace Server.Mobiles
         private Item m_Item;
         private int m_Price;
         private string m_Name;
+        private readonly int m_Limit;
 
         public SellItemState(Item item, int price, string name)
+            : this(item, price, name, Int32.MaxValue) { }
+
+        public SellItemState(Item item, int price, string name, int limit)
         {
+            if (limit <= 0)
+                throw new ArgumentOutOfRangeException("limit");
+
             m_Item = item;
             m_Price = price;
             m_Name = name;
+            m_Limit = limit;
+        }
+
+        // A counter can quote part of a stack without splitting the seller's property.
+        public int Amount
+        {
+            get { return Math.Min(m_Item.Amount, m_Limit); }
         }
 
         public Item Item

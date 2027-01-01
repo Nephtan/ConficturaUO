@@ -272,6 +272,11 @@ namespace Server.Spells.Herbalist
         [DispellableField]
         private class InternalItem : Moongate
         {
+            internal override Moongate TravelEntrance
+            {
+                get { return this; }
+            }
+
             public InternalItem(Point3D target, Map map, double enhance)
                 : base(target, map)
             {

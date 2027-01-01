@@ -459,7 +459,9 @@ namespace Server.Spells.Syth
 
         public override void FinishSequence()
         {
-            DrainCrystals(Caster, RequiredTithing);
+            // Images and crystals pay on creation. This also runs on cancellation.
+            if (!(this is Projection) && !(this is CloneBody))
+                DrainCrystals(Caster, RequiredTithing);
             base.FinishSequence();
         }
 

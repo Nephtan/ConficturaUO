@@ -112,6 +112,14 @@ namespace Server.Items
             }
         }
 
+        internal static bool IsMill(object obj)
+        {
+            Item saw = obj as Item;
+            return saw != null && (saw.Name == "saw mill" ||
+                (saw.Name == "addon component" && (saw.ItemID == 1928 || saw.ItemID == 4525 ||
+                    saw.ItemID == 7130 || saw.ItemID == 4530 || saw.ItemID == 7127)));
+        }
+
         private class InternalTarget : Target
         {
             private BaseLog m_Log;
@@ -120,31 +128,6 @@ namespace Server.Items
                 : base(2, false, TargetFlags.None)
             {
                 m_Log = log;
-            }
-
-            private bool IsMill(object obj)
-            {
-                if (obj is Item)
-                {
-                    Item saw = (Item)obj;
-
-                    if (
-                        saw.Name == "saw mill"
-                        || saw.Name == "addon component"
-                            && (
-                                saw.ItemID == 1928
-                                || saw.ItemID == 4525
-                                || saw.ItemID == 7130
-                                || saw.ItemID == 4530
-                                || saw.ItemID == 7127
-                            )
-                    )
-                        return true;
-                    else
-                        return false;
-                }
-
-                return false;
             }
 
             protected override void OnTarget(Mobile from, object targeted)

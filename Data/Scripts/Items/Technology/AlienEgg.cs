@@ -163,30 +163,9 @@ namespace Server.Items
                 XormiteReturn = (int)(egg.NeedXormite * (vetSkill * 0.005));
             }
 
-            int HaveIngredients = 0;
-
-            if (egg.HaveYellowCrystal >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HaveRedCrystal >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HavePotion >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HaveXormite >= egg.NeedXormite)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HaveRod >= 0)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 5)
+            // SearchBase records each find as one. Zero is an undiscovered piece.
+            if (egg.HaveRod < 1 || egg.HaveYellowCrystal < 1 || egg.HaveRedCrystal < 1 || egg.HavePotion < 1
+                || egg.NeedXormite <= 0 || egg.HaveXormite < egg.NeedXormite)
             {
                 return false;
             }

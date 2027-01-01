@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections.Generic;
 using Server;
 using Server.Gumps;
@@ -11,6 +12,13 @@ namespace Server.Items
 {
     public class Bandage : Item, IDyable
     {
+        public override bool StackWith(Mobile from, Item dropped, bool playSound)
+        {
+            return !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(dropped) &&
+                !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(this) &&
+                base.StackWith(from, dropped, playSound);
+        }
+
         public static int Range = (Server.Misc.MyServerSettings.FriendsAvoidHeels() ? 5 : 2);
 
         public override int Hue
@@ -60,7 +68,11 @@ namespace Server.Items
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            Hue = 0;
+
+            // The fountain stores a finish on undyeable stock. Keep the value Item read,
+            // including zero on older saves, without changing the public bandage hue.
+            if (!(this is EnhancedBandage))
+                Hue = 0;
         }
 
         // This method added for [bandself command to call.
@@ -141,10 +153,18 @@ namespace Server.Items
                 return;
 
             from.SendLocalizedMessage(500948); // Who will you use the bandages on?
+            Target previous = from.Target;
             from.Target = new InternalTarget(bandage);
+            decision.HoldTarget(previous, from.Target);
         }
 
         public static bool TryApply(Mobile from, Mobile patient, Bandage bandage)
+        {
+            return TryApplyStock(from, patient, bandage);
+        }
+
+        // A hired henchman's paid supply is recorded on its contract.
+        internal static bool TryApplyStock(Mobile from, Mobile patient, Item bandage, Item marker = null)
         {
             TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(
                 new TurnActionRequest(
@@ -172,7 +192,7 @@ namespace Server.Items
             bool success = false;
 
             using (TurnBasedCombatBridge.BeginActionScope(decision.Lease))
-                success = BandageContext.BeginHeal(from, patient) != null;
+                success = BandageContext.BeginHeal(from, patient, marker) != null;
 
             TurnBasedCombatBridge.CompleteAction(
                 decision.Lease,
@@ -204,11 +224,13 @@ namespace Server.Items
                     return;
                 }
 
-                if (targeted is Mobile)
+                Item marker = ResurrectionTarget.Site(targeted);
+                if (marker != null || targeted is Mobile)
                 {
                     if (from.InRange(m_Bandage.GetWorldLocation(), Bandage.Range))
                     {
-                        if (TryApply(from, (Mobile)targeted, m_Bandage))
+                        Mobile patient = marker == null ? (Mobile)targeted : ResurrectionTarget.Aim(from, Range, marker);
+                        if (patient != null && TryApplyStock(from, patient, m_Bandage, marker))
                         {
                             m_Bandage.Consume();
                             Server.Gumps.QuickBar.RefreshQuickBar(from);
@@ -223,6 +245,11 @@ namespace Server.Items
                         from.LocalOverheadMessage(MessageType.Regular, 1150, 500295); // You are too far away to do that.
                         TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
                     }
+                }
+                else if (targeted is HenchmanItem &&
+                    !Server.Misc.HenchmanFunctions.CheckRemedy(from, m_Bandage, (Item)targeted))
+                {
+                    return;
                 }
                 else if (
                     targeted is HenchmanFighterItem
@@ -331,6 +358,7 @@ namespace Server.Items
         private TimeSpan m_TurnBasedRemaining;
         private bool m_TurnBasedSuspended;
         private bool m_Registered;
+        private bool m_DirectAI;
 
         public Mobile Healer
         {
@@ -400,7 +428,7 @@ namespace Server.Items
             m_Timer = null;
             m_TurnBasedRemaining = TimeSpan.Zero;
             m_TurnBasedSuspended = false;
-            if (current && m_Registered)
+            if (current && (m_Registered || m_DirectAI))
                 TurnBasedCombatBridge.EffectTimerChanged(m_Healer, TurnMutationKind.Healing, null);
         }
 
@@ -475,6 +503,27 @@ namespace Server.Items
         private static Dictionary<Mobile, BandageContext> m_Table =
             new Dictionary<Mobile, BandageContext>();
 
+        internal static BandageContext StartDirectAI(BaseCreature healer, TimeSpan delay)
+        {
+            BandageContext context = new BandageContext(healer, healer, delay);
+            if (!context.IsCurrent)
+                return null;
+
+            // Preserve the unregistered NPC treatment while delegating its clock.
+            context.m_DirectAI = true;
+            TurnBasedCombatBridge.EffectTimerChanged(healer, TurnMutationKind.Healing, context.Timer);
+            return context;
+        }
+
+        internal static BandageContext GetClockContext(Mobile healer)
+        {
+            BandageContext context;
+            if (healer == null || !m_Table.TryGetValue(healer, out context))
+                return null;
+
+            return context.m_DirectAI || context.m_Registered ? context : null;
+        }
+
         public static BandageContext GetContext(Mobile healer)
         {
             BandageContext bc = null;
@@ -501,6 +550,15 @@ namespace Server.Items
                 return SkillName.Anatomy;
         }
 
+        internal Func<bool> CompanionPermit;
+        private Item m_Marker;
+        private Point3D m_TargetPoint;
+        private Map m_TargetMap;
+        private DoubleTombstone m_PatientStone;
+        private NetState m_HealerClient, m_PatientClient;
+        private int m_Death;
+        private bool m_Rescue;
+
         public void EndHeal()
         {
             if (!IsCurrent || m_TurnBasedSuspended)
@@ -508,7 +566,20 @@ namespace Server.Items
 
             StopHeal();
 
-            if (m_Healer.Deleted || m_Patient.Deleted)
+            if (m_Healer.Deleted || m_Patient.Deleted || (CompanionPermit != null && !CompanionPermit()))
+                return;
+
+            // Both the selected item and this particular death must still be current.
+            PlayerMobile human = m_Patient as PlayerMobile;
+            if (m_Rescue && (m_Patient.Alive || m_Patient.Deleted ||
+                (human != null && human.DeathSequence != m_Death) ||
+                (m_Healer.Player && m_Healer.NetState != m_HealerClient) ||
+                (m_Patient.Player && m_Patient.NetState != m_PatientClient) ||
+                m_PatientStone != ResurrectionTarget.Memorial(m_Patient) ||
+                (m_Marker != null && (m_Marker.Map != m_TargetMap || m_Marker.Location != m_TargetPoint)) ||
+                !ResurrectionTarget.CanAid(m_Patient, m_Healer, Bandage.Range, m_Marker)))
+                return;
+            if (!m_Rescue && !m_Patient.Alive && ResurrectionTarget.Subject(m_Patient))
                 return;
 
             int healerNumber = -1,
@@ -527,7 +598,7 @@ namespace Server.Items
                 patientNumber = -1;
                 playSound = false;
             }
-            else if (!m_Healer.InRange(m_Patient, Bandage.Range))
+            else if (!ResurrectionTarget.InRange(m_Healer, m_Patient, Bandage.Range, m_Marker))
             {
                 healerNumber = 500963; // You did not stay close enough to heal your target.
                 patientNumber = -1;
@@ -551,10 +622,7 @@ namespace Server.Items
                     )
                 ) //TODO: Dbl check doesn't check for faction of the horse here?
                 {
-                    if (
-                        m_Patient.Map == null
-                        || !m_Patient.Map.CanFit(m_Patient.Location, 16, false, false)
-                    )
+                    if (!ResurrectionTarget.Fits(m_Patient, m_Marker))
                     {
                         healerNumber = 501042; // Target can not be resurrected at that location.
                         patientNumber = 502391; // Thou can not be resurrected there!
@@ -615,8 +683,8 @@ namespace Server.Items
                         }
                         else
                         {
-                            m_Patient.CloseGump(typeof(ResurrectGump));
-                            m_Patient.SendGump(new ResurrectGump(m_Patient, m_Healer));
+                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m_Patient, m_Healer, Bandage.Range, m_Marker))
+                                healerNumber = 500966;
                         }
                     }
                 }
@@ -741,6 +809,8 @@ namespace Server.Items
 
             if (checkSkills)
             {
+                if (primarySkill == SkillName.Healing && m_Healer is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                    Server.Custom.Confictura.Shardfolk.CompanionParty.Practiced(m_Healer, true);
                 m_Healer.CheckSkill(secondarySkill, 0.0, 120.0);
                 m_Healer.CheckSkill(primarySkill, 0.0, 120.0);
             }
@@ -782,7 +852,16 @@ namespace Server.Items
 
         public static BandageContext BeginHeal(Mobile healer, Mobile patient)
         {
+            return BeginHeal(healer, patient, null);
+        }
+
+        internal static BandageContext BeginHeal(Mobile healer, Mobile patient, Item marker)
+        {
             if (healer == null || patient == null || healer.Deleted || patient.Deleted)
+                return null;
+
+            if ((marker != null || (!patient.Alive && ResurrectionTarget.Subject(patient))) &&
+                !ResurrectionTarget.CanAid(patient, healer, Bandage.Range, marker))
                 return null;
 
             if (!healer.CanBeginAction(typeof(VeterinarySupplies)))
@@ -816,7 +895,7 @@ namespace Server.Items
             }
             else if (
                 !patient.Alive
-                && (patient.Map == null || !patient.Map.CanFit(patient.Location, 16, false, false))
+                && !ResurrectionTarget.Fits(patient, marker)
             )
             {
                 healer.LocalOverheadMessage(MessageType.Regular, 1150, 501042); // Target cannot be resurrected at that location.
@@ -870,6 +949,21 @@ namespace Server.Items
                 seconds *= 1000;
 
                 context = new BandageContext(healer, patient, TimeSpan.FromMilliseconds(seconds));
+                context.m_Marker = marker;
+                context.m_Rescue = !patient.Alive && ResurrectionTarget.Subject(patient);
+                if (context.m_Rescue)
+                {
+                    context.m_HealerClient = healer.NetState;
+                    context.m_PatientClient = patient.NetState;
+                    context.m_PatientStone = ResurrectionTarget.Memorial(patient);
+                    if (patient is PlayerMobile)
+                        context.m_Death = ((PlayerMobile)patient).DeathSequence;
+                    if (marker != null)
+                    {
+                        context.m_TargetPoint = marker.Location;
+                        context.m_TargetMap = marker.Map;
+                    }
+                }
 
                 context.m_Registered = true;
                 TurnBasedCombatBridge.EffectTimerChanged(

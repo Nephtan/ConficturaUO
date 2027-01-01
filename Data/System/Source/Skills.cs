@@ -1722,7 +1722,7 @@ namespace Server
                         from.NextSkillTime = turnTime + info.Callback(from);
 
                         turnSucceeded = true;
-                        targetPending = from.Target != null && from.Target != originalTarget;
+                        targetPending = turnDecision.HoldTarget(originalTarget, from.Target);
 
                         return true;
                         }

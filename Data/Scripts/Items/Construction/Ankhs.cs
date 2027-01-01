@@ -33,6 +33,12 @@ namespace Server.Items
             if (m.Alive)
                 return;
 
+            if (!m.Player)
+            {
+                Server.Custom.Confictura.Shardfolk.HealingPlace.Attend(m, item);
+                return;
+            }
+
             if (!m.InRange(item.GetWorldLocation(), ResurrectRange))
                 m.SendLocalizedMessage(500446); // That is too far away.
             else if (m.Map != null && m.Map.CanFit(m.Location, 16, false, false))
@@ -79,7 +85,10 @@ namespace Server.Items
                     shrineType = 7;
                 }
                 m.CloseGump(typeof(ResurrectCostGump));
-                m.SendGump(new ResurrectCostGump(m, shrineType));
+                m.SendGump(new ResurrectCostGump(m, shrineType, null, delegate(Mobile ghost)
+                {
+                    return !item.Deleted && item.Map == ghost.Map && ghost.InRange(item.GetWorldLocation(), ResurrectRange);
+                }));
             }
             else
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!

@@ -149,20 +149,29 @@ namespace Server.Mobiles
                 );
         }
 
+        internal bool CanSetTerms(Mobile from)
+        {
+            PlayerMobile pm = from as PlayerMobile;
+            return !Deleted && pm != null && !pm.Deleted && pm.Alive && pm.Map == Map && Map != Map.Internal
+                && m_Stone != null && !m_Stone.Deleted && pm.City == m_Stone && pm == m_Stone.Mayor
+                && m_Sign != null && !m_Sign.Deleted && m_Sign.Stone == m_Stone && m_Sign.ActiveMarketKeeper == this;
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
-            PlayerMobile pm = (PlayerMobile)from;
-            if (pm.City != null && pm == pm.City.Mayor && pm.City == m_Stone)
-            {
-                from.SendGump(new CityMarketGump(this));
-            }
-            else
+            if (CanSetTerms(from))
+                from.SendGump(new CityMarketGump(from, this));
+            else if (from is PlayerMobile)
                 SayPriceTo(from);
         }
 
         public override bool OnGoldGiven(Mobile from, Gold dropped)
         {
-            PlayerMobile pm = (PlayerMobile)from;
+            PlayerMobile pm = from as PlayerMobile;
+            if (Deleted || pm == null || pm.Deleted || !pm.Alive || dropped == null || dropped.Deleted
+                || m_Stone == null || m_Stone.Deleted || m_Sign == null || m_Sign.ActiveMarketKeeper != this)
+                return false;
+
             if (m_Stone == pm.City)
             {
                 from.SendMessage(
@@ -172,6 +181,12 @@ namespace Server.Mobiles
             }
             else if (dropped.Amount == RentCost)
             {
+                if (m_Stone.CityTreasury > Int32.MaxValue - dropped.Amount)
+                {
+                    from.SendMessage("The city cannot accept payment at this time.");
+                    return false;
+                }
+
                 CityMallToken token = new CityMallToken(
                     this,
                     m_Sign,
@@ -179,12 +194,14 @@ namespace Server.Mobiles
                     this.Duration,
                     RentCost
                 );
-                from.AddToBackpack(token);
+                if (!DeliverMarketToken(from, dropped, token))
+                    return false;
+
                 SayTo(
                     from,
                     "You have purchased a spot for your vendor.  Stand in the place you wish to place them and doubleclick the token."
                 );
-                this.Stone.CityTreasury += dropped.Amount;
+                m_Stone.CityTreasury += token.Rent;
                 return true;
             }
             else

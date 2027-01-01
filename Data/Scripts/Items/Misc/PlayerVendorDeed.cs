@@ -58,12 +58,6 @@ namespace Server.Items
 
                 this.Delete();
             }
-            else if (pm.City != null) //NEW
-            {
-                from.SendMessage(
-                    "You may only place City vendors in your house when you are a citizen of a city."
-                );
-            }
             else
             {
                 BaseHouse house = BaseHouse.FindHouseAt(from);
@@ -79,6 +73,14 @@ namespace Server.Items
                 else if (BaseHouse.NewVendorSystem && !house.IsOwner(from))
                 {
                     from.SendLocalizedMessage(1062423); // Only the house owner can directly place vendors.  Please ask the house owner to offer you a vendor contract so that you may place a vendor in this house.
+                }
+                else if (pm.City != null && !CityContractOfEmployment.CanCheckProperty(pm.City, house))
+                {
+                    from.SendMessage("The city boundary for this house could not be verified.");
+                }
+                else if (pm.City != null && PlayerGovernmentSystem.CheckIfSpecificHouseInCity(house, pm.City.PCRegion))
+                {
+                    from.SendMessage("Only city vendors may be placed in a townhouse in your city.");
                 }
                 else if (!house.Public || !house.CanPlaceNewVendor())
                 {

@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Accounting;
+using Server.Custom.Confictura;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Commands;
 using Server.Commands.Generic;
 using Server.Items;
@@ -16,6 +19,350 @@ namespace Server.Misc
 {
     class HenchmanFunctions
     {
+        private static readonly Dictionary<BaseCreature, List<Item>> LoadingTokens =
+            new Dictionary<BaseCreature, List<Item>>();
+
+        // Accounts.Load must have restored character ownership before staff backups can be matched.
+        [CallPriority(100)]
+        public static void Configure()
+        {
+            EventSink.WorldLoad += ResolveTokens;
+        }
+
+        // Items can deserialize before their parent bags. Only choose a deployed deed after the whole tree loads.
+        internal static bool RestoreToken(Item item, int serial)
+        {
+            if (item.Visible || serial <= 0)
+                return false;
+
+            BaseCreature pet = World.FindMobile(serial) as BaseCreature;
+            if (pet == null || pet.Deleted || pet.CompanionToken != null)
+                return false;
+
+            bool match = (item is HenchmanFighterItem && pet is HenchmanFighter) ||
+                (item is HenchmanWizardItem && pet is HenchmanWizard) ||
+                (item is HenchmanArcherItem && pet is HenchmanArcher) ||
+                (item is HenchmanMonsterItem && pet is HenchmanMonster) ||
+                (item is HenchmanFamiliarItem && pet is HenchmanFamiliar) ||
+                (item is PackBeastItem && pet is PackBeast) ||
+                (item is GolemPorterItem && (pet is GolemPorter || pet is GolemFighter)) ||
+                (item is FrankenPorterItem && (pet is FrankenPorter || pet is FrankenFighter)) ||
+                (item is RobotItem && pet is Robot);
+            if (!match)
+                return false;
+
+            if (World.Loading)
+            {
+                List<Item> list;
+                if (!LoadingTokens.TryGetValue(pet, out list))
+                    LoadingTokens.Add(pet, list = new List<Item>());
+                list.Add(item);
+                return true;
+            }
+
+            if (!BelongsTo(item, pet))
+                return false;
+
+            pet.CompanionToken = item;
+            return true;
+        }
+
+        private static readonly Type[] ReturnItems =
+        {
+            typeof(Server.Custom.Confictura.CloneItem), typeof(ControlItem)
+        };
+
+        // Both staff commands move the original inventory onto an internal, accountless backup.
+        // The unique return item must still be in the staff member's own pack.
+        private static PlayerMobile StoredInventory(PlayerMobile staff)
+        {
+            if (staff == null || staff.Deleted || !staff.Player || staff.Account == null ||
+                staff.AccessLevel < CloneCommands.accessLevel || staff.Backpack == null || ResidentRegistry.IsBody(staff))
+                return null;
+
+            Item[] tokens = staff.Backpack.FindItemsByType(ReturnItems);
+            if (tokens.Length != 1 || tokens[0].Deleted || tokens[0].RootParent != staff)
+                return null;
+
+            Server.Custom.Confictura.CloneItem clone = tokens[0] as Server.Custom.Confictura.CloneItem;
+            ControlItem control = tokens[0] as ControlItem;
+            PlayerMobile backup = null;
+            if (clone != null && clone.Owner == staff)
+                backup = clone.Player as PlayerMobile;
+            else if (control != null && control.Owner == staff)
+                backup = control.Player;
+
+            if (backup == null || backup.Deleted || backup.Player || backup.Map != Map.Internal ||
+                backup.Account != null || backup.NetState != null || ResidentRegistry.IsBody(backup))
+                return null;
+
+            return backup;
+        }
+
+        private static Dictionary<PlayerMobile, PlayerMobile> StoredOwners()
+        {
+            Dictionary<PlayerMobile, PlayerMobile> owners = new Dictionary<PlayerMobile, PlayerMobile>();
+            foreach (IAccount account in Accounts.GetAccounts())
+            {
+                for (int i = 0; i < account.Length; i++)
+                {
+                    PlayerMobile staff = account[i] as PlayerMobile;
+                    if (staff == null || staff.Account != account)
+                        continue;
+
+                    PlayerMobile backup = StoredInventory(staff);
+                    if (backup != null)
+                        owners[backup] = owners.ContainsKey(backup) ? null : staff;
+                }
+            }
+            return owners;
+        }
+
+        private static bool BelongsTo(Item item, BaseCreature pet, Dictionary<PlayerMobile, PlayerMobile> stored = null)
+        {
+            if (item.Deleted || pet.Deleted || item.Visible || CloneThings.IsReplica(item))
+                return false;
+
+            Mobile holder = item.RootParent as Mobile;
+            if (holder == null || holder.Deleted || holder.Backpack == null || !item.IsChildOf(holder.Backpack))
+                return false;
+
+            Mobile owner = pet.ControlMaster ?? pet.SummonMaster ?? pet.StableCustodian;
+            if (holder == owner)
+                return true;
+
+            PlayerMobile custodian = holder as PlayerMobile;
+            if (custodian == null || ResidentRegistry.IsBody(custodian))
+                return false;
+
+            if (!custodian.Player)
+            {
+                if (stored == null)
+                    return StoredInventory(owner as PlayerMobile) == custodian;
+
+                if (!stored.TryGetValue(custodian, out custodian) || custodian == null)
+                    return false;
+            }
+
+            // StableCustodian is rebuilt later by PlayerMobile.CheckPets. Check the actual owner's roster.
+            return owner != null ? custodian == owner : pet.Map == Map.Internal && custodian.Stabled.Contains(pet);
+        }
+
+        private static void ResolveTokens()
+        {
+            Dictionary<PlayerMobile, PlayerMobile> stored = null;
+            foreach (KeyValuePair<BaseCreature, List<Item>> pair in LoadingTokens)
+            {
+                BaseCreature pet = pair.Key;
+                Item found = null;
+                foreach (Item item in pair.Value)
+                {
+                    PlayerMobile holder = item.RootParent as PlayerMobile;
+                    if (stored == null && holder != null && !holder.Player && holder.Map == Map.Internal)
+                        stored = StoredOwners();
+
+                    if (!BelongsTo(item, pet, stored))
+                        continue;
+
+                    if (found != null)
+                    {
+                        // An ambiguous copy cannot receive another contract's death fee or remaining supplies.
+                        found = null;
+                        break;
+                    }
+
+                    found = item;
+                }
+
+                pet.CompanionToken = found;
+                foreach (Item item in pair.Value)
+                {
+                    if (item == found || item.Deleted)
+                        continue;
+
+                    if (item is HenchmanItem)
+                        ((HenchmanItem)item).HenchSerial = 0;
+                    else if (item is HenchmanFamiliarItem)
+                        ((HenchmanFamiliarItem)item).FamiliarSerial = 0;
+                    else if (item is PackBeastItem)
+                        ((PackBeastItem)item).PorterSerial = 0;
+                    else if (item is GolemPorterItem)
+                        ((GolemPorterItem)item).PorterSerial = 0;
+                    else if (item is FrankenPorterItem)
+                        ((FrankenPorterItem)item).PorterSerial = 0;
+                    else if (item is RobotItem)
+                        ((RobotItem)item).RobotSerial = 0;
+
+                    item.LootType = LootType.Regular;
+                    item.Visible = true;
+                }
+            }
+            LoadingTokens.Clear();
+        }
+
+        // A loaded body retires even if its owner logs in before the five-second callback.
+        // Keep that body out of stable claims until deletion has returned the original contract.
+        private static readonly Dictionary<BaseCreature, bool> ReturningToContract = new Dictionary<BaseCreature, bool>();
+
+        internal static bool IsReturningToContract(BaseCreature pet)
+        {
+            return ReturningToContract.ContainsKey(pet);
+        }
+
+        internal static void ReturnAfterLoad(BaseCreature pet)
+        {
+            if (ReturningToContract.ContainsKey(pet))
+                return;
+
+            ReturningToContract.Add(pet, true);
+            Timer.DelayCall(TimeSpan.FromSeconds(5.0), delegate
+            {
+                try
+                {
+                    if (!pet.Deleted)
+                        pet.Delete();
+                }
+                finally
+                {
+                    ReturningToContract.Remove(pet);
+                }
+            });
+        }
+
+        internal static bool IsHenchman(BaseCreature pet)
+        {
+            return pet is HenchmanMonster || pet is HenchmanArcher ||
+                pet is HenchmanFighter || pet is HenchmanWizard;
+        }
+
+        // The two active contracts share a limit independent of ordinary follower slots.
+        // A stabled body is counted again only when it returns to the group.
+        internal static bool HasRoomForHenchman(Mobile owner, BaseCreature returning)
+        {
+            PlayerMobile player = owner as PlayerMobile;
+            IEnumerable<Mobile> followers = player == null
+                ? (IEnumerable<Mobile>)World.Mobiles.Values
+                : player.AllFollowers;
+            BaseCreature first = null;
+            foreach (Mobile mobile in followers)
+            {
+                BaseCreature pet = mobile as BaseCreature;
+                if (pet == null || pet == returning || pet.Deleted || !pet.Controlled ||
+                    pet.ControlMaster != owner || !IsHenchman(pet))
+                    continue;
+
+                if (first != null && first != pet)
+                    return false;
+
+                first = pet;
+            }
+
+            return true;
+        }
+
+        internal static bool Deployed(BaseCreature pet)
+        {
+            HenchmanItem hire = ActiveHire(pet);
+            return hire != null && hire.HenchDead == 0 && BelongsTo(hire, pet)
+                && ((hire is HenchmanFighterItem && pet is HenchmanFighter)
+                    || (hire is HenchmanArcherItem && pet is HenchmanArcher)
+                    || (hire is HenchmanWizardItem && pet is HenchmanWizard)
+                    || (hire is HenchmanMonsterItem && pet is HenchmanMonster));
+        }
+
+        private static HenchmanItem ActiveHire(Mobile from)
+        {
+            BaseCreature pet = from as BaseCreature;
+            HenchmanItem hire = pet == null ? null : pet.CompanionToken as HenchmanItem;
+            if (hire == null || hire.Deleted || hire.Visible || hire.HenchSerial != pet.Serial || CloneThings.IsReplica(hire))
+                return null;
+
+            return hire;
+        }
+
+        // Automatic removal can bypass DoOrderRelease. Preserve its contract state without issuing a
+        // second order or moving inventory. Native deletion still handles the pack and the mount.
+        internal static void ReturnToken(BaseCreature pet)
+        {
+            CompanionParty.Dismiss(pet);
+            Item item = pet.CompanionToken;
+            pet.CompanionToken = null;
+            if (item == null || item.Deleted)
+                return;
+
+            if (item is HenchmanItem)
+            {
+                HenchmanItem hire = (HenchmanItem)item;
+                if (hire.HenchSerial != pet.Serial)
+                    return;
+
+                hire.HenchSerial = 0;
+                if (!hire.Visible && hire.HenchDead == 0)
+                {
+                    hire.HenchTimer = pet.Fame;
+                    hire.HenchBandages = pet.Hunger;
+                }
+            }
+            else if (item is HenchmanFamiliarItem)
+            {
+                HenchmanFamiliarItem crystal = (HenchmanFamiliarItem)item;
+                if (crystal.FamiliarSerial != pet.Serial)
+                    return;
+
+                crystal.FamiliarSerial = 0;
+                crystal.FamiliarName = pet.Name;
+                crystal.FamiliarType = pet.Body;
+                crystal.Hue = pet.Hue;
+            }
+            else if (item is PackBeastItem)
+            {
+                PackBeastItem pack = (PackBeastItem)item;
+                if (pack.PorterSerial != pet.Serial)
+                    return;
+
+                pack.PorterSerial = 0;
+                pack.PorterName = pet.Name;
+                pack.PorterType = pet.Body;
+                pack.Hue = pet.Hue;
+            }
+            else if (item is GolemPorterItem)
+            {
+                GolemPorterItem golem = (GolemPorterItem)item;
+                if (golem.PorterSerial != pet.Serial)
+                    return;
+
+                golem.PorterSerial = 0;
+                golem.PorterName = pet.Name;
+                golem.Hue = pet.Hue;
+            }
+            else if (item is FrankenPorterItem)
+            {
+                FrankenPorterItem body = (FrankenPorterItem)item;
+                if (body.PorterSerial != pet.Serial)
+                    return;
+
+                body.PorterSerial = 0;
+                body.PorterName = pet.Name;
+                body.Hue = pet.Hue;
+            }
+            else if (item is RobotItem)
+            {
+                RobotItem robot = (RobotItem)item;
+                if (robot.RobotSerial != pet.Serial)
+                    return;
+
+                robot.RobotSerial = 0;
+                robot.RobotName = pet.Name;
+                robot.Hue = pet.Hue;
+            }
+            else
+                return;
+
+            item.LootType = LootType.Regular;
+            item.Visible = true;
+            item.InvalidateProperties();
+        }
+
         public static bool IsInRestRegion(Mobile from)
         {
             bool house = false;
@@ -29,6 +376,20 @@ namespace Server.Misc
             return false;
         }
 
+        private static void DismountFollower(Mobile follower)
+        {
+            IMount mount = follower.Mount;
+            if (mount == null || mount.Rider != follower)
+                return;
+
+            // An ethereal mount returns to the rider's pack. Only its replica is disposable.
+            mount.Rider = null;
+            if (mount is EtherealMountClone)
+                ((EtherealMountClone)mount).Delete();
+            else if (mount is BaseCreature)
+                ((BaseCreature)mount).Delete();
+        }
+
         public static void ForceSlow(Mobile m)
         {
             if (
@@ -39,13 +400,7 @@ namespace Server.Misc
             )
             {
                 BaseCreature bc = (BaseCreature)m;
-                IMount mount = m.Mount;
-                if (mount != null)
-                {
-                    mount.Rider = null;
-                    BaseCreature horse = (BaseCreature)mount;
-                    horse.Delete();
-                }
+                DismountFollower(bc);
                 bc.ActiveSpeed = 0.2;
                 bc.PassiveSpeed = 0.4;
             }
@@ -89,13 +444,7 @@ namespace Server.Misc
                         )
                         {
                             BaseCreature bc = (BaseCreature)m;
-                            IMount mount = m.Mount;
-                            if (mount != null)
-                            {
-                                mount.Rider = null;
-                                BaseCreature horse = (BaseCreature)mount;
-                                horse.Delete();
-                            }
+                            DismountFollower(bc);
                             bc.ActiveSpeed = 0.2;
                             bc.PassiveSpeed = 0.4;
                         }
@@ -150,15 +499,21 @@ namespace Server.Misc
             Mobile m,
             Point3D oldLocation,
             Mobile from,
-            DateTime m_NextMorale
+            ref DateTime nextMorale
         )
         {
             bool GoAway = false;
             bool monster = false;
 
-            if (DateTime.Now >= m_NextMorale && from.InRange(m, 20))
+            DateTime now = DateTime.Now;
+            if (now >= nextMorale && from.InRange(m, 20))
             {
-                HenchmanFunctions.BandageMySelf(from);
+                // Frequent movement must not postpone the next minute of travel or field care.
+                nextMorale = now + TimeSpan.FromSeconds(60);
+                // Outside movement cannot spend a participant's supplies. Combat hits still trigger care.
+                if (!TurnBasedCombatBridge.IsParticipant(from))
+                    HenchmanFunctions.BandageMySelf(from);
+
                 if (HenchmanFunctions.IsInRestRegion(from) == true) { }
                 else
                 {
@@ -166,20 +521,10 @@ namespace Server.Misc
                     if (from.Fame < 0)
                     {
                         from.Fame = 0;
-                        ArrayList targets = new ArrayList();
-                        foreach (Item item in World.Items.Values)
-                            if (item is HenchmanItem)
-                            {
-                                HenchmanItem henchItem = (HenchmanItem)item;
-                                if (henchItem.HenchSerial == from.Serial)
-                                {
-                                    targets.Add(item);
-                                }
-                            }
-                        for (int i = 0; i < targets.Count; ++i)
+                        HenchmanItem henchThing = ActiveHire(from);
+                        if (henchThing != null)
                         {
-                            Item item = (Item)targets[i];
-                            HenchmanItem henchThing = (HenchmanItem)item;
+                            Item item = henchThing;
                             henchThing.HenchTimer = from.Fame;
                             henchThing.HenchBandages = from.Hunger;
                             henchThing.LootType = LootType.Regular;
@@ -294,28 +639,58 @@ namespace Server.Misc
             return GoAway;
         }
 
+        private static DateTime HealingDeadline(Mobile m)
+        {
+            if (m is HenchmanFighter)
+                return ((HenchmanFighter)m).Healing;
+            if (m is HenchmanArcher)
+                return ((HenchmanArcher)m).Healing;
+            if (m is HenchmanMonster)
+                return ((HenchmanMonster)m).Healing;
+            if (m is HenchmanWizard)
+                return ((HenchmanWizard)m).Healing;
+
+            return DateTime.MinValue;
+        }
+
+        private static void SetHealingDeadline(Mobile m, DateTime deadline)
+        {
+            if (m is HenchmanFighter)
+                ((HenchmanFighter)m).Healing = deadline;
+            else if (m is HenchmanArcher)
+                ((HenchmanArcher)m).Healing = deadline;
+            else if (m is HenchmanMonster)
+                ((HenchmanMonster)m).Healing = deadline;
+            else if (m is HenchmanWizard)
+                ((HenchmanWizard)m).Healing = deadline;
+        }
+
+        internal static void ResumeHealing(BaseCreature pet, DateTime logical, DateTime wall)
+        {
+            DateTime deadline = HealingDeadline(pet);
+            if (deadline != DateTime.MinValue && deadline != DateTime.MaxValue)
+                SetHealingDeadline(pet, TurnBasedCombatManager.ComputeRebasedCooldown(deadline, logical, wall));
+        }
+
+        internal static bool ReadyToBandage(Mobile m)
+        {
+            return TurnBasedCombatBridge.GetTime(m) >= HealingDeadline(m) &&
+                BandageContext.GetClockContext(m) == null;
+        }
+
+        internal static void SpendBandage(Mobile m, HenchmanItem contract)
+        {
+            --m.Hunger;
+            contract.HenchBandages = m.Hunger;
+            m.RevealingAction();
+            SetHealingDeadline(m, TurnBasedCombatBridge.GetTime(m).AddSeconds(Utility.RandomMinMax(4, 8)));
+        }
+
         public static void BandageMySelf(Mobile m)
         {
-            DateTime healing = (DateTime.Now + TimeSpan.FromSeconds(0));
-
-            if (m is HenchmanFighter)
-            {
-                healing = ((HenchmanFighter)m).Healing;
-            }
-            else if (m is HenchmanArcher)
-            {
-                healing = ((HenchmanArcher)m).Healing;
-            }
-            else if (m is HenchmanMonster)
-            {
-                healing = ((HenchmanMonster)m).Healing;
-            }
-            else if (m is HenchmanWizard)
-            {
-                healing = ((HenchmanWizard)m).Healing;
-            }
-
-            if (DateTime.Now >= healing)
+            DateTime now = TurnBasedCombatBridge.GetTime(m);
+            BandageContext treatment = BandageContext.GetClockContext(m);
+            if (now >= HealingDeadline(m) && (treatment == null || treatment.CompanionPermit == null))
             {
                 int nHealing = (int)(m.Skills[SkillName.Healing].Value);
 
@@ -353,24 +728,7 @@ namespace Server.Misc
                     m.RevealingAction();
                     m.PlaySound(0x57);
 
-                    healing = (DateTime.Now + TimeSpan.FromSeconds(Utility.RandomMinMax(4, 8)));
-
-                    if (m is HenchmanFighter)
-                    {
-                        ((HenchmanFighter)m).Healing = healing;
-                    }
-                    else if (m is HenchmanArcher)
-                    {
-                        ((HenchmanArcher)m).Healing = healing;
-                    }
-                    else if (m is HenchmanMonster)
-                    {
-                        ((HenchmanMonster)m).Healing = healing;
-                    }
-                    else if (m is HenchmanWizard)
-                    {
-                        ((HenchmanWizard)m).Healing = healing;
-                    }
+                    SetHealingDeadline(m, now + TimeSpan.FromSeconds(Utility.RandomMinMax(4, 8)));
                 }
                 if (m.Stam < m.StamMax)
                 {
@@ -567,20 +925,11 @@ namespace Server.Misc
 
         public static void OnDead(Mobile from)
         {
-            ArrayList targets = new ArrayList();
-            foreach (Item item in World.Items.Values)
-                if (item is HenchmanItem)
-                {
-                    HenchmanItem henchItem = (HenchmanItem)item;
-                    if (henchItem.HenchSerial == from.Serial)
-                    {
-                        targets.Add(item);
-                    }
-                }
-            for (int i = 0; i < targets.Count; ++i)
+            HenchmanItem henchThing = ActiveHire(from);
+            if (henchThing != null)
             {
-                Item item = (Item)targets[i];
-                HenchmanItem henchThing = (HenchmanItem)item;
+                CompanionParty.Dismiss((BaseCreature)from);
+                Item item = henchThing;
                 henchThing.HenchDead = (from.RawStr + from.RawInt + from.RawDex) * 2;
                 henchThing.HenchTimer = from.Fame;
                 henchThing.HenchBandages = from.Hunger;
@@ -606,12 +955,7 @@ namespace Server.Misc
                 henchThing.Visible = true;
             }
 
-            IMount mount = from.Mount;
-            if (mount != null)
-            {
-                BaseCreature Horsey = (BaseCreature)mount;
-                Horsey.Delete();
-            }
+            DismountFollower(from);
 
             Mobile killer = from.FindMostRecentDamager(true);
 
@@ -622,8 +966,150 @@ namespace Server.Misc
             }
         }
 
-        public static void OnGive(Mobile from, Item dropped, Mobile henchman)
+        // The contract and the remedy are different items. The target cursor checks only the contract.
+        internal static bool CheckRemedy(Mobile from, Item remedy, Item contract)
         {
+            Mobile holder = remedy.RootParent as Mobile;
+            bool ready = !remedy.Deleted && remedy.Amount > 0 && from.Alive && remedy.Map == from.Map
+                && !remedy.InSecureTrade && from.CanSee(remedy) && remedy.IsAccessibleTo(from)
+                && from.AllowItemUse(remedy) && remedy.CheckItemUse(from) && (holder == null || !holder.IsSnoop(from));
+
+            if (remedy is Bandage)
+                ready = ready && !from.Blessed && from.InRange(remedy.GetWorldLocation(), Bandage.Range);
+            else if (remedy is ResurrectPotion)
+                ready = ready && remedy.Movable && from.InRange(remedy.GetWorldLocation(), 1);
+            else if (remedy is RodOfResurrection)
+                ready = ready && remedy.Parent == from && ((RodOfResurrection)remedy).Charges > 0;
+            else
+                ready = ready && remedy is Artifact_RodOfResurrection && remedy.Parent == from;
+
+            if (!ready)
+            {
+                from.SendMessage("You can no longer use that item to revive your henchman.");
+                TurnBasedCombatBridge.InvalidateTargetIntent(from, contract);
+            }
+
+            return ready;
+        }
+
+        private static bool CanRecombine(Item item)
+        {
+            return !item.Deleted && item.Stackable && item.Visible && item.Movable
+                && !item.Nontransferable && !item.QuestItem && !item.Insured && !item.PayedInsurance
+                && item.BlessedFor == null && !item.IsLockedDown && !item.IsSecure;
+        }
+
+        private static void ReturnDoses(Mobile from, Item dropped)
+        {
+            dropped.Bounce(from);
+            Container bag = dropped.Parent as Container;
+            if (bag == null || from.Backpack == null || !dropped.IsChildOf(from.Backpack) || !CanRecombine(dropped))
+                return;
+
+            // A partial lift leaves the unpicked doses at this exact spot. Keep other stacks separate.
+            List<Item> items = bag.Items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                Item other = items[i];
+                if (other != dropped && other.Location == dropped.Location && other.GetType() == dropped.GetType()
+                    && other.LootType == dropped.LootType && other.Weight == dropped.Weight && CanRecombine(other)
+                    && other.StackWith(from, dropped, false))
+                    return;
+            }
+        }
+
+        private enum Remedy
+        {
+            None,
+            Cure,
+            Refresh,
+            Heal,
+            Rejuvenate,
+            Mana
+        }
+
+        private static Remedy PotionEffect(Item dropped)
+        {
+            if (dropped is LesserCurePotion || dropped is CurePotion || dropped is GreaterCurePotion)
+                return Remedy.Cure;
+            if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
+                return Remedy.Refresh;
+            if (dropped is LesserHealPotion || dropped is HealPotion || dropped is GreaterHealPotion)
+                return Remedy.Heal;
+            if (dropped is LesserRejuvenatePotion || dropped is RejuvenatePotion || dropped is GreaterRejuvenatePotion)
+                return Remedy.Rejuvenate;
+            if (dropped is LesserManaPotion || dropped is ManaPotion || dropped is GreaterManaPotion)
+                return Remedy.Mana;
+            return Remedy.None;
+        }
+
+        private static bool GivePotion(Mobile from, Item dropped, Mobile henchman, Remedy remedy)
+        {
+            IDisposable scope = null;
+            if (TurnBasedCombatBridge.IsParticipant(henchman))
+            {
+                // A native inventory drop reserves AP but does not identify the giver to resource setters.
+                TurnBasedCombatManager turns = TurnBasedCombatManager.Instance;
+                TurnParticipant actor = turns.GetParticipant(from);
+                TurnParticipant patient = turns.GetParticipant(henchman);
+                if (actor == null || patient == null || actor.Group != patient.Group || actor.Group.Current != actor)
+                {
+                    from.SendMessage("You can give a potion during your own turn in this battle.");
+                    return false;
+                }
+
+                TurnActionRequest request = actor.Pending == null ? null : actor.Pending.Request;
+                if (request == null || request.Kind != TurnActionKind.Drop || request.Actor != from ||
+                    request.Target != henchman || request.Context != dropped || !from.CanBeBeneficial(henchman))
+                    return false;
+
+                scope = TurnBasedCombatBridge.BeginMutation(
+                    new TurnMutationRequest(from, henchman, TurnMutationKind.Healing, 0, 0)
+                );
+                if (scope == null)
+                    return false;
+            }
+
+            using (scope)
+            {
+                if (remedy == Remedy.Cure)
+                {
+                    if (!henchman.CurePoison(henchman) || henchman.Poisoned)
+                        return false;
+                }
+                else
+                {
+                    if (remedy == Remedy.Heal || remedy == Remedy.Rejuvenate)
+                        henchman.Hits = henchman.HitsMax;
+                    if (remedy == Remedy.Refresh || remedy == Remedy.Rejuvenate)
+                        henchman.Stam = henchman.StamMax;
+                    if (remedy == Remedy.Mana || remedy == Remedy.Rejuvenate)
+                        henchman.Mana = henchman.ManaMax;
+                }
+            }
+
+            henchman.Say((henchman is HenchmanMonster ? "Good, " : "Thank you, ") + from.Name + ".");
+            henchman.RevealingAction();
+            henchman.PlaySound(0x2D6);
+            if (henchman.Body.IsHuman && !henchman.Mounted)
+                henchman.Animate(34, 5, 1, true, false, 0);
+
+            // The native effect and empty bottle both correspond to a single dose.
+            dropped.Consume();
+            if (!dropped.Deleted)
+                ReturnDoses(from, dropped);
+            from.AddToBackpack(new Bottle());
+            return true;
+        }
+
+        public static bool OnGive(Mobile from, Item dropped, BaseCreature henchman)
+        {
+            if (from == null || from.Deleted || dropped == null || dropped.Deleted || dropped.Amount <= 0 ||
+                henchman == null || henchman.Deleted)
+                return false;
+
+            string gift = null;
+            Remedy remedy = PotionEffect(dropped);
             if (dropped is Bandage)
             {
                 henchman.Hunger = henchman.Hunger + dropped.Amount;
@@ -644,119 +1130,14 @@ namespace Server.Misc
                     );
                 }
                 dropped.Delete();
+                gift = "bandages";
             }
-            else if (
-                dropped is LesserCurePotion
-                || dropped is CurePotion
-                || dropped is GreaterCurePotion
-            )
+            else if (remedy != Remedy.None)
             {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
+                if (!GivePotion(from, dropped, henchman, remedy))
+                    return false;
 
-                henchman.CurePoison(henchman);
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (dropped is RefreshPotion || dropped is TotalRefreshPotion)
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Stam = henchman.StamMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserHealPotion
-                || dropped is HealPotion
-                || dropped is GreaterHealPotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Hits = henchman.HitsMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserRejuvenatePotion
-                || dropped is RejuvenatePotion
-                || dropped is GreaterRejuvenatePotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Hits = henchman.HitsMax;
-                henchman.Stam = henchman.StamMax;
-                henchman.Mana = henchman.ManaMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
-            }
-            else if (
-                dropped is LesserManaPotion
-                || dropped is ManaPotion
-                || dropped is GreaterManaPotion
-            )
-            {
-                if (henchman is HenchmanMonster)
-                {
-                    henchman.Say("Good, " + from.Name + ".");
-                }
-                else
-                {
-                    henchman.Say("Thank you, " + from.Name + ".");
-                }
-
-                henchman.Mana = henchman.ManaMax;
-                henchman.RevealingAction();
-                henchman.PlaySound(0x2D6);
-                from.AddToBackpack(new Bottle());
-                if (henchman.Body.IsHuman && !henchman.Mounted)
-                    henchman.Animate(34, 5, 1, true, false, 0);
-                dropped.Delete();
+                gift = "potion";
             }
             else
             {
@@ -903,6 +1284,7 @@ namespace Server.Misc
                                 + " minutes."
                         );
                         dropped.Delete();
+                        gift = "treasure";
                     }
                 }
                 else
@@ -920,7 +1302,12 @@ namespace Server.Misc
                 }
             }
 
-            ((BaseCreature)henchman).Loyalty = 100;
+            henchman.Loyalty = 100;
+            if (gift == null)
+                return false;
+
+            CompanionMemory.Received(henchman, from, gift, DateTime.UtcNow);
+            return true;
         }
 
         public static void NormalizeArmor(BaseCreature friend)

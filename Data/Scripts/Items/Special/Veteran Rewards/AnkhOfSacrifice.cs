@@ -73,7 +73,11 @@ namespace Server.Items
             else
             {
                 m.CloseGump(typeof(ResurrectCostGump));
-                m.SendGump(new ResurrectCostGump(m, 2));
+                m.SendGump(new ResurrectCostGump(m, 2, null, delegate(Mobile ghost)
+                {
+                    return ankh != null && !ankh.Deleted && ankh.Map == ghost.Map &&
+                        ghost.InRange(ankh.GetWorldLocation(), 2) && m.AnkhNextUse <= DateTime.Now;
+                }));
             }
         }
 

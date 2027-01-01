@@ -80,7 +80,7 @@ namespace Server.Spells.Jedi
             {
                 Caster.SendMessage("You cannot create a mirage while you look like that.");
             }
-            else if (CheckSequence() && CheckFizzle())
+            else if (CheckSequence())
             {
                 new JediMirage(Caster).MoveToWorld(Caster.Location, Caster.Map);
                 Caster.Hidden = true;
@@ -134,6 +134,7 @@ namespace Server.Mobiles
             Warmode = true;
 
             Summoned = true;
+            ControlSlots = 3;
             SummonMaster = caster;
 
             int min = 60;
@@ -160,19 +161,20 @@ namespace Server.Mobiles
 
             VirtualArmor = 1;
 
-            ControlSlots = 3;
-
             TimeSpan duration = TimeSpan.FromSeconds(
                 Server.Spells.Jedi.JediSpell.GetJediDamage(m_Caster) / 2
             );
 
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Mirage);
-            BuffInfo.AddBuff(m_Caster, new BuffInfo(BuffIcon.Mirage, 1063530, duration, m_Caster));
-
             new UnsummonTimer(caster, this, duration).Start();
             SummonEnd = DateTime.Now + duration;
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, null);
 
             MirrorImage.AddClone(m_Caster);
+        }
+
+        protected override void OnSummonClockChanged()
+        {
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, null);
         }
 
         public override bool IsHumanInTown()
@@ -207,7 +209,7 @@ namespace Server.Mobiles
         {
             PlaySound(0x0FD);
             this.FixedParticles(0x375A, 10, 30, 5052, 0xB41, 0, EffectLayer.LeftFoot);
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Mirage);
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Mirage, this);
             base.OnDelete();
         }
 

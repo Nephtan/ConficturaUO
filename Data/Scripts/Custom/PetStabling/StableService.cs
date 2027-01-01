@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Gumps;
 using Server.Network;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Multis;
 using Server.Regions;
@@ -347,6 +349,8 @@ namespace Server.Custom.Confictura.Stabling
                 account = new StableAccount(pet, DateTime.UtcNow, city);
                 owner.StableAccounts.Add(account);
             }
+            // Timed pets can expire between sweeps after control is released.
+            pet.StableCustodian = owner;
             return account;
         }
 
@@ -359,6 +363,8 @@ namespace Server.Custom.Confictura.Stabling
                 if (pet == null || pet.Deleted || seen.ContainsKey(pet)
                     || (pet.ControlMaster != null && pet.ControlMaster != owner))
                 {
+                    if (pet != null && pet.StableCustodian == owner && !seen.ContainsKey(pet))
+                        pet.StableCustodian = null;
                     owner.Stabled.RemoveAt(i);
                     continue;
                 }
@@ -379,7 +385,7 @@ namespace Server.Custom.Confictura.Stabling
         {
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile owner = mobile as PlayerMobile;
+                PlayerMobile owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
                 if (owner == null || owner.Deleted)
                     continue;
                 try
@@ -418,7 +424,8 @@ namespace Server.Custom.Confictura.Stabling
                     from.Stabled.RemoveAt(i--);
                     continue;
                 }
-                if (!pet.IsStabled || (pet.ControlMaster != null && pet.ControlMaster != from))
+                if (!pet.IsStabled || HenchmanFunctions.IsReturningToContract(pet)
+                    || (pet.ControlMaster != null && pet.ControlMaster != from))
                     continue;
                 if (showAccounts)
                     ShowAccount(from, pet);
@@ -442,6 +449,8 @@ namespace Server.Custom.Confictura.Stabling
         {
             PlayerMobile owner = from as PlayerMobile;
             if (owner == null || owner.Deleted || pet == null || pet.Deleted || pet.Summoned)
+                return false;
+            if (pet is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
                 return false;
             if (owner.Stabled.Contains(pet))
                 return pet.Map == Map.Internal && pet.IsStabled;
@@ -514,6 +523,40 @@ namespace Server.Custom.Confictura.Stabling
             return TryStable(owner, pet, false, true, city);
         }
 
+        // On screen Right and Left flank the rider. The next claim sees the previous arrival.
+        private static readonly Direction[] ReturnDirections =
+        {
+            Direction.Right, Direction.Left, Direction.North, Direction.South,
+            Direction.East, Direction.West, Direction.Up, Direction.Down
+        };
+
+        private static Point3D ReturnLocation(PlayerMobile owner, BaseCreature pet)
+        {
+            Map map = owner.Map;
+            Point3D origin = owner.Location;
+            if (!pet.Alive || pet.IsDeadPet || pet.CantWalk || pet.DisallowAllMoves ||
+                !RoadGraph.PublicFloor(map, origin) || !owner.Region.AllowSpawn())
+                return origin;
+
+            DateTime now = DateTime.UtcNow;
+            foreach (Direction direction in ReturnDirections)
+            {
+                int x = origin.X, y = origin.Y, z;
+                Server.Movement.Movement.Offset(direction, ref x, ref y);
+                Point3D spot = new Point3D(x, y, origin.Z);
+                if (!StandingSpots.Available(map, spot, null, now) || Region.Find(spot, map) != owner.Region ||
+                    !owner.InLOS(spot) || !Server.Movement.Movement.CheckMovement(owner, direction, out z) ||
+                    z != origin.Z || !Server.Movement.Movement.CheckMovement(pet, map, origin, direction, out z) ||
+                    z != origin.Z)
+                    continue;
+
+                return spot;
+            }
+
+            // A crowded room must never strand a follower in paid custody.
+            return origin;
+        }
+
         public static bool TryReturn(Mobile from, BaseCreature pet, bool explicitClaim)
         {
             PlayerMobile owner = from as PlayerMobile;
@@ -522,9 +565,22 @@ namespace Server.Custom.Confictura.Stabling
                 || (pet.ControlMaster != null && pet.ControlMaster != owner))
                 return false;
 
+            if (HenchmanFunctions.IsReturningToContract(pet))
+            {
+                if (explicitClaim)
+                    owner.SendMessage("{0} is returning to the contract. Use it again in a moment.", pet.Name);
+                return false;
+            }
+
             if (owner.Followers + (pet.ControlMaster == owner ? 0 : pet.ControlSlots) > owner.FollowersMax)
             {
                 owner.SendLocalizedMessage(1049612, pet.Name);
+                return false;
+            }
+
+            if (HenchmanFunctions.IsHenchman(pet) && !HenchmanFunctions.HasRoomForHenchman(owner, pet))
+            {
+                owner.SendMessage("You already have two henchmen. {0} will stay in the stables until you make room.", pet.Name);
                 return false;
             }
 
@@ -542,13 +598,14 @@ namespace Server.Custom.Confictura.Stabling
                     return false;
                 pet.ControlTarget = owner;
                 pet.ControlOrder = OrderType.Follow;
-                pet.MoveToWorld(owner.Location, owner.Map);
+                pet.MoveToWorld(ReturnLocation(owner, pet), owner.Map);
                 pet.IsStabled = false;
                 pet.Loyalty = BaseCreature.MaxLoyalty;
                 pet.Language = null;
                 while (owner.Stabled.Remove(pet)) { }
                 while (owner.AutoStabled.Remove(pet)) { }
                 owner.StableAccounts.Remove(account);
+                pet.StableCustodian = null;
                 return true;
             }
             catch (Exception exception)

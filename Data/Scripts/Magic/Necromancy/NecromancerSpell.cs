@@ -59,6 +59,17 @@ namespace Server.Spells.Necromancy
             return false;
         }
 
+        // CheckSequence consumes reagents before checking remaining mana. Recheck at the
+        // end of a delayed summons so a changed balance cannot pay for an impossible cast.
+        protected bool HasSummonMana()
+        {
+            if (Caster.Mana >= ScaleMana(GetMana()))
+                return true;
+
+            Caster.SendLocalizedMessage(502625);
+            return false;
+        }
+
         public override int GetMana()
         {
             return RequiredMana;

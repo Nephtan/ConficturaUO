@@ -48,7 +48,7 @@ namespace Server.Spells.Jedi
 
         public override void OnCast()
         {
-            if (CheckFizzle())
+            if (CheckSequence())
             {
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
@@ -77,6 +77,8 @@ namespace Server.Spells.Jedi
                 Server.Items.SoulOrb.OnSummoned(Caster, iOrb);
                 DrainCrystals(Caster, RequiredTithing);
             }
+
+            FinishSequence();
         }
     }
 }

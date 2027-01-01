@@ -19,7 +19,7 @@ namespace Server.Misc
     //--------------------------------------------------------------------------------
     public class ImportRecord
     {
-        Mobile m_mobile;
+        int m_fame;
         string m_spawn;
         Point3D m_location;
         int m_hRange;
@@ -31,9 +31,9 @@ namespace Server.Misc
         double m_p;
         bool m_hostile;
 
-        public Mobile Mobile
+        public int Fame
         {
-            get { return m_mobile; }
+            get { return m_fame; }
         }
         public double N
         {
@@ -76,7 +76,7 @@ namespace Server.Misc
             double p
         )
         {
-            m_mobile = mobile;
+            m_fame = mobile.Fame;
             m_spawn = spawn;
             m_location = new Point3D(x, y, z);
             m_hRange = hRange;
@@ -162,18 +162,16 @@ namespace Server.Misc
         {
             Console.WriteLine("    " + fileName);
 
-            StreamReader streamReader = new StreamReader(fileName);
-
-            string line;
-
-            while ((line = streamReader.ReadLine()) != null)
+            using (StreamReader streamReader = new StreamReader(fileName))
             {
-                if (line[0] != '*')
-                    continue;
+                string line;
+                while ((line = streamReader.ReadLine()) != null)
+                {
+                    if (line.Length < 3 || line[0] != '*')
+                        continue;
 
-                string trimmed = line.Substring(2, line.Length - 2);
-
-                ProcessSpawnLine(trimmed, mapName);
+                    ProcessSpawnLine(line.Substring(2), mapName);
+                }
             }
         }
 
@@ -231,7 +229,7 @@ namespace Server.Misc
 
             foreach (Map map in maps)
             {
-                if (map.Name == mapName)
+                if (map != null && map.Name == mapName)
                 {
                     mapInstance = map;
                     break;
@@ -240,7 +238,8 @@ namespace Server.Misc
 
             if (mapInstance == null)
             {
-                Console.WriteLine("#### RandomEncounters: no map for map nammed \"{0}\".", mapName);
+                Console.WriteLine("#### RandomEncounters: no map named \"{0}\".", mapName);
+                return;
             }
 
             Dictionary<string, List<ImportRecord>> regionEncounters;
@@ -293,17 +292,16 @@ namespace Server.Misc
                 foreach (string spawn in spawns)
                 {
                     Type typeObject = SpawnerType.GetType(spawn);
-                    object created = null;
-                    double level = 0.0;
-                    double p = 0.0;
-
-                    if (typeObject == null)
-                    {
+                    if (typeObject == null || typeObject.IsAbstract || !typeof(Mobile).IsAssignableFrom(typeObject)
+                        || typeof(TownHerald).IsAssignableFrom(typeObject)
+                        || typeof(BaseVendor).IsAssignableFrom(typeObject)
+                        || typeObject.GetConstructor(Type.EmptyTypes) == null)
                         continue;
-                    }
+
+                    Mobile m;
                     try
                     {
-                        created = Activator.CreateInstance(typeObject);
+                        m = (Mobile)Activator.CreateInstance(typeObject);
                     }
                     catch (Exception e)
                     {
@@ -311,14 +309,8 @@ namespace Server.Misc
                         continue;
                     }
 
-                    if (created is TownHerald)
-                        continue;
-                    if (created is BaseVendor)
-                        continue;
-                    if (created is Mobile)
+                    try
                     {
-                        Mobile m = (Mobile)created;
-
                         // bool hostile = (m is BaseEscortable) ? false : true;
                         bool hostile = true;
 
@@ -347,12 +339,12 @@ namespace Server.Misc
                             }
                         }
 
-                        level = Helpers.CalculateLevelForMobile(m, LevelType.Overall);
+                        double level = Helpers.CalculateLevelForMobile(m, LevelType.Overall);
 
-                        p = 1.0 / Math.Pow(1 + level, 1.4);
+                        double p = 1.0 / Math.Pow(1 + level, 1.4);
 
                         ImportRecord ir = new ImportRecord(
-                            (Mobile)created,
+                            m,
                             spawn,
                             x,
                             y,
@@ -370,6 +362,10 @@ namespace Server.Misc
                         //Console.WriteLine("        "+ir);
 
                         encounterSet.Add(ir);
+                    }
+                    finally
+                    {
+                        m.Delete();
                     }
                 }
             }
@@ -436,7 +432,7 @@ namespace Server.Misc
 
                         foreach (ImportRecord ir in encounterSet)
                         {
-                            double fameFactor = Math.Pow(ir.Mobile.Fame, .2);
+                            double fameFactor = Math.Pow(ir.Fame, .2);
                             double level = ir.Level < fameFactor ? ir.Level : fameFactor;
 
                             int n = 4;

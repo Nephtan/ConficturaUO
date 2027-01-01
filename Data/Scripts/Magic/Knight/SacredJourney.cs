@@ -117,6 +117,8 @@ namespace Server.Spells.Chivalry
             }
             else if (CheckSequence())
             {
+                Map origin = Caster.Map;
+                Point3D departure = Caster.Location;
                 BaseCreature.TeleportPets(Caster, loc, map, false);
 
                 if (m_Book != null)
@@ -132,6 +134,7 @@ namespace Server.Spells.Chivalry
 
                 Caster.PlaySound(0x1FC);
                 Caster.MoveToWorld(loc, map);
+                Server.Custom.Confictura.Shardfolk.CompanionParty.Recalled(Caster, origin, departure, map, loc);
                 Caster.PlaySound(0x1FC);
             }
 

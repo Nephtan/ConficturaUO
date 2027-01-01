@@ -38,6 +38,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (from is PlayerMobile && from.AccessLevel < AccessLevel.Owner)
             {
                 from.SendMessage("You cannot access this clone's backpack.");
+                return;
             }
 
             base.OnDoubleClick(from);

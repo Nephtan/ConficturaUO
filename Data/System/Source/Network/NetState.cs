@@ -610,6 +610,9 @@ namespace Server.Network
             {
                 lock (m_WorldSendLock)
                 {
+                    if (value != null && !value.AcceptsPlayerIdentity)
+                        return;
+
                     if (m_Mobile != value)
                         ClearWorldSendQueue();
 

@@ -470,6 +470,24 @@ namespace Server.Items
             }
         }
 
+        // WhisperHue doubles as a spread marker. Clients can choose the same colors.
+        internal static bool CanManage(Mobile actor)
+        {
+            if (!(actor is BaseCreature) || actor is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone ||
+                actor is HenchmanArcher || actor is HenchmanFighter || actor is HenchmanMonster ||
+                actor is HenchmanWizard || actor is HenchmanFamiliar || actor is BaseFamiliar ||
+                actor is HouseVisitor || actor is PlayerBarkeeper || actor.IsDeadBondedPet)
+                return false;
+
+            IMount mount = actor as IMount;
+            return (mount == null || mount.Rider == null) && Citizens.CanRefresh(actor, true);
+        }
+
+        private static bool Marked(Mobile actor)
+        {
+            return (actor.WhisperHue == 999 || actor.WhisperHue == 911) && CanManage(actor);
+        }
+
         public static void RunThis(Item item)
         {
             TaskManagerDaily owner = item as TaskManagerDaily;
@@ -501,55 +519,34 @@ namespace Server.Items
             ArrayList exodus = new ArrayList();
             ArrayList serpent = new ArrayList();
             ArrayList gargoyle = new ArrayList();
-            ArrayList cleanup = new ArrayList();
+            // Internal bodies can belong to stables, display caches or other storage.
+            // Only the owning subsystem knows when it can release them.
             foreach (Mobile creature in World.Mobiles.Values)
             {
                 if (creature is CodexGargoyleA || creature is CodexGargoyleB)
                 {
-                    gargoyle.Add(creature);
+                    if (CanManage(creature))
+                        gargoyle.Add(creature);
                 }
-                else if (creature is BaseCreature && creature.Map == Map.Internal)
+                else if (Marked(creature))
                 {
-                    if (((BaseCreature)creature).IsStabled) { } // DO NOTHING
-                    else if (creature is BaseMount && ((BaseMount)creature).Rider != null) { } // DO NOTHING
+                    if (creature is Adventurers || creature is WanderingHealer || creature is Courier ||
+                        creature is Syth || creature is Jedi)
+                        healers.Add(creature);
+                    else if (creature is Exodus)
+                        exodus.Add(creature);
+                    else if (creature is Jormungandr)
+                        serpent.Add(creature);
                     else
-                    {
-                        cleanup.Add(creature);
-                    }
-                }
-                else if (creature.WhisperHue == 999 || creature.WhisperHue == 911)
-                {
-                    if (creature != null)
-                    {
-                        if (
-                            creature is Adventurers
-                            || creature is WanderingHealer
-                            || creature is Courier
-                            || creature is Syth
-                            || creature is Jedi
-                        )
-                        {
-                            healers.Add(creature);
-                        }
-                        else if (creature is Exodus)
-                        {
-                            exodus.Add(creature);
-                        }
-                        else if (creature is Jormungandr)
-                        {
-                            serpent.Add(creature);
-                        }
-                        else
-                        {
-                            targets.Add(creature);
-                        }
-                    }
+                        targets.Add(creature);
                 }
             }
             Server.Multis.BaseBoat.ClearShip(); // SAFETY CATCH TO CLEAR THE SHIPS OFF THE SEA
             for (int i = 0; i < targets.Count; ++i)
             {
                 Mobile creature = (Mobile)targets[i];
+                if (!Marked(creature))
+                    continue;
                 if (creature.Hidden == false)
                 {
                     if (creature.WhisperHue == 911)
@@ -575,6 +572,8 @@ namespace Server.Items
             for (int i = 0; i < exodus.Count; ++i)
             {
                 Mobile creature = (Mobile)exodus[i];
+                if (!Marked(creature))
+                    continue;
                 Server.Misc.IntelligentAction.BurnAway(creature);
                 Worlds.MoveToRandomDungeon(creature);
                 Server.Misc.IntelligentAction.BurnAway(creature);
@@ -582,6 +581,8 @@ namespace Server.Items
             for (int i = 0; i < serpent.Count; ++i)
             {
                 Mobile creature = (Mobile)serpent[i];
+                if (!Marked(creature))
+                    continue;
                 creature.PlaySound(0x026);
                 Effects.SendLocationEffect(creature.Location, creature.Map, 0x352D, 16, 4);
                 Worlds.MoveToRandomOcean(creature);
@@ -591,18 +592,17 @@ namespace Server.Items
             for (int i = 0; i < gargoyle.Count; ++i)
             {
                 Mobile creature = (Mobile)gargoyle[i];
+                if (!CanManage(creature))
+                    continue;
                 Server.Misc.IntelligentAction.BurnAway(creature);
                 Worlds.MoveToRandomDungeon(creature);
                 Server.Misc.IntelligentAction.BurnAway(creature);
             }
-            for (int i = 0; i < cleanup.Count; ++i)
-            {
-                Mobile creature = (Mobile)cleanup[i];
-                creature.Delete();
-            }
             for (int i = 0; i < healers.Count; ++i)
             {
                 Mobile healer = (Mobile)healers[i];
+                if (!Marked(healer))
+                    continue;
                 if (!(healer is Citizens))
                 {
                     Effects.SendLocationParticles(
@@ -630,7 +630,7 @@ namespace Server.Items
                     || drunk is TavernPatronEast
                 )
                 {
-                    if (drunk != null)
+                    if (Citizens.CanRefresh(drunk))
                     {
                         drinkers.Add(drunk);
                     }
@@ -638,7 +638,8 @@ namespace Server.Items
             for (int i = 0; i < drinkers.Count; ++i)
             {
                 Mobile drunk = (Mobile)drinkers[i];
-                drunk.Delete();
+                if (Citizens.CanRefresh(drunk))
+                    drunk.Delete();
             }
 
             LoggingFunctions.LogServer("Done - Remove Spread Out Monsters, Drinkers, And Healers");
@@ -847,6 +848,13 @@ namespace Server.Items
             }
         }
 
+        private static bool IsReturningWanderer(Mobile actor)
+        {
+            BaseCreature creature = actor as BaseCreature;
+            return creature != null && creature.WhisperHue == 999 && creature.Location == creature.Home &&
+                TaskManagerDaily.CanManage(creature);
+        }
+
         public static void RunThis()
         {
             LoggingFunctions.LogServer("Start - Moving Vendors Back");
@@ -878,14 +886,7 @@ namespace Server.Items
                 {
                     citizens.Add(vendor);
                 }
-                else if (
-                    vendor is BaseCreature
-                    && (
-                        ((BaseCreature)vendor).WhisperHue == 999
-                        || ((BaseCreature)vendor).WhisperHue == 999
-                    )
-                    && vendor.Location == ((BaseCreature)vendor).Home
-                )
+                else if (IsReturningWanderer(vendor))
                 {
                     wanderers.Add(vendor);
                 }
@@ -904,7 +905,8 @@ namespace Server.Items
             for (int i = 0; i < wanderers.Count; ++i)
             {
                 Mobile wanderer = (Mobile)wanderers[i];
-                wanderer.Delete();
+                if (IsReturningWanderer(wanderer))
+                    wanderer.Delete();
             }
 
             LoggingFunctions.LogServer("Done - Moving Vendors Back");

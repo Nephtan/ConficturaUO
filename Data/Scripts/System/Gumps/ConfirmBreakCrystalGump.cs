@@ -22,8 +22,16 @@ namespace Server.Gumps
 
         public override void Confirm(Mobile from)
         {
-            if (m_Item == null || m_Item.Deleted)
+            if (from == null || from.Deleted || !from.Alive || from.Map == null || from.Map == Map.Internal
+                || m_Item == null || m_Item.Deleted)
                 return;
+
+            // The statuette can change hands while the confirmation is open.
+            if (from.Backpack == null || !m_Item.IsChildOf(from.Backpack))
+            {
+                from.SendLocalizedMessage(1042001);
+                return;
+            }
 
             BaseCreature summon = m_Item.Summon;
 

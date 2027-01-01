@@ -187,10 +187,10 @@ namespace Server.Mobiles
 
         public Spell GetNecromancerShapeshiftSpell()
         {
-            if (DateTime.Now < m_NextShiftTime)
+            if (ActorTime < m_NextShiftTime)
                 return GetNecromancerDamageSpell();
 
-            m_NextShiftTime = DateTime.Now + TimeSpan.FromSeconds(130);
+            m_NextShiftTime = ActorTime + TimeSpan.FromSeconds(130);
 
             if (m_Mobile.Skills[SkillName.Necromancy].Value > 110.0)
                 return new VampiricEmbraceSpell(m_Mobile, null);

@@ -35,12 +35,23 @@ namespace Server.Items
 
         public bool ProcessCage(Mobile from)
         {
-            Type animalType = ScriptCompiler.FindTypeByName(AnimalType);
-            Mobile animal = (Mobile)Activator.CreateInstance(animalType);
-            BaseCreature pet = (BaseCreature)animal;
+            if (Deleted || from == null || from.Deleted || !from.Alive || from.Map == null || from.Map == Map.Internal)
+                return false;
+
+            Type animalType = String.IsNullOrEmpty(AnimalType) ? null : ScriptCompiler.FindTypeByName(AnimalType);
+            if (animalType == null || animalType.IsAbstract || !typeof(BaseCreature).IsAssignableFrom(animalType)
+                || animalType.GetConstructor(Type.EmptyTypes) == null)
+            {
+                from.SendMessage("This animal cannot be released. Please contact staff.");
+                return false;
+            }
+
+            BaseCreature pet = (BaseCreature)Activator.CreateInstance(animalType);
 
             if ((from.Followers + pet.ControlSlots) > from.FollowersMax)
             {
+                // The slot cost comes from the constructed animal. A refusal must retire it and its equipment.
+                pet.Delete();
                 from.SendMessage("You have too many followers to open this cage!");
                 return false;
             }

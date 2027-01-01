@@ -93,14 +93,14 @@ namespace Server.Custom.Confictura.Inventory
             return true;
         }
 
-        private static SellItemState Quote(Item item, IShopSellInfo[] buyers, int barter)
+        private static SellItemState Quote(BaseVendor vendor, Item item, IShopSellInfo[] buyers, int barter)
         {
             if (item.Deleted || item is Container || !item.Visible || !item.Movable || item.Nontransferable
                 || item.QuestItem || item.IsSecure || item.IsLockedDown || !item.IsStandardLoot() || item.Amount <= 0)
                 return null;
             foreach (IShopSellInfo buyer in buyers)
             {
-                if (buyer.IsSellable(item))
+                if (vendor.SaleLine(buyer, item))
                     return new SellItemState(item, buyer.GetSellPriceFor(item, barter), buyer.GetNameFor(item));
             }
             return null;
@@ -108,8 +108,14 @@ namespace Server.Custom.Confictura.Inventory
 
         private static void Review(Mobile from, BaseVendor vendor, Container bag)
         {
+            // The player and the returned bag have passed the same in-person access check.
+            if (ShopCatalog.Applies(vendor))
+                vendor.RefreshShop(from);
+
+            bool classic = IsClassic(from);
+            Dictionary<Type, int> tooLarge = new Dictionary<Type, int>();
             List<Offer> offers = new List<Offer>();
-            IShopSellInfo[] buyers = vendor.GetSellInfo();
+            IShopSellInfo[] buyers = vendor.GetSaleOffers();
             bool begging;
             int barter = vendor.SaleBarter(from, out begging);
             Stack<Container> pending = new Stack<Container>();
@@ -125,27 +131,45 @@ namespace Server.Custom.Confictura.Inventory
                             pending.Push(child);
                         continue;
                     }
-                    SellItemState state = Quote(item, buyers, barter);
+                    SellItemState state = Quote(vendor, item, buyers, barter);
                     if (state != null && state.Price > 0)
+                    {
+                        ShopShortages.PurchaseOrder order = vendor.OrderFor(item.GetType());
+                        if (!classic && order != null && item.Amount > order.Available(item))
+                        {
+                            tooLarge[item.GetType()] = order.Available(item);
+                            continue;
+                        }
                         offers.Add(new Offer(state));
+                    }
                 }
             }
             from.CloseGump(typeof(VendorBagSale));
+            foreach (KeyValuePair<Type, int> entry in tooLarge)
+                from.SendMessage("The limit for {0} is {1}. Use Sell to choose a smaller quantity.",
+                    ProductName(entry.Key), entry.Value);
             if (offers.Count == 0)
             {
-                from.SendMessage("This merchant buys none of the items in that bag.");
+                if (tooLarge.Count == 0)
+                    from.SendMessage("This merchant buys none of the items in that bag.");
                 return;
             }
-            if (IsClassic(from))
+            if (classic)
             {
                 Hashtable table = new Hashtable();
                 foreach (Offer offer in offers)
                     table[offer.State.Item] = offer.State;
+                vendor.LimitSaleList(table, from);
                 vendor.SendPacksTo(from);
                 from.Send(new VendorSellList(vendor, table));
             }
             else
                 from.SendGump(new VendorBagSale(vendor, bag, offers, 0));
+        }
+
+        internal static string ProductName(Type product)
+        {
+            return System.Text.RegularExpressions.Regex.Replace(product.Name, "([a-z])([A-Z])", "$1 $2").ToLowerInvariant();
         }
 
         private VendorBagSale(BaseVendor vendor, Container bag, List<Offer> offers, int page) : base(30, 40)
@@ -162,6 +186,8 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(384, 102, 71, Sepia, "Each");
             AddInk(459, 102, 100, Sepia, "Gold");
             long total = 0;
+            ShopShortages.Basket basket = new ShopShortages.Basket();
+            string limit = null;
             int selected = 0;
             for (int i = 0; i < offers.Count; ++i)
             {
@@ -170,6 +196,10 @@ namespace Server.Custom.Confictura.Inventory
                 if (row.Selected)
                 {
                     total += value;
+                    Item item = row.State.Item;
+                    ShopShortages.PurchaseOrder order = vendor.OrderFor(item.GetType());
+                    if (limit == null && order != null && basket.Allocate(order, item, row.Amount) != row.Amount)
+                        limit = String.Format("{0} limit {1}. Select fewer.", ProductName(item.GetType()), order.Available(item));
                     selected++;
                 }
                 int slot = i - page * PageSize;
@@ -195,7 +225,9 @@ namespace Server.Custom.Confictura.Inventory
             AddInk(36, 330, 505, Sepia, String.Format("{0} selected   |   Estimated gold {1:N0}", selected, total));
             AddButton(36, 372, 4014, 4016, 0, GumpButtonType.Reply, 0);
             AddInk(75, 372, 145, Ink, "Cancel");
-            if (selected > 0)
+            if (limit != null)
+                AddInk(229, 372, 322, Ink, limit);
+            else if (selected > 0)
             {
                 AddButton(324, 372, 4005, 4007, 1, GumpButtonType.Reply, 0);
                 AddInk(363, 372, 181, Ink, "Sell selected items");
@@ -237,7 +269,7 @@ namespace Server.Custom.Confictura.Inventory
         {
             bool begging;
             int barter = m_Vendor.SaleBarter(from, out begging);
-            IShopSellInfo[] buyers = m_Vendor.GetSellInfo();
+            IShopSellInfo[] buyers = m_Vendor.GetSaleOffers();
             List<SellItemResponse> sale = new List<SellItemResponse>();
             long total = 0;
             foreach (Offer offer in m_Offers)
@@ -245,7 +277,7 @@ namespace Server.Custom.Confictura.Inventory
                 if (!offer.Selected)
                     continue;
                 Item item = offer.State.Item;
-                SellItemState now = Quote(item, buyers, barter);
+                SellItemState now = Quote(m_Vendor, item, buyers, barter);
                 if (now == null || !item.IsChildOf(m_Bag) || !IsSaleBag(from, item.Parent as Container)
                     || item.Amount != offer.Amount || now.Price != offer.State.Price)
                 {

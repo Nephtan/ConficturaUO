@@ -60,7 +60,7 @@ namespace Server.Spells.Research
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            if (CheckSummonSequence(1, true))
             {
                 double time = DamagingSkill(Caster) * 2;
                 if (time > 480)
@@ -80,11 +80,16 @@ namespace Server.Spells.Research
 
                 TimeSpan duration = TimeSpan.FromSeconds(time);
 
-                BaseCreature m_Creature = new Rabbit();
+                BaseCreature last = null;
 
                 while (creatures > 0)
                 {
+                    Point3D place = Caster.Location;
+                    if (!SpellHelper.FindValidSpawnLocation(Caster.Map, ref place, true))
+                        break;
+
                     creatures--;
+                    BaseCreature m_Creature;
                     switch (Utility.RandomMinMax(0, 10))
                     {
                         case 0:
@@ -117,24 +122,29 @@ namespace Server.Spells.Research
                         case 9:
                             m_Creature = new GiantToad();
                             break;
-                        case 10:
+                        default:
                             m_Creature = new Slime();
                             break;
                     }
 
                     m_Creature.ControlSlots = 1;
-                    SpellHelper.Summon(m_Creature, Caster, 0x216, duration, false, false);
+                    if (!BaseCreature.Summon(m_Creature, Caster, place, 0x216, duration))
+                        break;
+                    last = m_Creature;
                 }
 
-                m_Creature.FixedParticles(
-                    0x3728,
-                    8,
-                    20,
-                    5042,
-                    Server.Misc.PlayerSettings.GetMySpellHue(true, Caster, 0),
-                    0,
-                    EffectLayer.Head
-                );
+                if (last != null)
+                {
+                    last.FixedParticles(
+                        0x3728,
+                        8,
+                        20,
+                        5042,
+                        Server.Misc.PlayerSettings.GetMySpellHue(true, Caster, 0),
+                        0,
+                        EffectLayer.Head
+                    );
+                }
                 Server.Misc.Research.ConsumeScroll(Caster, true, spellIndex, alwaysConsume, Scroll);
             }
 

@@ -96,7 +96,7 @@ namespace Server.Gumps
         {
             Mobile from = state.Mobile;
 
-            if (info.ButtonID <= 0 || from == null || from != m_From || from.Deleted || m_Stone == null
+            if (info.ButtonID <= 0 || !Server.Custom.Confictura.Shardfolk.CityHomes.PlayerOffice(from) || from != m_From || m_Stone == null
                 || m_Stone.Deleted || from.Map != m_Stone.Map || !from.InRange(m_Stone.GetWorldLocation(), 2)
                 || m_Stone.Stone == null || m_Stone.Stone.Deleted || m_Stone.Voters == null
                 || m_Stone.Voters != m_Voters

@@ -23,7 +23,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 15; }
+            get { return 100; }
         }
         public override double RequiredSkill
         {
@@ -75,6 +75,8 @@ namespace Server.Spells.HolyMan
                     0
                 );
             }
+
+            FinishSequence();
         }
 
         private class HammerOfFaith : WarHammer

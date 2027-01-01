@@ -18,6 +18,8 @@ using Server.Spells;
 using Server.Targeting;
 using CPA = Server.CommandPropertyAttribute;
 
+using Server.Custom.Confictura.Shardfolk;
+
 namespace Server.Engines.XmlSpawner2
 {
     public class XmlDialog : XmlAttachment
@@ -166,7 +168,7 @@ namespace Server.Engines.XmlSpawner2
 
         private bool ValidMovementTrig(Mobile m)
         {
-            if (m == null || m.Deleted)
+            if (m == null || m.Deleted || ResidentRegistry.IsBody(m))
                 return false;
 
             return (
@@ -180,7 +182,7 @@ namespace Server.Engines.XmlSpawner2
 
         private bool ValidSpeechTrig(Mobile m)
         {
-            if (m == null || m.Deleted)
+            if (m == null || m.Deleted || ResidentRegistry.IsBody(m))
                 return false;
 
             bool allownpctrigger = false;
@@ -1095,6 +1097,8 @@ namespace Server.Engines.XmlSpawner2
 
                 // process the current speech entry
                 ishandled = ProcessSpeech(e.Mobile, e.Speech);
+                if (ishandled)
+                    e.ClaimResponse();
 
                 // check to make sure the timer is running
                 DoTimer(TimeSpan.FromSeconds(1), m_ActivePlayer);
@@ -1292,6 +1296,10 @@ namespace Server.Engines.XmlSpawner2
 
         public bool ProcessSpeech(Mobile m, string speech)
         {
+            // XML responses and timers can enter here without a speech event.
+            if (ResidentRegistry.IsBody(m))
+                return false;
+
             if (m_HoldProcessing)
                 return true;
 
@@ -2402,8 +2410,15 @@ namespace Server.Engines.XmlSpawner2
                     {
                         Mobile trigmob = reader.ReadMobile();
                         TimeSpan delay = reader.ReadTimeSpan();
-                        DoTimer(delay, trigmob);
+                        if (ResidentRegistry.IsBody(trigmob))
+                            Reset();
+                        else
+                            DoTimer(delay, trigmob);
                     }
+
+                    if (ResidentRegistry.IsBody(m_ActivePlayer))
+                        Reset();
+
                     break;
                 }
             }

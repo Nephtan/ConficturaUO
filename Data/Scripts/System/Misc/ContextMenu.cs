@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.PartySystem;
 using Server.Items;
 using Server.Mobiles;
@@ -151,7 +152,9 @@ namespace Server.ContextMenus
             Party p = Party.Get(m_From);
             Party mp = Party.Get(m_Target);
 
-            if (m_From == m_Target)
+            if (!m_Target.Player && CompanionParty.Known(m_Target))
+                CompanionParty.Request(m_From, m_Target);
+            else if (m_From == m_Target)
                 m_From.SendLocalizedMessage(1005439); // You cannot add yourself to a party.
             else if (p != null && p.Leader != m_From)
                 m_From.SendLocalizedMessage(1005453); // You may only add members to the party if you are the leader.

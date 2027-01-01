@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Custom.Confictura;
 using Server.Custom.Confictura.Inventory;
 using System;
@@ -1896,7 +1897,7 @@ namespace Server.Engines.Help
             ArrayList targets = new ArrayList();
             foreach (Item item in World.Items.Values)
             {
-                if (item is ThiefNote)
+                if (item is ThiefNote && !CloneThings.IsReplica(item))
                 {
                     if (((ThiefNote)item).NoteOwner == from)
                     {
@@ -1914,7 +1915,7 @@ namespace Server.Engines.Help
                         }
                     }
                 }
-                else if (item is CourierMail)
+                else if (item is CourierMail && !CloneThings.IsReplica(item))
                 {
                     if (((CourierMail)item).Owner == from)
                     {
@@ -1931,7 +1932,7 @@ namespace Server.Engines.Help
                             + ".<br><br>";
                     }
                 }
-                else if (item is SearchPage)
+                else if (item is SearchPage && !CloneThings.IsReplica(item))
                 {
                     if (((SearchPage)item).Owner == from)
                     {
@@ -1946,7 +1947,7 @@ namespace Server.Engines.Help
                             + ".<br><br>";
                     }
                 }
-                else if (item is SummonPrison)
+                else if (item is SummonPrison && !CloneThings.IsReplica(item))
                 {
                     if (((SummonPrison)item).owner == from)
                     {
@@ -1959,7 +1960,7 @@ namespace Server.Engines.Help
                             + " in a Magical Prison.<br><br>";
                     }
                 }
-                else if (item is FrankenJournal)
+                else if (item is FrankenJournal && !CloneThings.IsReplica(item))
                 {
                     if (((FrankenJournal)item).JournalOwner == from)
                     {
@@ -1996,7 +1997,7 @@ namespace Server.Engines.Help
                             + " out of 6 body parts needed to create a flesh golem.<br><br>";
                     }
                 }
-                else if (item is RuneBox)
+                else if (item is RuneBox && !CloneThings.IsReplica(item))
                 {
                     if (((RuneBox)item).RuneBoxOwner == from)
                     {
@@ -2041,7 +2042,7 @@ namespace Server.Engines.Help
                             + " out of 8 runes of virtue.<br><br>";
                     }
                 }
-                else if (item is SearchPage)
+                else if (item is SearchPage && !CloneThings.IsReplica(item))
                 {
                     if (((SearchPage)item).owner == from)
                     {
@@ -2052,7 +2053,7 @@ namespace Server.Engines.Help
                             + ".<br><br>";
                     }
                 }
-                else if (item is VortexCube)
+                else if (item is VortexCube && !CloneThings.IsReplica(item))
                 {
                     if (((VortexCube)item).CubeOwner == from)
                     {
@@ -2110,7 +2111,7 @@ namespace Server.Engines.Help
                         quests = quests + "<br>";
                     }
                 }
-                else if (item is ObeliskTip)
+                else if (item is ObeliskTip && !CloneThings.IsReplica(item))
                 {
                     if (((ObeliskTip)item).ObeliskOwner == from)
                     {
@@ -2157,7 +2158,7 @@ namespace Server.Engines.Help
                         quests = quests + "<br>";
                     }
                 }
-                else if (item is MuseumBook)
+                else if (item is MuseumBook && !CloneThings.IsReplica(item))
                 {
                     if (((MuseumBook)item).ArtOwner == from)
                     {
@@ -2168,7 +2169,7 @@ namespace Server.Engines.Help
                             + " out of 60 antiques for the museum.<br><br>";
                     }
                 }
-                else if (item is RuneBox)
+                else if (item is RuneBox && !CloneThings.IsReplica(item))
                 {
                     if (((RuneBox)item).RuneBoxOwner == from)
                     {
@@ -2188,7 +2189,7 @@ namespace Server.Engines.Help
                             + " out of 8 runes of virtue.<br><br>";
                     }
                 }
-                else if (item is QuestTome)
+                else if (item is QuestTome && !CloneThings.IsReplica(item))
                 {
                     if (((QuestTome)item).QuestTomeOwner == from)
                     {

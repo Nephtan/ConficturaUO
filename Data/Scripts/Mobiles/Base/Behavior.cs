@@ -1066,7 +1066,30 @@ namespace Server.Targets
             m_List = new List<BaseAI>();
             m_Order = order;
 
-            AddAI(ai);
+            if (ai != null)
+                AddAI(ai);
+        }
+
+        internal WeakReference Origin;
+        internal Custom.Confictura.Shardfolk.CompanionParty.Focus Companions;
+
+        internal bool FromSpeech(SpeechEventArgs speech)
+        {
+            return m_Order == OrderType.Attack && Companions == null && Origin != null && Origin.Target == speech;
+        }
+
+        internal bool Take(BaseAI ai)
+        {
+            return m_List.Remove(ai);
+        }
+
+        internal bool HasOtherOrders { get { return m_List.Count != 0; } }
+
+        protected override void OnTargetFinish(Mobile from)
+        {
+            if (Companions != null)
+                Companions.Finish();
+            base.OnTargetFinish(from);
         }
 
         public void AddAI(BaseAI ai)
@@ -1080,6 +1103,8 @@ namespace Server.Targets
             if (o is Mobile)
             {
                 Mobile m = (Mobile)o;
+                if (Companions != null)
+                    Companions.Aim(from, m);
                 for (int i = 0; i < m_List.Count; ++i)
                     m_List[i].EndPickTarget(from, m, m_Order);
             }
@@ -1626,7 +1651,7 @@ namespace Server.Misc
 
                 if (monsters < 3 && from.Mana > 39)
                 {
-                    BaseCreature monster = new Imp();
+                    BaseCreature monster = null;
 
                     from.PlaySound(0x216);
 
@@ -2191,6 +2216,10 @@ namespace Server.Misc
                                     break;
                             }
                         }
+
+                        // Construction registers a world mobile. Only unlisted hues need the shared fallback.
+                        if (monster == null)
+                            monster = new Imp();
 
                         ((BaseCreature)monster).Team = ((BaseCreature)from).Team;
 
@@ -9584,7 +9613,14 @@ namespace Server.Mobiles
                     || (pack != null && pack.FindItemByType(ammoType) != null);
             }
 
-            if (!hasAmmo)
+            // Deployed archers fire their issued bows without consuming player ammunition
+            // in BaseRanged.OnFired. Keep every other archer's existing supply rule.
+            bool contractBow = !m_Mobile.Player && m_Mobile.Controlled
+                && (m_Mobile is HenchmanArcher || m_Mobile is HenchmanMonster)
+                && (rangedWeapon is Bow || rangedWeapon is Crossbow)
+                && HenchmanFunctions.Deployed(m_Mobile);
+
+            if (!hasAmmo && !contractBow)
             {
                 Action = ActionType.Flee;
                 return true;
@@ -9703,10 +9739,11 @@ namespace Server.Mobiles
             else
                 activate = true;
 
+            Action = ActionType.Wander;
+            m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m.CurrentSpeed));
+
             if (activate)
                 m_Timer.Start();
-
-            Action = ActionType.Wander;
         }
 
         public ActionType Action
@@ -9867,9 +9904,8 @@ namespace Server.Mobiles
                         list.Add(
                             new InternalEntry(from, 6099, 14, m_Mobile, this, OrderType.Unfriend)
                         ); // Remove Friend
-                        list.Add(
-                            new InternalEntry(from, 6113, 14, m_Mobile, this, OrderType.Transfer)
-                        ); // Transfer
+                        if (!m_Mobile.IsOfflineDouble)
+                            list.Add(new InternalEntry(from, 6113, 14, m_Mobile, this, OrderType.Transfer));
                     }
 
                     list.Add(new InternalEntry(from, 6118, 14, m_Mobile, this, OrderType.Release)); // Release
@@ -9881,6 +9917,25 @@ namespace Server.Mobiles
                     list.Add(new InternalEntry(from, 6114, 14, m_Mobile, this, OrderType.Stay)); // Command: Stay
                 }
             }
+        }
+
+        private void BeginAttackPick(SpeechEventArgs speech)
+        {
+            Mobile from = speech.Mobile;
+            Target prior = from.Target;
+            BeginPickTarget(from, OrderType.Attack);
+            AIControlMobileTarget created = from.Target as AIControlMobileTarget;
+            if (prior == null && created != null && from.Party != null)
+                created.Origin = new WeakReference(speech);
+        }
+
+        private bool RefuseDoubleTransfer(Mobile from, OrderType order)
+        {
+            if (order != OrderType.Transfer || !m_Mobile.IsOfflineDouble)
+                return false;
+
+            from.SendMessage("An offline double cannot be transferred.");
+            return true;
         }
 
         public virtual void BeginPickTarget(Mobile from, OrderType order)
@@ -9906,6 +9961,9 @@ namespace Server.Mobiles
             )
                 return;
 
+            if (RefuseDoubleTransfer(from, order))
+                return;
+
             if (from.Target == null)
             {
                 if (order == OrderType.Transfer)
@@ -9921,7 +9979,7 @@ namespace Server.Mobiles
             {
                 AIControlMobileTarget t = (AIControlMobileTarget)from.Target;
 
-                if (t.Order == order)
+                if (t.Order == order && t.Companions == null)
                     t.AddAI(this);
             }
         }
@@ -9963,8 +10021,17 @@ namespace Server.Mobiles
             )
                 return;
 
+            if (RefuseDoubleTransfer(from, order))
+                return;
+
             if (order == OrderType.Attack)
             {
+                if (NotorietyHandlers.BlocksResidentAttack(m_Mobile, target))
+                {
+                    from.SendMessage(33, "In PvE mode, your followers cannot attack residents.");
+                    return;
+                }
+
                 if (
                     from.Blessed
                     || (
@@ -10265,10 +10332,10 @@ namespace Server.Mobiles
                             case 0x168: // all kill
                             case 0x169: // all attack
                                 {
-                                    if (!isOwner)
+                                    if (!isOwner || Custom.Confictura.Shardfolk.CompanionParty.StanceSpeech(e.Mobile, m_Mobile, speech))
                                         break;
 
-                                    BeginPickTarget(e.Mobile, OrderType.Attack);
+                                    BeginAttackPick(e);
                                     return;
                                 }
                             case 0x16C: // all follow me
@@ -10374,7 +10441,7 @@ namespace Server.Mobiles
                             case 0x15D: // *kill
                             case 0x15E: // *attack
                                 {
-                                    if (!isOwner)
+                                    if (!isOwner || Custom.Confictura.Shardfolk.CompanionParty.StanceSpeech(e.Mobile, m_Mobile, speech))
                                         break;
 
                                     if (
@@ -10382,7 +10449,7 @@ namespace Server.Mobiles
                                         && WasNamed(speech)
                                         && m_Mobile.CheckControlChance(e.Mobile)
                                     )
-                                        BeginPickTarget(e.Mobile, OrderType.Attack);
+                                        BeginAttackPick(e);
 
                                     return;
                                 }
@@ -10518,27 +10585,27 @@ namespace Server.Mobiles
             {
                 case ActionType.Wander:
                     m_Mobile.OnActionWander();
-                    return DoActionWander();
+                    return CurrentController && DoActionWander();
 
                 case ActionType.Combat:
                     m_Mobile.OnActionCombat();
-                    return DoActionCombat();
+                    return CurrentController && DoActionCombat();
 
                 case ActionType.Guard:
                     m_Mobile.OnActionGuard();
-                    return DoActionGuard();
+                    return CurrentController && DoActionGuard();
 
                 case ActionType.Flee:
                     m_Mobile.OnActionFlee();
-                    return DoActionFlee();
+                    return CurrentController && DoActionFlee();
 
                 case ActionType.Interact:
                     m_Mobile.OnActionInteract();
-                    return DoActionInteract();
+                    return CurrentController && DoActionInteract();
 
                 case ActionType.Backoff:
                     m_Mobile.OnActionBackoff();
-                    return DoActionBackoff();
+                    return CurrentController && DoActionBackoff();
 
                 default:
                     return false;
@@ -10567,7 +10634,7 @@ namespace Server.Mobiles
                     m_Mobile.FocusMob = null;
                     m_Mobile.Combatant = null;
                     m_Mobile.CurrentSpeed = m_Mobile.ActiveSpeed;
-                    m_NextStopGuard = DateTime.Now + TimeSpan.FromSeconds(10);
+                    m_NextStopGuard = ActorTime + TimeSpan.FromSeconds(10);
                     m_Mobile.CurrentSpeed = m_Mobile.ActiveSpeed;
                     break;
 
@@ -10641,7 +10708,9 @@ namespace Server.Mobiles
             }
             else if (CheckMove())
             {
-                if (!m_Mobile.CheckIdle())
+                CharacterClone copy = m_Mobile as CharacterClone;
+                if ((copy == null || !Custom.Confictura.Shardfolk.CompanionLife.Wander(copy, this))
+                    && !m_Mobile.CheckIdle())
                     WalkRandomInHome(2, 2, 1);
             }
 
@@ -10689,7 +10758,7 @@ namespace Server.Mobiles
             {
                 m_Mobile.DebugSay("Praise the shepherd!");
             }
-            else if (DateTime.Now < m_NextStopGuard)
+            else if (ActorTime < m_NextStopGuard)
             {
                 m_Mobile.DebugSay("I am on guard");
                 //m_Mobile.Turn( Utility.Random(0, 2) - 1 );
@@ -10750,6 +10819,30 @@ namespace Server.Mobiles
         {
             if (m_Mobile.Deleted)
                 return false;
+
+            if (Custom.Confictura.Shardfolk.CompanionParty.AidHire(m_Mobile))
+                return true;
+
+            Mobile foe;
+            if (Custom.Confictura.Shardfolk.CompanionParty.Guard(m_Mobile, out foe))
+            {
+                if (foe == null)
+                {
+                    m_Mobile.Warmode = false;
+                    WalkWithLeader(m_Mobile.ControlMaster, false);
+                }
+                else
+                {
+                    m_Mobile.Combatant = foe;
+                    m_Mobile.FocusMob = foe;
+                    if (m_Mobile.Combatant == foe)
+                    {
+                        Action = ActionType.Combat;
+                        Think();
+                    }
+                }
+                return true;
+            }
 
             switch (m_Mobile.ControlOrder)
             {
@@ -10934,6 +11027,18 @@ namespace Server.Mobiles
             return true;
         }
 
+        private bool WalkWithLeader(Mobile leader, bool run)
+        {
+            bool arrived;
+            if (Custom.Confictura.Shardfolk.CompanionFormation.Approach(this, m_Mobile, leader, out arrived))
+            {
+                m_Path = null;
+                return arrived;
+            }
+
+            return WalkMobileRange(leader, 1, run, 0, 1);
+        }
+
         public virtual bool DoOrderCome()
         {
             if (m_Mobile.ControlMaster != null && !m_Mobile.ControlMaster.Deleted)
@@ -10953,7 +11058,7 @@ namespace Server.Mobiles
                     // Not exactly OSI style, but better than nothing.
                     bool bRun = (iCurrDist > 5);
 
-                    if (WalkMobileRange(m_Mobile.ControlMaster, 1, bRun, 0, 1))
+                    if (WalkWithLeader(m_Mobile.ControlMaster, bRun))
                     {
                         if (
                             m_Mobile.Combatant != null
@@ -11069,7 +11174,7 @@ namespace Server.Mobiles
                     // Not exactly OSI style, but better than nothing.
                     bool bRun = (iCurrDist > 5);
 
-                    if (WalkMobileRange(m_Mobile.ControlTarget, 1, bRun, 0, 1))
+                    if (WalkWithLeader(m_Mobile.ControlTarget, bRun))
                     {
                         if (
                             m_Mobile.Combatant != null
@@ -11395,15 +11500,28 @@ namespace Server.Mobiles
                 m_Mobile.Warmode = false;
                 m_Mobile.CurrentSpeed = 0.1;
 
-                WalkMobileRange(controlMaster, 1, false, 0, 1);
+                WalkWithLeader(controlMaster, false);
             }
 
             return true;
         }
 
+        private bool RecallBlockedAttacker()
+        {
+            if (m_Mobile.ControlOrder != OrderType.Attack ||
+                !NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.ControlTarget))
+                return false;
+
+            m_Mobile.Combatant = null;
+            m_Mobile.Warmode = false;
+            m_Mobile.ControlTarget = m_Mobile.ControlMaster;
+            m_Mobile.ControlOrder = m_Mobile.ControlMaster == null ? OrderType.None : OrderType.Follow;
+            return true;
+        }
+
         public virtual bool DoOrderAttack()
         {
-            if (m_Mobile.IsDeadPet)
+            if (m_Mobile.IsDeadPet || RecallBlockedAttacker())
                 return true;
 
             if (
@@ -11486,145 +11604,28 @@ namespace Server.Mobiles
 
         public virtual bool DoOrderRelease()
         {
-            if (
-                m_Mobile is HenchmanArcher
-                || m_Mobile is HenchmanMonster
-                || m_Mobile is HenchmanFighter
-                || m_Mobile is HenchmanWizard
-            )
+            // Follow the item that summoned this body. A copied serial is not a second agreement.
+            if (m_Mobile is HenchmanArcher || m_Mobile is HenchmanMonster
+                || m_Mobile is HenchmanFighter || m_Mobile is HenchmanWizard)
             {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is HenchmanItem)
-                    {
-                        HenchmanItem henchItem = (HenchmanItem)item;
-                        if (henchItem.HenchSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    HenchmanItem henchThing = (HenchmanItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.HenchSerial = 0;
-                    henchThing.Visible = true;
-                    henchThing.HenchTimer = m_Mobile.Fame;
-                    henchThing.HenchBandages = m_Mobile.Hunger;
-                    henchThing.InvalidateProperties();
-                }
-            }
-            else if (m_Mobile is HenchmanFamiliar)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is HenchmanFamiliarItem)
-                    {
-                        HenchmanFamiliarItem henchItem = (HenchmanFamiliarItem)item;
-                        if (henchItem.FamiliarSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    HenchmanFamiliarItem henchThing = (HenchmanFamiliarItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.FamiliarSerial = 0;
-                    henchThing.FamiliarName = m_Mobile.Name;
-                    henchThing.FamiliarType = m_Mobile.Body;
-                    henchThing.Hue = m_Mobile.Hue;
-                    henchThing.Visible = true;
-                    henchThing.InvalidateProperties();
-                }
-
-                ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
-                foreach (Item item in bagitems)
-                {
-                    if (
-                        (item.Layer != Layer.Bank)
-                        && (item.Layer != Layer.Backpack)
-                        && (item.Layer != Layer.Hair)
-                        && (item.Layer != Layer.FacialHair)
-                        && (item.Layer != Layer.Mount)
-                    )
-                    {
-                        item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
-                    }
-                }
-            }
-            else if (m_Mobile is PackBeast)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is PackBeastItem)
-                    {
-                        PackBeastItem henchItem = (PackBeastItem)item;
-                        if (henchItem.PorterSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    PackBeastItem henchThing = (PackBeastItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.PorterSerial = 0;
-                    henchThing.PorterName = m_Mobile.Name;
-                    henchThing.PorterType = m_Mobile.Body;
-                    henchThing.Hue = m_Mobile.Hue;
-                    henchThing.Visible = true;
-                    henchThing.InvalidateProperties();
-                }
-
-                ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
-                foreach (Item item in bagitems)
-                {
-                    if (
-                        (item.Layer != Layer.Bank)
-                        && (item.Layer != Layer.Backpack)
-                        && (item.Layer != Layer.Hair)
-                        && (item.Layer != Layer.FacialHair)
-                        && (item.Layer != Layer.Mount)
-                    )
-                    {
-                        item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
-                    }
-                }
+                Server.Misc.HenchmanFunctions.ReturnToken(m_Mobile);
             }
             else if (m_Mobile is FrankenPorter || m_Mobile is FrankenFighter)
             {
                 Server.Items.FrankenPorterItem.Stash(m_Mobile);
             }
-            else if (m_Mobile is GolemPorter || m_Mobile is GolemFighter)
+            else if (m_Mobile is HenchmanFamiliar || m_Mobile is PackBeast
+                || m_Mobile is GolemPorter || m_Mobile is GolemFighter || m_Mobile is Robot)
             {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is GolemPorterItem)
-                    {
-                        GolemPorterItem henchItem = (GolemPorterItem)item;
-                        if (henchItem.PorterSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    GolemPorterItem henchThing = (GolemPorterItem)item;
-                    henchThing.LootType = LootType.Regular;
-                    henchThing.PorterSerial = 0;
-                    henchThing.PorterName = m_Mobile.Name;
-                    henchThing.Visible = true;
-                    henchThing.Hue = m_Mobile.Hue;
-                    m_Mobile.PlaySound(0x665);
-                    henchThing.InvalidateProperties();
-                }
+                bool hasItem = m_Mobile.CompanionToken != null && !m_Mobile.CompanionToken.Deleted;
+                Server.Misc.HenchmanFunctions.ReturnToken(m_Mobile);
 
-                if (m_Mobile is GolemPorter)
+                if (hasItem && (m_Mobile is GolemPorter || m_Mobile is GolemFighter))
+                    m_Mobile.PlaySound(0x665);
+                else if (hasItem && m_Mobile is Robot)
+                    m_Mobile.PlaySound(0x559);
+
+                if (m_Mobile is HenchmanFamiliar || m_Mobile is PackBeast || m_Mobile is GolemPorter)
                 {
                     ArrayList bagitems = new ArrayList(m_Mobile.Backpack.Items);
                     foreach (Item item in bagitems)
@@ -11640,31 +11641,6 @@ namespace Server.Mobiles
                             item.MoveToWorld(m_Mobile.Location, m_Mobile.Map);
                         }
                     }
-                }
-            }
-            else if (m_Mobile is Robot)
-            {
-                ArrayList targets = new ArrayList();
-                foreach (Item item in World.Items.Values)
-                    if (item is RobotItem)
-                    {
-                        RobotItem robotItem = (RobotItem)item;
-                        if (robotItem.RobotSerial == m_Mobile.Serial)
-                        {
-                            targets.Add(item);
-                        }
-                    }
-                for (int i = 0; i < targets.Count; ++i)
-                {
-                    Item item = (Item)targets[i];
-                    RobotItem robotThing = (RobotItem)item;
-                    robotThing.LootType = LootType.Regular;
-                    robotThing.RobotSerial = 0;
-                    robotThing.RobotName = m_Mobile.Name;
-                    robotThing.Visible = true;
-                    robotThing.Hue = m_Mobile.Hue;
-                    m_Mobile.PlaySound(0x559);
-                    robotThing.InvalidateProperties();
                 }
             }
             else if (
@@ -11700,13 +11676,14 @@ namespace Server.Mobiles
             if (m_Mobile.DeleteOnRelease || m_Mobile.IsDeadPet)
                 m_Mobile.Delete();
 
-            m_Mobile.BeginDeleteTimer();
+            // A legacy release must not delete the offline double.
+            CharacterClone releasedClone = m_Mobile as CharacterClone;
+            if (releasedClone == null || releasedClone.Original == null || !releasedClone.Original.Player
+                || releasedClone.Original.AccessLevel != AccessLevel.Player)
+                m_Mobile.BeginDeleteTimer();
 
-            // Check if the mobile is NOT a CharacterClone before dropping the backpack
-            if (!(m_Mobile is CharacterClone))
-            {
+            if (releasedClone == null)
                 m_Mobile.DropBackpack();
-            }
 
             return true;
         }
@@ -11824,6 +11801,7 @@ namespace Server.Mobiles
                 if (
                     Deleted
                     || m_Creature == null
+                    || (accepted && m_Creature.IsOfflineDouble)
                     || m_Creature.Deleted
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
@@ -11897,6 +11875,7 @@ namespace Server.Mobiles
                 if (
                     m_Creature == null
                     || m_Creature.Deleted
+                    || m_Creature.IsOfflineDouble
                     || m_Creature.ControlMaster != from
                     || !from.CheckAlive()
                     || !to.CheckAlive()
@@ -11938,6 +11917,13 @@ namespace Server.Mobiles
 
         public virtual bool DoOrderTransfer()
         {
+            if (m_Mobile.IsOfflineDouble)
+            {
+                m_Mobile.ControlTarget = null;
+                m_Mobile.ControlOrder = OrderType.Stay;
+                return true;
+            }
+
             if (m_Mobile.IsDeadPet)
                 return true;
 
@@ -12056,7 +12042,7 @@ namespace Server.Mobiles
 
         public virtual bool DoBardPacified()
         {
-            if (DateTime.Now < m_Mobile.BardEndTime)
+            if (ActorTime < m_Mobile.BardEndTime)
             {
                 m_Mobile.DebugSay("I am pacified, I wait");
                 m_Mobile.Combatant = null;
@@ -12074,7 +12060,7 @@ namespace Server.Mobiles
         public virtual bool DoBardProvoked()
         {
             if (
-                DateTime.Now >= m_Mobile.BardEndTime
+                ActorTime >= m_Mobile.BardEndTime
                 && (
                     m_Mobile.BardMaster == null
                     || m_Mobile.BardMaster.Deleted
@@ -12095,6 +12081,7 @@ namespace Server.Mobiles
             {
                 if (
                     m_Mobile.BardTarget == null
+                    || NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.BardTarget)
                     || m_Mobile.BardTarget.Deleted
                     || m_Mobile.BardTarget.Map != m_Mobile.Map
                     || m_Mobile.GetDistanceToSqrt(m_Mobile.BardTarget) > m_Mobile.RangePerception
@@ -12113,7 +12100,7 @@ namespace Server.Mobiles
                     m_Mobile.Combatant = m_Mobile.BardTarget;
                     m_Action = ActionType.Combat;
 
-                    m_Mobile.OnThink();
+                    // The pulse already invoked the creature's OnThink before bard handling.
                     Think();
                 }
             }
@@ -12234,7 +12221,7 @@ namespace Server.Mobiles
 
         public virtual bool CheckMove()
         {
-            return (DateTime.Now >= m_NextMove);
+            return (ActorTime >= m_NextMove);
         }
 
         public virtual bool DoMove(Direction d)
@@ -12257,6 +12244,16 @@ namespace Server.Mobiles
 
         public virtual MoveResult DoMoveImpl(Direction d)
         {
+            return TryMoveImpl(d, false);
+        }
+
+        internal void StepInFormation(Direction d)
+        {
+            TryMoveImpl(d, true);
+        }
+
+        private MoveResult TryMoveImpl(Direction d, bool exact)
+        {
             if (
                 m_Mobile.Deleted
                 || m_Mobile.Frozen
@@ -12268,6 +12265,10 @@ namespace Server.Mobiles
             else if (!CheckMove())
                 return MoveResult.BadState;
 
+            bool hold = false;
+            if (!exact && Custom.Confictura.Shardfolk.CompanionFormation.Divert(m_Mobile, ref d, out hold))
+                exact = true;
+
             // This makes them always move one step, never any direction changes
             m_Mobile.Direction = d;
 
@@ -12275,10 +12276,18 @@ namespace Server.Mobiles
 
             m_NextMove += delay;
 
-            if (m_NextMove < DateTime.Now)
-                m_NextMove = DateTime.Now;
+            if (m_NextMove < ActorTime)
+                m_NextMove = ActorTime;
 
             m_Mobile.Pushing = false;
+
+            if (hold)
+                return MoveResult.BadState;
+
+            // Formation checked one specific square. A refusal must never turn
+            // into a different step, an opened door or a destroyed obstacle.
+            if (exact)
+                return m_Mobile.Move(d) ? MoveResult.Success : MoveResult.Blocked;
 
             MoveImpl.IgnoreMovableImpassables = (
                 m_Mobile.CanMoveOverObstacles && !m_Mobile.CanDestroyObstacles
@@ -12761,6 +12770,11 @@ namespace Server.Mobiles
             }
             else if (m_Mobile.Controlled)
             {
+                if (Custom.Confictura.Shardfolk.CompanionParty.Watches(m_Mobile))
+                {
+                    m_Mobile.FocusMob = Custom.Confictura.Shardfolk.CompanionParty.GuardTarget(m_Mobile);
+                    return m_Mobile.FocusMob != null;
+                }
                 if (
                     m_Mobile.ControlTarget == null
                     || m_Mobile.ControlTarget.Deleted
@@ -12811,13 +12825,13 @@ namespace Server.Mobiles
                 return false;
             }
 
-            if (m_Mobile.NextReacquireTime > DateTime.Now)
+            if (m_Mobile.NextReacquireTime > ActorTime)
             {
                 m_Mobile.FocusMob = null;
                 return false;
             }
 
-            m_Mobile.NextReacquireTime = DateTime.Now + m_Mobile.ReacquireDelay;
+            m_Mobile.NextReacquireTime = ActorTime + m_Mobile.ReacquireDelay;
 
             m_Mobile.DebugSay("Acquiring...");
 
@@ -13121,11 +13135,17 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool RespondingToHunter
+        {
+            get { return CurrentController && m_Timer.Running; }
+        }
+
         public virtual void Activate()
         {
-            if (!m_Timer.Running)
+            if (CurrentController && !m_Timer.Running)
             {
                 m_Timer.Delay = TimeSpan.Zero;
+                m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m_Mobile.CurrentSpeed));
                 m_Timer.Start();
             }
         }
@@ -13135,6 +13155,9 @@ namespace Server.Mobiles
          */
         public virtual void OnCurrentSpeedChanged()
         {
+            if (!CurrentController || !m_Timer.Running)
+                return;
+
             m_Timer.Stop();
             m_Timer.Delay = TimeSpan.FromSeconds(Utility.RandomDouble());
             m_Timer.Interval = TimeSpan.FromSeconds(Math.Max(0.0, m_Mobile.CurrentSpeed));
@@ -13143,12 +13166,84 @@ namespace Server.Mobiles
 
         private DateTime m_NextSearching;
 
+        private bool m_InDecision;
+
+        protected DateTime ActorTime
+        {
+            get { return TurnBasedCombatBridge.GetTime(m_Mobile); }
+        }
+
+        protected bool CurrentController
+        {
+            get
+            {
+                return !m_Mobile.Deleted && m_Mobile.AIObject == this && m_Mobile.Map != null
+                    && m_Mobile.Map != Map.Internal;
+            }
+        }
+
+        internal void ReleaseController()
+        {
+            TransferControl();
+            m_Timer.Stop();
+        }
+
+        protected static void Rebase(ref DateTime due, DateTime logical, DateTime wall)
+        {
+            if (due != DateTime.MinValue && due != DateTime.MaxValue)
+                due = Custom.Confictura.TurnBasedCombatManager.ComputeRebasedCooldown(due, logical, wall);
+        }
+
+        internal virtual void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            Rebase(ref m_NextMove, logical, wall);
+            Rebase(ref m_NextSearching, logical, wall);
+            Rebase(ref m_NextStopGuard, logical, wall);
+            DateTime reacquire = m_Mobile.NextReacquireTime;
+            Rebase(ref reacquire, logical, wall);
+            m_Mobile.NextReacquireTime = reacquire;
+        }
+
+        internal virtual void TransferControl()
+        {
+        }
+
         public virtual bool ProcessTurnBasedPulse()
         {
-            m_Mobile.OnThink();
-
-            if (m_Mobile.Deleted || m_Mobile.Map == null || m_Mobile.Map == Map.Internal)
+            if (!CurrentController)
                 return false;
+
+            if (m_InDecision || !Custom.Confictura.Shardfolk.ActorRoutine.OwnsClock(m_Mobile))
+                return true;
+
+            m_InDecision = true;
+            try
+            {
+                return Decide();
+            }
+            finally
+            {
+                m_InDecision = false;
+            }
+        }
+
+        private bool Decide()
+        {
+            if (m_Mobile.Controlled || m_Mobile.Summoned)
+            {
+                RecallBlockedAttacker();
+                if (NotorietyHandlers.BlocksResidentAttack(m_Mobile, m_Mobile.Combatant))
+                {
+                    m_Mobile.Combatant = null;
+                    m_Mobile.Warmode = false;
+                }
+            }
+
+            m_Mobile.OnThink();
+            if (!CurrentController)
+                return false;
+
+            Custom.Confictura.Shardfolk.ActorRoutine.Trace(m_Mobile, this, "native");
 
             if (m_Mobile.BardPacified)
             {
@@ -13168,13 +13263,16 @@ namespace Server.Mobiles
                 return false;
             }
 
-            DateTime actorTime = TurnBasedCombatBridge.GetTime(m_Mobile);
+            if (!CurrentController)
+                return false;
+
+            DateTime actorTime = ActorTime;
 
             if (CanSearching && actorTime > m_NextSearching)
             {
                 Searching();
 
-                int delay = (15000 / m_Mobile.Int);
+                int delay = 15000 / Math.Max(1, m_Mobile.Int);
 
                 if (delay > 60)
                     delay = 60;
@@ -13208,14 +13306,14 @@ namespace Server.Mobiles
             {
                 m_Owner = owner;
 
-                m_Owner.m_NextSearching = DateTime.Now;
+                m_Owner.m_NextSearching = owner.ActorTime;
 
                 Priority = TimerPriority.FiftyMS;
             }
 
             protected override void OnTick()
             {
-                if (m_Owner.m_Mobile.Deleted)
+                if (m_Owner.m_Mobile.Deleted || m_Owner.m_Mobile.AIObject != m_Owner)
                 {
                     Stop();
                     return;
@@ -13227,12 +13325,14 @@ namespace Server.Mobiles
                     Stop();
                     return;
                 }
+                else if (TurnBasedCombatBridge.IsParticipant(m_Owner.m_Mobile))
+                    return;
                 else if (m_Owner.m_Mobile.PlayerRangeSensitive) //have to check this in the timer....
                 {
                     Sector sect = m_Owner.m_Mobile.Map.GetSector(m_Owner.m_Mobile);
                     // ARTEGORDONMOD
                     // begin PlayerRangeSensitiveMod delayed inactivation
-                    if (!sect.Active)
+                    if (!sect.Active && !Server.Custom.Confictura.Shardfolk.HuntRound.Engaged(m_Owner.m_Mobile))
                     {
                         if (DateTime.Now > m_Owner.m_DeactivationTime)
                         {
@@ -13247,9 +13347,6 @@ namespace Server.Mobiles
                     }
                     // end PlayerRangeSensitiveMod
                 }
-
-                if (TurnBasedCombatBridge.IsParticipant(m_Owner.m_Mobile))
-                    return;
 
                 if (!m_Owner.ProcessTurnBasedPulse())
                     Stop();
@@ -13453,12 +13550,56 @@ namespace Server.Mobiles
         private DateTime m_NextCastTime;
         private DateTime m_NextHealTime;
         private DateTime m_NextPoisonTime;
-        private DateTime m_NextAnimateTime = DateTime.Now;
+        private DateTime m_NextAnimateTime;
         private double m_AnimateDelay = 5.0;
         private double m_AnimateFinish = 2.0;
-        private DateTime m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20);
+        private DateTime m_NextDispelTime;
 
-        public MageAI(BaseCreature m) : base(m) { }
+        public MageAI(BaseCreature m) : base(m)
+        {
+            m_NextAnimateTime = ActorTime;
+            m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20);
+        }
+
+        public override bool Obey()
+        {
+            bool result = base.Obey();
+
+            // An order may find a replacement opponent. Wait for that decision before
+            // resolving any cast left behind. Turns own their targets separately.
+            Target cursor = m_Mobile.Target;
+            if (cursor == null || !CurrentController
+                || !(m_Mobile is HenchmanWizard || m_Mobile is HenchmanMonster)
+                || !m_Mobile.Controlled || m_Mobile.Summoned || m_Mobile.Player
+                || m_Mobile.ControlOrder == OrderType.Attack
+                || (m_Mobile.ControlOrder == OrderType.Guard ? m_Mobile.Warmode : m_Mobile.Combatant != null))
+                return result;
+
+            Spell spell = m_Mobile.Spell as Spell;
+            if (spell == null || spell.Caster != m_Mobile || spell.State != SpellState.Sequencing
+                || !HenchmanFunctions.Deployed(m_Mobile) || TurnBasedCombatBridge.IsParticipant(m_Mobile))
+                return result;
+
+            // As in ProcessTarget, finish self-directed magic on the caster. Never
+            // carry an abandoned attack or a combat teleport into the next fight.
+            if ((cursor.Flags & TargetFlags.Beneficial) != 0)
+                cursor.Invoke(m_Mobile, m_Mobile);
+            else if ((cursor.Flags & TargetFlags.Harmful) != 0
+                || (spell is TeleportSpell && cursor is TeleportSpell.InternalTarget))
+                cursor.Cancel(m_Mobile, TargetCancelType.Canceled);
+
+            return result;
+        }
+
+        internal override void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            base.ReturnToWallTime(logical, wall);
+            Rebase(ref m_NextCastTime, logical, wall);
+            Rebase(ref m_NextHealTime, logical, wall);
+            Rebase(ref m_NextPoisonTime, logical, wall);
+            Rebase(ref m_NextAnimateTime, logical, wall);
+            Rebase(ref m_NextDispelTime, logical, wall);
+        }
 
         public override bool Think()
         {
@@ -13494,7 +13635,7 @@ namespace Server.Mobiles
 
                 m_Mobile.Combatant = m_Mobile.FocusMob;
                 Action = ActionType.Combat;
-                m_NextCastTime = DateTime.Now;
+                m_NextCastTime = ActorTime;
             }
             else if (SmartAI && m_Mobile.Mana < m_Mobile.ManaMax)
             {
@@ -13518,15 +13659,15 @@ namespace Server.Mobiles
                     {
                         SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                         if (
-                            DateTime.Now > m_NextAnimateTime
+                            ActorTime > m_NextAnimateTime
                             && wizard.Slays(m_Mobile)
                             && !m_Mobile.Mounted
                         )
                         {
                             m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                             m_Mobile.Animate(12, 5, 1, true, false, 0);
-                            m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                            NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                            m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                            NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                         }
                         spell.Cast();
                     }
@@ -13554,7 +13695,7 @@ namespace Server.Mobiles
                 && !(m_Mobile is HenchmanFighter)
             )
             {
-                if (DateTime.Now < m_NextHealTime)
+                if (ActorTime < m_NextHealTime)
                     return null;
             }
 
@@ -13598,7 +13739,7 @@ namespace Server.Mobiles
             else
                 delay = Math.Sqrt(600 - m_Mobile.Int);
 
-            m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(delay);
+            m_NextHealTime = ActorTime + TimeSpan.FromSeconds(delay);
 
             return spell;
         }
@@ -13859,9 +14000,9 @@ namespace Server.Mobiles
             if (!SmartAI)
             {
                 // Check if we're past the cooldown and if the dispel chance passes
-                if (DateTime.Now > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
+                if (ActorTime > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
                 {
-                    m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
+                    m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
                     return new DispelSpell(m_Mobile, null);
                 }
 
@@ -13886,9 +14027,9 @@ namespace Server.Mobiles
                 )
                     spell = new ParalyzeSpell(m_Mobile, null);
                 // Check if we're past the cooldown and if the dispel chance passes
-                else if (DateTime.Now > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
+                else if (ActorTime > m_NextDispelTime && ScaleByMagery(DispelChance) > Utility.RandomDouble())
                 {
-                    m_NextDispelTime = DateTime.Now + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
+                    m_NextDispelTime = ActorTime + TimeSpan.FromSeconds(20); // Set a 20-second cooldown
                     return new DispelSpell(m_Mobile, null);
                 }
                 else
@@ -13931,10 +14072,10 @@ namespace Server.Mobiles
                         {
                             //m_Mobile.DebugSay( "Attempting to poison" );
 
-                            if (!c.Poisoned && DateTime.Now > m_NextPoisonTime)
+                            if (!c.Poisoned && ActorTime > m_NextPoisonTime)
                             {
                                 // Calculate time since last poison spell was cast
-                                TimeSpan timeSinceLastPoison = DateTime.Now - m_NextPoisonTime;
+                                TimeSpan timeSinceLastPoison = ActorTime - m_NextPoisonTime;
                                 // Adjust probability based on elapsed time, e.g., less time passed = lower chance
                                 double probabilityToCastPoison = Math.Min(
                                     1.0,
@@ -13946,7 +14087,7 @@ namespace Server.Mobiles
                                 {
                                     spell = new PoisonSpell(m_Mobile, null);
                                     // Reset the cooldown timer, adding 30 seconds to now
-                                    m_NextPoisonTime = DateTime.Now + TimeSpan.FromSeconds(30);
+                                    m_NextPoisonTime = ActorTime + TimeSpan.FromSeconds(30);
                                 }
                             }
 
@@ -14017,10 +14158,10 @@ namespace Server.Mobiles
                 default:
                 case 0: // Poison them
                     {
-                        if (!c.Poisoned && DateTime.Now > m_NextPoisonTime)
+                        if (!c.Poisoned && ActorTime > m_NextPoisonTime)
                         {
                             // Calculate time since last poison spell was cast
-                            TimeSpan timeSinceLastPoison = DateTime.Now - m_NextPoisonTime;
+                            TimeSpan timeSinceLastPoison = ActorTime - m_NextPoisonTime;
                             // Adjust probability based on elapsed time, e.g., less time passed = lower chance
                             double probabilityToCastPoison = Math.Min(
                                 1.0,
@@ -14032,7 +14173,7 @@ namespace Server.Mobiles
                             {
                                 spell = new PoisonSpell(m_Mobile, null);
                                 // Reset the cooldown timer, adding 30 seconds to now
-                                m_NextPoisonTime = DateTime.Now + TimeSpan.FromSeconds(30);
+                                m_NextPoisonTime = ActorTime + TimeSpan.FromSeconds(30);
                             }
                         }
 
@@ -14302,7 +14443,7 @@ namespace Server.Mobiles
 
             if (
                 m_Mobile.Spell == null
-                && DateTime.Now > m_NextCastTime
+                && ActorTime > m_NextCastTime
                 && m_Mobile.InRange(c, Core.ML ? 10 : 12)
             )
             {
@@ -14316,13 +14457,13 @@ namespace Server.Mobiles
                     m_Mobile.DebugSay("I am going to cure myself");
                     spell = new CureSpell(m_Mobile, null);
                 }
-                else if (toDispel != null && DateTime.Now > m_NextDispelTime) // Something dispellable is attacking us
+                else if (toDispel != null && ActorTime > m_NextDispelTime) // Something dispellable is attacking us
                 {
                     m_Mobile.DebugSay("I am going to dispel {0}", toDispel);
 
                     spell = DoDispel(toDispel);
                 }
-                else if (toDispel == null && DateTime.Now > m_NextDispelTime) // Alternative if we can't dispel yet
+                else if (toDispel == null && ActorTime > m_NextDispelTime) // Alternative if we can't dispel yet
                 {
                     // Decide on an alternative action or spell
                     // For example, choose another spell or perform a non-dispel action
@@ -14366,15 +14507,15 @@ namespace Server.Mobiles
                 {
                     SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                     if (
-                        DateTime.Now > m_NextAnimateTime
+                        ActorTime > m_NextAnimateTime
                         && wizard.Slays(m_Mobile)
                         && !m_Mobile.Mounted
                     )
                     {
                         m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                         m_Mobile.Animate(12, 5, 1, true, false, 0);
-                        m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                        NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                        m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                        NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                     }
                     spell.Cast();
                 }
@@ -14386,7 +14527,7 @@ namespace Server.Mobiles
                 else
                     delay = GetDelay();
 
-                m_NextCastTime = DateTime.Now + delay;
+                m_NextCastTime = ActorTime + delay;
             }
             else if (m_Mobile.Spell == null || !m_Mobile.Spell.IsCasting)
             {
@@ -14423,15 +14564,15 @@ namespace Server.Mobiles
                     {
                         SlayerEntry wizard = SlayerGroup.GetEntryByName(SlayerName.WizardSlayer);
                         if (
-                            DateTime.Now > m_NextAnimateTime
+                            ActorTime > m_NextAnimateTime
                             && wizard.Slays(m_Mobile)
                             && !m_Mobile.Mounted
                         )
                         {
                             m_Mobile.PlaySound(m_Mobile.GetAngerSound());
                             m_Mobile.Animate(12, 5, 1, true, false, 0);
-                            m_NextAnimateTime = DateTime.Now + TimeSpan.FromSeconds(m_AnimateDelay);
-                            NextMove = DateTime.Now + TimeSpan.FromSeconds(m_AnimateFinish);
+                            m_NextAnimateTime = ActorTime + TimeSpan.FromSeconds(m_AnimateDelay);
+                            NextMove = ActorTime + TimeSpan.FromSeconds(m_AnimateFinish);
                         }
                         spell.Cast();
                     }

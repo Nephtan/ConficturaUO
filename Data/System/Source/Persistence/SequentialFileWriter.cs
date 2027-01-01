@@ -32,10 +32,19 @@ namespace Server
         private FileQueue fileQueue;
 
         private AsyncCallback writeCallback;
+        private readonly WaitCallback startPage;
 
         private SaveMetrics metrics;
 
+        private readonly bool forceFlush;
+        private Exception writeFailure;
+
         public SequentialFileWriter(string path, SaveMetrics metrics)
+            : this(path, metrics, false)
+        {
+        }
+
+        internal SequentialFileWriter(string path, SaveMetrics metrics, bool keepCached, bool backgroundPages = false)
         {
             if (path == null)
             {
@@ -44,12 +53,17 @@ namespace Server
 
             this.metrics = metrics;
 
-            this.fileStream = FileOperations.OpenSequentialStream(
-                path,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None
-            );
+            // Retain pages for the immediate recovery copy. The queue must drain
+            // and the OS must flush the completed file before the disk signal.
+            forceFlush = keepCached && FileOperations.Concurrency == 1;
+            if (forceFlush)
+                fileStream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None,
+                    FileOperations.BufferSize, FileOptions.SequentialScan | FileOptions.Asynchronous);
+            else
+                fileStream = FileOperations.OpenSequentialStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+
+            if (forceFlush && backgroundPages)
+                startPage = new WaitCallback(StartPage);
 
             fileQueue = new FileQueue(Math.Max(1, FileOperations.Concurrency), FileCallback);
         }
@@ -62,16 +76,43 @@ namespace Server
 
         private void FileCallback(FileQueue.Chunk chunk)
         {
+            // A file extension can block even before BeginWrite returns. The queue
+            // owns one active page until its callback commits, including queued starts.
+            if (startPage != null)
+            {
+                try
+                {
+                    if (ThreadPool.QueueUserWorkItem(startPage, chunk))
+                        return;
+                }
+                catch (NotSupportedException)
+                {
+                    // No work item was accepted. Start the same page here.
+                }
+            }
+
+            StartPage(chunk);
+        }
+
+        private void StartPage(object state)
+        {
+            FileQueue.Chunk chunk = (FileQueue.Chunk)state;
             if (FileOperations.AreSynchronous)
             {
-                fileStream.Write(chunk.Buffer, chunk.Offset, chunk.Size);
-
-                if (metrics != null)
+                try
                 {
-                    metrics.OnFileWritten(chunk.Size);
+                    fileStream.Write(chunk.Buffer, chunk.Offset, chunk.Size);
+                    if (metrics != null)
+                        metrics.OnFileWritten(chunk.Size);
                 }
-
-                chunk.Commit();
+                catch (Exception ex)
+                {
+                    Interlocked.CompareExchange(ref writeFailure, ex, null);
+                }
+                finally
+                {
+                    chunk.Commit();
+                }
             }
             else
             {
@@ -80,7 +121,15 @@ namespace Server
                     writeCallback = this.OnWrite;
                 }
 
-                fileStream.BeginWrite(chunk.Buffer, chunk.Offset, chunk.Size, writeCallback, chunk);
+                try
+                {
+                    fileStream.BeginWrite(chunk.Buffer, chunk.Offset, chunk.Size, writeCallback, chunk);
+                }
+                catch (Exception ex)
+                {
+                    Interlocked.CompareExchange(ref writeFailure, ex, null);
+                    chunk.Commit();
+                }
             }
         }
 
@@ -88,14 +137,21 @@ namespace Server
         {
             FileQueue.Chunk chunk = asyncResult.AsyncState as FileQueue.Chunk;
 
-            fileStream.EndWrite(asyncResult);
-
-            if (metrics != null)
+            try
             {
-                metrics.OnFileWritten(chunk.Size);
+                fileStream.EndWrite(asyncResult);
+                if (metrics != null)
+                    metrics.OnFileWritten(chunk.Size);
             }
-
-            chunk.Commit();
+            catch (Exception ex)
+            {
+                Interlocked.CompareExchange(ref writeFailure, ex, null);
+            }
+            finally
+            {
+                // Release pending buffers even on failure. The owner reports the error after drain.
+                chunk.Commit();
+            }
         }
 
         public override void Write(byte[] buffer, int offset, int size)
@@ -106,6 +162,8 @@ namespace Server
         public override void Flush()
         {
             fileQueue.Flush();
+            if (writeFailure != null)
+                throw new IOException("Native page write failed.", writeFailure);
             fileStream.Flush();
         }
 
@@ -113,13 +171,19 @@ namespace Server
         {
             if (fileStream != null)
             {
-                Flush();
-
-                fileQueue.Dispose();
-                fileQueue = null;
-
-                fileStream.Close();
-                fileStream = null;
+                try
+                {
+                    Flush();
+                    if (forceFlush)
+                        fileStream.Flush(true);
+                }
+                finally
+                {
+                    fileQueue.Dispose();
+                    fileQueue = null;
+                    fileStream.Close();
+                    fileStream = null;
+                }
             }
 
             base.Dispose(disposing);

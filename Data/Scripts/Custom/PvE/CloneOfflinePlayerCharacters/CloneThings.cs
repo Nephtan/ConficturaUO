@@ -19,13 +19,21 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
     {
         public static CharacterClone CreateClone(Mobile mobile)
         {
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(mobile))
+                return null;
+
             return new CharacterClone(mobile);
         }
 
         public static void CloneMobileProperties(Mobile source, Mobile target)
         {
-            target.Location = source.Location;
-            target.Map = source.Map;
+            CloneMobileProperties(source, target, source.Location, source.Map);
+        }
+
+        internal static void CloneMobileProperties(Mobile source, Mobile target, Point3D site, Map map)
+        {
+            target.Location = site;
+            target.Map = map;
             target.Direction = source.Direction;
             target.Hidden = false;
 
@@ -54,8 +62,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             target.Hunger = source.Hunger;
             target.Thirst = source.Thirst;
 
+            // BaseCreature.AddFollowers and RemoveFollowers track actual masters through
+            // disguise, target changes and return. Copying a body never transfers those followers.
             target.FollowersMax = source.FollowersMax;
-            target.Followers = source.Followers;
 
             target.HairItemID = source.HairItemID;
             target.FacialHairItemID = source.FacialHairItemID;
@@ -77,52 +86,14 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CloneMobileItems(Mobile source, Mobile target)
         {
-            if (source.Items == null)
+            foreach (Item item in source.Items.ToArray())
             {
-                return;
-            }
-
-            List<Item> items = new List<Item>(source.Items);
-            List<Item> newItems = new List<Item>();
-
-            foreach (Item item in items)
-            {
-                if (item == null || item.Parent != source || item == source.Backpack)
-                {
+                if (item.Parent != source || item == source.Backpack || item.Layer == Layer.Mount)
                     continue;
-                }
 
-                if (!item.Stackable && item.Amount > 1)
-                {
-                    for (int i = 0; i < item.Amount; i++)
-                    {
-                        Item newItem = CloneItem(item);
-
-                        if (newItem == null)
-                        {
-                            continue;
-                        }
-
-                        newItem.Amount = 1;
-                        newItems.Add(newItem);
-                    }
-                }
-                else
-                {
-                    Item newItem = CloneItem(item);
-
-                    if (newItem == null)
-                    {
-                        continue;
-                    }
-
-                    newItems.Add(newItem);
-                }
-            }
-
-            if (newItems.Count > 0)
-            {
-                target.AddItem(newItems);
+                Item copy = Snapshot(item, target);
+                if (copy != null)
+                    target.AddItem(copy);
             }
         }
 
@@ -141,71 +112,132 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (originalBackpack != null)
             {
                 BackpackClone clonedBackpack = new BackpackClone();
+                clonedBackpack.Movable = false;
                 target.AddItem(clonedBackpack);
-                CloneContainerContents(originalBackpack, clonedBackpack);
+                CopyContents(originalBackpack, clonedBackpack, target);
             }
         }
 
-        public static void CloneContainerContents(
-            Server.Items.Container sourceContainer,
-            Server.Items.Container targetContainer
-        )
+        private static void CopyContents(Container source, Container target, Mobile body)
         {
-            Item[] itemsCopy = sourceContainer.Items.ToArray();
-
-            foreach (Item item in itemsCopy)
+            foreach (Item item in source.Items.ToArray())
             {
-                if (!item.Stackable && item.Amount > 1)
-                {
-                    for (int i = 0; i < item.Amount; i++)
-                    {
-                        Item clonedItem = CloneItem(item);
-
-                        if (clonedItem == null)
-                        {
-                            continue;
-                        }
-
-                        clonedItem.Amount = 1;
-                        targetContainer.AddItem(clonedItem);
-
-                        Server.Items.Container sourceNestedContainer = item as Server.Items.Container;
-                        Server.Items.Container targetNestedContainer = clonedItem as Server.Items.Container;
-
-                        if (sourceNestedContainer != null && targetNestedContainer != null)
-                        {
-                            CloneContainerContents(sourceNestedContainer, targetNestedContainer);
-                        }
-                    }
-                }
-                else
-                {
-                    Item clonedItem = CloneItem(item);
-
-                    if (clonedItem != null)
-                    {
-                        targetContainer.AddItem(clonedItem);
-
-                        Server.Items.Container sourceNestedContainer = item as Server.Items.Container;
-                        Server.Items.Container targetNestedContainer = clonedItem as Server.Items.Container;
-
-                        if (sourceNestedContainer != null && targetNestedContainer != null)
-                        {
-                            CloneContainerContents(sourceNestedContainer, targetNestedContainer);
-                        }
-                    }
-                }
+                if (item.Parent != source)
+                    continue;
+                Item copy = Snapshot(item, body);
+                if (copy != null)
+                    target.AddItem(copy);
             }
+        }
+
+        // Only equipment and supplies the double can actually use need their native
+        // behavior. Never activate a second bank, quest, deed, vendor, reward or timer
+        // just because an item was carried. Keep the rest as inert pack contents.
+        private static Item Snapshot(Item item, Mobile body)
+        {
+            if (item.Deleted || item.Amount <= 0 || item is BankBox || IsQuestRecord(item) ||
+                IsCompanionRecord(item) || item.QuestItem || item.Layer == Layer.Mount)
+                return null;
+
+            bool usable = item is BaseWeapon || item is BaseArmor || item is BaseClothing ||
+                item is BaseJewel || item is Spellbook || item is BaseQuiver || item is BaseReagent ||
+                item is Bandage || item is Arrow || item is Bolt || item is HarpoonRope ||
+                item is ThrowingWeapon || item is MageEye || item is Krystal;
+            Item copy = null;
+            try
+            {
+                if (usable)
+                {
+                    if (item is StaffFiveParts)
+                        copy = new StaffFiveParts(body, ((StaffFiveParts)item).Staff_Magic);
+                    else
+                    {
+                        ConstructorInfo constructor = item.GetType().GetConstructor(Type.EmptyTypes);
+                        if (constructor != null)
+                            copy = (Item)constructor.Invoke(null);
+                    }
+                    if (copy != null)
+                        CopyProperties(copy, item, true);
+                }
+                if (copy == null)
+                    copy = item is Container ? (Item)new Bag() : new Item(item.ItemID);
+                copy.ItemID = item.ItemID;
+                copy.Hue = item.Hue;
+                copy.Name = item.Name;
+                copy.Layer = item.Layer;
+                copy.Visible = item.Visible;
+                copy.Stackable = item.Stackable;
+                copy.Amount = item.Amount;
+                copy.Location = item.Location;
+                copy.Movable = false;
+
+                Container container = copy as Container;
+                if (container != null)
+                {
+                    // Includes worn quivers. Constructor stock is never part of the snapshot.
+                    foreach (Item generated in container.Items.ToArray())
+                        generated.Delete();
+                    CopyContents((Container)item, container, body);
+                }
+                return copy;
+            }
+            catch
+            {
+                if (copy != null)
+                    copy.Delete();
+                throw;
+            }
+        }
+
+        internal static void Protect(Mobile body)
+        {
+            foreach (Item item in body.Items)
+                Protect(item);
+        }
+
+        private static void Protect(Item item)
+        {
+            item.Movable = false;
+            foreach (Item child in item.Items)
+                Protect(child);
+        }
+
+        internal static bool IsCompanionRecord(Item item)
+        {
+            return item is HenchmanItem || item is HenchmanFamiliarItem || item is PackBeastItem
+                || item is FrankenPorterItem || item is GolemPorterItem || item is RobotItem;
+        }
+
+        internal static bool IsQuestRecord(Item item)
+        {
+            // Owner lookups search the entire world. A restricted backpack does not stop a
+            // duplicate being recovered, credited or used as the one global quest token.
+            return item is IXmlQuest || item is XmlQuestBook
+                || item is QuestTome || item is SummonPrison || item is SummonItems
+                || item is RuneBox || item is VortexCube || item is ObeliskTip
+                || item is MuseumBook || item is ThiefNote || item is FrankenJournal
+                || item is CourierMail || item is SearchPage || item is SearchBook
+                || item is QuestSouvenir || item is BookOfTruth || item is BellOfCourage
+                || item is CandleOfLove || item is ScalesOfEthicality || item is OrbOfLogic
+                || item is LanternOfDiscipline;
+        }
+
+        internal static bool IsReplica(Item item)
+        {
+            // Old worlds can contain quest items on live replicas and their protected corpses.
+            // Call only after the item type check to avoid walking every parent in the world.
+            object root = item.RootParent;
+            Corpse corpse = root as Corpse;
+            return root is CharacterClone || root is BackpackClone
+                || (corpse != null && corpse.IsCharacterCopy);
         }
 
         public static Item CloneItem(Item item)
         {
-            Type itemType = item.GetType();
-
-            if (itemType == null)
-            {
+            if (item == null || item.Deleted || item is BankBox || IsQuestRecord(item) || IsCompanionRecord(item))
                 return null;
-            }
+
+            Type itemType = item.GetType();
 
             try
             {
@@ -221,7 +253,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                         );
 
                     CopyProperties(newStaff, sourceStaff);
-                    item.OnAfterDuped(newStaff);
                     newStaff.Parent = null;
 
                     return newStaff;
@@ -238,7 +269,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                         {
                             Item newItem = (Item)instance;
                             CopyProperties(newItem, item);
-                            item.OnAfterDuped(newItem);
+                            // The Codex is also worn equipment. Preserve its stats without its quest identity.
+                            if (newItem is CodexWisdom)
+                                ((CodexWisdom)newItem).CodexOwner = null;
                             newItem.Parent = null;
 
                             return newItem;
@@ -279,10 +312,21 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public static void CopyProperties(Item dest, Item src)
         {
-            PropertyInfo[] props = src.GetType().GetProperties();
+            CopyProperties(dest, src, false);
+        }
+
+        private static void CopyProperties(Item dest, Item src, bool snapshot)
+        {
+            PropertyInfo[] props = snapshot ? src.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance) :
+                src.GetType().GetProperties();
 
             foreach (PropertyInfo prop in props)
             {
+                // No aliases to original owners, children, mobiles or mutable attribute objects.
+                // Native OnAfterDuped below rebinds the supported attribute sets.
+                if (snapshot && (prop.DeclaringType == typeof(Item) || prop.GetSetMethod() == null ||
+                    (!prop.PropertyType.IsValueType && prop.PropertyType != typeof(string))))
+                    continue;
                 try
                 {
                     if (prop.CanRead && prop.CanWrite)
@@ -301,128 +345,10 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 catch
                 {
                 }
-
-                if (src is BaseWeapon)
-                {
-                    object srcObject = ((BaseWeapon)src).Attributes;
-                    object destObject = ((BaseWeapon)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).SkillBonuses;
-                    destObject = ((BaseWeapon)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).WeaponAttributes;
-                    destObject = ((BaseWeapon)dest).WeaponAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseWeapon)src).AosElementDamages;
-                    destObject = ((BaseWeapon)dest).AosElementDamages;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseArmor)
-                {
-                    object srcObject = ((BaseArmor)src).Attributes;
-                    object destObject = ((BaseArmor)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseArmor)src).SkillBonuses;
-                    destObject = ((BaseArmor)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseArmor)src).ArmorAttributes;
-                    destObject = ((BaseArmor)dest).ArmorAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseJewel)
-                {
-                    object srcObject = ((BaseJewel)src).Attributes;
-                    object destObject = ((BaseJewel)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseJewel)src).SkillBonuses;
-                    destObject = ((BaseJewel)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseJewel)src).Resistances;
-                    destObject = ((BaseJewel)dest).Resistances;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
-                else if (src is BaseClothing)
-                {
-                    object srcObject = ((BaseClothing)src).Attributes;
-                    object destObject = ((BaseClothing)dest).Attributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).SkillBonuses;
-                    destObject = ((BaseClothing)dest).SkillBonuses;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).ClothingAttributes;
-                    destObject = ((BaseClothing)dest).ClothingAttributes;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-
-                    srcObject = ((BaseClothing)src).Resistances;
-                    destObject = ((BaseClothing)dest).Resistances;
-
-                    if (srcObject != null && destObject != null)
-                    {
-                        CopyProperties(destObject, srcObject);
-                    }
-                }
             }
+
+            // Gear classes already copy their complete attribute sets, bound to the new item, here.
+            src.OnAfterDuped(dest);
         }
 
         public static void CopyProperties(object dest, object src)

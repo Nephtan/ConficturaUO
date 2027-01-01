@@ -11,6 +11,162 @@ using Server.Spells.Elementalism;
 
 namespace Server.Mobiles
 {
+    // Limit legacy shop initialization to its own draws. Ordinary sales lists
+    // still use Server.Utility through this file-local alias.
+    using Utility = Server.Mobiles.StockRoll;
+
+    // Price references only. These goods keep their existing stock and purchasing rolls.
+    internal static class SupplyPrices
+    {
+        internal const int Sewing = 9;
+        internal const int Fletching = 11;
+
+        internal static int Retail(GenericSellInfo book, Type product, int listed)
+        {
+            if (listed == 1)
+            {
+                if (product == typeof(SewingKit))
+                    return Sewing;
+                if (product == typeof(FletcherTools))
+                    return Fletching;
+            }
+            if (listed == 2 && (product == typeof(Garlic) || product == typeof(Ginseng) ||
+                product == typeof(MandrakeRoot) || product == typeof(SpidersSilk) ||
+                (product == typeof(Nightshade) && !(book is SBAssassin.InternalSellInfo))))
+                return 3;
+            if ((listed == 3 || listed == 4) && product == typeof(Bloodmoss))
+                return 5;
+            return 0;
+        }
+    }
+
+    // Both the native draw and a missing common line use the same factory.
+    // Only real placement or a catalog rebuild can supply an omitted line.
+    internal sealed class CommonStock
+    {
+        private static readonly Dictionary<Type, List<CommonStock>> m_Books = new Dictionary<Type, List<CommonStock>>();
+        private static readonly Dictionary<Type, int> m_Retail = new Dictionary<Type, int>();
+
+        internal static readonly CommonStock AxePick =
+            new CommonStock(typeof(SBAxeWeapon), typeof(Pickaxe), 22, 0xE86, 11);
+        internal static readonly CommonStock SmithTongs =
+            new CommonStock(typeof(SBBlacksmith), typeof(Tongs), 13, 0xFBB, 7);
+        internal static readonly CommonStock SmithMallet =
+            new CommonStock(typeof(SBBlacksmith), typeof(SmithHammer), 21, 0x0FB4, 10);
+        internal static readonly CommonStock MinerPick =
+            new CommonStock(typeof(SBMiner), typeof(Pickaxe), 25, 0xE86, 12);
+        internal static readonly CommonStock MinerShovel =
+            new CommonStock(typeof(SBMiner), typeof(Shovel), 12, 0xF39, 6);
+        internal static readonly CommonStock WorkerTongs =
+            new CommonStock(typeof(SBSmithTools), typeof(Tongs), 13, 0xFBB, 7);
+        internal static readonly CommonStock TinkerTongs =
+            new CommonStock(typeof(SBTinker), typeof(Tongs), 13, 0xFBB, 7);
+        internal static readonly CommonStock TinkerHammer =
+            new CommonStock(typeof(SBTinker), typeof(SmithHammer), 23, 0x0FB4, 11);
+        internal static readonly CommonStock TinkerShovel =
+            new CommonStock(typeof(SBTinker), typeof(Shovel), 12, 0xF39, 6);
+        internal static readonly CommonStock TinkerPick =
+            new CommonStock(typeof(SBTinker), typeof(Pickaxe), 25, 0xE86, 16);
+        internal static readonly CommonStock Knife =
+            new CommonStock(typeof(SBKnifeWeapon), typeof(Dagger), 21, 0xF52, 10);
+        internal static readonly CommonStock Spike =
+            new CommonStock(typeof(SBKnifeWeapon), typeof(AssassinSpike), 21, 0x2D21, 10);
+        internal static readonly CommonStock Kite =
+            new CommonStock(typeof(SBMetalShields), typeof(WoodenKiteShield), 70, 0x1B78, 35);
+        internal static readonly CommonStock Shield =
+            new CommonStock(typeof(SBMetalShields), typeof(MetalShield), 121, 0x1B7B, 60);
+        internal static readonly CommonStock Iron =
+            new CommonStock(typeof(RSIngotsMain), typeof(IronIngot), RSIngotsMain.IronPrice, 0x1BF2, RSIngotsMain.IronBid);
+        internal static readonly CommonStock Ore =
+            new CommonStock(typeof(RSOreMain), typeof(IronOre), 5, 0x19B9, 2);
+
+        internal readonly Type Product;
+        private readonly int m_Price;
+        private readonly int m_Art;
+        private readonly int m_Bid;
+
+        private CommonStock(Type book, Type product, int price, int art, int bid)
+        {
+            Product = product;
+            m_Price = price;
+            m_Art = art;
+            m_Bid = bid;
+
+            List<CommonStock> lines;
+            if (!m_Books.TryGetValue(book, out lines))
+                m_Books.Add(book, lines = new List<CommonStock>());
+            lines.Add(this);
+
+            int lowest;
+            if (!m_Retail.TryGetValue(product, out lowest) || price < lowest)
+                m_Retail[product] = price;
+        }
+
+        internal GenericBuyInfo Stock(int units)
+        {
+            return new GenericBuyInfo(Product, m_Price, units, m_Art, 0);
+        }
+
+        internal void Offer(GenericSellInfo terms)
+        {
+            terms.Add(Product, m_Bid);
+        }
+
+        internal void Optional(List<GenericBuyInfo> rows, bool chosen, Type following)
+        {
+            Utility.OptionalStock(rows, chosen, Product, m_Price, m_Art, following);
+        }
+
+        internal static int Retail(Type product)
+        {
+            int price;
+            return product != null && m_Retail.TryGetValue(product, out price) ? price : 0;
+        }
+
+        internal static List<CommonStock> Lines(SBInfo book)
+        {
+            List<CommonStock> lines;
+            m_Books.TryGetValue(book.GetType(), out lines);
+            return lines;
+        }
+
+        internal static void Complete(List<SBInfo> books, int limit)
+        {
+            Dictionary<Type, bool> present = new Dictionary<Type, bool>();
+            foreach (SBInfo book in books)
+            {
+                foreach (GenericBuyInfo row in book.BuyInfo)
+                {
+                    if (Retail(row.Type) > 0)
+                        present[row.Type] = true;
+                    if (row.Amount > 0)
+                        --limit;
+                }
+            }
+
+            foreach (SBInfo book in books)
+            {
+                List<CommonStock> lines = Lines(book);
+                GenericSellInfo terms = book.SellInfo as GenericSellInfo;
+                if (lines == null || terms == null)
+                    continue;
+                foreach (CommonStock line in lines)
+                {
+                    if (!present.ContainsKey(line.Product))
+                    {
+                        if (limit <= 0)
+                            continue;
+                        present.Add(line.Product, true);
+                        book.BuyInfo.Add(line.Stock(1));
+                        --limit;
+                    }
+                    if (!terms.IsInList(line.Product))
+                        line.Offer(terms);
+                }
+            }
+        }
+    }
+
     public abstract class SBInfo
     {
         public SBInfo() { }
@@ -1930,7 +2086,7 @@ namespace Server.Mobiles
                 }
                 else
                 {
-                    Add(new GenericBuyInfo(typeof(IronOre), 5, Utility.Random(10, 100), 0x19B9, 0));
+                    Add(CommonStock.Ore.Stock(Utility.Random(10, 100)));
                 }
             }
         }
@@ -1941,7 +2097,7 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.SoldResource())
                 {
-                    Add(typeof(IronOre), 2);
+                    CommonStock.Ore.Offer(this);
                     Add(typeof(DullCopperOre), 8);
                     Add(typeof(ShadowIronOre), 12);
                     Add(typeof(CopperOre), 16);
@@ -1960,7 +2116,7 @@ namespace Server.Mobiles
                 {
                     if (MyServerSettings.BuyChance())
                     {
-                        Add(typeof(IronOre), 2);
+                        CommonStock.Ore.Offer(this);
                     }
                     if (MyServerSettings.BuyChance())
                     {
@@ -2166,6 +2322,9 @@ namespace Server.Mobiles
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////
     public class RSIngotsMain : SBInfo
     {
+        internal const int IronPrice = 5;
+        internal const int IronBid = 2;
+
         private List<GenericBuyInfo> m_BuyInfo = new InternalBuyInfo();
         private IShopSellInfo m_SellInfo = new InternalSellInfo();
 
@@ -2189,7 +2348,7 @@ namespace Server.Mobiles
                     Add(
                         new GenericBuyInfo(
                             typeof(IronIngot),
-                            5,
+                            IronPrice,
                             Utility.Random(160, 950),
                             0x1BF1,
                             0
@@ -2306,9 +2465,7 @@ namespace Server.Mobiles
                 }
                 else
                 {
-                    Add(
-                        new GenericBuyInfo(typeof(IronIngot), 5, Utility.Random(10, 100), 0x1BF2, 0)
-                    );
+                    Add(CommonStock.Iron.Stock(Utility.Random(10, 100)));
                 }
             }
         }
@@ -2319,7 +2476,7 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.SoldResource())
                 {
-                    Add(typeof(IronIngot), 2);
+                    CommonStock.Iron.Offer(this);
                     Add(typeof(TopazIngot), 120);
                     Add(typeof(ShinySilverIngot), 120);
                     Add(typeof(AmethystIngot), 120);
@@ -2354,7 +2511,7 @@ namespace Server.Mobiles
                 {
                     if (MyServerSettings.BuyChance())
                     {
-                        Add(typeof(IronIngot), 2);
+                        CommonStock.Iron.Offer(this);
                     }
                     if (MyServerSettings.BuyChance())
                     {
@@ -4908,29 +5065,10 @@ namespace Server.Mobiles
                         )
                     );
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(WoodenKiteShield),
-                            70,
-                            Utility.Random(1, 15),
-                            0x1B78,
-                            0
-                        )
-                    );
-                }
+                CommonStock.Kite.Optional(this, MyServerSettings.SellChance(), typeof(MetalShield));
                 if (1 > 0)
                 {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(MetalShield),
-                            121,
-                            Utility.Random(1, 15),
-                            0x1B7B,
-                            0
-                        )
-                    );
+                    Add(CommonStock.Shield.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellVeryRareChance())
                 {
@@ -5075,7 +5213,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(MetalShield), 60);
+                    CommonStock.Shield.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -5087,7 +5225,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(WoodenKiteShield), 35);
+                    CommonStock.Kite.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -6616,10 +6754,7 @@ namespace Server.Mobiles
                 {
                     Add(new GenericBuyInfo(typeof(DoubleAxe), 52, Utility.Random(1, 15), 0xF4B, 0));
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Pickaxe), 22, Utility.Random(1, 15), 0xE86, 0));
-                }
+                CommonStock.AxePick.Optional(this, MyServerSettings.SellChance(), typeof(WarAxe));
                 if (MyServerSettings.SellChance())
                 {
                     Add(
@@ -6671,7 +6806,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Pickaxe), 11);
+                    CommonStock.AxePick.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -6724,7 +6859,7 @@ namespace Server.Mobiles
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(new GenericBuyInfo(typeof(Dagger), 21, Utility.Random(1, 15), 0xF52, 0));
+                    Add(CommonStock.Knife.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
@@ -6750,15 +6885,7 @@ namespace Server.Mobiles
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(AssassinSpike),
-                            21,
-                            Utility.Random(1, 15),
-                            0x2D21,
-                            0
-                        )
-                    );
+                    Add(CommonStock.Spike.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
@@ -6789,7 +6916,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Dagger), 10);
+                    CommonStock.Knife.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -6801,7 +6928,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(AssassinSpike), 10);
+                    CommonStock.Spike.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -12750,21 +12877,10 @@ namespace Server.Mobiles
                         )
                     );
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Tongs), 13, Utility.Random(1, 15), 0xFBB, 0));
-                }
+                CommonStock.SmithTongs.Optional(this, MyServerSettings.SellChance(), typeof(SmithHammer));
                 if (1 > 0)
                 {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(SmithHammer),
-                            21,
-                            Utility.Random(1, 15),
-                            0x0FB4,
-                            0
-                        )
-                    );
+                    Add(CommonStock.SmithMallet.Stock(Utility.Random(1, 15)));
                 }
             }
         }
@@ -12775,11 +12891,11 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Tongs), 7);
+                    CommonStock.SmithTongs.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(SmithHammer), 10);
+                    CommonStock.SmithMallet.Offer(this);
                 } // DO NOT WANT?
                 Add(typeof(MagicHammer), Utility.Random(300, 400));
             }
@@ -12846,7 +12962,7 @@ namespace Server.Mobiles
                 Add(
                     new GenericBuyInfo(
                         typeof(FletcherTools),
-                        2,
+                        SupplyPrices.Fletching,
                         Utility.Random(1, 15),
                         0x1F2C,
                         0xB61
@@ -21468,13 +21584,10 @@ namespace Server.Mobiles
                 {
                     Add(new GenericBuyInfo(typeof(Lantern), 2, Utility.Random(1, 15), 0xA25, 0));
                 }
-                if (MyServerSettings.SellChance())
-                {
-                    Add(new GenericBuyInfo(typeof(Pickaxe), 25, Utility.Random(1, 15), 0xE86, 0));
-                }
+                CommonStock.MinerPick.Optional(this, MyServerSettings.SellChance(), typeof(Shovel));
                 if (1 > 0)
                 {
-                    Add(new GenericBuyInfo(typeof(Shovel), 12, Utility.Random(1, 15), 0xF39, 0));
+                    Add(CommonStock.MinerShovel.Stock(Utility.Random(1, 15)));
                 }
                 if (1 > 0)
                 {
@@ -21497,11 +21610,11 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Pickaxe), 12);
+                    CommonStock.MinerPick.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Shovel), 6);
+                    CommonStock.MinerShovel.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -24404,7 +24517,7 @@ namespace Server.Mobiles
             {
                 if (1 > 0)
                 {
-                    Add(new GenericBuyInfo(typeof(Tongs), 13, Utility.Random(1, 15), 0xFBB, 0));
+                    Add(CommonStock.WorkerTongs.Stock(Utility.Random(1, 15)));
                 }
             }
         }
@@ -24415,7 +24528,7 @@ namespace Server.Mobiles
             {
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Tongs), 7);
+                    CommonStock.WorkerTongs.Offer(this);
                 } // DO NOT WANT?
             }
         }
@@ -24806,38 +24919,30 @@ namespace Server.Mobiles
             get { return m_BuyInfo; }
         }
 
+        internal static GenericBuyInfo Study()
+        {
+            return new GenericBuyInfo(typeof(StandardTailoringStudyBook), 7500, 1, 0x225A, 0x1BA);
+        }
+
+        internal static GenericBuyInfo Kit(int units)
+        {
+            return new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, units, 0x4C81, 0xB61);
+        }
+
+        internal static GenericBuyInfo Shears(int units)
+        {
+            return new GenericBuyInfo(typeof(Scissors), 11, units, 0xF9F, 0);
+        }
+
         public class InternalBuyInfo : List<GenericBuyInfo>
         {
             public InternalBuyInfo()
             {
                 if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(StandardTailoringStudyBook),
-                            7500,
-                            1,
-                            0x225A,
-                            0x1BA
-                        )
-                    );
-                }
+                    Add(Study());
                 if (MyServerSettings.SellChance())
-                {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(SewingKit),
-                            3,
-                            Utility.Random(1, 15),
-                            0x4C81,
-                            0xB61
-                        )
-                    );
-                }
-                if (1 > 0)
-                {
-                    Add(new GenericBuyInfo(typeof(Scissors), 11, Utility.Random(1, 15), 0xF9F, 0));
-                }
+                    Add(Kit(Utility.Random(1, 15)));
+                Add(Shears(Utility.Random(1, 15)));
                 if (MyServerSettings.SellChance())
                 {
                     Add(new GenericBuyInfo(typeof(DyeTub), 8, Utility.Random(1, 15), 0xFAB, 0));
@@ -27381,7 +27486,7 @@ namespace Server.Mobiles
                     Add(
                         new GenericBuyInfo(
                             typeof(SewingKit),
-                            3,
+                            SupplyPrices.Sewing,
                             Utility.Random(1, 15),
                             0x4C81,
                             0xB61
@@ -27424,7 +27529,7 @@ namespace Server.Mobiles
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(new GenericBuyInfo(typeof(Tongs), 13, Utility.Random(1, 15), 0xFBB, 0));
+                    Add(CommonStock.TinkerTongs.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
@@ -27448,19 +27553,11 @@ namespace Server.Mobiles
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(
-                        new GenericBuyInfo(
-                            typeof(SmithHammer),
-                            23,
-                            Utility.Random(1, 15),
-                            0x0FB4,
-                            0
-                        )
-                    );
+                    Add(CommonStock.TinkerHammer.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(new GenericBuyInfo(typeof(Shovel), 12, Utility.Random(1, 15), 0xF39, 0));
+                    Add(CommonStock.TinkerShovel.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
@@ -27524,7 +27621,7 @@ namespace Server.Mobiles
                 }
                 if (MyServerSettings.SellChance())
                 {
-                    Add(new GenericBuyInfo(typeof(Pickaxe), 25, Utility.Random(1, 15), 0xE86, 0));
+                    Add(CommonStock.TinkerPick.Stock(Utility.Random(1, 15)));
                 }
                 if (MyServerSettings.SellChance())
                 {
@@ -27583,7 +27680,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Shovel), 6);
+                    CommonStock.TinkerShovel.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -27599,7 +27696,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Tongs), 7);
+                    CommonStock.TinkerTongs.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -27703,7 +27800,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(Pickaxe), 16);
+                    CommonStock.TinkerPick.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -27711,7 +27808,7 @@ namespace Server.Mobiles
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
-                    Add(typeof(SmithHammer), 11);
+                    CommonStock.TinkerHammer.Offer(this);
                 } // DO NOT WANT?
                 if (MyServerSettings.BuyChance())
                 {
@@ -37188,7 +37285,7 @@ namespace Server.Mobiles
                 Add(new GenericBuyInfo(typeof(Lockpick), 12, Utility.Random(3, 31), 0x14FC, 0));
                 Add(new GenericBuyInfo(typeof(SkeletonsKey), Utility.Random(3, 31), 1, 0x410A, 0));
                 Add(new GenericBuyInfo(typeof(TinkersTools), 7, Utility.Random(3, 31), 0x1EBC, 0));
-                Add(new GenericBuyInfo(typeof(SewingKit), 3, Utility.Random(3, 31), 0x4C81, 0));
+                Add(new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, Utility.Random(3, 31), 0x4C81, 0));
                 Add(new GenericBuyInfo(typeof(DrawKnife), 10, Utility.Random(3, 31), 0x10E4, 0));
                 Add(new GenericBuyInfo(typeof(Froe), 10, Utility.Random(3, 31), 0x10E5, 0));
                 Add(new GenericBuyInfo(typeof(Scorp), 10, Utility.Random(3, 31), 0x10E7, 0));
@@ -37457,7 +37554,7 @@ namespace Server.Mobiles
                         0x430
                     )
                 );
-                Add(new GenericBuyInfo(typeof(SewingKit), 3, Utility.Random(3, 31), 0x4C81, 0xB61));
+                Add(new GenericBuyInfo(typeof(SewingKit), SupplyPrices.Sewing, Utility.Random(3, 31), 0x4C81, 0xB61));
                 Add(new GenericBuyInfo(typeof(Scissors), 11, Utility.Random(3, 31), 0xF9F, 0));
                 Add(new GenericBuyInfo(typeof(DyeTub), 8, Utility.Random(3, 31), 0xFAB, 0));
                 Add(new GenericBuyInfo(typeof(Dyes), 8, Utility.Random(3, 31), 0xFA9, 0));
@@ -46082,6 +46179,8 @@ namespace Server.Mobiles
 
 namespace Server.Misc
 {
+    using Utility = Server.Mobiles.StockRoll;
+
     class SetStock
     {
         private static int S_SellChance = 50;

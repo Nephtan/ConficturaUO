@@ -1,0 +1,4 @@
+# Exact Windows release bytes. The compatibility register hashes normalized source.
+/ConficturaServer.exe -text
+/ConficturaServer.exe.config text eol=crlf
+/docs/turn-based-combat/compatibility-register.csv text eol=lf

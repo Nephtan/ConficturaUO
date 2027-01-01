@@ -124,26 +124,7 @@ namespace Server.Regions
         {
             if (from is PlayerMobile && target is PlayerMobile)
             {
-                // Check if the creature is provoked and allow it to attack
-                if (from is BaseCreature)
-                {
-                    BaseCreature bc = from as BaseCreature;
-                    if (bc.BardProvoked && bc.BardTarget == target)
-                        return true;
-                }
-
-                BaseCreature attackerCreature = from as BaseCreature;
-                Mobile attackerController =
-                    attackerCreature != null
-                    && (attackerCreature.Controlled || attackerCreature.Summoned)
-                        ? (attackerCreature.ControlMaster ?? attackerCreature.SummonMaster)
-                        : null;
-
-                bool fromIsNonPk =
-                    (
-                        attackerController is PlayerMobile
-                        && ((PlayerMobile)attackerController).NONPK == NONPK.NONPK
-                    ) || (from is PlayerMobile && ((PlayerMobile)from).NONPK == NONPK.NONPK);
+                bool fromIsNonPk = ((PlayerMobile)from).NONPK == NONPK.NONPK;
                 bool targetIsNonPk =
                     target is PlayerMobile && ((PlayerMobile)target).NONPK == NONPK.NONPK;
                 bool targetIsNeutral =
@@ -153,7 +134,7 @@ namespace Server.Regions
 
                 if (fromIsNonPk && (targetIsPk || targetIsNeutral))
                 {
-                    (attackerController ?? from).SendMessage(
+                    from.SendMessage(
                         33,
                         "You have chosen the path of [PvE] and cannot attack players."
                     );
@@ -162,13 +143,15 @@ namespace Server.Regions
 
                 if (targetIsNonPk)
                 {
-                    (attackerController ?? from).SendMessage(
+                    from.SendMessage(
                         33,
                         "You cannot attack [PvE] players."
                     );
                     return false;
                 }
             }
+            else if (NotorietyHandlers.BlocksFollowerHarm(from, target))
+                return false;
 
             if (from is Warriors && !(target is Warriors))
                 return false;
@@ -233,7 +216,7 @@ namespace Server.Regions
 
         public override void OnEnter(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 BuffInfo.CleanupIcons(m, false);
 
@@ -258,7 +241,7 @@ namespace Server.Regions
 
         public override void OnExit(Mobile m)
         {
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 BuffInfo.CleanupIcons(m, false);
 
@@ -275,18 +258,22 @@ namespace Server.Regions
                     if (this is DungeonRegion || this is BardDungeonRegion)
                     {
                         foreach (Item item in World.Items.Values)
-                            if (item is BaseDoor)
-                            {
-                                if (((BaseDoor)item).Locked)
-                                {
-                                    ((BaseDoor)item).Locked = false;
-                                }
-                            }
+                        {
+                            // Only the dungeon being vacated can reset its own locks.
+                            BaseDoor door = item as BaseDoor;
+                            if (door == null || !door.Locked || door.Deleted || door.Parent != null ||
+                                door.Map != Map || door is BaseHouseDoor || door is ShantyDoor || door is LawnGate)
+                                continue;
+
+                            if (Region.Find(door.Location, Map) == this &&
+                                Server.Multis.BaseHouse.FindHouseAt(door.Location, Map, 16) == null &&
+                                Server.Multis.BaseBoat.FindBoatAt(door.Location, Map) == null)
+                                door.Locked = false;
+                        }
                         foreach (Mobile creature in World.Mobiles.Values)
                             if (
-                                Server.Misc.Worlds.GetRegionName(creature.Map, creature.Location)
-                                    == this.Name
-                                && creature is BaseCreature
+                                creature is BaseCreature && creature.Map == Map && creature.Region == this
+                                && Server.Misc.Worlds.GetRegionName(creature.Map, creature.Location) == this.Name
                             )
                             {
                                 BaseCreature dweller = (BaseCreature)creature;

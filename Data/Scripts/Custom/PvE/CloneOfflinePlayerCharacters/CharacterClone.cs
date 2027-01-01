@@ -1,29 +1,20 @@
 ﻿/*************************************************************
  * File: CharacterClone.cs
  * Description: Defines the mobile that represents an offline
- *              player's clone, including hireling behaviour.
+ *              player's temporary, independent double.
  *************************************************************/
-using Server.ContextMenus;
 using Server.Items;
+using Server.Network;
 using Server.Mobiles;
 using System;
-using System.Collections;
-using System.Collections.Generic;
 
 namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 {
     /// <summary>
-    /// Replica of a logged-out <see cref="PlayerMobile"/>. Handles combat,
-    /// equipment replication, and temporary hireling functionality.
+    /// Replica of a logged-out player. A party seat never confers pet ownership.
     /// </summary>
-    public class CharacterClone : BaseCreature
+    public partial class CharacterClone : BaseCreature
     {
-        private int m_Pay = 1;
-        private bool m_IsHired;
-        private int m_HoldGold = 8;
-        private Timer m_PayTimer;
-        private static readonly Hashtable m_HireTable = new Hashtable();
-
         public CharacterClone(Mobile original)
             : base(
                 AIType.AI_Melee,
@@ -35,6 +26,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             )
         {
             Original = original;
+            ControlSlots = 0;
             Player = false;
         }
 
@@ -43,37 +35,82 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
         }
 
-        [CommandProperty(AccessLevel.GameMaster)]
-        public Mobile Original { get; set; }
+        private Mobile m_Original;
 
         [CommandProperty(AccessLevel.GameMaster)]
-        public bool IsHired
+        public Mobile Original
         {
-            get { return m_IsHired; }
-            set { m_IsHired = value; }
+            get { return m_Original; }
+            set
+            {
+                if (value == m_Original)
+                    return;
+
+                if (m_Original != null)
+                    Withdraw();
+                CloneOfflinePlayerCharacters.Unlink(this, m_Original);
+                m_Original = value;
+                CloneOfflinePlayerCharacters.Link(this, value);
+            }
         }
 
-        public int Pay
+        public override void OnDelete()
         {
-            get { return m_Pay; }
-            set { m_Pay = value; }
+            Withdraw();
+            RemoveMemorial();
+            CloneOfflinePlayerCharacters.Unlink(this, Original);
+
+            IMount mount = Mount;
+            if (mount != null && mount.Rider == this)
+            {
+                mount.Rider = null;
+                if (mount is MountClone)
+                    ((MountClone)mount).Delete();
+                else if (mount is EtherealMountClone)
+                    ((EtherealMountClone)mount).Delete();
+            }
+
+            base.OnDelete();
         }
 
-        public int HoldGold
+        internal bool OfflineDouble
         {
-            get { return m_HoldGold; }
-            set { m_HoldGold = value; }
+            get { return Original != null && Original.Player && Original.AccessLevel == AccessLevel.Player; }
         }
 
-        public static Hashtable HireTable
+        internal bool Available
         {
-            get { return m_HireTable; }
+            get
+            {
+                return !Controlled && ControlMaster == null && !Summoned && SummonMaster == null &&
+                    !IsStabled && StableCustodian == null && !IsDeadPet && ControlSlots == 0 &&
+                    CloneOfflinePlayerCharacters.IsCurrent(this);
+            }
+        }
+
+        // A loaded player can still have a human base body until the first location
+        // change reapplies the racial costume. Resolve its appearance on the double only.
+        internal void RestoreRaceBody()
+        {
+            if (!OfflineDouble || Original.RaceID <= 0 || !Original.Alive)
+                return;
+
+            BaseRace skin = Original.FindItemOnLayer(Layer.Special) as BaseRace;
+            int form = skin == null ? Original.RaceID : skin.SpeciesID;
+            if (BaseRace.GetID(form) == 0)
+                return;
+
+            if (Fallen)
+                m_LiveBody = form;
+            else if (!IsBodyMod)
+            {
+                BodyValue = form;
+                HueMod = 0;
+            }
         }
 
         public void FinalizeClone()
         {
-            Payday(this);
-
             SetHits(Str * 2);
             SetStam(Dex * 2);
             SetMana(Int * 2);
@@ -84,7 +121,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             Stam = StamMax;
             Mana = ManaMax;
 
-            ControlSlots = 4;
+            ControlSlots = 0;
 
             if (Map == Map.Internal)
             {
@@ -110,9 +147,14 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public override void OnThink()
         {
+            if (Fallen)
+                return;
             base.OnThink();
 
-            int newRangeFight = CalculateRangeFight(Original);
+            if (Deleted || Original == null || Original.Deleted)
+                return;
+
+            int newRangeFight = CalculateRangeFight(this);
 
             if (newRangeFight != RangeFight)
             {
@@ -124,36 +166,38 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         public override bool OnBeforeDeath()
         {
-            if (Mount != null)
+            if (OfflineDouble)
             {
-                IMount mount = Mount;
-
-                if (mount is EtherealMountClone)
-                {
-                    ((EtherealMountClone)mount).Delete();
-                }
-                else if (mount is MountClone)
-                {
-                    ((MountClone)mount).Delete();
-                }
+                Withdraw();
+                m_LiveBody = BodyValue;
+                // The standard creature hook can generate treasure and award kill credit.
+                return true;
             }
-
             return base.OnBeforeDeath();
         }
 
-        public override void OnDeath(Server.Items.Container container)
+        public override DeathMoveResult GetParentMoveResultFor(Item item)
         {
-            base.OnDeath(container);
+            return OfflineDouble ? DeathMoveResult.RemainEquiped : base.GetParentMoveResultFor(item);
+        }
 
-            if (container != null)
+        public override DeathMoveResult GetInventoryMoveResultFor(Item item)
+        {
+            return OfflineDouble ? DeathMoveResult.RemainEquiped : base.GetInventoryMoveResultFor(item);
+        }
+
+        public override void OnDeath(Container container)
+        {
+            if (!OfflineDouble)
             {
-                List<Item> items = new List<Item>(container.Items);
-
-                foreach (Item item in items)
-                {
-                    SetItemsMovableFalse(item);
-                }
+                base.OnDeath(container);
+                return;
             }
+
+            // Use the regular ghost body without the creature reward/deletion pipeline.
+            if (container != null)
+                container.Delete();
+            Fall();
         }
 
         public override void GetProperties(ObjectPropertyList list)
@@ -161,6 +205,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (Original != null)
             {
                 Original.GetProperties(list);
+                if (Original.Player && Original.AccessLevel == AccessLevel.Player)
+                    list.Add("Offline double");
             }
             else
             {
@@ -168,24 +214,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
         }
 
-        public override void GetContextMenuEntries(Mobile from, List<ContextMenuEntry> list)
-        {
-            Mobile owner = GetOwner();
-
-            if (owner == null)
-            {
-                base.GetContextMenuEntries(from, list);
-                list.Add(new HireEntry(from, this));
-            }
-            else
-            {
-                base.GetContextMenuEntries(from, list);
-            }
-        }
-
         public override bool CanRegenHits
         {
-            get { return true; }
+            get { return !m_Fallen; }
         }
 
         public override bool CanTeach
@@ -193,216 +224,92 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             get { return true; }
         }
 
+        internal Bandage Cloth()
+        {
+            if (!Available || !(Backpack is BackpackClone) || Backpack.Parent != this)
+                return null;
+            Bandage cloth = Backpack.FindItemByType(typeof(Bandage)) as Bandage;
+            return cloth != null && !cloth.Deleted && cloth.Amount > 0 && cloth.RootParent == this &&
+                cloth.GetBounce() == null && cloth.IsAccessibleTo(this) ? cloth : null;
+        }
+
+        internal BandageContext TreatSelf()
+        {
+            if (Target != null || Spell != null || Holding != null || BandageContext.GetClockContext(this) != null)
+                return null;
+            Bandage cloth = Cloth();
+            if (cloth == null)
+                return null;
+            Use(cloth);
+            if (Target != null)
+                Target.Invoke(this, this);
+            return BandageContext.GetContext(this);
+        }
+
+        public override bool CheckItemUse(Mobile from, Item item)
+        {
+            return (!OfflineDouble || from == this) && base.CheckItemUse(from, item);
+        }
+
+        public override bool CheckLift(Mobile from, Item item, ref LRReason reject)
+        {
+            return !OfflineDouble && base.CheckLift(from, item, ref reject);
+        }
+
+        public override bool CheckNonlocalDrop(Mobile from, Item item, Item target)
+        {
+            return (!OfflineDouble || from == this) && base.CheckNonlocalDrop(from, item, target);
+        }
+
+        public override bool AllowEquipFrom(Mobile from)
+        {
+            return (!OfflineDouble || from == this) && base.AllowEquipFrom(from);
+        }
+
+        public override Mobile GetDamageMaster(Mobile damagee)
+        {
+            return OfflineDouble ? null : base.GetDamageMaster(damagee);
+        }
+
         public override bool OnDragDrop(Mobile from, Item item)
         {
-            if (TryTrainSkill(from, item))
-            {
-                return true;
-            }
+            return item is Gold && OnGoldGiven(from, (Gold)item);
+        }
 
-            if (m_Pay <= 0)
-            {
-                SayTo(from, "I am not skilled enough to be hired.");
-                return false;
-            }
-
-            if (m_Pay != 0)
-            {
-                if (!Controlled)
-                {
-                    if (item is Gold)
-                    {
-                        BankBox originalPlayerBank = Original != null ? Original.BankBox : null;
-
-                        if (originalPlayerBank == null)
-                        {
-                            return false;
-                        }
-
-                        if (item.Amount >= m_Pay)
-                        {
-                            CharacterClone hire = (CharacterClone)m_HireTable[from];
-
-                            if (hire != null && !hire.Deleted && hire.GetOwner() == from)
-                            {
-                                SayTo(from, 500896);
-                                return false;
-                            }
-
-                            if (AddHire(from))
-                            {
-                                SayTo(
-                                    from,
-                                    string.Format(
-                                        "I thank thee for paying me. I will work for thee for {0} hours.",
-                                        (int)item.Amount / m_Pay
-                                    )
-                                );
-                                m_HireTable[from] = this;
-                                m_HoldGold += item.Amount;
-                                originalPlayerBank.DropItem(item);
-                                m_PayTimer = new PayTimer(this);
-                                m_PayTimer.Start();
-                                return true;
-                            }
-
-                            return false;
-                        }
-
-                        SayHireCost();
-                    }
-                    else
-                    {
-                        SayTo(from, 1043268);
-                    }
-                }
-                else
-                {
-                    Say(1042495);
-                }
-            }
-            else
-            {
-                SayTo(from, 500200);
-            }
-
-            return base.OnDragDrop(from, item);
+        public override bool OnGoldGiven(Mobile from, Gold dropped)
+        {
+            return Available && from != null && CheckTeachingMatch(from) && AcceptLessonGold(from, dropped);
         }
 
         public override void Serialize(GenericWriter writer)
         {
             base.Serialize(writer);
-            writer.Write(0);
+            writer.Write(1);
             writer.Write(Original);
+            writer.Write(Fallen);
+            if (Fallen)
+            {
+                writer.Write((Item)Memorial);
+                writer.Write(m_LiveBody);
+            }
         }
 
         public override void Deserialize(GenericReader reader)
         {
             base.Deserialize(reader);
-            reader.ReadInt();
+            int version = reader.ReadInt();
             Original = reader.ReadMobile();
+            if (version >= 1 && reader.ReadBool())
+            {
+                m_Fallen = true;
+                Memorial = reader.ReadItem() as DoubleTombstone;
+                m_LiveBody = reader.ReadInt();
+            }
 
             if (Original == null)
             {
                 Delete();
             }
-        }
-
-        public virtual bool AddHire(Mobile mobile)
-        {
-            Mobile owner = GetOwner();
-
-            if (owner != null)
-            {
-                mobile.SendLocalizedMessage(1043283, owner.Name);
-                return false;
-            }
-
-            if (SetControlMaster(mobile))
-            {
-                IsHired = true;
-                return true;
-            }
-
-            return false;
-        }
-
-        public virtual bool Payday(CharacterClone clone)
-        {
-            SkillName[] skills = new SkillName[]
-            {
-                SkillName.Anatomy,
-                SkillName.Tactics,
-                SkillName.Bludgeoning,
-                SkillName.Swords,
-                SkillName.Fencing,
-                SkillName.Marksmanship,
-                SkillName.MagicResist,
-                SkillName.Healing,
-                SkillName.Magery,
-                SkillName.Parry,
-                SkillName.Bushido,
-                SkillName.Knightship,
-                SkillName.Necromancy,
-                SkillName.Ninjitsu,
-                SkillName.Spiritualism,
-                SkillName.Psychology,
-                SkillName.Stealth,
-                SkillName.Hiding
-            };
-
-            m_Pay = 0;
-
-            foreach (SkillName skill in skills)
-            {
-                m_Pay += (int)clone.Skills[skill].Value;
-            }
-
-            m_Pay *= 4;
-
-            return true;
-        }
-
-        internal void SayHireCost()
-        {
-            if (m_Pay > 0)
-            {
-                Say(
-                    string.Format(
-                        "I am available for hire for {0} gold coins per hour. If thou dost give me gold, I will work for thee.",
-                        m_Pay
-                    )
-                );
-            }
-            else
-            {
-                Say("I am not skilled enough to be hired.");
-            }
-        }
-
-        public virtual Mobile GetOwner()
-        {
-            if (!Controlled)
-            {
-                return null;
-            }
-
-            Mobile owner = ControlMaster;
-            m_IsHired = true;
-
-            if (owner == null)
-            {
-                return null;
-            }
-
-            if (owner.Deleted || owner.Map != Map || !owner.InRange(Location, 30))
-            {
-                Say(1005653);
-
-                if (owner != null)
-                {
-                    HireTable.Remove(owner);
-                }
-
-                SetControlMaster(null);
-                return null;
-            }
-
-            return owner;
-        }
-
-        public bool TryTrainSkill(Mobile from, Item item)
-        {
-            if (item is Gold && CheckTeachingMatch(from))
-            {
-                if (Teach(TeachingSkillFor(from), from, item.Amount, true))
-                {
-                    item.Delete();
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static int CalculateRangeFight(Mobile original)
@@ -449,10 +356,10 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
 
         private void CalculateBaseDamage()
         {
-            double tactics = Original.Skills[SkillName.Tactics].Value;
-            double anatomy = Original.Skills[SkillName.Anatomy].Value;
-            double lumberjacking = Original.Skills[SkillName.Lumberjacking].Value;
-            double strength = Original.Str;
+            double tactics = Skills[SkillName.Tactics].Value;
+            double anatomy = Skills[SkillName.Anatomy].Value;
+            double lumberjacking = Skills[SkillName.Lumberjacking].Value;
+            double strength = Str;
 
             double tacticsBonus = tactics >= 100 ? (tactics / 1.6) + 6.25 : tactics / 1.6;
             double anatomyBonus = anatomy >= 100 ? (anatomy / 2) + 5 : anatomy / 2;
@@ -478,79 +385,6 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             int maxFinalDamage = (int)(maxBaseDamage + (maxBaseDamage * totalDamageBonus / 100));
 
             SetDamage(minFinalDamage, maxFinalDamage);
-        }
-
-        private void SetItemsMovableFalse(Item item)
-        {
-            Server.Items.Container container = item as Server.Items.Container;
-
-            if (container != null)
-            {
-                List<Item> subItems = new List<Item>(container.Items);
-
-                foreach (Item subItem in subItems)
-                {
-                    SetItemsMovableFalse(subItem);
-                }
-            }
-
-            item.Movable = false;
-        }
-
-        private sealed class PayTimer : Timer
-        {
-            private readonly CharacterClone m_Hire;
-
-            public PayTimer(CharacterClone vend)
-                : base(TimeSpan.FromMinutes(60.0), TimeSpan.FromMinutes(60.0))
-            {
-                m_Hire = vend;
-                Priority = TimerPriority.OneMinute;
-            }
-
-            protected override void OnTick()
-            {
-                if (m_Hire != null && !m_Hire.Deleted)
-                {
-                    int pay = m_Hire.Pay;
-
-                    if (m_Hire.HoldGold <= pay)
-                    {
-                        Mobile owner = m_Hire.GetOwner();
-
-                        if (owner != null)
-                        {
-                            m_Hire.Say(
-                                "Ah, my purse grows light, and I must depart. Replenish it, and I shall return. Farewell!"
-                            );
-                            m_Hire.SetControlMaster(null);
-                            m_Hire.IsHired = false;
-                            HireTable.Remove(owner);
-                        }
-                    }
-                    else
-                    {
-                        m_Hire.HoldGold -= pay;
-                    }
-                }
-            }
-        }
-
-        private sealed class HireEntry : ContextMenuEntry
-        {
-            private readonly CharacterClone m_Hire;
-
-            public HireEntry(Mobile from, CharacterClone hire)
-                : base(6120, 12)
-            {
-                m_Hire = hire;
-            }
-
-            public override void OnClick()
-            {
-                m_Hire.Payday(m_Hire);
-                m_Hire.SayHireCost();
-            }
         }
     }
 }

@@ -75,23 +75,29 @@ namespace Server.Spells.Herbalist
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (
+                SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, Core.SE ? 2 : 1)
+                && CheckSequence()
+            )
             {
                 double time = (double)Server.Items.BasePotion.EnhancePotions(Caster);
                 time = time + 90.0;
                 TimeSpan duration = TimeSpan.FromSeconds(time);
 
-                BaseCreature.Summon(
+                if (BaseCreature.Summon(
                     new SummonedTreefellow(),
                     false,
                     Caster,
                     new Point3D(p),
                     0x212,
                     duration
-                );
-                Caster.PlaySound(0x19);
+                ))
+                {
+                    Caster.PlaySound(0x19);
 
-                Caster.SendMessage("You can double click the summoned to dispel them.");
+                    Caster.SendMessage("You can double click the summoned to dispel them.");
+                }
             }
 
             FinishSequence();

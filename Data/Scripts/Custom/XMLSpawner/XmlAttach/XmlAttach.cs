@@ -1289,7 +1289,8 @@ namespace Server.Engines.XmlSpawner2
             {
                 foreach (Mobile i in moblist)
                 {
-                    if (i == null || i.Deleted)
+                    // The speaker's own attachments already received this utterance above.
+                    if (i == null || i.Deleted || i == from)
                         continue;
 
                     alist = XmlAttach.FindAttachments(i);

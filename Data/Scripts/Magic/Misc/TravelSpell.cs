@@ -119,6 +119,8 @@ namespace Server.Spells.Magical
             }
             else if (CheckSequence())
             {
+                Map origin = Caster.Map;
+                Point3D departure = Caster.Location;
                 BaseCreature.TeleportPets(Caster, loc, map, false);
 
                 if (m_Book != null)
@@ -136,6 +138,7 @@ namespace Server.Spells.Magical
                 );
                 Caster.SendSound(0x65C);
                 Caster.MoveToWorld(loc, map);
+                Server.Custom.Confictura.Shardfolk.CompanionParty.Recalled(Caster, origin, departure, map, loc);
                 Effects.SendLocationParticles(
                     EffectItem.Create(Caster.Location, Caster.Map, EffectItem.DefaultDuration),
                     0x54E1,

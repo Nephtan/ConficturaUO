@@ -3,6 +3,7 @@ using System.Collections;
 using Server;
 using Server.Accounting;
 using Server.Gumps;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Misc;
 using Server.Mobiles;
@@ -32,40 +33,10 @@ namespace Server
 
             AddPage(0);
 
-            string skill = "105";
-            string cat = "WONDEROUS";
-            m_Price = 10000;
-
-            if (merchant is WonderousDealer)
-            {
-                cat = "WONDEROUS";
-                m_Price = 10000;
-                skill = "105";
-            }
-            else if (merchant is ExaltedDealer)
-            {
-                cat = "EXALTED";
-                m_Price = 20000;
-                skill = "110";
-            }
-            else if (merchant is MythicalDealer)
-            {
-                cat = "MYTHICAL";
-                m_Price = 40000;
-                skill = "115";
-            }
-            else if (merchant is LegendaryDealer)
-            {
-                cat = "LEGENDARY";
-                m_Price = 80000;
-                skill = "120";
-            }
-            else if (merchant is PowerDealer)
-            {
-                cat = "POWER";
-                m_Price = 160000;
-                skill = "125";
-            }
+            int tier = Tier(merchant);
+            string skill = (105 + tier * 5).ToString();
+            string cat = Titles[tier].ToUpperInvariant();
+            m_Price = Price(tier);
 
             AddImage(0, 0, 9592, Server.Misc.PlayerSettings.GetGumpHue(from));
             AddButton(962, 11, 4017, 4017, 0, GumpButtonType.Reply, 0);
@@ -354,817 +325,360 @@ namespace Server
             }
         }
 
+        private static readonly string[] Titles = { "Wonderous", "Exalted", "Mythical", "Legendary", "Power" };
+
+        private static int Tier(Mobile merchant)
+        {
+            if (merchant is ExaltedDealer)
+                return 1;
+            if (merchant is MythicalDealer)
+                return 2;
+            if (merchant is LegendaryDealer)
+                return 3;
+            if (merchant is PowerDealer)
+                return 4;
+            return 0;
+        }
+
+        private static int Price(int tier)
+        {
+            return 10000 << tier;
+        }
+
         public override void OnResponse(NetState sender, RelayInfo info)
         {
             Mobile from = sender.Mobile;
+            if (!BuyScroll(from, m_Merchant, info.ButtonID))
+                return;
 
-            if (!(from.Region).IsPartOf("the Castle of Knowledge"))
+            string msg = "You paid " + m_Price + " gold for the " + Titles[Tier(m_Merchant)]
+                + " Scroll of " + GetTxt(info.ButtonID) + "!";
+            from.SendGump(new PowerGump(msg, from, m_Merchant));
+        }
+
+        internal static bool BuyScroll(Mobile from, Mobile merchant, int button)
+        {
+            if (!(from is PlayerMobile) || from.Deleted || merchant == null || merchant.Deleted ||
+                button < 1 || button > 50 || !from.Region.IsPartOf("the Castle of Knowledge"))
+                return false;
+
+            // A resident has no client to perform the teacher's context-menu checks.
+            ResidentMobile resident = from as ResidentMobile;
+            if (resident != null && (ResidentRegistry.ActiveProfile(resident) == null || !resident.Alive ||
+                resident.Map != merchant.Map || !resident.InRange(merchant, 3) ||
+                !resident.CanSee(merchant) || !resident.InLOS(merchant)))
+                return false;
+
+            int tier = Tier(merchant);
+            if (tier == 0 && !(merchant is WonderousDealer))
+                return false;
+
+            int amount = Price(tier);
+            Container bank = from.FindBankNoCreate();
+            if (bank == null || bank.GetAmount(typeof(Gold)) < amount)
             {
-                // THEY LEFT THE CASTLE
+                merchant.SayTo(from, 500191);
+                return false;
             }
-            else if (info.ButtonID > 0)
+
+            // AddToBackpack can put a purchase on the floor. Require the exact
+            // nonstackable scroll in the buyer's pack before consuming any gold.
+            Container pack = from.Backpack;
+            Item scroll = CreateScroll(button + tier * 50);
+            if (scroll == null)
+                return false;
+
+            bool paid = false;
+            try
             {
-                Container cont = from.FindBankNoCreate();
-                if (cont != null && cont.ConsumeTotal(typeof(Gold), m_Price))
+                if (pack == null || scroll.Stackable || !pack.TryDropItem(from, scroll, false) ||
+                    scroll.Deleted || scroll.Parent != pack || pack != from.Backpack)
                 {
-                    int choice = info.ButtonID;
-                    string msg = "Wonderous";
-                    if (m_Merchant is ExaltedDealer)
-                    {
-                        choice = choice + 50;
-                        msg = "Exalted";
-                    }
-                    else if (m_Merchant is MythicalDealer)
-                    {
-                        choice = choice + 100;
-                        msg = "Mythical";
-                    }
-                    else if (m_Merchant is LegendaryDealer)
-                    {
-                        choice = choice + 150;
-                        msg = "Legendary";
-                    }
-                    else if (m_Merchant is PowerDealer)
-                    {
-                        choice = choice + 200;
-                        msg = "Power";
-                    }
-
-                    msg =
-                        "You paid "
-                        + m_Price
-                        + " gold for the "
-                        + msg
-                        + " Scroll of "
-                        + GetTxt(info.ButtonID)
-                        + "!";
-
-                    GiveScroll(from, choice);
-                    from.PlaySound(0x32);
-                    from.SendGump(new PowerGump(msg, from, m_Merchant));
+                    if (resident == null)
+                        from.SendMessage("Make room in your backpack for the scroll. You have not been charged.");
+                    return false;
                 }
-                else
+
+                if (bank != from.FindBankNoCreate() || !bank.ConsumeTotal(typeof(Gold), amount))
                 {
-                    m_Merchant.SayTo(from, 500191); //Begging thy pardon, but thy bank account lacks these funds.
+                    merchant.SayTo(from, 500191);
+                    return false;
                 }
+                paid = true;
             }
+            finally
+            {
+                if (!paid && !scroll.Deleted)
+                    scroll.Delete();
+            }
+            from.PlaySound(0x32);
+            return true;
         }
 
         public void GiveScroll(Mobile from, int choice)
         {
+            Item scroll = CreateScroll(choice);
+            if (scroll != null)
+                from.AddToBackpack(scroll);
+        }
+
+        private static Item CreateScroll(int choice)
+        {
             switch (choice)
             {
-                case 1:
-                    from.AddToBackpack(new DJ_SW_Alchemy());
-                    break;
-                case 2:
-                    from.AddToBackpack(new DJ_SW_Anatomy());
-                    break;
-                case 3:
-                    from.AddToBackpack(new DJ_SW_ArmsLore());
-                    break;
-                case 4:
-                    from.AddToBackpack(new DJ_SW_Blacksmith());
-                    break;
-                case 5:
-                    from.AddToBackpack(new DJ_SW_Macing());
-                    break;
-                case 6:
-                    from.AddToBackpack(new DJ_SW_Fletching());
-                    break;
-                case 7:
-                    from.AddToBackpack(new DJ_SW_Bushido());
-                    break;
-                case 8:
-                    from.AddToBackpack(new DJ_SW_Carpentry());
-                    break;
-                case 9:
-                    from.AddToBackpack(new DJ_SW_Cartography());
-                    break;
-                case 10:
-                    from.AddToBackpack(new DJ_SW_Cooking());
-                    break;
-                case 11:
-                    from.AddToBackpack(new DJ_SW_Discordance());
-                    break;
-                case 12:
-                    from.AddToBackpack(new DJ_SW_AnimalLore());
-                    break;
-                case 13:
-                    from.AddToBackpack(new DJ_SW_Elementalism());
-                    break;
-                case 14:
-                    from.AddToBackpack(new DJ_SW_Fencing());
-                    break;
-                case 15:
-                    from.AddToBackpack(new DJ_SW_Wrestling());
-                    break;
-                case 16:
-                    from.AddToBackpack(new DJ_SW_Focus());
-                    break;
-                case 17:
-                    from.AddToBackpack(new DJ_SW_Healing());
-                    break;
-                case 18:
-                    from.AddToBackpack(new DJ_SW_Herding());
-                    break;
-                case 19:
-                    from.AddToBackpack(new DJ_SW_Hiding());
-                    break;
-                case 20:
-                    from.AddToBackpack(new DJ_SW_Inscribe());
-                    break;
-                case 21:
-                    from.AddToBackpack(new DJ_SW_Chivalry());
-                    break;
-                case 22:
-                    from.AddToBackpack(new DJ_SW_Lockpicking());
-                    break;
-                case 23:
-                    from.AddToBackpack(new DJ_SW_Lumberjacking());
-                    break;
-                case 24:
-                    from.AddToBackpack(new DJ_SW_Magery());
-                    break;
-                case 25:
-                    from.AddToBackpack(new DJ_SW_MagicResist());
-                    break;
-                case 26:
-                    from.AddToBackpack(new DJ_SW_Archery());
-                    break;
-                case 27:
-                    from.AddToBackpack(new DJ_SW_Meditation());
-                    break;
-                case 28:
-                    from.AddToBackpack(new DJ_SW_Mining());
-                    break;
-                case 29:
-                    from.AddToBackpack(new DJ_SW_Musicianship());
-                    break;
-                case 30:
-                    from.AddToBackpack(new DJ_SW_Necromancy());
-                    break;
-                case 31:
-                    from.AddToBackpack(new DJ_SW_Ninjitsu());
-                    break;
-                case 32:
-                    from.AddToBackpack(new DJ_SW_Parry());
-                    break;
-                case 33:
-                    from.AddToBackpack(new DJ_SW_Peacemaking());
-                    break;
-                case 34:
-                    from.AddToBackpack(new DJ_SW_Poisoning());
-                    break;
-                case 35:
-                    from.AddToBackpack(new DJ_SW_Provocation());
-                    break;
-                case 36:
-                    from.AddToBackpack(new DJ_SW_EvalInt());
-                    break;
-                case 37:
-                    from.AddToBackpack(new DJ_SW_RemoveTrap());
-                    break;
-                case 38:
-                    from.AddToBackpack(new DJ_SW_Fishing());
-                    break;
-                case 39:
-                    from.AddToBackpack(new DJ_SW_DetectHidden());
-                    break;
-                case 40:
-                    from.AddToBackpack(new DJ_SW_Snooping());
-                    break;
-                case 41:
-                    from.AddToBackpack(new DJ_SW_SpiritSpeak());
-                    break;
-                case 42:
-                    from.AddToBackpack(new DJ_SW_Stealing());
-                    break;
-                case 43:
-                    from.AddToBackpack(new DJ_SW_Stealth());
-                    break;
-                case 44:
-                    from.AddToBackpack(new DJ_SW_Swords());
-                    break;
-                case 45:
-                    from.AddToBackpack(new DJ_SW_Tactics());
-                    break;
-                case 46:
-                    from.AddToBackpack(new DJ_SW_Tailoring());
-                    break;
-                case 47:
-                    from.AddToBackpack(new DJ_SW_AnimalTaming());
-                    break;
-                case 48:
-                    from.AddToBackpack(new DJ_SW_Tinkering());
-                    break;
-                case 49:
-                    from.AddToBackpack(new DJ_SW_Tracking());
-                    break;
-                case 50:
-                    from.AddToBackpack(new DJ_SW_Veterinary());
-                    break;
-                case 51:
-                    from.AddToBackpack(new DJ_SE_Alchemy());
-                    break;
-                case 52:
-                    from.AddToBackpack(new DJ_SE_Anatomy());
-                    break;
-                case 53:
-                    from.AddToBackpack(new DJ_SE_ArmsLore());
-                    break;
-                case 54:
-                    from.AddToBackpack(new DJ_SE_Blacksmith());
-                    break;
-                case 55:
-                    from.AddToBackpack(new DJ_SE_Macing());
-                    break;
-                case 56:
-                    from.AddToBackpack(new DJ_SE_Fletching());
-                    break;
-                case 57:
-                    from.AddToBackpack(new DJ_SE_Bushido());
-                    break;
-                case 58:
-                    from.AddToBackpack(new DJ_SE_Carpentry());
-                    break;
-                case 59:
-                    from.AddToBackpack(new DJ_SE_Cartography());
-                    break;
-                case 60:
-                    from.AddToBackpack(new DJ_SE_Cooking());
-                    break;
-                case 61:
-                    from.AddToBackpack(new DJ_SE_Discordance());
-                    break;
-                case 62:
-                    from.AddToBackpack(new DJ_SE_AnimalLore());
-                    break;
-                case 63:
-                    from.AddToBackpack(new DJ_SE_Elementalism());
-                    break;
-                case 64:
-                    from.AddToBackpack(new DJ_SE_Fencing());
-                    break;
-                case 65:
-                    from.AddToBackpack(new DJ_SE_Wrestling());
-                    break;
-                case 66:
-                    from.AddToBackpack(new DJ_SE_Focus());
-                    break;
-                case 67:
-                    from.AddToBackpack(new DJ_SE_Healing());
-                    break;
-                case 68:
-                    from.AddToBackpack(new DJ_SE_Herding());
-                    break;
-                case 69:
-                    from.AddToBackpack(new DJ_SE_Hiding());
-                    break;
-                case 70:
-                    from.AddToBackpack(new DJ_SE_Inscribe());
-                    break;
-                case 71:
-                    from.AddToBackpack(new DJ_SE_Chivalry());
-                    break;
-                case 72:
-                    from.AddToBackpack(new DJ_SE_Lockpicking());
-                    break;
-                case 73:
-                    from.AddToBackpack(new DJ_SE_Lumberjacking());
-                    break;
-                case 74:
-                    from.AddToBackpack(new DJ_SE_Magery());
-                    break;
-                case 75:
-                    from.AddToBackpack(new DJ_SE_MagicResist());
-                    break;
-                case 76:
-                    from.AddToBackpack(new DJ_SE_Archery());
-                    break;
-                case 77:
-                    from.AddToBackpack(new DJ_SE_Meditation());
-                    break;
-                case 78:
-                    from.AddToBackpack(new DJ_SE_Mining());
-                    break;
-                case 79:
-                    from.AddToBackpack(new DJ_SE_Musicianship());
-                    break;
-                case 80:
-                    from.AddToBackpack(new DJ_SE_Necromancy());
-                    break;
-                case 81:
-                    from.AddToBackpack(new DJ_SE_Ninjitsu());
-                    break;
-                case 82:
-                    from.AddToBackpack(new DJ_SE_Parry());
-                    break;
-                case 83:
-                    from.AddToBackpack(new DJ_SE_Peacemaking());
-                    break;
-                case 84:
-                    from.AddToBackpack(new DJ_SE_Poisoning());
-                    break;
-                case 85:
-                    from.AddToBackpack(new DJ_SE_Provocation());
-                    break;
-                case 86:
-                    from.AddToBackpack(new DJ_SE_EvalInt());
-                    break;
-                case 87:
-                    from.AddToBackpack(new DJ_SE_RemoveTrap());
-                    break;
-                case 88:
-                    from.AddToBackpack(new DJ_SE_Fishing());
-                    break;
-                case 89:
-                    from.AddToBackpack(new DJ_SE_DetectHidden());
-                    break;
-                case 90:
-                    from.AddToBackpack(new DJ_SE_Snooping());
-                    break;
-                case 91:
-                    from.AddToBackpack(new DJ_SE_SpiritSpeak());
-                    break;
-                case 92:
-                    from.AddToBackpack(new DJ_SE_Stealing());
-                    break;
-                case 93:
-                    from.AddToBackpack(new DJ_SE_Stealth());
-                    break;
-                case 94:
-                    from.AddToBackpack(new DJ_SE_Swords());
-                    break;
-                case 95:
-                    from.AddToBackpack(new DJ_SE_Tactics());
-                    break;
-                case 96:
-                    from.AddToBackpack(new DJ_SE_Tailoring());
-                    break;
-                case 97:
-                    from.AddToBackpack(new DJ_SE_AnimalTaming());
-                    break;
-                case 98:
-                    from.AddToBackpack(new DJ_SE_Tinkering());
-                    break;
-                case 99:
-                    from.AddToBackpack(new DJ_SE_Tracking());
-                    break;
-                case 100:
-                    from.AddToBackpack(new DJ_SE_Veterinary());
-                    break;
-                case 101:
-                    from.AddToBackpack(new DJ_SM_Alchemy());
-                    break;
-                case 102:
-                    from.AddToBackpack(new DJ_SM_Anatomy());
-                    break;
-                case 103:
-                    from.AddToBackpack(new DJ_SM_ArmsLore());
-                    break;
-                case 104:
-                    from.AddToBackpack(new DJ_SM_Blacksmith());
-                    break;
-                case 105:
-                    from.AddToBackpack(new DJ_SM_Macing());
-                    break;
-                case 106:
-                    from.AddToBackpack(new DJ_SM_Fletching());
-                    break;
-                case 107:
-                    from.AddToBackpack(new DJ_SM_Bushido());
-                    break;
-                case 108:
-                    from.AddToBackpack(new DJ_SM_Carpentry());
-                    break;
-                case 109:
-                    from.AddToBackpack(new DJ_SM_Cartography());
-                    break;
-                case 110:
-                    from.AddToBackpack(new DJ_SM_Cooking());
-                    break;
-                case 111:
-                    from.AddToBackpack(new DJ_SM_Discordance());
-                    break;
-                case 112:
-                    from.AddToBackpack(new DJ_SM_AnimalLore());
-                    break;
-                case 113:
-                    from.AddToBackpack(new DJ_SM_Elementalism());
-                    break;
-                case 114:
-                    from.AddToBackpack(new DJ_SM_Fencing());
-                    break;
-                case 115:
-                    from.AddToBackpack(new DJ_SM_Wrestling());
-                    break;
-                case 116:
-                    from.AddToBackpack(new DJ_SM_Focus());
-                    break;
-                case 117:
-                    from.AddToBackpack(new DJ_SM_Healing());
-                    break;
-                case 118:
-                    from.AddToBackpack(new DJ_SM_Herding());
-                    break;
-                case 119:
-                    from.AddToBackpack(new DJ_SM_Hiding());
-                    break;
-                case 120:
-                    from.AddToBackpack(new DJ_SM_Inscribe());
-                    break;
-                case 121:
-                    from.AddToBackpack(new DJ_SM_Chivalry());
-                    break;
-                case 122:
-                    from.AddToBackpack(new DJ_SM_Lockpicking());
-                    break;
-                case 123:
-                    from.AddToBackpack(new DJ_SM_Lumberjacking());
-                    break;
-                case 124:
-                    from.AddToBackpack(new DJ_SM_Magery());
-                    break;
-                case 125:
-                    from.AddToBackpack(new DJ_SM_MagicResist());
-                    break;
-                case 126:
-                    from.AddToBackpack(new DJ_SM_Archery());
-                    break;
-                case 127:
-                    from.AddToBackpack(new DJ_SM_Meditation());
-                    break;
-                case 128:
-                    from.AddToBackpack(new DJ_SM_Mining());
-                    break;
-                case 129:
-                    from.AddToBackpack(new DJ_SM_Musicianship());
-                    break;
-                case 130:
-                    from.AddToBackpack(new DJ_SM_Necromancy());
-                    break;
-                case 131:
-                    from.AddToBackpack(new DJ_SM_Ninjitsu());
-                    break;
-                case 132:
-                    from.AddToBackpack(new DJ_SM_Parry());
-                    break;
-                case 133:
-                    from.AddToBackpack(new DJ_SM_Peacemaking());
-                    break;
-                case 134:
-                    from.AddToBackpack(new DJ_SM_Poisoning());
-                    break;
-                case 135:
-                    from.AddToBackpack(new DJ_SM_Provocation());
-                    break;
-                case 136:
-                    from.AddToBackpack(new DJ_SM_EvalInt());
-                    break;
-                case 137:
-                    from.AddToBackpack(new DJ_SM_RemoveTrap());
-                    break;
-                case 138:
-                    from.AddToBackpack(new DJ_SM_Fishing());
-                    break;
-                case 139:
-                    from.AddToBackpack(new DJ_SM_DetectHidden());
-                    break;
-                case 140:
-                    from.AddToBackpack(new DJ_SM_Snooping());
-                    break;
-                case 141:
-                    from.AddToBackpack(new DJ_SM_SpiritSpeak());
-                    break;
-                case 142:
-                    from.AddToBackpack(new DJ_SM_Stealing());
-                    break;
-                case 143:
-                    from.AddToBackpack(new DJ_SM_Stealth());
-                    break;
-                case 144:
-                    from.AddToBackpack(new DJ_SM_Swords());
-                    break;
-                case 145:
-                    from.AddToBackpack(new DJ_SM_Tactics());
-                    break;
-                case 146:
-                    from.AddToBackpack(new DJ_SM_Tailoring());
-                    break;
-                case 147:
-                    from.AddToBackpack(new DJ_SM_AnimalTaming());
-                    break;
-                case 148:
-                    from.AddToBackpack(new DJ_SM_Tinkering());
-                    break;
-                case 149:
-                    from.AddToBackpack(new DJ_SM_Tracking());
-                    break;
-                case 150:
-                    from.AddToBackpack(new DJ_SM_Veterinary());
-                    break;
-                case 151:
-                    from.AddToBackpack(new DJ_SL_Alchemy());
-                    break;
-                case 152:
-                    from.AddToBackpack(new DJ_SL_Anatomy());
-                    break;
-                case 153:
-                    from.AddToBackpack(new DJ_SL_ArmsLore());
-                    break;
-                case 154:
-                    from.AddToBackpack(new DJ_SL_Blacksmith());
-                    break;
-                case 155:
-                    from.AddToBackpack(new DJ_SL_Macing());
-                    break;
-                case 156:
-                    from.AddToBackpack(new DJ_SL_Fletching());
-                    break;
-                case 157:
-                    from.AddToBackpack(new DJ_SL_Bushido());
-                    break;
-                case 158:
-                    from.AddToBackpack(new DJ_SL_Carpentry());
-                    break;
-                case 159:
-                    from.AddToBackpack(new DJ_SL_Cartography());
-                    break;
-                case 160:
-                    from.AddToBackpack(new DJ_SL_Cooking());
-                    break;
-                case 161:
-                    from.AddToBackpack(new DJ_SL_Discordance());
-                    break;
-                case 162:
-                    from.AddToBackpack(new DJ_SL_AnimalLore());
-                    break;
-                case 163:
-                    from.AddToBackpack(new DJ_SL_Elementalism());
-                    break;
-                case 164:
-                    from.AddToBackpack(new DJ_SL_Fencing());
-                    break;
-                case 165:
-                    from.AddToBackpack(new DJ_SL_Wrestling());
-                    break;
-                case 166:
-                    from.AddToBackpack(new DJ_SL_Focus());
-                    break;
-                case 167:
-                    from.AddToBackpack(new DJ_SL_Healing());
-                    break;
-                case 168:
-                    from.AddToBackpack(new DJ_SL_Herding());
-                    break;
-                case 169:
-                    from.AddToBackpack(new DJ_SL_Hiding());
-                    break;
-                case 170:
-                    from.AddToBackpack(new DJ_SL_Inscribe());
-                    break;
-                case 171:
-                    from.AddToBackpack(new DJ_SL_Chivalry());
-                    break;
-                case 172:
-                    from.AddToBackpack(new DJ_SL_Lockpicking());
-                    break;
-                case 173:
-                    from.AddToBackpack(new DJ_SL_Lumberjacking());
-                    break;
-                case 174:
-                    from.AddToBackpack(new DJ_SL_Magery());
-                    break;
-                case 175:
-                    from.AddToBackpack(new DJ_SL_MagicResist());
-                    break;
-                case 176:
-                    from.AddToBackpack(new DJ_SL_Archery());
-                    break;
-                case 177:
-                    from.AddToBackpack(new DJ_SL_Meditation());
-                    break;
-                case 178:
-                    from.AddToBackpack(new DJ_SL_Mining());
-                    break;
-                case 179:
-                    from.AddToBackpack(new DJ_SL_Musicianship());
-                    break;
-                case 180:
-                    from.AddToBackpack(new DJ_SL_Necromancy());
-                    break;
-                case 181:
-                    from.AddToBackpack(new DJ_SL_Ninjitsu());
-                    break;
-                case 182:
-                    from.AddToBackpack(new DJ_SL_Parry());
-                    break;
-                case 183:
-                    from.AddToBackpack(new DJ_SL_Peacemaking());
-                    break;
-                case 184:
-                    from.AddToBackpack(new DJ_SL_Poisoning());
-                    break;
-                case 185:
-                    from.AddToBackpack(new DJ_SL_Provocation());
-                    break;
-                case 186:
-                    from.AddToBackpack(new DJ_SL_EvalInt());
-                    break;
-                case 187:
-                    from.AddToBackpack(new DJ_SL_RemoveTrap());
-                    break;
-                case 188:
-                    from.AddToBackpack(new DJ_SL_Fishing());
-                    break;
-                case 189:
-                    from.AddToBackpack(new DJ_SL_DetectHidden());
-                    break;
-                case 190:
-                    from.AddToBackpack(new DJ_SL_Snooping());
-                    break;
-                case 191:
-                    from.AddToBackpack(new DJ_SL_SpiritSpeak());
-                    break;
-                case 192:
-                    from.AddToBackpack(new DJ_SL_Stealing());
-                    break;
-                case 193:
-                    from.AddToBackpack(new DJ_SL_Stealth());
-                    break;
-                case 194:
-                    from.AddToBackpack(new DJ_SL_Swords());
-                    break;
-                case 195:
-                    from.AddToBackpack(new DJ_SL_Tactics());
-                    break;
-                case 196:
-                    from.AddToBackpack(new DJ_SL_Tailoring());
-                    break;
-                case 197:
-                    from.AddToBackpack(new DJ_SL_AnimalTaming());
-                    break;
-                case 198:
-                    from.AddToBackpack(new DJ_SL_Tinkering());
-                    break;
-                case 199:
-                    from.AddToBackpack(new DJ_SL_Tracking());
-                    break;
-                case 200:
-                    from.AddToBackpack(new DJ_SL_Veterinary());
-                    break;
-                case 201:
-                    from.AddToBackpack(new DJ_SP_Alchemy());
-                    break;
-                case 202:
-                    from.AddToBackpack(new DJ_SP_Anatomy());
-                    break;
-                case 203:
-                    from.AddToBackpack(new DJ_SP_ArmsLore());
-                    break;
-                case 204:
-                    from.AddToBackpack(new DJ_SP_Blacksmith());
-                    break;
-                case 205:
-                    from.AddToBackpack(new DJ_SP_Macing());
-                    break;
-                case 206:
-                    from.AddToBackpack(new DJ_SP_Fletching());
-                    break;
-                case 207:
-                    from.AddToBackpack(new DJ_SP_Bushido());
-                    break;
-                case 208:
-                    from.AddToBackpack(new DJ_SP_Carpentry());
-                    break;
-                case 209:
-                    from.AddToBackpack(new DJ_SP_Cartography());
-                    break;
-                case 210:
-                    from.AddToBackpack(new DJ_SP_Cooking());
-                    break;
-                case 211:
-                    from.AddToBackpack(new DJ_SP_Discordance());
-                    break;
-                case 212:
-                    from.AddToBackpack(new DJ_SP_AnimalLore());
-                    break;
-                case 213:
-                    from.AddToBackpack(new DJ_SP_Elementalism());
-                    break;
-                case 214:
-                    from.AddToBackpack(new DJ_SP_Fencing());
-                    break;
-                case 215:
-                    from.AddToBackpack(new DJ_SP_Wrestling());
-                    break;
-                case 216:
-                    from.AddToBackpack(new DJ_SP_Focus());
-                    break;
-                case 217:
-                    from.AddToBackpack(new DJ_SP_Healing());
-                    break;
-                case 218:
-                    from.AddToBackpack(new DJ_SP_Herding());
-                    break;
-                case 219:
-                    from.AddToBackpack(new DJ_SP_Hiding());
-                    break;
-                case 220:
-                    from.AddToBackpack(new DJ_SP_Inscribe());
-                    break;
-                case 221:
-                    from.AddToBackpack(new DJ_SP_Chivalry());
-                    break;
-                case 222:
-                    from.AddToBackpack(new DJ_SP_Lockpicking());
-                    break;
-                case 223:
-                    from.AddToBackpack(new DJ_SP_Lumberjacking());
-                    break;
-                case 224:
-                    from.AddToBackpack(new DJ_SP_Magery());
-                    break;
-                case 225:
-                    from.AddToBackpack(new DJ_SP_MagicResist());
-                    break;
-                case 226:
-                    from.AddToBackpack(new DJ_SP_Archery());
-                    break;
-                case 227:
-                    from.AddToBackpack(new DJ_SP_Meditation());
-                    break;
-                case 228:
-                    from.AddToBackpack(new DJ_SP_Mining());
-                    break;
-                case 229:
-                    from.AddToBackpack(new DJ_SP_Musicianship());
-                    break;
-                case 230:
-                    from.AddToBackpack(new DJ_SP_Necromancy());
-                    break;
-                case 231:
-                    from.AddToBackpack(new DJ_SP_Ninjitsu());
-                    break;
-                case 232:
-                    from.AddToBackpack(new DJ_SP_Parry());
-                    break;
-                case 233:
-                    from.AddToBackpack(new DJ_SP_Peacemaking());
-                    break;
-                case 234:
-                    from.AddToBackpack(new DJ_SP_Poisoning());
-                    break;
-                case 235:
-                    from.AddToBackpack(new DJ_SP_Provocation());
-                    break;
-                case 236:
-                    from.AddToBackpack(new DJ_SP_EvalInt());
-                    break;
-                case 237:
-                    from.AddToBackpack(new DJ_SP_RemoveTrap());
-                    break;
-                case 238:
-                    from.AddToBackpack(new DJ_SP_Fishing());
-                    break;
-                case 239:
-                    from.AddToBackpack(new DJ_SP_DetectHidden());
-                    break;
-                case 240:
-                    from.AddToBackpack(new DJ_SP_Snooping());
-                    break;
-                case 241:
-                    from.AddToBackpack(new DJ_SP_SpiritSpeak());
-                    break;
-                case 242:
-                    from.AddToBackpack(new DJ_SP_Stealing());
-                    break;
-                case 243:
-                    from.AddToBackpack(new DJ_SP_Stealth());
-                    break;
-                case 244:
-                    from.AddToBackpack(new DJ_SP_Swords());
-                    break;
-                case 245:
-                    from.AddToBackpack(new DJ_SP_Tactics());
-                    break;
-                case 246:
-                    from.AddToBackpack(new DJ_SP_Tailoring());
-                    break;
-                case 247:
-                    from.AddToBackpack(new DJ_SP_AnimalTaming());
-                    break;
-                case 248:
-                    from.AddToBackpack(new DJ_SP_Tinkering());
-                    break;
-                case 249:
-                    from.AddToBackpack(new DJ_SP_Tracking());
-                    break;
-                case 250:
-                    from.AddToBackpack(new DJ_SP_Veterinary());
-                    break;
+                case 1: return new DJ_SW_Alchemy();
+                case 2: return new DJ_SW_Anatomy();
+                case 3: return new DJ_SW_ArmsLore();
+                case 4: return new DJ_SW_Blacksmith();
+                case 5: return new DJ_SW_Macing();
+                case 6: return new DJ_SW_Fletching();
+                case 7: return new DJ_SW_Bushido();
+                case 8: return new DJ_SW_Carpentry();
+                case 9: return new DJ_SW_Cartography();
+                case 10: return new DJ_SW_Cooking();
+                case 11: return new DJ_SW_Discordance();
+                case 12: return new DJ_SW_AnimalLore();
+                case 13: return new DJ_SW_Elementalism();
+                case 14: return new DJ_SW_Fencing();
+                case 15: return new DJ_SW_Wrestling();
+                case 16: return new DJ_SW_Focus();
+                case 17: return new DJ_SW_Healing();
+                case 18: return new DJ_SW_Herding();
+                case 19: return new DJ_SW_Hiding();
+                case 20: return new DJ_SW_Inscribe();
+                case 21: return new DJ_SW_Chivalry();
+                case 22: return new DJ_SW_Lockpicking();
+                case 23: return new DJ_SW_Lumberjacking();
+                case 24: return new DJ_SW_Magery();
+                case 25: return new DJ_SW_MagicResist();
+                case 26: return new DJ_SW_Archery();
+                case 27: return new DJ_SW_Meditation();
+                case 28: return new DJ_SW_Mining();
+                case 29: return new DJ_SW_Musicianship();
+                case 30: return new DJ_SW_Necromancy();
+                case 31: return new DJ_SW_Ninjitsu();
+                case 32: return new DJ_SW_Parry();
+                case 33: return new DJ_SW_Peacemaking();
+                case 34: return new DJ_SW_Poisoning();
+                case 35: return new DJ_SW_Provocation();
+                case 36: return new DJ_SW_EvalInt();
+                case 37: return new DJ_SW_RemoveTrap();
+                case 38: return new DJ_SW_Fishing();
+                case 39: return new DJ_SW_DetectHidden();
+                case 40: return new DJ_SW_Snooping();
+                case 41: return new DJ_SW_SpiritSpeak();
+                case 42: return new DJ_SW_Stealing();
+                case 43: return new DJ_SW_Stealth();
+                case 44: return new DJ_SW_Swords();
+                case 45: return new DJ_SW_Tactics();
+                case 46: return new DJ_SW_Tailoring();
+                case 47: return new DJ_SW_AnimalTaming();
+                case 48: return new DJ_SW_Tinkering();
+                case 49: return new DJ_SW_Tracking();
+                case 50: return new DJ_SW_Veterinary();
+                case 51: return new DJ_SE_Alchemy();
+                case 52: return new DJ_SE_Anatomy();
+                case 53: return new DJ_SE_ArmsLore();
+                case 54: return new DJ_SE_Blacksmith();
+                case 55: return new DJ_SE_Macing();
+                case 56: return new DJ_SE_Fletching();
+                case 57: return new DJ_SE_Bushido();
+                case 58: return new DJ_SE_Carpentry();
+                case 59: return new DJ_SE_Cartography();
+                case 60: return new DJ_SE_Cooking();
+                case 61: return new DJ_SE_Discordance();
+                case 62: return new DJ_SE_AnimalLore();
+                case 63: return new DJ_SE_Elementalism();
+                case 64: return new DJ_SE_Fencing();
+                case 65: return new DJ_SE_Wrestling();
+                case 66: return new DJ_SE_Focus();
+                case 67: return new DJ_SE_Healing();
+                case 68: return new DJ_SE_Herding();
+                case 69: return new DJ_SE_Hiding();
+                case 70: return new DJ_SE_Inscribe();
+                case 71: return new DJ_SE_Chivalry();
+                case 72: return new DJ_SE_Lockpicking();
+                case 73: return new DJ_SE_Lumberjacking();
+                case 74: return new DJ_SE_Magery();
+                case 75: return new DJ_SE_MagicResist();
+                case 76: return new DJ_SE_Archery();
+                case 77: return new DJ_SE_Meditation();
+                case 78: return new DJ_SE_Mining();
+                case 79: return new DJ_SE_Musicianship();
+                case 80: return new DJ_SE_Necromancy();
+                case 81: return new DJ_SE_Ninjitsu();
+                case 82: return new DJ_SE_Parry();
+                case 83: return new DJ_SE_Peacemaking();
+                case 84: return new DJ_SE_Poisoning();
+                case 85: return new DJ_SE_Provocation();
+                case 86: return new DJ_SE_EvalInt();
+                case 87: return new DJ_SE_RemoveTrap();
+                case 88: return new DJ_SE_Fishing();
+                case 89: return new DJ_SE_DetectHidden();
+                case 90: return new DJ_SE_Snooping();
+                case 91: return new DJ_SE_SpiritSpeak();
+                case 92: return new DJ_SE_Stealing();
+                case 93: return new DJ_SE_Stealth();
+                case 94: return new DJ_SE_Swords();
+                case 95: return new DJ_SE_Tactics();
+                case 96: return new DJ_SE_Tailoring();
+                case 97: return new DJ_SE_AnimalTaming();
+                case 98: return new DJ_SE_Tinkering();
+                case 99: return new DJ_SE_Tracking();
+                case 100: return new DJ_SE_Veterinary();
+                case 101: return new DJ_SM_Alchemy();
+                case 102: return new DJ_SM_Anatomy();
+                case 103: return new DJ_SM_ArmsLore();
+                case 104: return new DJ_SM_Blacksmith();
+                case 105: return new DJ_SM_Macing();
+                case 106: return new DJ_SM_Fletching();
+                case 107: return new DJ_SM_Bushido();
+                case 108: return new DJ_SM_Carpentry();
+                case 109: return new DJ_SM_Cartography();
+                case 110: return new DJ_SM_Cooking();
+                case 111: return new DJ_SM_Discordance();
+                case 112: return new DJ_SM_AnimalLore();
+                case 113: return new DJ_SM_Elementalism();
+                case 114: return new DJ_SM_Fencing();
+                case 115: return new DJ_SM_Wrestling();
+                case 116: return new DJ_SM_Focus();
+                case 117: return new DJ_SM_Healing();
+                case 118: return new DJ_SM_Herding();
+                case 119: return new DJ_SM_Hiding();
+                case 120: return new DJ_SM_Inscribe();
+                case 121: return new DJ_SM_Chivalry();
+                case 122: return new DJ_SM_Lockpicking();
+                case 123: return new DJ_SM_Lumberjacking();
+                case 124: return new DJ_SM_Magery();
+                case 125: return new DJ_SM_MagicResist();
+                case 126: return new DJ_SM_Archery();
+                case 127: return new DJ_SM_Meditation();
+                case 128: return new DJ_SM_Mining();
+                case 129: return new DJ_SM_Musicianship();
+                case 130: return new DJ_SM_Necromancy();
+                case 131: return new DJ_SM_Ninjitsu();
+                case 132: return new DJ_SM_Parry();
+                case 133: return new DJ_SM_Peacemaking();
+                case 134: return new DJ_SM_Poisoning();
+                case 135: return new DJ_SM_Provocation();
+                case 136: return new DJ_SM_EvalInt();
+                case 137: return new DJ_SM_RemoveTrap();
+                case 138: return new DJ_SM_Fishing();
+                case 139: return new DJ_SM_DetectHidden();
+                case 140: return new DJ_SM_Snooping();
+                case 141: return new DJ_SM_SpiritSpeak();
+                case 142: return new DJ_SM_Stealing();
+                case 143: return new DJ_SM_Stealth();
+                case 144: return new DJ_SM_Swords();
+                case 145: return new DJ_SM_Tactics();
+                case 146: return new DJ_SM_Tailoring();
+                case 147: return new DJ_SM_AnimalTaming();
+                case 148: return new DJ_SM_Tinkering();
+                case 149: return new DJ_SM_Tracking();
+                case 150: return new DJ_SM_Veterinary();
+                case 151: return new DJ_SL_Alchemy();
+                case 152: return new DJ_SL_Anatomy();
+                case 153: return new DJ_SL_ArmsLore();
+                case 154: return new DJ_SL_Blacksmith();
+                case 155: return new DJ_SL_Macing();
+                case 156: return new DJ_SL_Fletching();
+                case 157: return new DJ_SL_Bushido();
+                case 158: return new DJ_SL_Carpentry();
+                case 159: return new DJ_SL_Cartography();
+                case 160: return new DJ_SL_Cooking();
+                case 161: return new DJ_SL_Discordance();
+                case 162: return new DJ_SL_AnimalLore();
+                case 163: return new DJ_SL_Elementalism();
+                case 164: return new DJ_SL_Fencing();
+                case 165: return new DJ_SL_Wrestling();
+                case 166: return new DJ_SL_Focus();
+                case 167: return new DJ_SL_Healing();
+                case 168: return new DJ_SL_Herding();
+                case 169: return new DJ_SL_Hiding();
+                case 170: return new DJ_SL_Inscribe();
+                case 171: return new DJ_SL_Chivalry();
+                case 172: return new DJ_SL_Lockpicking();
+                case 173: return new DJ_SL_Lumberjacking();
+                case 174: return new DJ_SL_Magery();
+                case 175: return new DJ_SL_MagicResist();
+                case 176: return new DJ_SL_Archery();
+                case 177: return new DJ_SL_Meditation();
+                case 178: return new DJ_SL_Mining();
+                case 179: return new DJ_SL_Musicianship();
+                case 180: return new DJ_SL_Necromancy();
+                case 181: return new DJ_SL_Ninjitsu();
+                case 182: return new DJ_SL_Parry();
+                case 183: return new DJ_SL_Peacemaking();
+                case 184: return new DJ_SL_Poisoning();
+                case 185: return new DJ_SL_Provocation();
+                case 186: return new DJ_SL_EvalInt();
+                case 187: return new DJ_SL_RemoveTrap();
+                case 188: return new DJ_SL_Fishing();
+                case 189: return new DJ_SL_DetectHidden();
+                case 190: return new DJ_SL_Snooping();
+                case 191: return new DJ_SL_SpiritSpeak();
+                case 192: return new DJ_SL_Stealing();
+                case 193: return new DJ_SL_Stealth();
+                case 194: return new DJ_SL_Swords();
+                case 195: return new DJ_SL_Tactics();
+                case 196: return new DJ_SL_Tailoring();
+                case 197: return new DJ_SL_AnimalTaming();
+                case 198: return new DJ_SL_Tinkering();
+                case 199: return new DJ_SL_Tracking();
+                case 200: return new DJ_SL_Veterinary();
+                case 201: return new DJ_SP_Alchemy();
+                case 202: return new DJ_SP_Anatomy();
+                case 203: return new DJ_SP_ArmsLore();
+                case 204: return new DJ_SP_Blacksmith();
+                case 205: return new DJ_SP_Macing();
+                case 206: return new DJ_SP_Fletching();
+                case 207: return new DJ_SP_Bushido();
+                case 208: return new DJ_SP_Carpentry();
+                case 209: return new DJ_SP_Cartography();
+                case 210: return new DJ_SP_Cooking();
+                case 211: return new DJ_SP_Discordance();
+                case 212: return new DJ_SP_AnimalLore();
+                case 213: return new DJ_SP_Elementalism();
+                case 214: return new DJ_SP_Fencing();
+                case 215: return new DJ_SP_Wrestling();
+                case 216: return new DJ_SP_Focus();
+                case 217: return new DJ_SP_Healing();
+                case 218: return new DJ_SP_Herding();
+                case 219: return new DJ_SP_Hiding();
+                case 220: return new DJ_SP_Inscribe();
+                case 221: return new DJ_SP_Chivalry();
+                case 222: return new DJ_SP_Lockpicking();
+                case 223: return new DJ_SP_Lumberjacking();
+                case 224: return new DJ_SP_Magery();
+                case 225: return new DJ_SP_MagicResist();
+                case 226: return new DJ_SP_Archery();
+                case 227: return new DJ_SP_Meditation();
+                case 228: return new DJ_SP_Mining();
+                case 229: return new DJ_SP_Musicianship();
+                case 230: return new DJ_SP_Necromancy();
+                case 231: return new DJ_SP_Ninjitsu();
+                case 232: return new DJ_SP_Parry();
+                case 233: return new DJ_SP_Peacemaking();
+                case 234: return new DJ_SP_Poisoning();
+                case 235: return new DJ_SP_Provocation();
+                case 236: return new DJ_SP_EvalInt();
+                case 237: return new DJ_SP_RemoveTrap();
+                case 238: return new DJ_SP_Fishing();
+                case 239: return new DJ_SP_DetectHidden();
+                case 240: return new DJ_SP_Snooping();
+                case 241: return new DJ_SP_SpiritSpeak();
+                case 242: return new DJ_SP_Stealing();
+                case 243: return new DJ_SP_Stealth();
+                case 244: return new DJ_SP_Swords();
+                case 245: return new DJ_SP_Tactics();
+                case 246: return new DJ_SP_Tailoring();
+                case 247: return new DJ_SP_AnimalTaming();
+                case 248: return new DJ_SP_Tinkering();
+                case 249: return new DJ_SP_Tracking();
+                case 250: return new DJ_SP_Veterinary();
             }
+
+            return null;
         }
 
         public string GetTxt(int val)

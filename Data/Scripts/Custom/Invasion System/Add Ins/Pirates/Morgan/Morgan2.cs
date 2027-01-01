@@ -172,34 +172,8 @@ namespace Server.Mobiles
 
         public void SpawnEvilPirate(Mobile m)
         {
-            Map map = this.Map;
-
-            if (map == null)
-                return;
-
-            EvilPirate spawned = new EvilPirate();
-
-            spawned.Team = this.Team;
-            spawned.Map = map;
-
-            bool validLocation = false;
-
-            for (int j = 0; !validLocation && j < 10; ++j)
-            {
-                int x = X + Utility.Random(3) - 1;
-                int y = Y + Utility.Random(3) - 1;
-                int z = map.GetAverageZ(x, y);
-
-                if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                    spawned.Location = new Point3D(x, y, Z);
-                else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                    spawned.Location = new Point3D(x, y, z);
-            }
-
-            if (!validLocation)
-                spawned.Location = this.Location;
-
-            spawned.Combatant = m;
+            Server.Custom.Confictura.InvasionWave.Reinforce(this, m, true,
+                delegate { return new EvilPirate(); });
         }
 
         public void EatEvilPirate()
@@ -212,14 +186,21 @@ namespace Server.Mobiles
             ArrayList toEat = new ArrayList();
 
             IPooledEnumerable eable = map.GetMobilesInRange(this.Location, 2);
-
-            foreach (Mobile m in eable)
+            try
             {
-                if (m is HordeMinion)
-                    toEat.Add(m);
+                foreach (Mobile m in eable)
+                {
+                    HordeMinion minion = m as HordeMinion;
+                    if (minion != null && minion.Alive && !minion.Deleted && !minion.Controlled &&
+                        !minion.Summoned && minion.ControlMaster == null && minion.SummonMaster == null &&
+                        !minion.IsBonded && !minion.IsStabled && minion.LastOwner == null && minion.Spawner == null)
+                        toEat.Add(minion);
+                }
             }
-
-            eable.Free();
+            finally
+            {
+                eable.Free();
+            }
 
             if (toEat.Count > 0)
             {

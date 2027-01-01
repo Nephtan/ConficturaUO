@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.Shardfolk;
 using System.Collections;
 using Server.ContextMenus;
 using Server.Items;
@@ -145,6 +146,12 @@ namespace Server.Mobiles
         public override bool PlayerRangeSensitive
         {
             get { return false; }
+        }
+
+        public override void OnAfterDelete()
+        {
+            ShipCompany.Release(this);
+            base.OnAfterDelete();
         }
 
         public PirateCrewInvader(Serial serial)

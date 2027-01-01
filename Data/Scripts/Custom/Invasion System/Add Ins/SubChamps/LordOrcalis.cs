@@ -131,9 +131,7 @@ namespace Server.Mobiles
 
         public void SpawnOrcLord(Mobile target)
         {
-            Map map = target.Map;
-
-            if (map == null)
+            if (target == null || target.Deleted || target == this || target.Map != Map)
                 return;
 
             int orcs = 0;
@@ -155,36 +153,14 @@ namespace Server.Mobiles
 
             if (orcs < 10)
             {
-                BaseCreature orc = new OrcishLord();
-
-                orc.Team = this.Team;
-
-                Point3D loc = target.Location;
-                bool validLocation = false;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = target.X + Utility.Random(3) - 1;
-                    int y = target.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
-                orc.MoveToWorld(loc, map);
-
-                orc.Combatant = target;
+                Server.Custom.Confictura.InvasionWave.Reinforce(this, target, false,
+                    delegate { return new OrcishLord(); });
             }
         }
 
         public void SpawnOrcMage(Mobile target)
         {
-            Map map = target.Map;
-
-            if (map == null)
+            if (target == null || target.Deleted || target == this || target.Map != Map)
                 return;
 
             int morcs = 0;
@@ -206,28 +182,8 @@ namespace Server.Mobiles
 
             if (morcs < 10)
             {
-                BaseCreature morc = new OrcishMage();
-
-                morc.Team = this.Team;
-
-                Point3D loc = target.Location;
-                bool validLocation = false;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
-                {
-                    int x = target.X + Utility.Random(3) - 1;
-                    int y = target.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
-                }
-
-                morc.MoveToWorld(loc, map);
-
-                morc.Combatant = target;
+                Server.Custom.Confictura.InvasionWave.Reinforce(this, target, false,
+                    delegate { return new OrcishMage(); });
             }
         }
 

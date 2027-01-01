@@ -1531,19 +1531,24 @@ namespace Server.Mobiles
             creaturesName.Add(creatureName);
 
             List<string> creatureNameAA = new List<string>();
-            creaturesName.Add(creatureNameA);
+            if (!String.IsNullOrEmpty(creatureNameA))
+                creatureNameAA.Add(creatureNameA);
 
             List<string> creatureNameBB = new List<string>();
-            creaturesName.Add(creatureNameB);
+            if (!String.IsNullOrEmpty(creatureNameB))
+                creatureNameBB.Add(creatureNameB);
 
             List<string> creatureNameCC = new List<string>();
-            creaturesName.Add(creatureNameC);
+            if (!String.IsNullOrEmpty(creatureNameC))
+                creatureNameCC.Add(creatureNameC);
 
             List<string> creatureNameDD = new List<string>();
-            creaturesName.Add(creatureNameD);
+            if (!String.IsNullOrEmpty(creatureNameD))
+                creatureNameDD.Add(creatureNameD);
 
             List<string> creatureNameEE = new List<string>();
-            creaturesName.Add(creatureNameE);
+            if (!String.IsNullOrEmpty(creatureNameE))
+                creatureNameEE.Add(creatureNameE);
 
             InitSpawn(
                 amount,
@@ -1852,6 +1857,27 @@ namespace Server.Mobiles
             m_Creatures.RemoveAt(0);
             vendor.SpawnerID = 0;
             InvalidateProperties();
+        }
+
+        // Single-slot spread, courier and boss controllers stop while their child is alive.
+        internal static bool OwnsScheduledSpawn(BaseCreature actor)
+        {
+            PremiumSpawner source = World.FindItem(actor.SpawnerID) as PremiumSpawner;
+            return source != null && !source.Deleted && source.Parent == null &&
+                source.Map != null && source.Map != Map.Internal && source.m_Creatures.Contains(actor) &&
+                // Courier.OnAfterSpawn can choose a city on a different facet.
+                (source.Map == actor.Map || actor is Courier) &&
+                (Worlds.IsMassSpawnZone(source.Map, source.X, source.Y) ||
+                actor is EnergyHydra || actor is Exodus || actor is Jormungandr ||
+                actor is CodexGargoyleA || actor is CodexGargoyleB);
+        }
+
+        // Read-only reverse check for observers. Defrag can change custody.
+        internal bool ListsChild(BaseCreature child)
+        {
+            return child != null && (m_Creatures.Contains(child) || m_CreaturesA.Contains(child) ||
+                m_CreaturesB.Contains(child) || m_CreaturesC.Contains(child) ||
+                m_CreaturesD.Contains(child) || m_CreaturesE.Contains(child));
         }
 
         internal void CollectLivingChildren(Dictionary<Mobile, bool> children)
@@ -3097,6 +3123,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3108,6 +3135,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3130,8 +3158,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_Creatures.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3197,6 +3223,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_Creatures.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3341,6 +3370,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3352,6 +3382,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3374,8 +3405,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesA.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3441,6 +3470,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesA.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3569,6 +3601,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3580,6 +3613,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3602,8 +3636,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesB.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3669,6 +3701,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesB.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -3797,6 +3832,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3808,6 +3844,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -3830,8 +3867,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesC.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -3897,6 +3932,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesC.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -4025,6 +4063,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4036,6 +4075,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4058,8 +4098,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesD.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -4125,6 +4163,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesD.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -4253,6 +4294,7 @@ namespace Server.Mobiles
                     }
                     else if (m is AsianDragon)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4264,6 +4306,7 @@ namespace Server.Mobiles
                     }
                     else if (m is Angel)
                     {
+                        m.Delete();
                         if (Utility.RandomBool())
                         {
                             m = new Pixie();
@@ -4286,8 +4329,6 @@ namespace Server.Mobiles
                         }
                     }
                 }
-
-                m_CreaturesE.Add(m);
 
                 bool localPlacement = UsesLocalPlacement(specification);
                 Point3D loc = localPlacement
@@ -4353,6 +4394,9 @@ namespace Server.Mobiles
 
                 if (m == null)
                     return;
+
+                // A regional replacement must occupy the slot instead of its deleted source.
+                m_CreaturesE.Add(m);
 
                 if (!localPlacement && (
                     m is WanderingHealer
@@ -5996,49 +6040,43 @@ namespace Server.Mobiles
             return s.Split(null, 2)[0];
         }
 
+        internal bool HasSpawn(ISpawnable entry)
+        {
+            return OwnsSpawn(entry) && m_Spawned.Contains(entry);
+        }
+
+        private bool OwnsSpawn(ISpawnable entry)
+        {
+            if (entry == null || entry.Spawner != this)
+                return false;
+
+            Item item = entry as Item;
+            if (item != null)
+                return !item.Deleted && item.Parent == null && !item.IsLockedDown && !item.IsSecure;
+
+            Mobile mobile = entry as Mobile;
+            if (mobile == null || mobile.Deleted || mobile.Player || mobile.Account != null || mobile.NetState != null ||
+                mobile is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return false;
+
+            BaseCreature creature = mobile as BaseCreature;
+            return creature == null || (!creature.Controlled && !creature.IsStabled &&
+                !creature.Summoned && creature.ControlMaster == null && creature.SummonMaster == null);
+        }
+
         public void Defrag()
         {
             bool removed = false;
-
-            for (int i = 0; i < m_Spawned.Count; ++i)
+            for (int i = m_Spawned.Count - 1; i >= 0; --i)
             {
-                ISpawnable e = m_Spawned[i];
+                ISpawnable entry = m_Spawned[i];
+                if (OwnsSpawn(entry))
+                    continue;
 
-                bool toRemove = false;
-
-                if (e is Item)
-                {
-                    Item item = (Item)e;
-
-                    if (item.Deleted || item.Parent != null)
-                        toRemove = true;
-                }
-                else if (e is Mobile)
-                {
-                    Mobile m = (Mobile)e;
-
-                    if (m.Deleted)
-                    {
-                        toRemove = true;
-                    }
-                    else if (m is BaseCreature)
-                    {
-                        BaseCreature bc = (BaseCreature)m;
-
-                        if (bc.Controlled || bc.IsStabled)
-                        {
-                            bc.SpawnerID = 0;
-                            toRemove = true;
-                        }
-                    }
-                }
-
-                if (toRemove)
-                {
-                    m_Spawned.RemoveAt(i);
-                    --i;
-                    removed = true;
-                }
+                if (entry != null && entry.Spawner == this)
+                    entry.Spawner = null;
+                m_Spawned.RemoveAt(i);
+                removed = true;
             }
 
             if (removed)
@@ -6265,6 +6303,10 @@ namespace Server.Mobiles
             if (m_Spawned.Count >= m_Count)
                 return;
 
+            Point3D? position;
+            if (!Server.Custom.Confictura.InvasionWave.Placement(this, out position))
+                return;
+
             ISpawnable spawned = CreateSpawnedObject(index);
 
             if (spawned == null)
@@ -6273,7 +6315,8 @@ namespace Server.Mobiles
             spawned.Spawner = this;
             m_Spawned.Add(spawned);
 
-            Point3D loc = (spawned is BaseVendor ? this.Location : GetSpawnPosition());
+            Point3D loc = position.HasValue ? position.Value :
+                (spawned is BaseVendor ? this.Location : GetSpawnPosition());
 
             spawned.OnBeforeSpawn(loc, map);
 
@@ -6401,26 +6444,28 @@ namespace Server.Mobiles
 
         public void RemoveSpawned(string creatureName)
         {
-            Defrag();
-
-            for (int i = 0; i < m_Spawned.Count; ++i)
-            {
-                IEntity e = m_Spawned[i];
-
-                if (Insensitive.Equals(creatureName, e.GetType().Name))
-                    e.Delete();
-            }
-
-            InvalidateProperties();
+            RemoveSpawned(creatureName, true);
         }
 
         public void RemoveSpawned()
         {
+            RemoveSpawned(null, false);
+        }
+
+        private void RemoveSpawned(string creatureName, bool filter)
+        {
             Defrag();
 
-            for (int i = 0; i < m_Spawned.Count; ++i)
-                m_Spawned[i].Delete();
+            // Item and mobile deletion immediately unlink from this list. A callback
+            // can also release another entry or pass it to a player before its turn.
+            ISpawnable[] members = m_Spawned.ToArray();
+            foreach (ISpawnable entry in members)
+            {
+                if ((!filter || Insensitive.Equals(creatureName, entry.GetType().Name)) && OwnsSpawn(entry))
+                    entry.Delete();
+            }
 
+            Defrag();
             InvalidateProperties();
         }
 
@@ -6438,6 +6483,7 @@ namespace Server.Mobiles
 
         public override void OnDelete()
         {
+            Server.Custom.Confictura.InvasionWave.Forget(this);
             base.OnDelete();
 
             RemoveSpawned();

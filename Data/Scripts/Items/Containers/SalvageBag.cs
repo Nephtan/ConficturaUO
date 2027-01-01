@@ -108,7 +108,8 @@ namespace Server.Items
         {
             try
             {
-                if (CraftResources.GetType(resource) != CraftResourceType.Metal)
+                if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item) ||
+                    CraftResources.GetType(resource) != CraftResourceType.Metal)
                     return false;
 
                 CraftResourceInfo info = CraftResources.GetInfo(resource);

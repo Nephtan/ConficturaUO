@@ -5,6 +5,13 @@ namespace Server.Items
 {
     public abstract class BaseReagent : Item
     {
+        public override bool StackWith(Mobile from, Item dropped, bool playSound)
+        {
+            return !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(dropped) &&
+                !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(this) &&
+                base.StackWith(from, dropped, playSound);
+        }
+
         public override double DefaultWeight
         {
             get { return 0.1; }

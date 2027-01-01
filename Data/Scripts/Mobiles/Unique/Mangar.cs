@@ -132,6 +132,7 @@ namespace Server.Mobiles
                         m is BoneKnight
                         || m is BoneMagi
                         || m is Ghoul
+                        || m is Ghostly
                         || m is Mummy
                         || m is Shade
                         || m is SkeletalKnight

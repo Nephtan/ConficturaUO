@@ -48,11 +48,8 @@ namespace Server.Spells.Jester
 
         public override void OnCast()
         {
-            Map map = Caster.Map;
-
-            Point3D p = Caster.Location;
-
-            if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            Point3D p;
+            if (SpellHelper.CheckTown(Caster.Location, Caster) && FindTrickSite(1, out p) && CheckSequence())
             {
                 string FoolName = "a snake";
                 int FoolPoisons = 1;
@@ -95,47 +92,12 @@ namespace Server.Spells.Jester
                     qty++;
                 }
 
-                if (qty > ((Caster.FollowersMax - Caster.Followers - 1)))
-                    qty = Caster.FollowersMax - Caster.Followers;
+                qty = Math.Min(qty, Caster.FollowersMax - Caster.Followers);
+                for (int i = 0; i < qty; ++i)
+                {
+                    if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryAdjacentRelease(Caster, out p))
+                        break;
 
-                if (qty > 0)
-                {
-                    FoolHue = Utility.RandomColor(0);
-                    Server.Mobiles.SummonedJoke.MakeJoker(
-                        Caster,
-                        p,
-                        FoolPoisons,
-                        FoolName,
-                        FoolBody,
-                        FoolHue,
-                        FoolSound,
-                        FoolPhys,
-                        FoolCold,
-                        FoolFire,
-                        FoolPois,
-                        FoolEngy
-                    );
-                }
-                if (qty > 1)
-                {
-                    FoolHue = Utility.RandomColor(0);
-                    Server.Mobiles.SummonedJoke.MakeJoker(
-                        Caster,
-                        p,
-                        FoolPoisons,
-                        FoolName,
-                        FoolBody,
-                        FoolHue,
-                        FoolSound,
-                        FoolPhys,
-                        FoolCold,
-                        FoolFire,
-                        FoolPois,
-                        FoolEngy
-                    );
-                }
-                if (qty > 2)
-                {
                     FoolHue = Utility.RandomColor(0);
                     Server.Mobiles.SummonedJoke.MakeJoker(
                         Caster,

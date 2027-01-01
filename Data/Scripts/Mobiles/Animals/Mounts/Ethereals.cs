@@ -437,6 +437,18 @@ namespace Server.Mobiles
             {
                 if (value != m_Rider)
                 {
+                    if (this is Server.Custom.Confictura.CloneOfflinePlayerCharacters.EtherealMountClone)
+                    {
+                        if (m_Rider is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
+                        {
+                            m_Rider = null;
+                            Delete();
+                            return;
+                        }
+                        if (value != null && !(value is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone))
+                            return;
+                    }
+
                     if (value == null)
                     {
                         Internalize();
@@ -466,7 +478,15 @@ namespace Server.Mobiles
         public Mobile Owner
         {
             get { return m_Owner; }
-            set { m_Owner = value; }
+            set
+            {
+                Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                    value as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+                if (resident != null)
+                    resident.HadEtherealMount = true;
+
+                m_Owner = value;
+            }
         }
 
         public virtual int EtherealHue

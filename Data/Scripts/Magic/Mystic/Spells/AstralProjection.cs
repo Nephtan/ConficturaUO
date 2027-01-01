@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using Server;
 using Server.Gumps;
 using Server.Items;
@@ -38,9 +37,7 @@ namespace Server.Spells.Mystic
         }
 
         private int m_NewBody;
-        private int m_OldBody;
         private int m_NewHue;
-        private int m_OldHue;
 
         public AstralProjection(Mobile caster, Item scroll)
             : base(caster, scroll, m_Info) { }
@@ -62,7 +59,7 @@ namespace Server.Spells.Mystic
                 Caster.SendMessage("You cannot enter the astral plane while disguised.");
                 return false;
             }
-            else if (!Caster.CanBeginAction(typeof(AstralProjection)))
+            else if (Caster.HasSpiritForm || !Caster.CanBeginAction(typeof(AstralProjection)))
             {
                 Caster.SendMessage("You are already in the astral plane.");
                 return false;
@@ -72,8 +69,6 @@ namespace Server.Spells.Mystic
                 m_NewBody = 970;
                 m_NewHue = 0x4001;
             }
-            m_OldBody = Caster.Body;
-            m_OldHue = Caster.Hue;
             return true;
         }
 
@@ -81,9 +76,10 @@ namespace Server.Spells.Mystic
         {
             if (!CheckSequence())
             {
+                FinishSequence();
                 return;
             }
-            else if (!Caster.CanBeginAction(typeof(AstralProjection)))
+            else if (Caster.HasSpiritForm || !Caster.CanBeginAction(typeof(AstralProjection)))
             {
                 Caster.SendMessage("You are already in the astral plane.");
             }
@@ -105,27 +101,15 @@ namespace Server.Spells.Mystic
             }
             else if (CheckSequence())
             {
-                if (Caster.BeginAction(typeof(AstralProjection)))
+                InternalTimer timer = new InternalTimer(Caster);
+                if (m_NewBody != 0 && Caster.BeginSpiritForm(typeof(AstralProjection), m_NewBody, m_NewHue, timer))
                 {
-                    if (m_NewBody != 0)
-                    {
-                        if (this.Scroll != null)
-                            Scroll.Consume();
+                    timer.ShowBuff();
+                    if (this.Scroll != null)
+                        Scroll.Consume();
 
-                        Caster.PlaySound(0x655);
-                        Caster.BodyValue = m_NewBody;
-                        Caster.Hue = m_NewHue;
-                        Caster.SendMessage("You enter the astral plane.");
-                        Caster.Blessed = true;
-
-                        StopTimer(Caster);
-
-                        Timer t = new InternalTimer(Caster, m_OldBody, m_OldHue);
-
-                        m_Timers[Caster] = t;
-
-                        t.Start();
-                    }
+                    Caster.PlaySound(0x655);
+                    Caster.SendMessage("You enter the astral plane.");
                 }
                 else
                 {
@@ -136,33 +120,28 @@ namespace Server.Spells.Mystic
             FinishSequence();
         }
 
-        private static Hashtable m_Timers = new Hashtable();
-
         public static bool StopTimer(Mobile m)
         {
-            Timer t = (Timer)m_Timers[m];
+            return StopTimer(m, null);
+        }
 
-            if (t != null)
-            {
-                t.Stop();
-                m_Timers.Remove(m);
-            }
+        private static bool StopTimer(Mobile m, Timer expected)
+        {
+            if (m == null || !m.EndSpiritForm(typeof(AstralProjection), expected))
+                return false;
 
-            return (t != null);
+            BuffInfo.RemoveBuff(m, BuffIcon.AstralProjection);
+            return true;
         }
 
         private class InternalTimer : Timer
         {
-            private Mobile m_Owner;
-            private int m_OldBody;
-            private int m_OldHue;
+            private readonly Mobile m_Owner;
 
-            public InternalTimer(Mobile owner, int body, int hue)
+            public InternalTimer(Mobile owner)
                 : base(TimeSpan.FromSeconds(0))
             {
                 m_Owner = owner;
-                m_OldBody = body;
-                m_OldHue = hue;
 
                 int val = (int)(owner.Skills[SkillName.FistFighting].Value);
 
@@ -171,7 +150,11 @@ namespace Server.Spells.Mystic
 
                 Delay = TimeSpan.FromSeconds(val);
                 Priority = TimerPriority.TwoFiftyMS;
+            }
 
+            public void ShowBuff()
+            {
+                Mobile owner = m_Owner;
                 BuffInfo.RemoveBuff(owner, BuffIcon.AstralProjection);
                 BuffInfo.AddBuff(
                     owner,
@@ -181,14 +164,7 @@ namespace Server.Spells.Mystic
 
             protected override void OnTick()
             {
-                if (!m_Owner.CanBeginAction(typeof(AstralProjection)))
-                {
-                    m_Owner.BodyValue = m_OldBody;
-                    m_Owner.Hue = m_OldHue;
-                    m_Owner.Blessed = false;
-                    m_Owner.EndAction(typeof(AstralProjection));
-                    BuffInfo.RemoveBuff(m_Owner, BuffIcon.AstralProjection);
-                }
+                StopTimer(m_Owner, this);
             }
         }
     }

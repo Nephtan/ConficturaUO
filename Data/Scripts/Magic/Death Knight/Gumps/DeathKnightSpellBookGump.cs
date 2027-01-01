@@ -16,18 +16,24 @@ namespace Server.Gumps
         private DeathKnightSpellbook m_Book;
         private readonly CluePlot m_LeftPlot, m_RightPlot;
 
+        // A page can remain open while the bound book moves or changes owner.
+        private bool CanRead(Mobile from)
+        {
+            return from != null && !from.Deleted && m_Book != null && !m_Book.Deleted
+                && m_Book.Owner == from
+                && (m_Book.Parent == from || (from.Backpack != null && m_Book.Parent == from.Backpack));
+        }
+
         public bool HasSpell(Mobile from, int spellID)
         {
-            if (m_Book.RootParentEntity == from)
-                return (m_Book.HasSpell(spellID));
-            else
-                return false;
+            return CanRead(from) && m_Book.HasSpell(spellID);
         }
 
         public DeathKnightSpellbookGump(Mobile from, DeathKnightSpellbook book, int page)
             : base(100, 100)
         {
             from.PlaySound(0x55);
+            from.CloseGump(typeof(DeathKnightSpellbookGump));
             m_Book = book;
             string color = "#df5e5e";
 
@@ -679,6 +685,9 @@ namespace Server.Gumps
         public override void OnResponse(NetState state, RelayInfo info)
         {
             Mobile from = state.Mobile;
+            if (info.ButtonID <= 0 || !CanRead(from))
+                return;
+
             if (info.ButtonID == CluePlot.Button)
             {
                 if (m_LeftPlot != null) m_LeftPlot.Open(from);

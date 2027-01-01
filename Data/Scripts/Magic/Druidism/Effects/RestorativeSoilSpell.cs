@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using System.Collections.Generic;
 using Server.Gumps;
@@ -44,7 +45,12 @@ namespace Server.Spells.Herbalist
 
         public void Target(Mobile m)
         {
-            if (!Caster.CanSee(m))
+            Target(m, null);
+        }
+
+        private void Target(Mobile m, Item marker)
+        {
+            if (marker == null && !Caster.CanSee(m))
             {
                 Caster.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -85,40 +91,37 @@ namespace Server.Spells.Herbalist
             {
                 Caster.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 Caster.SendLocalizedMessage(501041); // Target is not dead.
             }
-            else if (!Caster.InRange(m, 2))
+            else if (!ResurrectionTarget.InRange(Caster, m, 2, marker))
             {
                 Caster.SendLocalizedMessage(501042); // Target is not close enough.
             }
-            else if (m.Map == null || !m.Map.CanFit(m.Location, 16, false, false))
+            else if (!ResurrectionTarget.Fits(m, marker))
             {
                 Caster.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile && CheckBSequence(m, true))
+            else if (ResurrectionTarget.Subject(m) && CheckBSequence(m, true, marker))
             {
-                SpellHelper.Turn(Caster, m);
+                SpellHelper.Turn(Caster, (IPoint3D)marker ?? m);
 
                 m.PlaySound(0x5C9);
                 m.FixedEffect(0x54F4, 10, 16, 0, 0);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, Caster));
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, Caster, 2, marker);
             }
-            else if (m is BaseCreature && CheckBSequence(m, true))
+            else if (marker == null && m is BaseCreature && PetResurrectGump.CanOffer(Caster, (BaseCreature)m) && CheckBSequence(m, true))
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
-                SpellHelper.Turn(Caster, m);
+                SpellHelper.Turn(Caster, (IPoint3D)marker ?? m);
 
                 m.PlaySound(0x5C9);
                 m.FixedEffect(0x54F4, 10, 16, 0, 0);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
+                PetResurrectGump.Offer(Caster, pet);
             }
             FinishSequence();
         }
@@ -208,7 +211,14 @@ namespace Server.Spells.Herbalist
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                Item marker = ResurrectionTarget.Site(o);
+                if (marker != null)
+                {
+                    Mobile patient = ResurrectionTarget.Aim(from, 1, marker);
+                    if (patient != null)
+                        m_Owner.Target(patient, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Owner.Target((Mobile)o);
                 }

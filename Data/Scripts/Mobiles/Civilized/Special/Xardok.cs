@@ -205,15 +205,13 @@ namespace Server.Mobiles
                 if (!(m_Mobile is PlayerMobile))
                     return;
 
-                string myQuest = PlayerSettings.GetQuestInfo(m_Mobile, "AssassinQuest");
-
                 int nSucceed = AssassinFunctions.DidAssassin(m_Mobile);
 
                 if (nSucceed > 0)
                 {
                     AssassinFunctions.PayAssassin(m_Mobile, m_Giver);
                 }
-                else if (myQuest.Length > 0)
+                else if (PlayerSettings.GetQuestState(m_Mobile, "AssassinQuest"))
                 {
                     if (!m_Mobile.HasGump(typeof(SpeechGump)))
                     {

@@ -498,6 +498,33 @@ namespace Server.Spells
             1
         };
 
+        // Called on the world thread after the cast delay, before committing spell costs.
+        public static bool CheckSummonSlots(Mobile caster, int slots)
+        {
+            if (caster == null || caster.Deleted || caster.Map == null || caster.Map == Map.Internal)
+                return false;
+
+            if (caster.Followers + slots <= caster.FollowersMax)
+                return true;
+
+            caster.SendLocalizedMessage(1049645);
+            return false;
+        }
+
+        public static bool TrySummonLocation(Mobile caster, int slots, out Point3D location)
+        {
+            location = Point3D.Zero;
+            if (!CheckSummonSlots(caster, slots))
+                return false;
+
+            location = caster.Location;
+            if (FindValidSpawnLocation(caster.Map, ref location, true))
+                return true;
+
+            caster.SendLocalizedMessage(501942);
+            return false;
+        }
+
         public static void Summon(
             BaseCreature creature,
             Mobile caster,
@@ -1152,7 +1179,8 @@ namespace Server.Spells
                 if (target is BaseCreature)
                     ((BaseCreature)target).AlterSpellDamageFrom(from, ref iDamage);
 
-                target.Damage(iDamage, from);
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(spell, from, target))
+                    target.Damage(iDamage, from);
             }
             else
             {
@@ -1284,7 +1312,9 @@ namespace Server.Spells
 
                 WeightOverloading.DFA = dfa;
 
-                int damageGiven = AOS.Damage(target, from, iDamage, phys, fire, cold, pois, nrgy);
+                int damageGiven;
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(spell, from, target))
+                    damageGiven = AOS.Damage(target, from, iDamage, phys, fire, cold, pois, nrgy);
 
                 if (from != null) // sanity check
                 {
@@ -1307,7 +1337,7 @@ namespace Server.Spells
                     nrgy,
                     delay,
                     dfa
-                ).Start();
+                ).Schedule();
             }
 
             if (target is BaseCreature && from != null && delay == TimeSpan.Zero)
@@ -1433,6 +1463,15 @@ namespace Server.Spells
                 Priority = TimerPriority.TwentyFiveMS;
             }
 
+            internal void Schedule()
+            {
+                Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                    m_From as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+                if (resident == null || resident.Attempt == null ||
+                    !resident.Attempt.Launch(m_Spell, m_Target, this, OnTick))
+                    Start();
+            }
+
             protected override void OnTick()
             {
                 if (m_From is BaseCreature && m_Target != null)
@@ -1443,16 +1482,18 @@ namespace Server.Spells
 
                 WeightOverloading.DFA = m_DFA;
 
-                int damageGiven = AOS.Damage(
-                    m_Target,
-                    m_From,
-                    m_Damage,
-                    m_Phys,
-                    m_Fire,
-                    m_Cold,
-                    m_Pois,
-                    m_Nrgy
-                );
+                int damageGiven;
+                using (Server.Custom.Confictura.Shardfolk.CompanionParty.CastingAt(m_Spell, m_From, m_Target))
+                    damageGiven = AOS.Damage(
+                        m_Target,
+                        m_From,
+                        m_Damage,
+                        m_Phys,
+                        m_Fire,
+                        m_Cold,
+                        m_Pois,
+                        m_Nrgy
+                    );
 
                 if (m_From != null) // sanity check
                 {

@@ -701,11 +701,10 @@ namespace Server.Commands.Generic
                 {
                     if (m_From == m_Mobile || m_From.AccessLevel > m_Mobile.AccessLevel)
                     {
-                        m_Mobile.PlaySound(0x214);
-                        m_Mobile.FixedEffect(0x376A, 10, 16);
-
-                        m_Mobile.Resurrect();
-                        Server.Misc.Death.Penalty(m_Mobile, false);
+                        if (!Server.Misc.Death.TryStaffResurrect(m_Mobile, true, m_From))
+                            m_From.SendMessage(m_Mobile.Alive ? "They are already alive." : "They could not be resurrected.");
+                        else if (!m_Mobile.Alive)
+                            m_From.SendMessage("Resurrection offered.");
                     }
 
                     m_From.SendGump(

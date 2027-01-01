@@ -98,7 +98,7 @@ namespace Server.Spells.Third
                     {
                         if (door.Locked == true)
                             Caster.SendMessage("That door is already locked!");
-                        else
+                        else if (CheckSequence())
                         {
                             SpellHelper.Turn(Caster, door);
 
@@ -133,7 +133,7 @@ namespace Server.Spells.Third
                     Caster.SendMessage("This spell has no effect on that!");
                 }
             }
-            else if (o is PlayerMobile)
+            else if (o is PlayerMobile || o is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
             {
                 Caster.SendMessage("That soul seems too strong to trap in the flask!");
             }
@@ -153,16 +153,17 @@ namespace Server.Spells.Third
                 {
                     Caster.SendMessage("That is under the control of another!");
                 }
-                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100) // SUMMON QUEST AND QUEST MONSTERS
+                else if (bc.EmoteHue == 505 || bc.ControlSlots >= 100 || bc.Spawner is QuestTome
+                    || bc is SerpentOfOrder || bc is SerpentOfChaos || bc is RuneGuardian)
                 {
                     Server.Misc.IntelligentAction.FizzleSpell(Caster);
                     Caster.SendMessage("You are not powerful enough to trap that!");
                 }
-                else if (Caster.Backpack.FindItemByType(typeof(IronFlask)) == null)
+                else if (Caster.Backpack == null || Caster.Backpack.FindItemByType(typeof(IronFlask)) == null)
                 {
                     Caster.SendMessage("You need an empty iron flask to trap them!");
                 }
-                else
+                else if (CheckSequence())
                 {
                     int level = Server.Misc.IntelligentAction.GetCreatureLevel((Mobile)o) + 10;
                     int magery = (int)(Caster.Skills[SkillName.Magery].Value);
@@ -431,19 +432,28 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
+            if (Deleted || from == null || from.Deleted || !from.Alive || from.Backpack == null)
+                return;
+
             int nFollowers = from.FollowersMax - from.Followers;
 
             if (!IsChildOf(from.Backpack))
             {
                 from.SendMessage("This must be in your backpack to use.");
             }
-            else if (nFollowers < 1)
+            else if (nFollowers < LockedCreature.RequiredSlots)
             {
-                from.SendMessage("You already have enough henchman in your group.");
+                from.SendLocalizedMessage(1049607);
             }
             else if (HenchmanFunctions.IsInRestRegion(from) == false)
             {
                 Map map = from.Map;
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryAdjacentRelease(from, out loc))
+                {
+                    from.SendMessage("There is no room here to release the creature.");
+                    return;
+                }
 
                 int magery = (int)(from.Skills[SkillName.Magery].Value);
 
@@ -466,24 +476,11 @@ namespace Server.Items
                     this.TrappedHurtSound
                 );
 
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
+                if (!prisoner.SetControlMaster(from))
                 {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
+                    prisoner.Delete();
+                    return;
                 }
-
-                prisoner.ControlMaster = from;
-                prisoner.Controlled = true;
-                prisoner.ControlOrder = OrderType.Come;
 
                 prisoner.Name = this.TrappedName;
                 prisoner.Title = this.TrappedTitle;
@@ -1037,6 +1034,8 @@ namespace Server.Mobiles
     [CorpseName("a corpse")]
     public class LockedCreature : BaseCreature
     {
+        internal const int RequiredSlots = 3;
+
         public int BCPoison;
         public int BCImmune;
         public int BCAngerSound;
@@ -1114,7 +1113,7 @@ namespace Server.Mobiles
             Fame = 0;
             Karma = 0;
 
-            ControlSlots = 3;
+            ControlSlots = RequiredSlots;
         }
 
         public override bool IsScaredOfScaryThings

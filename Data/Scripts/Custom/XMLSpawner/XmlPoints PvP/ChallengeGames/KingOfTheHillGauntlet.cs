@@ -450,7 +450,7 @@ namespace Server.Items
                 Timer.DelayCall(
                     RespawnTime,
                     new TimerStateCallback(XmlPoints.AutoRes_Callback),
-                    new object[] { killed, false }
+                    new XmlPoints.ChallengeRevival(killed, false, false)
                 );
             }
 

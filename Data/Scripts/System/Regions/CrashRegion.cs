@@ -53,7 +53,7 @@ namespace Server.Regions
                 m.SendMessage("You find yourself near a crashed shuttle.");
             }
             if (
-                m is PlayerMobile
+                Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null
                 && m.AccessLevel < AccessLevel.GameMaster
                 && ((PlayerMobile)m).SkillStart != 40000
             )

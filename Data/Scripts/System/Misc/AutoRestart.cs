@@ -13,6 +13,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
 using Server.Commands;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Items;
 using Server.Mobiles;
 using Server.Targeting;
@@ -127,6 +128,7 @@ namespace Server.Misc
         private static string RestartMessage =
             "The server will be restarting for routine maintenance";
         private static bool m_Restarting;
+        private static string m_ArmedGeneration;
 
         public static bool Restarting
         {
@@ -181,7 +183,9 @@ namespace Server.Misc
                 }
 
                 RestartMessage = ar.RestartMessage;
-                m_Restarting = ar.Restarting;
+                // A stored flag is not a scheduled callback or a verified save.
+                m_ArmedGeneration = null;
+                m_Restarting = false;
                 m_RestartDateTime = ar.RestartDateTime;
                 WarningColor = ar.WarningColor;
                 ResetWarningDelayBools(true);
@@ -343,6 +347,8 @@ namespace Server.Misc
             {
                 RestartTimeOfDay = TimeSpan.FromHours(double.Parse(e.Arguments[0]));
                 ResetWarningDelayBools(true);
+                if (m_Restarting)
+                    CancelRestart("The restart time changed.");
                 from.SendMessage(
                     "Restart time set to {0} {1}.",
                     m_RestartDateTime.ToShortTimeString(),
@@ -382,6 +388,8 @@ namespace Server.Misc
                 return;
 
             m_Enabled = false;
+            if (m_Restarting)
+                CancelRestart("AutoRestart disabled.");
             from.SendMessage("AutoRestart is now DISABLED.");
         }
 
@@ -447,11 +455,18 @@ namespace Server.Misc
             if (DateTime.Now < m_RestartDateTime)
                 return;
 
-            AutoSave.Save();
+            string notice;
+            if (!AutoSave.ConfirmSave(AutoSave.Save, true, out notice))
+            {
+                CancelRestart(notice);
+                return;
+            }
 
+            string generation = ResidentStore.Published;
+            DateTime deadline = m_RestartDateTime;
+            m_ArmedGeneration = generation;
             m_Restarting = true;
-
-            Timer.DelayCall(RestartDelay, new TimerCallback(Restart_Callback));
+            Timer.DelayCall(RestartDelay, delegate { Restart_Callback(generation, deadline); });
         }
 
         private void Warning_Callback(int time)
@@ -459,8 +474,32 @@ namespace Server.Misc
             World.Broadcast(WarningColor, true, "{0} in {1} minutes.", RestartMessage, time);
         }
 
-        private void Restart_Callback()
+        private static void CancelRestart(string reason)
         {
+            m_ArmedGeneration = null;
+            m_Restarting = false;
+            // Consume this deadline. An overdue timer must not request a save every tick.
+            if (m_RestartDateTime <= DateTime.Now)
+            {
+                ResetWarningDelayBools(true);
+                if (m_RestartDateTime <= DateTime.Now)
+                    m_Enabled = false;
+            }
+            Console.WriteLine("Restart canceled. {0}", reason);
+            World.Broadcast(WarningColor, true, "Server restart canceled.");
+        }
+
+        private static void Restart_Callback(string generation, DateTime deadline)
+        {
+            if (!m_Restarting || generation != m_ArmedGeneration || Core.Closing)
+                return;
+            World.WaitForWriteCompletion();
+            if (!Enabled || deadline != m_RestartDateTime || generation != ResidentStore.Published ||
+                ResidentStore.Writing || ResidentStore.Failure != null || AutoSave.BackupFailure != null)
+            {
+                CancelRestart("Schedule or save state changed before restart.");
+                return;
+            }
             Core.Kill(true);
         }
     }

@@ -50,7 +50,8 @@ namespace Server.Engines.Craft
             {
                 resourceType = null;
                 amount = 0;
-                if (CraftResources.GetType(resource) != CraftResourceType.Metal)
+                if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item) ||
+                    CraftResources.GetType(resource) != CraftResourceType.Metal)
                     return SmeltResult.Invalid;
 
                 CraftResourceInfo info = CraftResources.GetInfo(resource);

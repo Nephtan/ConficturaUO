@@ -26,6 +26,7 @@ namespace Server.Items
         private InstrumentQuality m_Quality;
         private Mobile m_Crafter;
         private int m_UsesRemaining;
+        private bool m_RolledUses;
 
         private int m_MaxHitPoints;
         private int m_HitPoints;
@@ -212,6 +213,7 @@ namespace Server.Items
             }
             set
             {
+                m_RolledUses = false;
                 m_UsesRemaining = value;
                 InvalidateProperties();
             }
@@ -516,6 +518,7 @@ namespace Server.Items
             m_WellSound = wellSound;
             m_BadlySound = badlySound;
             UsesRemaining = Utility.RandomMinMax(InitMinUses, InitMaxUses);
+            m_RolledUses = InitMinUses < InitMaxUses;
 
             m_AosAttributes = new AosAttributes(this);
             m_AosResistances = new AosElementAttributes(this);
@@ -639,6 +642,17 @@ namespace Server.Items
             }
         }
 
+        internal string UsesLabel
+        {
+            get
+            {
+                if (m_RolledUses && Server.Mobiles.GenericBuyInfo.IsDisplay(this))
+                    return InitMinUses + "-" + InitMaxUses;
+
+                return m_UsesRemaining.ToString();
+            }
+        }
+
         public override void GetProperties(ObjectPropertyList list)
         {
             base.GetProperties(list);
@@ -649,7 +663,7 @@ namespace Server.Items
             if (m_Crafter != null)
                 list.Add(1050043, m_Crafter.Name); // crafted by ~1_NAME~
 
-            list.Add(1060584, m_UsesRemaining.ToString()); // uses remaining: ~1_val~
+            list.Add(1060584, UsesLabel); // uses remaining: ~1_val~
 
             if (m_ReplenishesCharges)
                 list.Add(1070928); // Replenish Charges

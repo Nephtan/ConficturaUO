@@ -58,7 +58,7 @@ namespace Server.Regions
                 m.SendMessage("You find yourself in a primitive hut.");
             }
             if (
-                m is PlayerMobile
+                Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null
                 && m.AccessLevel < AccessLevel.GameMaster
                 && ((PlayerMobile)m).SkillStart != 11000
             )

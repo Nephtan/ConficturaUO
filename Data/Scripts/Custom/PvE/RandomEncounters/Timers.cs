@@ -99,6 +99,8 @@ namespace Server.Misc
                 if (attachment is XmlDateCount)
                 {
                     XmlDateCount xmlDate = (XmlDateCount)attachment;
+                    if (xmlDate.Deleted || xmlDate.Name != "RandomEncountersCreated")
+                        continue;
 
                     long then = xmlDate.Date.Ticks;
                     long now = DateTime.Now.Ticks;
@@ -125,68 +127,13 @@ namespace Server.Misc
 
                     //Console.WriteLine("Object {0} has been around for {1} ", o, elapsed);
 
-                    if (o is Item)
+                    // Ownership wins over age, including immovable items inside a backpack.
+                    if (HasOtherOwner(o))
+                        removeList.Add(new object[2] { xmlDate, null });
+                    else if (!(o is Mobile) || ((Mobile)o).Combatant == null)
                     {
-                        Item i = (Item)o;
-
-                        if (!i.Movable)
-                        {
-                            if (MaybeRemove(xmlDate, i))
-                                removeList.Add(new object[2] { xmlDate, i });
-                        }
-
-                        object parent = i.Parent;
-
-                        //  check up the containment hierarchy...
-
-                        while (true)
-                        {
-                            if (parent == null)
-                            {
-                                if (MaybeRemove(xmlDate, i))
-                                    removeList.Add(new object[2] { xmlDate, i });
-
-                                break;
-                            }
-
-                            if (parent is Item)
-                                parent = ((Item)parent).Parent;
-                            else if (parent is Mobile)
-                            {
-                                // once owned picked up, it will NEVER be cleaned
-
-                                removeList.Add(new object[2] { xmlDate, null });
-
-                                break;
-                            }
-                        }
-                    }
-                    else if (o is Mobile)
-                    {
-                        if (o is BaseCreature)
-                        {
-                            BaseCreature c = (BaseCreature)o;
-
-                            if (c.Owners.Count > 0)
-                            {
-                                // once tamed, it will NEVER be cleaned
-                                //Console.WriteLine("Detaching tamed creature: "+o);
-
-                                removeList.Add(new object[2] { xmlDate, null });
-
-                                continue;
-                            }
-                        }
-
-                        Mobile m = (Mobile)o;
-
-                        if (m.Combatant == null)
-                        {
-                            if (MaybeRemove(xmlDate, m))
-                            {
-                                removeList.Add(new object[2] { xmlDate, m });
-                            }
-                        }
+                        if (MaybeRemove(xmlDate, o))
+                            removeList.Add(new object[2] { xmlDate, o });
                     }
                 }
 
@@ -215,7 +162,17 @@ namespace Server.Misc
                 XmlDateCount xmlDate = (XmlDateCount)arr[0];
                 object o = arr[1];
 
-                if (o != null)
+                if (xmlDate.Deleted || xmlDate.Name != "RandomEncountersCreated")
+                    continue;
+
+                if (o != null && xmlDate.AttachedTo != o)
+                    continue;
+
+                // Earlier deletes may have changed another queued object's parent or controller.
+                if (o is Mobile && ((Mobile)o).Combatant != null)
+                    continue;
+
+                if (o != null && !HasOtherOwner(o))
                 {
                     if (o is Item)
                     {
@@ -250,12 +207,44 @@ namespace Server.Misc
                 Stop();
         }
 
+        private static bool HasOtherOwner(object o)
+        {
+            Item item = o as Item;
+            if (item != null)
+            {
+                for (Item ancestor = item; ancestor != null; ancestor = ancestor.Parent as Item)
+                {
+                    if (ancestor.Deleted || ancestor.IsLockedDown || ancestor.IsSecure ||
+                        ancestor.Spawner != null || ancestor.Parent is Mobile)
+                        return true;
+                }
+                return false;
+            }
+
+            Mobile mobile = o as Mobile;
+            if (mobile == null || mobile.Deleted || mobile.Player || mobile is PlayerMobile ||
+                mobile.Account != null || mobile.NetState != null || mobile.Spawner != null)
+                return true;
+
+            BaseCreature creature = mobile as BaseCreature;
+            if (creature == null)
+                return false;
+
+            IMount mount = creature as IMount;
+            return creature.Owners.Count > 0 || creature.Controlled || creature.ControlMaster != null ||
+                creature.Summoned || creature.SummonMaster != null || creature.IsStabled || creature.IsBonded ||
+                creature.SpawnerID > 0 || (mount != null && mount.Rider != null) ||
+                creature is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone ||
+                creature is HenchmanArcher || creature is HenchmanFighter || creature is HenchmanWizard ||
+                creature is HenchmanMonster || creature is HenchmanFamiliar;
+        }
+
         private bool MaybeRemove(XmlDateCount xmlDate, object o)
         {
             if (RandomEncounterEngine.CleanupGrace == 0)
                 return true;
 
-            Point3D loc = o is Mobile ? ((Mobile)o).Location : ((Item)o).Location;
+            Point3D loc = o is Mobile ? ((Mobile)o).Location : ((Item)o).GetWorldLocation();
 
             IPooledEnumerable eable = null;
 

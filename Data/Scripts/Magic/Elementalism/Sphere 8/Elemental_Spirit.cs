@@ -52,7 +52,9 @@ namespace Server.Spells.Elementalism
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, 2)
+                && CheckSequence())
             {
                 int nBenefit = (int)(Caster.Skills[CastSkill].Value / 2);
 

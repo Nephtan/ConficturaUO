@@ -347,6 +347,19 @@ namespace Server.Mobiles
             {
                 if (m_Rider != value)
                 {
+                    if (this is Server.Custom.Confictura.CloneOfflinePlayerCharacters.MountClone)
+                    {
+                        // A dismounted appearance has no independent world life.
+                        if (m_Rider is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone)
+                        {
+                            m_Rider = null;
+                            Delete();
+                            return;
+                        }
+                        if (value != null && !(value is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone))
+                            return;
+                    }
+
                     if (value == null)
                     {
                         Point3D loc = m_Rider.Location;

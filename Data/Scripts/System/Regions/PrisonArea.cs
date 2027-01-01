@@ -47,7 +47,7 @@ namespace Server.Regions
         public override void OnEnter(Mobile m)
         {
             base.OnEnter(m);
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 m.CloseGump(typeof(PrisonGump));
                 m.SendGump(new PrisonGump(m));

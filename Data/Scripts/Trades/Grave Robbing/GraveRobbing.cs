@@ -303,6 +303,33 @@ namespace Server.Engines.Harvest
             1
         };
 
+        private static BaseCreature CreateGraveRaiser(int roll)
+        {
+            switch (roll)
+            {
+                case 1: return new Skeleton();
+                case 2: return new Ghoul();
+                case 3: return new Shade();
+                case 4: return new Spectre();
+                case 5: return new Wraith();
+                case 6: return new BoneKnight();
+                case 7: return new BoneMagi();
+                case 8: return new Ghostly();
+                case 9: return new Lich();
+                case 10: return new LichLord();
+                case 11: return new Mummy();
+                case 12: return new RottingCorpse();
+                case 13: return new Shade();
+                case 14: return new SkeletalKnight();
+                case 15: return new SkeletalWizard();
+                case 16: return new SkeletalMage();
+                case 17: return new Phantom();
+                case 18: return new Vampire();
+                case 19: return new Bodak();
+                default: return new Zombie();
+            }
+        }
+
         public override void OnHarvestFinished(
             Mobile from,
             Item tool,
@@ -360,72 +387,6 @@ namespace Server.Engines.Harvest
                     if (map == null)
                         return;
 
-                    BaseCreature spawned = new Zombie();
-
-                    switch (Utility.Random(20))
-                    {
-                        case 0:
-                            spawned = new Zombie();
-                            break;
-                        case 1:
-                            spawned = new Skeleton();
-                            break;
-                        case 2:
-                            spawned = new Ghoul();
-                            break;
-                        case 3:
-                            spawned = new Shade();
-                            break;
-                        case 4:
-                            spawned = new Spectre();
-                            break;
-                        case 5:
-                            spawned = new Wraith();
-                            break;
-                        case 6:
-                            spawned = new BoneKnight();
-                            break;
-                        case 7:
-                            spawned = new BoneMagi();
-                            break;
-                        case 8:
-                            spawned = new Ghostly();
-                            break;
-                        case 9:
-                            spawned = new Lich();
-                            break;
-                        case 10:
-                            spawned = new LichLord();
-                            break;
-                        case 11:
-                            spawned = new Mummy();
-                            break;
-                        case 12:
-                            spawned = new RottingCorpse();
-                            break;
-                        case 13:
-                            spawned = new Shade();
-                            break;
-                        case 14:
-                            spawned = new SkeletalKnight();
-                            break;
-                        case 15:
-                            spawned = new SkeletalWizard();
-                            break;
-                        case 16:
-                            spawned = new SkeletalMage();
-                            break;
-                        case 17:
-                            spawned = new Phantom();
-                            break;
-                        case 18:
-                            spawned = new Vampire();
-                            break;
-                        case 19:
-                            spawned = new Bodak();
-                            break;
-                    }
-
                     int nSpiritualism = (int)(from.Skills[SkillName.Spiritualism].Value / 10);
 
                     string sSaying = "";
@@ -460,8 +421,9 @@ namespace Server.Engines.Harvest
                             break;
                     }
 
-                    if ((spawned != null) && (Utility.Random(100) > (nSpiritualism + 85))) // 10% chance you will get a grave raiser
+                    if (Utility.Random(100) > nSpiritualism + 85)
                     {
+                        BaseCreature spawned = CreateGraveRaiser(Utility.Random(20));
                         from.CheckSkill(SkillName.Spiritualism, 0, 100);
                         int offset = Utility.Random(8) * 2;
 
@@ -515,75 +477,23 @@ namespace Server.Engines.Harvest
                     {
                         if (from.CheckSkill(SkillName.Forensics, 0, 125))
                         {
-                            Item chest = new GraveChest(6, from);
-                            switch (Utility.Random(10 + digger))
-                            {
-                                case 0:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 1:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 2:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 3:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 4:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 5:
-                                    chest = new GraveChest(1, from);
-                                    break;
-                                case 6:
-                                    chest = new GraveChest(2, from);
-                                    break;
-                                case 7:
-                                    chest = new GraveChest(2, from);
-                                    break;
-                                case 8:
-                                    chest = new GraveChest(2, from);
-                                    break;
-                                case 9:
-                                    chest = new GraveChest(2, from);
-                                    break;
-                                case 10:
-                                    chest = new GraveChest(2, from);
-                                    break;
-                                case 11:
-                                    chest = new GraveChest(3, from);
-                                    break;
-                                case 12:
-                                    chest = new GraveChest(3, from);
-                                    break;
-                                case 13:
-                                    chest = new GraveChest(3, from);
-                                    break;
-                                case 14:
-                                    chest = new GraveChest(3, from);
-                                    break;
-                                case 15:
-                                    chest = new GraveChest(4, from);
-                                    break;
-                                case 16:
-                                    chest = new GraveChest(4, from);
-                                    break;
-                                case 17:
-                                    chest = new GraveChest(4, from);
-                                    break;
-                                case 18:
-                                    chest = new GraveChest(5, from);
-                                    break;
-                                case 19:
-                                    chest = new GraveChest(5, from);
-                                    break;
-                            }
-                            if (chest != null)
-                            {
-                                chest.MoveToWorld(loc, map);
-                                from.SendMessage("you dig up a graveyard chest.");
-                            }
+                            int roll = Utility.Random(10 + digger);
+                            int level;
+                            if (roll < 6)
+                                level = 1;
+                            else if (roll < 11)
+                                level = 2;
+                            else if (roll < 15)
+                                level = 3;
+                            else if (roll < 18)
+                                level = 4;
+                            else if (roll < 20)
+                                level = 5;
+                            else
+                                level = 6;
+                            GraveChest chest = new GraveChest(level, from);
+                            chest.MoveToWorld(loc, map);
+                            from.SendMessage("you dig up a graveyard chest.");
                         }
                     }
                 }

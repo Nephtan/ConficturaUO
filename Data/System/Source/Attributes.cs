@@ -78,7 +78,7 @@ namespace Server
             if (y == null)
                 return -1;
 
-            return GetPriority(x) - GetPriority(y);
+            return GetPriority(x).CompareTo(GetPriority(y));
         }
 
         private int GetPriority(MethodInfo mi)

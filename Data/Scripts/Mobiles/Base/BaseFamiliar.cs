@@ -145,6 +145,25 @@ namespace Server.Mobiles
             }
         }
 
+        private bool m_DropOnLoad;
+
+        public override void OnDelete()
+        {
+            // During load the backpack contents arrive after the mobile. The queued
+            // deletion runs after the items load and before their parent is removed.
+            if (m_DropOnLoad)
+            {
+                m_DropOnLoad = false;
+                DropPackContents();
+            }
+
+            Mobile master = SummonMaster;
+            if (master != null && Spells.Necromancy.SummonFamiliarSpell.Table[master] == this)
+                Spells.Necromancy.SummonFamiliarSpell.Table.Remove(master);
+
+            base.OnDelete();
+        }
+
         public BaseFamiliar(Serial serial)
             : base(serial) { }
 
@@ -161,7 +180,7 @@ namespace Server.Mobiles
 
             int version = reader.ReadInt();
 
-            DropPackContents();
+            m_DropOnLoad = true;
             Delete();
         }
 

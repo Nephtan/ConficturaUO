@@ -13,7 +13,9 @@ namespace Server.Spells
 {
     public class SpellRegistry
     {
-        private static Type[] m_Types = new Type[700];
+        // Initializer registers item, knight, priest and enchantment spells through WrathMagic.
+        private const int HighestSpellID = 813;
+        private static Type[] m_Types = new Type[HighestSpellID + 1];
         private static int m_Count;
 
         public static Type[] Types

@@ -450,7 +450,7 @@ namespace Server.Engines.BulkOrders
                             PlayerVendor pv = (PlayerVendor)m_Book.RootParent;
                             VendorItem vi = pv.GetVendorItem(m_Book);
 
-                            if (vi != null && !vi.IsForSale)
+                            if (vi != null && vi.IsDisplay)
                             {
                                 int sizeOfDroppedBod;
                                 int price = 0;
@@ -589,15 +589,9 @@ namespace Server.Engines.BulkOrders
             PlayerVendor pv = book.RootParent as PlayerVendor;
 
             bool canDrop = book.IsChildOf(from.Backpack);
-            bool canBuy = (pv != null);
-            bool canPrice = (canDrop || canBuy);
-
-            if (canBuy)
-            {
-                VendorItem vi = pv.GetVendorItem(book);
-
-                canBuy = (vi != null && !vi.IsForSale);
-            }
+            VendorItem vi = pv == null ? null : pv.GetVendorItem(book);
+            bool canBuy = vi != null && vi.IsDisplay;
+            bool canPrice = canDrop || canBuy;
 
             int width = 600;
 

@@ -21,6 +21,7 @@ namespace Server.Misc
             List<Item> validItems = new List<Item>();
             List<Mobile> hairCleanup = new List<Mobile>();
 
+            List<Mobile> possessed = new List<Mobile>();
             int boxes = 0;
 
             foreach (Item item in World.Items.Values)
@@ -29,6 +30,15 @@ namespace Server.Misc
                 {
                     items.Add(item);
                     continue;
+                }
+                else if (item is ControlItem)
+                {
+                    // Staff control stores the real NPC on Internal until the owner returns.
+                    ControlItem token = (ControlItem)item;
+                    if (!token.Deleted && token.NPC != null && token.Owner != null && !token.Owner.Deleted &&
+                        token.Owner.Backpack != null && token.IsChildOf(token.Owner.Backpack) &&
+                        token.Player != null && !token.Player.Deleted)
+                        possessed.Add(token.NPC);
                 }
                 else if (item is CommodityDeed)
                 {
@@ -65,7 +75,7 @@ namespace Server.Misc
                         items.Add(box);
                         ++boxes;
                     }
-                    else if (box.Items.Count == 0)
+                    else if (box.Items.Count == 0 && !Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(owner))
                     {
                         items.Add(box);
                         ++boxes;
@@ -126,8 +136,14 @@ namespace Server.Misc
             ArrayList cleanup = new ArrayList();
             foreach (Mobile creature in World.Mobiles.Values)
             {
-                if (creature is BaseCreature && creature.Map == Map.Internal)
+                if (creature is BaseCreature && creature.Map == Map.Internal && !possessed.Contains(creature))
                 {
+                    // Order-independent load. The clone manager validates or releases legacy
+                    // storage after binding the matching profile, including any prepaid holds.
+                    if (creature is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone &&
+                        ((BaseCreature)creature).IsOfflineDouble)
+                        continue;
+
                     if (((BaseCreature)creature).IsStabled) { } // DO NOTHING
                     else if (creature is BaseMount && ((BaseMount)creature).Rider != null) { } // DO NOTHING
                     else

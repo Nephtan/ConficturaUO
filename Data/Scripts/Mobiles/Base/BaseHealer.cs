@@ -90,8 +90,16 @@ namespace Server.Mobiles
 
         public virtual bool CheckResurrect(Mobile m)
         {
-            Region reg = Region.Find(m.Location, m.Map);
+            if (AcceptsGhost(m, Region.Find(m.Location, m.Map)))
+                return true;
 
+            Say(m.Criminal ? 501222 : 501223);
+            return false;
+        }
+
+        // Planning an arrival must not make a healer speak to a distant player.
+        internal bool AcceptsGhost(Mobile m, Region reg)
+        {
             if (this is WanderingHealer || this is EvilHealer)
             {
                 return true;
@@ -106,18 +114,7 @@ namespace Server.Mobiles
             {
                 return true;
             }
-            else if (m.Criminal)
-            {
-                Say(501222); // Thou art a criminal.  I shall not resurrect thee.
-                return false;
-            }
-            else if (m.Kills > 0 || m.Karma < 0)
-            {
-                Say(501223); // Thou'rt not a decent and good person. I shall not resurrect thee.
-                return false;
-            }
-
-            return true;
+            return !m.Criminal && m.Kills <= 0 && m.Karma >= 0;
         }
 
         private DateTime m_NextResurrect;
@@ -131,7 +128,11 @@ namespace Server.Mobiles
             m.FixedEffect(0x376A, 10, 16);
 
             m.CloseGump(typeof(ResurrectCostGump));
-            m.SendGump(new ResurrectCostGump(m, 1));
+            m.SendGump(new ResurrectCostGump(m, 1, null, delegate(Mobile ghost)
+            {
+                return !Deleted && Alive && !ghost.Frozen && Map == ghost.Map && InRange(ghost, 6) &&
+                    InLOS(ghost) && AcceptsGhost(ghost, ghost.Region);
+            }));
         }
 
         public virtual void OfferHeal(PlayerMobile m)
@@ -155,6 +156,11 @@ namespace Server.Mobiles
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
+            // A registered ghost has its own deadline. It cannot use the player
+            // confirmation dialog or take the next player's two-second slot.
+            if (!m.Alive && m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return;
+
             if (
                 !m.Frozen
                 && m is PlayerMobile
@@ -236,6 +242,15 @@ namespace Server.Mobiles
 
             protected override void OnTarget(Mobile from, object targeted)
             {
+                // The target can stay in the backpack after the healer leaves.
+                if (m_BaseHealer.Deleted || !m_BaseHealer.Alive || !from.Alive || from.Blessed ||
+                    m_BaseHealer.Map != from.Map || !from.InRange(m_BaseHealer, Range) || !from.CanSee(m_BaseHealer))
+                {
+                    from.SendMessage("The healer is no longer available to help you.");
+                    TurnBasedCombatBridge.InvalidateTargetIntent(from, targeted);
+                    return;
+                }
+
                 int nCost = 0;
                 if (targeted is HenchmanFighterItem && from.Backpack != null)
                 {

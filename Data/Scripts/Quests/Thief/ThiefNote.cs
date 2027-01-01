@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -341,7 +342,7 @@ namespace Server.Items
             if (m is PlayerMobile)
             {
                 foreach (Item item in World.Items.Values)
-                    if (item is ThiefNote)
+                    if (item is ThiefNote && !CloneThings.IsReplica(item))
                     {
                         if (((ThiefNote)item).NoteOwner == m)
                         {

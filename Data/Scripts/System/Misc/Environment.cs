@@ -24,7 +24,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -82,7 +82,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -139,7 +139,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -197,7 +197,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 15))
                 {
@@ -257,7 +257,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -317,7 +317,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -383,7 +383,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -433,7 +433,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (Utility.InRange(m.Location, this.Location, 10))
                 {
@@ -490,7 +490,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 8))
                 {
@@ -557,7 +557,7 @@ namespace Server.Items
             if (m == null || m.Deleted || m.Map == null)
                 return;
 
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 if (DateTime.Now >= m_NextSound && Utility.InRange(m.Location, this.Location, 5))
                 {

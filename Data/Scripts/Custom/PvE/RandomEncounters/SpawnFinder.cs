@@ -96,7 +96,7 @@ namespace Server.Misc
                 if (Utility.RandomDouble() < .5)
                     return false; // break it up a little.
 
-                Point2D currentPoint = new Point2D(pm.Location.X + x, pm.Location.Y + y);
+                Point2D currentPoint = new Point2D(centerPoint.X + x, centerPoint.Y + y);
 
                 if (
                     FindSpawnTileInternal(
@@ -149,7 +149,7 @@ namespace Server.Misc
 
             Tour tour = delegate(Map map, int x, int y)
             {
-                Point2D currentPoint = new Point2D(pm.Location.X + x, pm.Location.Y + y);
+                Point2D currentPoint = new Point2D(centerPoint.X + x, centerPoint.Y + y);
 
                 if (
                     FindSpawnTileInternal(
@@ -194,6 +194,51 @@ namespace Server.Misc
         //  for spawn; if something is wrong with the spawn finder, it's probably
         //  here
         //----------------------------------------------------------------------
+        // The Hall is an indoor dungeon on two submerged levels. Its water is overhead
+        // artwork. A normal land encounter still needs a dry floor on the player's level.
+        private static bool HallFloor(PlayerMobile player, Point3D center, Point2D tile, StaticTile[] statics,
+            LandType land, ref Point3D point)
+        {
+            Region hall = player.Region;
+            if (land != LandType.AnyLand || player.Map != Map.Atlantis || !(hall is DungeonRegion) ||
+                hall.Name != "the Hall of Ktulu" || Region.Find(center, Map.Atlantis) != hall)
+                return false;
+
+            Point3D floor = new Point3D(tile.X, tile.Y, center.Z);
+            if (floor.Z != player.Z || Region.Find(floor, Map.Atlantis) != hall ||
+                !Map.Atlantis.CanSpawnMobile(floor) ||
+                !Server.Custom.Confictura.Shardfolk.RoadGraph.Standing(Map.Atlantis, floor))
+                return false;
+
+            bool covered = false;
+            LandTile ground = Map.Atlantis.Tiles.GetLandTile(tile.X, tile.Y);
+            TileFlag flags = TileData.LandTable[ground.ID & TileData.MaxLandValue].Flags;
+            if ((flags & TileFlag.Wet) != 0)
+                return false;
+
+            bool dry = !ground.Ignored && (flags & TileFlag.Impassable) == 0 &&
+                Map.Atlantis.GetAverageZ(tile.X, tile.Y) == floor.Z;
+            foreach (StaticTile t in statics)
+            {
+                ItemData data = TileData.ItemTable[t.ID & TileData.MaxItemValue];
+                if ((data.Flags & TileFlag.Wet) != 0)
+                {
+                    if (t.Z < floor.Z + 16)
+                        return false;
+
+                    covered = true;
+                }
+                else if (data.Surface && !data.Impassable && t.Z + data.CalcHeight == floor.Z)
+                    dry = true;
+            }
+
+            if (!covered || !dry)
+                return false;
+
+            point = floor;
+            return true;
+        }
+
         private static bool FindSpawnTileInternal(
             PlayerMobile pm,
             Point3D centerPoint,
@@ -206,6 +251,9 @@ namespace Server.Misc
         {
             Map map = pm.Map;
             Region sourceRegion = pm.Region;
+            if (map == null || map == Map.Internal || currentPoint.X < 0 || currentPoint.Y < 0 ||
+                currentPoint.X >= map.Width || currentPoint.Y >= map.Height)
+                return false;
 
             LandTile landTile = map.Tiles.GetLandTile(centerPoint.X, centerPoint.Y);
             LandTile spawnTile = map.Tiles.GetLandTile(currentPoint.X, currentPoint.Y);
@@ -285,9 +333,7 @@ namespace Server.Misc
                 }
 
                 if (foundWet)
-                {
-                    return false;
-                }
+                    return HallFloor(pm, centerPoint, currentPoint, staticTiles, landType, ref spawnPoint);
 
                 //if( RandomEncounterEngine.DebugEffect )
                 //Effects.SendLocationParticles(
