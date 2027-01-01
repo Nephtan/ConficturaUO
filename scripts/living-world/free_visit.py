@@ -4,6 +4,7 @@
 separate --workers-free launch can open a synthetic slot or update the meter.
 """
 from contextlib import chdir, contextmanager
+import gzip
 from hashlib import sha256
 import json
 import os
@@ -20,9 +21,9 @@ import candidate_image
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw474"
+LABEL = "lw475"
 TREE = candidate_image.ROSTER.tree
-REGISTRY = "9aaba7395114c4eccdc12f4ae1e191a84d2f291e46e11a7465bc54116c5e194d"
+REGISTRY = "e7130233a77365b69ab5a65de00b2c6049d165939655e8d16ce2b3a499298ca8"
 ARGS = [LABEL] + voice.ARGS[1:]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "free_visit.py",
@@ -112,6 +113,13 @@ def slot(lab):
         file = Path(sys.modules[name].__file__).resolve()
         lab.require(file.relative_to(lab.research).as_posix() in EXTERNAL, "Unexpected helper path")
     dialogue_free.check_form(form, time.time)
+    earlier = gzip.decompress(RECEIPT.with_name("lw474.json.gz").read_bytes())
+    lab.require(sha256(earlier).hexdigest() == "d71a268bcc40b827ef6494ee810327938c8fcaf2b7b6fe6e1f6359945829c26e",
+                "Prior fallback receipt changed")
+    previous = json.loads(earlier)["boots"][0]
+    if form["day"] == previous["meterDay"]:
+        with allowance.exclusive(allowance.LIVE):
+            lab.require(reading(allowance.Meter(allowance.LIVE)) == previous["after"], "Prior usage changed")
     lab.require(allowance.CEILING == 8000 and allowance.RESERVE == 12 and
                 allowance.LIMIT == 100 and allowance.utc(time.time() + 900) == form["day"], "Daily reset")
     with server.shard_lock():
@@ -317,9 +325,9 @@ def summary(data):
         "2 Owner botllm True 2 False 0", "0 Player folktalk True 2 True 0",
         "2 Owner botllm False 3 False 1", "0 Player folktalk False 3 False 1"]
     assert [pair[0] for pair in h["switches"]] == ["off","on","off"]
-    assert [r[2:] for r in many("ask") if r[5] == "True"] == [["0","0","Joy","True","Player","True","False"]]*3
+    assert [r[2:] for r in many("ask") if r[5] == "True"] == [["0","0","Taste","True","Player","True","False"]]*3
     frame, = fields("frame")
-    assert frame in ("1 Blacksmith Joy Quiet noWord", "1 Blacksmith Joy Market noWord")
+    assert frame in ("1 Blacksmith Taste Quiet noWord", "1 Blacksmith Taste Market noWord")
     assert [r[0] if r[0] != "result" else r[2] for r in rows
             if r[0] in ("cmd","frame","answer","result","out")] == (
                 "cmd cmd answer cmd cmd topic frame ok answer cmd cmd answer out out out").split()
@@ -327,7 +335,7 @@ def summary(data):
     elapsed = int(many("result")[1][3])
     assert 0 <= elapsed < 4000
     answers = many("answer")
-    assert [r[2:7] for r in answers] == [[str(i), "0", cast[6], "Resident/Joy", "7"] for i in (1,2,3)]
+    assert [r[2:7] for r in answers] == [[str(i), "0", cast[6], "Resident/Taste", "7"] for i in (1,2,3)]
     assert [" ".join(r[7:]) for r in answers] == [
         "Player False 1 False 0 1", "Player True 2 True 1 1", "Player False 3 False 1 2"]
     for i, (_, stamp) in enumerate(h["switches"]):
@@ -342,7 +350,7 @@ def summary(data):
     assert [r[3:5] for r in cuts if r[2] == "reply"] == [["7","0"]]*3
     assert int(cuts[0][9]) > 0 and all(r[5:] == ["Player","100","7","0",cuts[0][9],cast[10],
                                                "True","True","True"] for r in cuts)
-    local = sha256(b"I like the moment the iron begins to yield under my hammer.").hexdigest()
+    local = sha256(b"Fresh bread. I always want the first slice while the crust is still hot.").hexdigest()
     assert [p["seat"] for p in h["players"]] == [1,2] and len(h["heard"]) == 6
     sequences = []
     for seat in (1,2):
