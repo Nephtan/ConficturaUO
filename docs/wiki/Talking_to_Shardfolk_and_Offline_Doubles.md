@@ -221,6 +221,8 @@ Type these as game commands, including the opening bracket. There is no closing 
 
 Settings reset when you disconnect. A setting change can cancel a delayed reply. You can use `[FolkTalk status` to check the setting without changing it.
 
+**About the optional service.** Local answers are the default. The [Free dialogue demonstration](../living-world/release/Expansion-notes.md#r09) used invented characters in a separate supervised test. It does not enable external conversation on a player shard.
+
 ## If they answer once and then go quiet
 
 **Try this sequence on the same named resident.** Use an uncrowded public street, stand one tile away in clear view and use ordinary speech. Replace Nola with the actual name.
