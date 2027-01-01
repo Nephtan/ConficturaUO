@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T15:56:40Z",
-  "resume": "Compare the same joy question with a Socialite in one disposable visit. Keep G37 stopped. No deployment. Independent QA owns release certification.",
+  "updated": "2027-01-01T16:03:26Z",
+  "resume": "Align the isolated provider instructions with the preserved content checks, then verify actual delivery. Keep G37 stopped. No deployment. Independent QA owns release certification.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -933,7 +933,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Verify real Cloudflare Free delivery and the toggle in a separate synthetic ClassicUO visit. Mocks cannot close it.",
-      "next": "Compare the same joy question with a Socialite in one disposable visit.",
+      "next": "Align the isolated provider instructions with the preserved content checks, then verify actual delivery.",
       "reports": [
         "D1",
         "V9",
@@ -951,7 +951,8 @@
         "M4-225",
         "M4-238",
         "M4-239",
-        "M4-240"
+        "M4-240",
+        "M4-241"
       ]
     },
     {
@@ -2871,7 +2872,8 @@
       "results": [
         "M4-238",
         "M4-239",
-        "M4-240"
+        "M4-240",
+        "M4-241"
       ]
     },
     "offlineAndFailure": {
@@ -2894,7 +2896,8 @@
         "M4-225",
         "M4-238",
         "M4-239",
-        "M4-240"
+        "M4-240",
+        "M4-241"
       ]
     },
     "normalClassicUO": {
@@ -2995,7 +2998,8 @@
         "M4-236",
         "M4-238",
         "M4-239",
-        "M4-240"
+        "M4-240",
+        "M4-241"
       ]
     },
     "regressionSuites": {
@@ -17233,6 +17237,20 @@
       ],
       "revision": "0223b16ad82be5cc1fcaa4c8f13fd82ca4029de9",
       "raw": "43f36fdcfc0d8e75ca6dbc62040e3a6b429a20344337e3fe0ff6fbf94f53b612",
+      "success": false,
+      "release": false,
+      "assisted": 0,
+      "content": 1,
+      "local": 3
+    },
+    "M4-241": {
+      "utc": "2027-01-01T16:00:13Z",
+      "summary": "Role contrast confirms the delivery gap",
+      "receipts": [
+        "lw477.json.gz"
+      ],
+      "revision": "9fdc8110f38537660d4aa36701cf9a353b55dc55",
+      "raw": "22699b6cad8bcb8324c3ae14ae9ed6cf671296bce85634e242918bf84f5f7ef2",
       "success": false,
       "release": false,
       "assisted": 0,
