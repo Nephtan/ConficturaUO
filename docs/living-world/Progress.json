@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T16:03:26Z",
-  "resume": "Align the isolated provider instructions with the preserved content checks, then verify actual delivery. Keep G37 stopped. No deployment. Independent QA owns release certification.",
+  "updated": "2027-01-01T16:19:43Z",
+  "resume": "Hand M4-242 to Independent Release QA, reconcile the representative release and prepare expansion notes. Keep G37 stopped. No deployment. Independent QA owns release certification.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -933,7 +933,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Verify real Cloudflare Free delivery and the toggle in a separate synthetic ClassicUO visit. Mocks cannot close it.",
-      "next": "Align the isolated provider instructions with the preserved content checks, then verify actual delivery.",
+      "next": "Hand M4-242 to Independent Release QA, reconcile the representative release and prepare expansion notes.",
       "reports": [
         "D1",
         "V9",
@@ -952,7 +952,8 @@
         "M4-238",
         "M4-239",
         "M4-240",
-        "M4-241"
+        "M4-241",
+        "M4-242"
       ]
     },
     {
@@ -2868,12 +2869,13 @@
     },
     "cloudflareFreeLive": {
       "phase": "10",
-      "status": "Open",
+      "status": "Active",
       "results": [
         "M4-238",
         "M4-239",
         "M4-240",
-        "M4-241"
+        "M4-241",
+        "M4-242"
       ]
     },
     "offlineAndFailure": {
@@ -2999,7 +3001,8 @@
         "M4-238",
         "M4-239",
         "M4-240",
-        "M4-241"
+        "M4-241",
+        "M4-242"
       ]
     },
     "regressionSuites": {
@@ -17256,6 +17259,27 @@
       "assisted": 0,
       "content": 1,
       "local": 3
+    },
+    "M4-242": {
+      "utc": "2027-01-01T16:17:19Z",
+      "summary": "One generated answer between two local replies",
+      "receipts": [
+        "lw478.json.gz",
+        "m4-242-x64.json",
+        "m4-242-stock.json"
+      ],
+      "revision": "503ade0d0ce11c6b145c689e2f6183b0eda7aaca",
+      "raw": "78390946869c9532ce50f7c77161192c0a802e8af753563620303fd7fc26c282",
+      "success": true,
+      "release": false,
+      "gameplay": "d369748630fc65a3006fe3bda5d52aa14bc304a0",
+      "package": "1cd7421bcf41e7824b2006678888780b939ff34f94079085d1178a0b2690717c",
+      "syntheticOnly": true,
+      "worker": "ee7957d11f47ae4460c810fa0e1fe333511167c5cf8b68bfae8a17f5e4c6705e",
+      "disabled": 2,
+      "assisted": 1,
+      "workerMs": 837,
+      "neurons": 2
     }
   }
 }

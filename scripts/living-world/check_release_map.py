@@ -105,7 +105,13 @@ def crosswalk(state,guide):
     assert indexed==set(state["checks"]) | set(state["additional"])
     assert stories==["A working town","A night away","A dangerous road","A town under pressure",
                      "The quiet service failure","A world that remembers"]
-    assert Counter(x["status"] for x in state["checks"].values())==dict(Active=32,Open=1,Superseded=1)
+    if "M4-242" in state["studies"]:
+        study = state["studies"]["M4-242"]
+        assert study["success"] and study["syntheticOnly"] and (study["assisted"],study["disabled"])==(1,2)
+        assert state["checks"]["cloudflareFreeLive"]["results"][-1]=="M4-242"
+        assert Counter(x["status"] for x in state["checks"].values())==dict(Active=33,Superseded=1)
+    else:
+        assert Counter(x["status"] for x in state["checks"].values())==dict(Active=32,Open=1,Superseded=1)
     human_status = "Owner-deferred" if "residentRelease" in state["decisions"] else "Open"
     assert Counter(x["status"] for x in state["additional"].values())=={"Active":14,human_status:2}
 

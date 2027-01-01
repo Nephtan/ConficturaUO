@@ -4,16 +4,20 @@ This guide covers the isolated Living World test installation. The [release chec
 
 ## Check the build
 
-Run these checks in PowerShell from the LivingWorld worktree with .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The party correction](evidence/m4-220-x64.json) uses source `02fa15b4` and the x64 executable in `output/lw/candidate-4f758c37-x64.zip`. Its 611 files are a delta against `4a549cf5`. Apply it only to that clean base. The tracked root executable is a different x86 build. Check the package SHA-256 `dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203` and its exact program, configuration, four libraries and 6,770 scripts.
+Run these checks in PowerShell from the LivingWorld worktree with .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The selected package](evidence/m4-242-x64.json) uses source `d3697486` and the x64 executable in `output/lw/candidate-7412ece4-x64.zip`. Its 611 files are a delta against `4a549cf5`. Apply it only to that clean base. The tracked root executable is a different x86 build. Check the package SHA-256 `1cd7421bcf41e7824b2006678888780b939ff34f94079085d1178a0b2690717c` and its exact program, configuration, four libraries and 6,770 scripts.
 
 ```powershell
-python -B -X utf8 scripts/living-world/candidate_image.py --check --roster
-python -B -X utf8 scripts/living-world/compile_candidate.py --inputs --roster
+python -B -X utf8 scripts/living-world/candidate_image.py --check --guided
+python -B -X utf8 scripts/living-world/compile_candidate.py --inputs --guided
 ```
 
-Stop on any failing exit code. [The sealed compiler result](evidence/m4-220-stock.json) covers these inputs. If the exact local compiler check is needed again, run `python -B -X utf8 scripts/living-world/compile_candidate.py --compile --roster` with the lab free. This check exits before configuration, world load and listener startup. The stock configuration caps the roster at 32 and starts no automatic admissions. Retain all four [local population overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) with the test world. Never run the executable from a checkout containing a player world.
+Stop on any failing exit code. [The sealed compiler result](evidence/m4-242-stock.json) covers these inputs. If the exact local compiler check is needed again, run `python -B -X utf8 scripts/living-world/compile_candidate.py --compile --guided` with the lab free. This check exits before configuration, world load and listener startup. The stock configuration caps the roster at 32 and starts no automatic admissions. Retain all four [local population overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) with the test world. Never run the executable from a checkout containing a player world.
+
+The archive checks require the retained lab inputs. Run `python -B -X utf8 scripts/living-world/check_free_component.py` for the offline wording and filter checks. It makes no provider request. The optional worker is installed only inside the supervised synthetic visit, separately from the game archive. Regular installations must keep the existing local dialogue default. An in-game switch on its own cannot enable the external service. Never copy test credentials, accounts, consent settings or lab variables to a player shard.
 
 ## Continue the private shard
+
+The stopped world at G37 uses the [party correction](evidence/m4-220-x64.json) with lab instrumentation. Preserve it with its matching program. The following commands refer to that revision and its frozen program, registers and drivers. The selected dialogue change has only run in an empty synthetic world. Do not run the old continuation command from a newer Data tree or install the optional helper into the continuing world.
 
 [Continuity](CONTINUITY.md) explains the single owner, locked accounts, preserved installations and active checkpoint. After the previous process exits and the lab is free, check the current generation and recent bills. The initial handoff also requires the original lw431 receipt. A protected copy that predates a newer successful write is **not** permission to revert.
 
