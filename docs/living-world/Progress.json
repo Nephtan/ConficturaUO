@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T08:31:37Z",
-  "resume": "Reconcile the release obligations against M4-220 and the latest evidence. Prioritize actual missing interactions. Preserve G36 and keep the external service disabled.",
+  "updated": "2027-01-01T08:46:44Z",
+  "resume": "Finish the release handoff for 02fa15b4. Separate the direct assembly award from shared combat rights. Retain the closed G36 and accepted cases.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -783,7 +783,8 @@
         "M4-209",
         "M4-226",
         "M4-229",
-        "M4-230"
+        "M4-230",
+        "M4-231"
       ]
     },
     {
@@ -905,7 +906,8 @@
         "M4-221",
         "M4-222",
         "M4-223",
-        "M4-226"
+        "M4-226",
+        "M4-231"
       ]
     },
     {
@@ -1047,7 +1049,8 @@
         "M4-226",
         "M4-228",
         "M4-229",
-        "M4-230"
+        "M4-230",
+        "M4-231"
       ]
     },
     {
@@ -2651,7 +2654,8 @@
         "M4-209",
         "M4-226",
         "M4-229",
-        "M4-230"
+        "M4-230",
+        "M4-231"
       ]
     },
     "realHuntParity": {
@@ -2681,7 +2685,8 @@
         "M4-10",
         "M4-11",
         "M4-12",
-        "M4-24"
+        "M4-24",
+        "M4-231"
       ]
     },
     "offlineClones": {
@@ -2821,7 +2826,8 @@
         "M4-221",
         "M4-222",
         "M4-223",
-        "M4-226"
+        "M4-226",
+        "M4-231"
       ]
     },
     "cloudflareFreeLive": {
@@ -3003,7 +3009,8 @@
         "M4-171",
         "M4-179",
         "M4-185",
-        "M4-205"
+        "M4-205",
+        "M4-231"
       ]
     },
     "connectedStories": {
@@ -3038,7 +3045,8 @@
         "M4-226",
         "M4-228",
         "M4-229",
-        "M4-230"
+        "M4-230",
+        "M4-231"
       ]
     },
     "scaleAndSoak": {
@@ -3713,7 +3721,8 @@
         "M4-224",
         "M4-225",
         "M4-226",
-        "M4-227"
+        "M4-227",
+        "M4-231"
       ]
     },
     "sourceFreeze": {
@@ -3727,7 +3736,8 @@
         "M4-212",
         "M4-217",
         "M4-220",
-        "M4-227"
+        "M4-227",
+        "M4-231"
       ]
     }
   },
@@ -17019,6 +17029,19 @@
       ],
       "revision": "34aed062",
       "raw": "ee3915e73403b750e60e5b9fc4673068debfb4a680d4e2cff0eb3f6ce93f1773",
+      "release": false
+    },
+    "M4-231": {
+      "utc": "2027-01-01T08:46:44Z",
+      "summary": "Source comparison and earlier contested kills",
+      "receipts": [
+        "m4-231-delta.json"
+      ],
+      "revision": "02fa15b47139611cee7b8307c40b00960ac4f925",
+      "sourceOnly": true,
+      "prior": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+      "archive": "bcaacd218e6cdbd54991bb184aa85a86da78ecb1284d6030b1edd6be1a461f4e",
+      "report": "943f925be373857c403efb59da5feedc7dccd82cd35d1a2fc8d89224940af1ec",
       "release": false
     }
   }

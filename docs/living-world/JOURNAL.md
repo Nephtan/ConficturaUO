@@ -3240,3 +3240,7 @@ ClassicUO Administrator and two protocol Players, zero then three residents. One
 ## 2027-01-01 08:31 UTC · M4-230 · All three civilians moved away under attack
 
 Two public guards reached the event. All 432 guard aggression events passed the permission, map, region and actor checks. Each resident moved away within 496 ms of first recorded aggression. All three ultimately died. No invader death or contested award. End cleared the 69 attackers and 66 pieces. Two protocol Players and an Administrator in ClassicUO. No world writes.
+
+## 2027-01-01 08:46 UTC · M4-231 · Source comparison and earlier contested kills
+
+Rechecked the two x64 archives. Five scripts changed one helper each, with the register regenerated. The two filtered method signatures in those files match inv08. Eleven earlier session references and eight EF8 situations support the bounded road account. Separate the 68 assembly deaths with their own direct aggression awards from ordinary corpse sharing. No invader death in either recent visit. Kept the earlier suite and trial versions. No world boot or rule change.

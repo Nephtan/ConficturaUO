@@ -1,0 +1,1012 @@
+{
+  "archive": {
+    "archive": "c92a16e52487718c3ad418f5fbe1d84988e460b4528dff4f7faf7fa54b0bb08a",
+    "candidate": "bcaacd218e6cdbd54991bb184aa85a86da78ecb1284d6030b1edd6be1a461f4e",
+    "cases": {
+      "07/party-spoils-ef8": {
+        "sessions": 1,
+        "sha256": "96aecdb9ab789ff3d03c8dfccf0affbf47472394c2268b4278c7e24fa6368af2"
+      },
+      "10/eh2-voice": {
+        "sessions": 1,
+        "sha256": "da9cbf5d11bd44da2c10d0e152fcc9dab9318c589e96457eeafef1132c498221"
+      },
+      "10/eh3-voice": {
+        "sessions": 1,
+        "sha256": "b837970b5c8a07213b4a0b952306cff28fe7c15cd609b8d8e27c93d681548b10"
+      },
+      "10/eh4-voice": {
+        "sessions": 1,
+        "sha256": "5c32d2b3308bec6c9c9fceffc363d2d5ab673ed035b9a3afa792a773e8403cd2"
+      },
+      "11/britain-memory-eh0": {
+        "sessions": 1,
+        "sha256": "3e2ecb1244d3d1bfd7fb6b1d5d88eb09ff8919577e5570009411f03761e198e3"
+      },
+      "11/britain-watch-eg5": {
+        "sessions": 1,
+        "sha256": "4fa4c445a0c2aeca8440fb809f5df7a91a854054803129205e88edb58f9c0195"
+      },
+      "11/britain-watch-eg9": {
+        "sessions": 1,
+        "sha256": "0127bfe530e4352f5151eb03bb76973a4624ca81803dc7daef75fb23a8d75a71"
+      },
+      "11/road-crowd-ef9": {
+        "sessions": 2,
+        "sha256": "3f16ed447097a24d38cc9f3ab9a1bb5df3334de41a0bac83289c866de8e6f90b"
+      },
+      "11/road-reload-eg0": {
+        "sessions": 2,
+        "sha256": "b2b749c34b8ec79fd408ed60299d3dd962d1c796fe38392ae66dd464c35d5695"
+      }
+    },
+    "checkpoint": "a073ec94800fab5fcd0448b04201826237cb1f2a511ead42bd64a44067bb62ea"
+  },
+  "census": "5e03f36fb10697784eb2d54fd01e53bdf31cbdbe9c282e316719f1b524a45a24",
+  "earlierLoot": {
+    "cases": {
+      "away": {
+        "finalHolder": null,
+        "listed": null
+      },
+      "company": {
+        "finalHolder": 2,
+        "listed": 1
+      },
+      "contest": {
+        "finalHolder": 2,
+        "listed": 2
+      },
+      "edge": {
+        "finalHolder": 2,
+        "listed": 1
+      },
+      "excluded": {
+        "finalHolder": null,
+        "listed": null
+      },
+      "pet": {
+        "finalHolder": 2,
+        "listed": 1
+      },
+      "single": {
+        "finalHolder": 1,
+        "listed": 1
+      },
+      "wounded": {
+        "finalHolder": null,
+        "listed": 1
+      }
+    },
+    "roads": {
+      "11/road-crowd-ef9": {
+        "holder": 521,
+        "item": "Gold",
+        "units": 11
+      },
+      "11/road-reload-eg0": {
+        "holder": 521,
+        "item": "ThighBoots",
+        "units": 1
+      }
+    }
+  },
+  "fromRevision": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+  "identity": {
+    "changed": [
+      "Data/Scripts/Custom/Shardfolk/Acquaintance.cs",
+      "Data/Scripts/Custom/Shardfolk/CompanionCombat.cs",
+      "Data/Scripts/Custom/Shardfolk/CompanionFormation.cs",
+      "Data/Scripts/Custom/Shardfolk/CompanionParty.cs",
+      "Data/Scripts/Custom/Shardfolk/CompanionStance.cs",
+      "docs/turn-based-combat/compatibility-register.csv"
+    ],
+    "executable": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+    "first": "ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28",
+    "selected": "dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203",
+    "unchangedEntries": 605
+  },
+  "inheritedSites": [
+    "Server.Custom.Confictura.Shardfolk.Acquaintance::Save(ResidentRecord,string,string,int,int,DateTime)",
+    "Server.Custom.Confictura.Shardfolk.CompanionParty.Consent::OnResponse(NetState,RelayInfo)"
+  ],
+  "party": {
+    "Data/Scripts/Custom/Shardfolk/Acquaintance.cs": {
+      "current": {
+        "end": 254,
+        "start": 218,
+        "tokens": "16f387423ffeb5a08d94f82b11f261ff78cbcad9550b0d47d522d823085b01ff"
+      },
+      "previous": {
+        "end": 253,
+        "start": 218,
+        "tokens": "aebd21cd407248326343965945a35a2418c6e4e7b9ea91b664b9293267fb2c01"
+      },
+      "signature": "Server.Custom.Confictura.Shardfolk.Acquaintance::Arrival(ResidentMobile,Mobile)"
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionCombat.cs": {
+      "current": {
+        "end": 224,
+        "start": 203,
+        "tokens": "331e9cc5b770b48c3a9db6d6fd0a7336179ef32a8780313c051bbd60328289cb"
+      },
+      "previous": {
+        "end": 222,
+        "start": 203,
+        "tokens": "80c352a5ba8048b868eb742cf2369daad71e160e72ca35e7e7ec4cf1a7a2e679"
+      },
+      "signature": "Server.Custom.Confictura.Shardfolk.CompanionParty::JoinedFight(BaseCreature)"
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionFormation.cs": {
+      "current": {
+        "end": 602,
+        "start": 476,
+        "tokens": "901bee8e58e7d83d18b1a0e4e5b7e0afae60b0751f67aeda6611a29c0d162ee1"
+      },
+      "previous": {
+        "end": 598,
+        "start": 476,
+        "tokens": "38ac0757194e95bd142629ec2c058f139218e350c8556cdd559247ca61b1f3f3"
+      },
+      "signature": "Server.Custom.Confictura.Shardfolk.CompanionFormation::Approach(BaseAI,BaseCreature,Mobile,bool)"
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionParty.cs": {
+      "current": {
+        "end": 514,
+        "start": 493,
+        "tokens": "f86eacf5b75a2b8a8b2987e9654e0f18957b6c9a61ae8511f90abed771a823c1"
+      },
+      "previous": {
+        "end": 513,
+        "start": 493,
+        "tokens": "1fcf0abcc0d5f27cf6c423dc5aad32187fd5ff36ff814965f867a29fb13d2682"
+      },
+      "signature": "Server.Custom.Confictura.Shardfolk.CompanionParty::AskForRoom(ResidentMobile)"
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionStance.cs": {
+      "current": {
+        "end": 249,
+        "start": 230,
+        "tokens": "b93644e731da96f924e4df8dc6c32c15108fa3dd63b146a2d6a1e910ab24c241"
+      },
+      "previous": {
+        "end": 244,
+        "start": 230,
+        "tokens": "0192ac7986b83c4f35bf173fd818fde3bd77299890695291d7258d9197627a0e"
+      },
+      "signature": "Server.Custom.Confictura.Shardfolk.CompanionParty::TravelTogether(BaseCreature,BaseAI)"
+    }
+  },
+  "sameMethods": {
+    "Server.Custom.Confictura.Shardfolk.CompanionParty::Bound()": {
+      "current": {
+        "end": 150,
+        "start": 144,
+        "tokens": "135ae7fd4b6226eb79835692ffaf9ed44a84d2cb1494ec5c5dfa69158f78d8db"
+      },
+      "path": "Data/Scripts/Custom/Shardfolk/CompanionCombat.cs",
+      "previous": {
+        "end": 150,
+        "start": 144,
+        "tokens": "135ae7fd4b6226eb79835692ffaf9ed44a84d2cb1494ec5c5dfa69158f78d8db"
+      }
+    },
+    "Server.Custom.Confictura.Shardfolk.CompanionParty::ShareRemains(Mobile,Corpse)": {
+      "current": {
+        "end": 265,
+        "start": 242,
+        "tokens": "97aba4807460b5e0ea7bd627ce46e131628f016316e345fcab6b726098f7ef2d"
+      },
+      "path": "Data/Scripts/Custom/Shardfolk/CompanionGrowth.cs",
+      "previous": {
+        "end": 144,
+        "start": 121,
+        "tokens": "97aba4807460b5e0ea7bd627ce46e131628f016316e345fcab6b726098f7ef2d"
+      }
+    },
+    "Server.Custom.Confictura.Shardfolk.CompanionParty::Teaches(BaseCreature)": {
+      "current": {
+        "end": 173,
+        "start": 168,
+        "tokens": "34c6a92c688a51f523498cb90d971e73a4e9889691aa0ccfc7965954aa4ea0be"
+      },
+      "path": "Data/Scripts/Custom/Shardfolk/CompanionGrowth.cs",
+      "previous": {
+        "end": 61,
+        "start": 56,
+        "tokens": "34c6a92c688a51f523498cb90d971e73a4e9889691aa0ccfc7965954aa4ea0be"
+      }
+    },
+    "Server.Custom.Confictura.Shardfolk.CompanionParty::Uncontested(BaseCreature)": {
+      "current": {
+        "end": 199,
+        "start": 177,
+        "tokens": "143ac458b47fbe7d213abb79605826bff4ce891cc544f42ec20bd3c4e7e91503"
+      },
+      "path": "Data/Scripts/Custom/Shardfolk/CompanionCombat.cs",
+      "previous": {
+        "end": 199,
+        "start": 177,
+        "tokens": "143ac458b47fbe7d213abb79605826bff4ce891cc544f42ec20bd3c4e7e91503"
+      }
+    },
+    "Server.Custom.Confictura.Shardfolk.HuntChoice::Ordinary(BaseCreature)": {
+      "current": {
+        "end": 60,
+        "start": 49,
+        "tokens": "e22a7205566989029889f12ea2bd5468c0894e976471099ed22ee498388d2cf0"
+      },
+      "path": "Data/Scripts/Custom/Shardfolk/HuntChoice.cs",
+      "previous": {
+        "end": 60,
+        "start": 49,
+        "tokens": "e22a7205566989029889f12ea2bd5468c0894e976471099ed22ee498388d2cf0"
+      }
+    },
+    "Server.Items.Corpse::CheckLoot(Mobile,Item)": {
+      "current": {
+        "end": 1194,
+        "start": 1174,
+        "tokens": "bc1c70d8e04a3dfe801d8420df8233bbadd493ddc4deeb3143b655de403134ed"
+      },
+      "path": "Data/Scripts/Items/Misc/Bodies/Corpses/Corpse.cs",
+      "previous": {
+        "end": 1116,
+        "start": 1096,
+        "tokens": "bc1c70d8e04a3dfe801d8420df8233bbadd493ddc4deeb3143b655de403134ed"
+      }
+    },
+    "Server.Mobiles.BaseCreature::GetLootingRights(List<DamageEntry>,int)": {
+      "current": {
+        "end": 10788,
+        "start": 10681,
+        "tokens": "10fc617183aae54f9448ba72e80c6ae4a054ac9d1f0fc50c4f1490c77a36e1f0"
+      },
+      "path": "Data/Scripts/Mobiles/Base/BaseCreature.cs",
+      "previous": {
+        "end": 10782,
+        "start": 10675,
+        "tokens": "10fc617183aae54f9448ba72e80c6ae4a054ac9d1f0fc50c4f1490c77a36e1f0"
+      }
+    },
+    "Server.Mobiles.BaseCreature::OnDeath(Container)": {
+      "current": {
+        "end": 11031,
+        "start": 10796,
+        "tokens": "d8852b54b2444a916087392507032e80d06dbc5037feff07c38e7e2ccf28b674"
+      },
+      "path": "Data/Scripts/Mobiles/Base/BaseCreature.cs",
+      "previous": {
+        "end": 11025,
+        "start": 10790,
+        "tokens": "d8852b54b2444a916087392507032e80d06dbc5037feff07c38e7e2ccf28b674"
+      }
+    },
+    "Server.Mobiles.BaseSubChampion::OnDeath(Container)": {
+      "current": {
+        "end": 200,
+        "start": 187,
+        "tokens": "5422df33705d408e39f10f7af8525c99bc46abef1866d6421f6051677feea977"
+      },
+      "path": "Data/Scripts/Custom/Invasion System/Add Ins/SubChamps/BaseSubChampion.cs",
+      "previous": {
+        "end": 200,
+        "start": 187,
+        "tokens": "5422df33705d408e39f10f7af8525c99bc46abef1866d6421f6051677feea977"
+      }
+    }
+  },
+  "siteCount": 2,
+  "soloHunt": {
+    "call": "new HuntLoot(hunter, fight.m_Profile, remains, fight.m_Source.Serial);",
+    "current": {
+      "end": 224,
+      "start": 194,
+      "tokens": "d513dea90f76e8d1d9c5608508cce4033992532743677e0f542462e65323cce7"
+    },
+    "previous": {
+      "end": 179,
+      "start": 149,
+      "tokens": "8a11f1d5ab41a63dee2e783eac82b99e77fd5315ceb05505e09ff9095f961eef"
+    },
+    "signature": "Server.Custom.Confictura.Shardfolk.HuntRound::Died(Mobile,Corpse)"
+  },
+  "storyFiles": {
+    "Data/Scripts/Custom/Invasion System/Add Ins/SubChamps/BaseSubChampion.cs": {
+      "changed": [],
+      "current": "06ced069c618521f482a8e12738a549c6a3bfbf7",
+      "old": "0686bef3e6925defaf08f9489d94f763f6a88cd2d6b2e494b95eb29754968f10",
+      "sameSignatures": 5,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Invasion System/Add Ins/SubChamps/LordBlackThornBot.cs": {
+      "changed": [],
+      "current": "5ae26a9774459cbdca53a8ad9eac386384805977",
+      "old": "8bec32b595459b4267f7b1da78d9d8fa36712a72b37f636cf69ad9c8116c986a",
+      "sameSignatures": 7,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Invasion System/InvasionSite.cs": {
+      "changed": [],
+      "current": "290d10fa83747da3c3a1f8b4ca2dab5fd84cb079",
+      "old": "8e01ec80bb97e642467c638bfe348f541f0f336d204179d667b90e378d385572",
+      "sameSignatures": 8,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Invasion System/InvasionSites.cs": {
+      "changed": [],
+      "current": "4f7663e64711343958bdce403a6d569fef8ce819",
+      "old": "982107c5ab53ecb023b89e829f56af9d506c24836a4508b5e4e52d62b8b2a00e",
+      "sameSignatures": 2,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Invasion System/InvasionWave.cs": {
+      "changed": [],
+      "current": "cbc75eece889bf284d644fbd7278ed7d56bacc4d",
+      "old": "f9684b0e02b061cf518456ad416b1af84322ea33de6b33e1da46f1492eb27ef9",
+      "sameSignatures": 19,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs": {
+      "changed": [
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone.HireEntry::OnClick()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::AddHire(Mobile)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::AllowEquipFrom(Mobile)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::CalculateBaseDamage()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::CheckItemUse(Mobile,Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::CheckLift(Mobile,Item,LRReason)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::CheckNonlocalDrop(Mobile,Item,Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Cloth()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Deserialize(GenericReader)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::FinalizeClone()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::GetContextMenuEntries(Mobile,List<ContextMenuEntry>)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::GetDamageMaster(Mobile)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::GetInventoryMoveResultFor(Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::GetOwner()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::GetParentMoveResultFor(Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnBeforeDeath()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnDeath(Container)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnDeath(Server.Items.Container)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnDelete()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnDragDrop(Mobile,Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnGoldGiven(Mobile,Gold)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::OnThink()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Payday(CharacterClone)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::RestoreRaceBody()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::SayHireCost()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Serialize(GenericWriter)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::SetItemsMovableFalse(Item)",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::TreatSelf()",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::TryTrainSkill(Mobile,Item)"
+      ],
+      "current": "dd8e05c97dde224c89e93258503ec967124db9de",
+      "old": "fa207644ef51b07da2545f9170e008e1056e3272b11dbdb5cbcef12783254b99",
+      "sameSignatures": 4,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/Acquaintance.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.Acquaintance::Arrival(ResidentMobile,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.Acquaintance::Played(ResidentRecord,Mobile,int,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.Acquaintance::Priority(string)",
+        "Server.Custom.Confictura.Shardfolk.Acquaintance::Recall(ResidentMobile,Mobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.Acquaintance::Scope(string)"
+      ],
+      "current": "786ddd787a482234d815c5b78d8548d27bd32b42",
+      "old": "3bbe79359c50ff51dcf9ffd0852bf42e0e7fda9796dc96c1ea626aac0567f64f",
+      "sameSignatures": 13,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/BuilderWork.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Available(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Buy(ResidentMobile,ResidentRecord,Waypoint,DeedOffice)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::CheckMarker(TrailMark)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Claimed(ResidentMobile,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Clear(Plot,ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Contract(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Destination(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::District(ResidentMobile,ResidentRecord,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::DistrictAllows(Map,Point3D,ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Front(Map,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Home(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Interest(ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Matches(ResidentMobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::MoveIn(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Nearby(ResidentMobile,ResidentRecord,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Next(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::NpcTown(Region)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::PaidSite(ResidentRecord,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Permitted(ResidentMobile,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Raise(ResidentMobile,ResidentRecord,Plot)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::ReservedForPlayers(Map,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Title(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::TownDistance(Rectangle3D,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Verify(ResidentState)",
+        "Server.Custom.Confictura.Shardfolk.BuilderWork::Visit(ResidentMobile,ResidentRecord,Waypoint)"
+      ],
+      "current": "ba3040a1b9bee6b0c839afb61d85edb681814ab9",
+      "old": "bf8b1024ea4cafe6a43f17bf286cbe365ac6465bdfad3f29821477949ade849b",
+      "sameSignatures": 7,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionCombat.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.CompanionParty.Focus::Begin(List<CompanionParty>,Mobile,SpeechEventArgs,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Attack(BaseCreature,string,List<CompanionParty>)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::BlocksOrder(BaseCreature,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::CheckOrders()",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Closing(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::EndAttack()",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::JoinedFight(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Legal(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::LiveOrder(BaseCreature)"
+      ],
+      "current": "8fc8cde79a9a3a094a87e2504a86870d95eecc70",
+      "old": "e573e0ba807860ae0324e1482fec859fb69e94ba72ff3192bc1e7fc23e6d16c6",
+      "sameSignatures": 14,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionFormation.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.CompanionFormation::Approach(BaseAI,BaseCreature,Mobile,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionFormation::ObsidianStep(RoadGraph,ResidentMobile,Mobile,Direction,int,int,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.CompanionFormation::TakePlace(ResidentMobile,Mobile,int,int,Mobile,Point3D?)",
+        "Server.Custom.Confictura.Shardfolk.CompanionFormation::Traveling(BaseCreature,PlayerMobile)"
+      ],
+      "current": "821440d240d998e81786fa8d86adfbe1c499c8d8",
+      "old": "bf9ec9f406bae94af49432402903a71b4e02e312b1b679e961689947059e6164",
+      "sameSignatures": 14,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionGrowth.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::CanFollowThroughObsidian(ResidentMobile,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::CastingAt(Spells.Spell,Mobile,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::CompleteTip(ObeliskTip)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::ContactWith(Mobile,Mobile,BaseWeapon)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Contribution(BaseCreature,DamageEntry,int)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::CreditTitan(BaseCreature,ResidentMobile,PlayerMobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Defeated(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::EtherLeader()",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::HumanContact(Mobile,BaseCreature,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::MayFinishEther(ResidentMobile,ObeliskTip)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::OrderedAttack(Mobile,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Outgoing(Contact,DamageEntry)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::PersonalTip(PlayerMobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Raise(ResidentMobile,SkillName,int)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::TrainStat(ResidentMobile,SkillName,double)"
+      ],
+      "current": "2c57b0effb61ccd9f65b8b2cf268cc42a6b4777e",
+      "old": "c123d669fa38b9c7e87451d23d0f51a6465c992dbf316b800333c302d98f7d68",
+      "sameSignatures": 8,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionParty.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::AskForRoom(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Employed(Mobile,BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Entries(Mobile,BaseCreature,List<ContextMenuEntry>)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Guide(CharacterClone)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Join(Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Left(Party,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Refusal(Mobile,Mobile,Mobile,Party,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Request(Mobile,Mobile)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::SameIdentity()"
+      ],
+      "current": "872a62e3f8ea161d826baaeb3e5544d433c6c1b2",
+      "old": "c71b968c20cdff0f78e2904e3fbf7ff2ee07f782d350207f9a6b062aed1947ec",
+      "sameSignatures": 20,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/CompanionStance.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::DoubleOpponent(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::GuardTarget(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Interested(BaseCreature,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::PatrolOrder(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Scan()",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::SetStance(Instruction,SpeechEventArgs,string,bool)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::TravelTogether(BaseCreature,BaseAI)",
+        "Server.Custom.Confictura.Shardfolk.CompanionParty::Watches(BaseCreature)"
+      ],
+      "current": "ce7780ce624da1de373df49ccc3a50e83ba68b5e",
+      "old": "3fa1a54cb37fa3d1d15dba6cdbf5e5bbc394757ba25470ba299860921b797293",
+      "sameSignatures": 5,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/DailyLife.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.DailyLife.FieldReach::Current(ResidentMobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.FieldReach::Index(Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.FieldReach::MayReach(Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.MissedVisit::Current(ResidentMobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.MissedVisit::Matches(Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.Outing::EndComparison()",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.Outing::Missed(Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.Outing::Passed(Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife.Outing::TryAnotherVisit(ResidentMobile,Waypoint,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Advance(ResidentMobile,ResidentRecord,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Alternate(ResidentMobile,ResidentRecord,Outing,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::AtShare(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::AtWork(ResidentMobile,ResidentRecord,Waypoint,Point3D,SiteUse,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::BankOpening(ResidentMobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::BankRoad(ResidentMobile,ResidentRecord,Outing,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CanHearBow(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CanStandBeside(ResidentMobile,Waypoint,FieldReach)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CanWait(Mobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::ChargeCivic(Mobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CivicSlot(Mobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CompareCounter(ResidentMobile,ResidentRecord,Outing,DateTime,WorkRoute.Need,Server.Mobiles.BaseVendor,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::ConsiderMarketTrip(ResidentMobile,ResidentRecord,Outing,DateTime,bool,Server.Mobiles.BaseVendor,double)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CrowdedBankRoad(ResidentMobile,long,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Current(ResidentRecord,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::CurrentOuting(ResidentMobile,ResidentRecord,int,Shift,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::ExactWork(WorkRoute.Need)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::FieldBoundary(ResidentMobile,ResidentRecord,long,Point3D,RoadGraph.Search,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::FieldMiss(ResidentMobile,ResidentRecord,long,Point3D,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::FinishOuting(ResidentMobile,ResidentRecord,string)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Gathering(ResidentMobile,long,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::HasApproach(RoadGraph.Search,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::HoldCivic(Mobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::LeaveEncounter(ResidentMobile,ResidentRecord,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::ListedStock(ResidentMobile,ResidentEconomy.PublicOffer)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::MissedHost(ResidentMobile,long,Point3D,RoadGraph.Search,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::MissedWorkSpot(ResidentMobile,long,Point3D,RoadGraph.Search,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::MissingTool(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::MovedShopkeeper(ResidentMobile,ResidentRecord,Waypoint,Point3D,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::NextMatch(ResidentMobile,ResidentRecord,Outing,WorkRoute.Need,SiteUse,int,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::NextSite(ResidentMobile,Outing,WorkRoute.Need,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Notice(ResidentMobile,string,string)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::OpenSkills(ResidentMobile,ResidentRecord,bool)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::OptionalVisit(ResidentMobile,long,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::OtherResource(ResidentMobile,ResidentRecord,Point3D,RoadGraph.Search,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Plan(ResidentMobile,ResidentRecord,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Plan(ResidentMobile,ResidentRecord,DateTime,bool,bool)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Prepare(ResidentMobile,ResidentRecord,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::QuietReply(ResidentMobile,ResidentRecord,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::QuietTurn(ResidentMobile,ResidentRecord,Outing,DateTime,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Reflection(string)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::RememberMiss(ResidentMobile,Outing,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::RequestPassage(ResidentMobile,ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::RequestRoom(ResidentMobile,ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::RequestedTool(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::SeekingMaterials(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Slice(bool)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::SoldStock(ResidentMobile,ResidentEconomy.PublicOffer)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::StartingPair(ResidentRecord,bool,SkillName,SkillName)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::StartingSkill(ResidentMobile,SkillName,SkillName,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Stop(ResidentMobile,ResidentRecord,Shift,Outing,Locality,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Stop(ResidentRecord,Shift,Outing,Locality)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::SupplyPoints(Skills,Skill,int,int,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Survey(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::ToolCounter(WorkRoute.Need)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::UpgradeSkills(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::UsableResource(ResidentMobile,ResidentRecord,Outing,Point3D,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::UseBankDoor(ResidentMobile,ResidentRecord,Outing,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::UsedStation(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Venue(string)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::VisitMarket(ResidentMobile,ResidentRecord,Outing,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::VisitOrder(ResidentRecord,int,DateTime,int,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Wait(ResidentRecord,DateTime,int)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::WalkingToShop(ResidentMobile,long,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::WorkCenter(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.DailyLife::Workplace(ResidentRecord,Shift,bool)"
+      ],
+      "current": "9964cf551a98ac5175fef9f36546fe7f04b49c81",
+      "old": "95fbbbfd96c8207f4122097bfe5e755c150c9207f1c0a10cc30871ac42397a12",
+      "sameSignatures": 12,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/DialogueProvider.cs": {
+      "changed": [],
+      "current": "30118da0dbf06701700082fc4975657c139a06bc",
+      "old": "0184a196d77ab7071b10c423144e4c860e3ea4953836a637210f0fcb876a1a56",
+      "sameSignatures": 14,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Shardfolk/DungeonRoad.cs": {
+      "changed": [],
+      "current": "6ab17877b381d1cc59819e66859e5188c5c1c755",
+      "old": "60511a131d21591228cc1cd234c61e37c1e8a54692c755edf173e7967918fd80",
+      "sameSignatures": 11,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Shardfolk/HuntChoice.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.HuntChoice::Dormant(ResidentMobile,BaseCreature,DungeonRoad)",
+        "Server.Custom.Confictura.Shardfolk.HuntChoice::Nearest(ResidentMobile,DungeonRoad)",
+        "Server.Custom.Confictura.Shardfolk.HuntChoice::Nearest(ResidentMobile,DungeonRoad,bool)",
+        "Server.Custom.Confictura.Shardfolk.HuntChoice::Progress(Point3D,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.HuntChoice::ScoutStep(ResidentMobile,ResidentRecord,DungeonRoad,DateTime)"
+      ],
+      "current": "c853ec519d312fd664c9a6fcd64ffa8d763cab8b",
+      "old": "90ab1769cc8b2f0432de20af388774cfe82fa64ad6f535330a0646d744e5b708",
+      "sameSignatures": 8,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/HuntRound.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Allows()",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Died(Mobile,Corpse)",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Engaged(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Gather()",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::RestoreDormancy(BaseCreature)",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Start(ResidentMobile,ResidentRecord,DungeonRoad)",
+        "Server.Custom.Confictura.Shardfolk.HuntRound::Start(ResidentMobile,ResidentRecord,DungeonRoad,bool)"
+      ],
+      "current": "24cd80f84b1d501fb96d45aaf3bc5efec1ea6fc2",
+      "old": "ec3f13a54938a43ad81a570fddad3fa5a38ac41e0866a52ce72cda935ba7034b",
+      "sameSignatures": 10,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/LocalTalk.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.LocalTalk.CompanionReply::Close(bool)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk.CompanionReply::Finish()",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Begin(SpeechEventArgs,Mobile,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Begin(SpeechEventArgs,Mobile,DateTime,Pause)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::ContinueNow(Pause,Voice,Topic)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Deliver(Mobile,Mobile,Voice,Topic,string,DateTime,int,string,bool)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Deliver(Pause,Voice,Topic,string,DateTime,int,string,bool,bool)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Heard(SpeechEventArgs)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Listen(SpeechEventArgs)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Profession(ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Question(string)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Reply(Mobile,Mobile,Voice,Topic,DateTime)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Reply(Mobile,Mobile,Voice,Topic,DateTime,bool)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::Speak(Mobile,string,bool)",
+        "Server.Custom.Confictura.Shardfolk.LocalTalk::WorkingDay(ResidentRecord,DailyLife.Shift)"
+      ],
+      "current": "2963d544a7689b6cf34aa1d0e787d45a4b24e495",
+      "old": "3cd365ace2af2df7d800a1893e7f10ce2a4428177968d710292699bad73c6084",
+      "sameSignatures": 26,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/ResidentDefense.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense.RetreatLine::Current(ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense.RetreatLine::Solo(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense::FleeStep(ResidentMobile,Mobile,RetreatLine)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense::FollowRetreat(ResidentMobile,RetreatLine,DateTime,bool)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense::React(ResidentMobile,DateTime,DateTime,RetreatLine,bool)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense::React(ResidentMobile,DateTime,DateTime,bool)",
+        "Server.Custom.Confictura.Shardfolk.ResidentDefense::TryLeave(ResidentMobile,RetreatLine)"
+      ],
+      "current": "8959466292e00e0b7d1d0251e57ce6130df476df",
+      "old": "9045971e1f48f59bf26e2ccaf5d1cd33347815d04abcfa8ceeeb7f3879211f0a",
+      "sameSignatures": 19,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/ResidentLoss.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.ResidentLoss::Death(ResidentMobile,ResidentRecord,Container)",
+        "Server.Custom.Confictura.Shardfolk.ResidentLoss::Returned(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.ResidentLoss::Schedule(ResidentMobile,ResidentRecord)"
+      ],
+      "current": "75246d84502ae2e4a82cb8a7f773b7349c8cb6ca",
+      "old": "e8218b00d451b9de308dd848bc6ff1f698959271501b5f7da64d47dccae7c1ad",
+      "sameSignatures": 7,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::Deserialize(GenericReader)",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::DressGhost()",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::MarkDeath(ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::RaiseAt(DoubleTombstone,Mobile,int)",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::ReleaseMemorial()",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::Resurrect()",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::ReturnFromDeath()",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::Serialize(GenericWriter)",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::StaffResurrect(Mobile)"
+      ],
+      "current": "b6264dd4cf19aed2a15388874d44c48583ae0b1b",
+      "old": "928b2bbfd317d3c80acab76bb3a88fbcf705e354405efdadb70be860db342323",
+      "sameSignatures": 18,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/ResidentPortal.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.ResidentPortal::Allowed(Crossing,ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.ResidentPortal::Approach(Crossing,ResidentMobile,Point3D)",
+        "Server.Custom.Confictura.Shardfolk.ResidentPortal::Touches(Crossing,int)",
+        "Server.Custom.Confictura.Shardfolk.ResidentPortal::Transfer(Crossing,ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.ResidentPortal::ValidHeight(Crossing,Point3D)"
+      ],
+      "current": "f497647de8622b4b033b084e1de739acbe67d48d",
+      "old": "cdf0b2c32ff0f5f34e64bf0533babcf9df3a0872dc8205513bef528e822e6edb",
+      "sameSignatures": 7,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/RoadDanger.cs": {
+      "changed": [],
+      "current": "b9f5aecd47a4825bd3e6f3f315bb5cf19c98f0d2",
+      "old": "ab7bf53acece67c502b12d133ae8ba5e6ee7adc079ee457d1bd945fb95f7eeb6",
+      "sameSignatures": 7,
+      "sameSource": true
+    },
+    "Data/Scripts/Custom/Shardfolk/StallOrder.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.StallOrder::Current(Mobile,int)",
+        "Server.Custom.Confictura.Shardfolk.StallOrder::Purchase(Mobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.StallOrder::Tax(PlayerVendor,int,int)"
+      ],
+      "current": "efa14baf72a7ef5289e3713caa1a409c36c8bd60",
+      "old": "7e395c71c7f7b582f6306b9c0202682ddbb5dbfa64544f9f05ffa2c943f6ded3",
+      "sameSignatures": 6,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/TownTrade.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.TownTrade::AtBank(ResidentMobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::AtCounter(ResidentMobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Bank(ResidentMobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::BankDue(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Buy(ResidentMobile,ResidentRecord,Waypoint,GenericBuyInfo,int,Deal)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Buy(ResidentMobile,ResidentRecord,Waypoint,GenericBuyInfo,int,Deal,bool)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::ChooseTool(ResidentMobile,ResidentRecord,bool)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::CollectOutput(ResidentMobile,ResidentRecord,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Collectible(ResidentMobile,ResidentRecord,WorkLot)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::CollectionDue(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Customer(ResidentMobile,Waypoint,bool)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Estimate(BaseVendor,ResidentMobile,Item)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::MoveStock(ResidentMobile,ResidentRecord,Item,Container)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Offer(BaseVendor,Mobile,Item,int)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Present(ResidentMobile,Waypoint)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Proceeds(ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Quote(BaseVendor,Mobile,Item,int)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::Sell(ResidentMobile,ResidentRecord,Waypoint,Item,int)",
+        "Server.Custom.Confictura.Shardfolk.TownTrade::StoreOutput(ResidentMobile,ResidentRecord,Waypoint)"
+      ],
+      "current": "ea6eba52377a4440090cfb0fb96822714470d3d9",
+      "old": "869a5d6712fef138aad52d7e32e4e15e7ce6f64a07677d9372ff1a4fa83c811b",
+      "sameSignatures": 9,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/WorkGear.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Available(ResidentMobile,Item,bool?)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::CanSwing(ResidentMobile,BaseWeapon)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Ceiling(Type,Type[],WorkRoute.Need)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::FindTool(ResidentMobile,Type[],bool?)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::ForWork(ResidentMobile,ResidentRecord,WorkRoute.Need,Type,int)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Lowest(GenericBuyInfo[],ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Missing(ResidentMobile,ResidentRecord,WorkRoute.Need)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Payment(ResidentRecord,Item)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::ReadyTool(ResidentMobile,Item)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::ReadyTool(ResidentMobile,Item,bool)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Replacement(ResidentRecord,Item)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Suitable(ResidentMobile,ResidentRecord,WorkRoute.Need,Item,int)",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Tool(ResidentMobile,Type[])",
+        "Server.Custom.Confictura.Shardfolk.WorkGear::Uses(Item)"
+      ],
+      "current": "a220a2dbcaa63fd49f998a4fd27e63f32e30b2d2",
+      "old": "180b5d44f5439c8c63639850d94fb89ef749a8d6b5069b5f2908165dca3e012b",
+      "sameSignatures": 3,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs": {
+      "changed": [
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders.DeclinedLesson::SameTrip(ResidentMobile,ResidentRecord,BaseVendor)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders.MetalSupply::Inspect(ResidentMobile,Point3D,WorkRoute.Need)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders.Order::CommercialRank(double)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders.QuoteBook::Bid(Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Alternative(ResidentMobile,ResidentRecord,BaseVendor,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Assess(ResidentMobile,ResidentRecord,Order,int,int,Deal,bool)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::BestBatch(ResidentMobile,ResidentRecord,Order,List<BaseVendor>,Type,int,int,bool,SettlementRecord,WorkLot,bool,BaseVendor,double)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Buy(ResidentMobile,ResidentRecord,Waypoint,BaseVendor)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::CanLearn(ResidentMobile,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Catalogue(CraftSystem)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::CompareParcel(ResidentMobile,ResidentRecord,Type,int,int,BaseVendor,double)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ForIron(ResidentMobile,ResidentRecord,Order,int,int)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ForParcel(ResidentMobile,ResidentRecord,Type,int,int,List<BaseVendor>,bool,BaseVendor,double)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ForParcel(ResidentMobile,ResidentRecord,VendorItem,List<BaseVendor>)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::HasRoom(Skills,Skill)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::InPack(Container,Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Inputs(ResidentMobile,ResidentRecord,BaseVendor,GenericBuyInfo,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Lesson(ResidentMobile,ResidentRecord,Order,Type,int,int,bool)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Line(BaseVendor,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ListedInput(WorkLot,Item,SettlementRecord)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Margin(ResidentMobile,ResidentRecord,Order,int,List<BaseVendor>)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Margin(ResidentMobile,ResidentRecord,VendorItem,List<BaseVendor>)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::MatchPaidInput(ResidentMobile,ResidentRecord,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Material(Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::MaterialLot(ResidentMobile,ResidentRecord,WorkLot)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Materials(ResidentMobile,ResidentRecord,Order,int,int,Deal)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::NeedsInputs(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Next(ResidentMobile,ResidentRecord,int)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::OpenBook(BaseVendor,ResidentMobile)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Ordinary(CraftSystem,CraftItem)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::PaysForMaterials(ResidentMobile,ResidentRecord,Order,int)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::PlainBid(BaseVendor,ResidentMobile,Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::PlainMaterial(Item)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Plan(ResidentMobile,CraftSystem,TownTrade.ShoppingList,Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::PracticeLine(ResidentMobile,ResidentRecord,BaseVendor,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ReadyStock(ResidentMobile,ResidentRecord,Order)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Received(ResidentMobile,Order,Item)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Reconsider(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Select(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Sells(ResidentMobile,ResidentRecord,BaseVendor,bool)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ShelfGain(ResidentMobile,ResidentRecord,BaseVendor,List<BaseVendor>)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ToolIndex(Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::ToolReference(Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::Unsold(ResidentMobile,ResidentRecord,Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::UseStock(ResidentMobile,ResidentRecord)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::WorkTool(Type)",
+        "Server.Custom.Confictura.Shardfolk.WorkshopOrders::WorkTools()"
+      ],
+      "current": "57b74333117ba4f7733f434b1eb5c4deb21930f6",
+      "old": "649e18975ded1bd9e2f01783ff0ea1a6284e0b37ae6c6acb0e9739076302e3eb",
+      "sameSignatures": 1,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/ThirdParty/OmniAI/OmniAI Core.cs": {
+      "changed": [
+        "Server.Mobiles.OmniAI::DoActionCombat()",
+        "Server.Mobiles.OmniAI::Obey()",
+        "Server.Mobiles.OmniAI::Think()",
+        "Server.Mobiles.OmniAI::ThinkDouble(CharacterClone)"
+      ],
+      "current": "1795b1aac9dfeb8e187b4cd22372c5db05d20842",
+      "old": "e62143bcbc07f57dd05fe2c4474ede4bfad964e4d76ca185813a6eadd2c7f9ea",
+      "sameSignatures": 18,
+      "sameSource": false
+    },
+    "Data/Scripts/Custom/XMLSpawner/XmlQuest/XmlQuest.cs": {
+      "changed": [],
+      "current": "6d66de1b4f73493f1b75194e21c83f9c645703b2",
+      "old": "517996774e4ee18a3bc08181744b89f78b8fb5192d5bfc0c6ad4eece852a0ca4",
+      "sameSignatures": 38,
+      "sameSource": true
+    },
+    "Data/Scripts/Items/Misc/Bodies/Corpses/Corpse.cs": {
+      "changed": [
+        "Server.Items.Corpse.InternalTimer::OnTick()",
+        "Server.Items.Corpse::BeginDecay(TimeSpan)",
+        "Server.Items.Corpse::ClaimIfEmpty()",
+        "Server.Items.Corpse::Deserialize(GenericReader)",
+        "Server.Items.Corpse::IdentifyOwner()",
+        "Server.Items.Corpse::Mobile_CreateCorpseHandler(Mobile,HairInfo,FacialHairInfo,List<Item>,List<Item>)",
+        "Server.Items.Corpse::OnAfterDelete()",
+        "Server.Items.Corpse::OnItemAdded(Item)",
+        "Server.Items.Corpse::OnItemBounceCleared(Item)",
+        "Server.Items.Corpse::OnItemLifted(Mobile,Item)",
+        "Server.Items.Corpse::Open(Mobile,bool)",
+        "Server.Items.Corpse::StopDecay()"
+      ],
+      "current": "807d0bd4ac4e5438cbd6077e24cd97f57f932b44",
+      "old": "be7295505911b0b35aaa2b288a820ca2e336eae3e56bbc6578abe43ac52d58ea",
+      "sameSignatures": 31,
+      "sameSource": false
+    },
+    "Data/Scripts/Items/Weapons/BaseWeapon.cs": {
+      "changed": [],
+      "current": "e84788050827f8cad98ad0eec371f587922f12f9",
+      "old": "d80e0ae4a739f3d4af5cff0b2ce0560db3f590dfd08dde2ba9c510bedcd1f554",
+      "sameSignatures": 83,
+      "sameSource": true
+    },
+    "Data/Scripts/Magic/Base/SpellHelper.cs": {
+      "changed": [
+        "Server.Spells.SpellHelper.SpellDamageTimerAOS::OnTick()",
+        "Server.Spells.SpellHelper::Damage(Spell,TimeSpan,Mobile,Mobile,double)",
+        "Server.Spells.SpellHelper::Damage(Spell,TimeSpan,Mobile,Mobile,double,int,int,int,int,int,DFAlgorithm)"
+      ],
+      "current": "216a64e5688068fe69f7b4e50b3e8f2883cf5c2d",
+      "old": "b1b784f5be9ef04186cb3bc7d84eaab1374c3d2fb1b26b12bff75abab2a3ae78",
+      "sameSignatures": 81,
+      "sameSource": false
+    },
+    "Data/Scripts/Mobiles/Base/BaseCreature.cs": {
+      "changed": [
+        "Server.Mobiles.BaseCreature::OnDamage(int,Mobile,bool)",
+        "Server.Mobiles.BaseCreature::RegisterDamage(int,Mobile)",
+        "Server.Mobiles.BaseCreature::SetControlMaster(Mobile)"
+      ],
+      "current": "a21ea4e87b30405e732d585fa9a4f8fbb90b7068",
+      "old": "371752d6c79d897e40f12374041bf87e0bddce63e2886f47944b8e7021c78257",
+      "sameSignatures": 233,
+      "sameSource": false
+    },
+    "Data/Scripts/Mobiles/Base/BaseHealer.cs": {
+      "changed": [
+        "Server.Mobiles.BaseHealer::OfferResurrection(Mobile)"
+      ],
+      "current": "5b7703b5a50bda9a2e317173ae30db2e82c3fa09",
+      "old": "38109fcecbb23af8aa4b316c698868f8cd22d52e3a0b31cd24359e69c8c193af",
+      "sameSignatures": 11,
+      "sameSource": false
+    },
+    "Data/Scripts/Mobiles/Base/Behavior.cs": {
+      "changed": [
+        "Server.Mobiles.BaseAI.AITimer::OnTick()",
+        "Server.Mobiles.BaseAI.TransferItem::AllowSecureTrade(Mobile,Mobile,Mobile,bool)",
+        "Server.Mobiles.BaseAI.TransferItem::OnSecureTrade(Mobile,Mobile,Mobile,bool)",
+        "Server.Mobiles.BaseAI::BeginPickTarget(Mobile,OrderType)",
+        "Server.Mobiles.BaseAI::DoOrderTransfer()",
+        "Server.Mobiles.BaseAI::EndPickTarget(Mobile,Mobile,OrderType)",
+        "Server.Mobiles.BaseAI::GetContextMenuEntries(Mobile,List<ContextMenuEntry>)",
+        "Server.Mobiles.BaseAI::RefuseDoubleTransfer(Mobile,OrderType)"
+      ],
+      "current": "8b54834bb51b1363fac121d48632c940baa6a998",
+      "old": "f761892c9eb8f8f4a9863465eb6e6902887a6b353272048ed92a39a08c887e2c",
+      "sameSignatures": 178,
+      "sameSource": false
+    },
+    "Data/Scripts/Mobiles/Base/PlayerMobile.cs": {
+      "changed": [
+        "Server.Mobiles.PlayerMobile::Attack(Mobile)",
+        "Server.Mobiles.PlayerMobile::ForConversion(Serial)",
+        "Server.Mobiles.PlayerMobile::InitializePlayerDefaults()",
+        "Server.Mobiles.PlayerMobile::OnAfterDelete()",
+        "Server.Mobiles.PlayerMobile::OnBeforeDeath()",
+        "Server.Mobiles.PlayerMobile::OnDeath(Container)"
+      ],
+      "current": "3dd64be9770d005d9075f2b58595ada38ca9fa61",
+      "old": "d4dcb5d7e3bf2e6c5148454f416f11866a47497136650b4b0d3affcef08be002",
+      "sameSignatures": 154,
+      "sameSource": false
+    },
+    "Data/Scripts/Mobiles/Civilized/TownGuards.cs": {
+      "changed": [],
+      "current": "1afc5ee912e6bd7aceb83682847ed62c29d54ed0",
+      "old": "43ba3108094138ede7e85b80888cfced94ae780e76ece3a9d19e97799e4846a7",
+      "sameSignatures": 9,
+      "sameSource": true
+    },
+    "Data/Scripts/System/Misc/Notoriety.cs": {
+      "changed": [
+        "Server.Misc.NotorietyHandlers::AllowBeneficial(Mobile,Mobile,bool)",
+        "Server.Misc.NotorietyHandlers::AllowsPaidSupport(Server.Custom.Confictura.Shardfolk.ResidentMobile,PlayerMobile)",
+        "Server.Misc.NotorietyHandlers::Mobile_AllowBeneficial(Mobile,Mobile)"
+      ],
+      "current": "99f70863d0c64db0f198ce1225c25cbec3df16be",
+      "old": "40301c13141a648d9e9f3aa9a2ef2708648f34b5ca68a175fae5a543c85ea482",
+      "sameSignatures": 15,
+      "sameSource": false
+    },
+    "Data/Scripts/System/Misc/Party.cs": {
+      "changed": [],
+      "current": "991b04629bdada352d6b4585a587f6ca7234ab81",
+      "old": "b6fbe8b9a55065659d4732ba818e206152e0b5e811f1c6a345696d8c353af80d",
+      "sameSignatures": 51,
+      "sameSource": true
+    },
+    "Data/Scripts/System/Regions/GuardedRegion.cs": {
+      "changed": [],
+      "current": "c88af6ca3c04ab18d32935c3638625abe9eb6e1c",
+      "old": "c66a269a0b9c0cbd8097a3040b67f98d20d0cb1195f274be3abf9a7174072a1d",
+      "sameSignatures": 24,
+      "sameSource": true
+    },
+    "Data/System/Source/Mobile.cs": {
+      "changed": [],
+      "current": "729eb54bccb066d323f7e5611b4e42aca1b66fe3",
+      "old": "0a6b9535e25d44cb9f59f79a019cf023c73f2389fd02cfb239a483410f7a45b1",
+      "sameSignatures": 459,
+      "sameSource": true
+    }
+  },
+  "street": {
+    "inherited": {
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/BaseAssembly.cs": "366fbe618a6422e3589bd56eb408b32d7a94f169",
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/IronDragon.cs": "ce8e44f454a750b683564cf5d6e94601bc5a7d9a",
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/MechGargoyle.cs": "8be50acd5ca22cacebc14aee9468ef6098f86ab4",
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/MetalDaemon.cs": "aeebaede0f8e65bf3e44efa1ffcb5a5e8f5b2607",
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/Overseer.cs": "b2413b967fc1be016cc1d03e52aeeb54c04fd801",
+      "Data/Scripts/Custom/Invasion System/Add Ins/Metal Assemblies/ASSEMBLY/runicGolem.cs": "de752c68b6f053bc4a6ca81213e0781d48448cb7"
+    },
+    "orders": {
+      "IronDragon": 5,
+      "LordBlackThornBot": 1,
+      "MechGargoyle": 15,
+      "MetalDaemon": 6,
+      "Overseer": 36,
+      "RunicGolemInvader": 6
+    },
+    "recordedDeaths": false,
+    "source": "InvasionSites.cs settlement 14"
+  },
+  "toRevision": "02fa15b47139611cee7b8307c40b00960ac4f925"
+}
