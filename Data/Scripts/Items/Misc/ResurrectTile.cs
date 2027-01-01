@@ -28,29 +28,16 @@ namespace Server.Items
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
             // OnMoveOver runs before the destination region can refuse the step.
-            if (!(m is PlayerMobile) || m.Deleted || m.Alive || Deleted || Parent != null ||
-                Map == null || Map == Map.Internal || m.Map != Map || m.X != X || m.Y != Y ||
-                oldLocation == m.Location ||
-                (m.Z != Z && (Z + ItemData.Height <= m.Z || m.Z + 15 <= Z)) ||
-                !Map.CanFit(m.Location, 16, false, false))
+            if (!ResurrectionTarget.Subject(m) || m.Alive || m.Deleted || m.Map != Map ||
+                m.X != X || m.Y != Y || oldLocation == m.Location)
                 return;
 
-            if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+            Server.Misc.Death.MovementAid(m, delegate
             {
-                Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                    (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
-                return;
-            }
-
-            m.Resurrect();
-            if (m.Deleted || !m.Alive)
-                return;
-
-            m.PlaySound(0x214);
-            m.FixedEffect(0x376A, 10, 16);
-            Server.Misc.Death.Penalty(m, false);
-            m.Hidden = true;
-            m.SendMessage("The aura here has brought you back from the dead.");
+                return !Deleted && Parent == null && Map != null && Map != Map.Internal && m.Map == Map &&
+                    m.X == X && m.Y == Y && (m.Z == Z || (Z + ItemData.Height > m.Z && m.Z + 15 > Z)) &&
+                    ResurrectionTarget.Fits(m, null);
+            }, "The aura here has brought you back from the dead.");
         }
 
         public override bool OnMoveOver(Mobile m)

@@ -127,7 +127,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             m_Until = new DateTime(profile.ReturnUtc, DateTimeKind.Utc);
         }
 
-        private Mobile Subject
+        internal Mobile Subject
         {
             get { return (Mobile)m_Resident ?? m_Body; }
         }

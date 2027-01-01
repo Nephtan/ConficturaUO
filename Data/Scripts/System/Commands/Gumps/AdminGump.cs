@@ -4312,7 +4312,7 @@ namespace Server.Gumps
                         }
                         case 13: // Resurrect from the selected character's information page.
                         {
-                            if (!Server.Misc.Death.TryStaffResurrect(m, false))
+                            if (!Server.Misc.Death.TryStaffResurrect(m, false, from))
                             {
                                 notice = m.Alive ? "They are already alive." : "They could not be resurrected.";
                                 break;
@@ -4325,7 +4325,7 @@ namespace Server.Gumps
                                 CommandLogging.Format(from),
                                 CommandLogging.Format(m)
                             );
-                            notice = "They have been resurrected.";
+                            notice = m.Alive ? "They have been resurrected." : "Resurrection offered.";
                             break;
                         }
                         case 14:

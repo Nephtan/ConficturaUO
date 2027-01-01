@@ -701,17 +701,10 @@ namespace Server.Commands.Generic
                 {
                     if (m_From == m_Mobile || m_From.AccessLevel > m_Mobile.AccessLevel)
                     {
-                        if (m_Mobile is Server.Custom.Confictura.Shardfolk.ResidentMobile)
-                        {
-                            if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                                (Server.Custom.Confictura.Shardfolk.ResidentMobile)m_Mobile, m_From))
-                                m_From.SendMessage("The resident could not be resurrected.");
-                        }
-                        else
-                        {
-                            if (!Server.Misc.Death.TryStaffResurrect(m_Mobile, true))
-                                m_From.SendMessage(m_Mobile.Alive ? "They are already alive." : "They could not be resurrected.");
-                        }
+                        if (!Server.Misc.Death.TryStaffResurrect(m_Mobile, true, m_From))
+                            m_From.SendMessage(m_Mobile.Alive ? "They are already alive." : "They could not be resurrected.");
+                        else if (!m_Mobile.Alive)
+                            m_From.SendMessage("Resurrection offered.");
                     }
 
                     m_From.SendGump(

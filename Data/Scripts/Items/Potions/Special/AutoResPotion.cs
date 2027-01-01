@@ -179,14 +179,15 @@ namespace Server.Items
             if (owner.Alive || !owner.Player || owner.Corpse != corpse)
                 return;
 
-            owner.Resurrect();
-            if (owner.Deleted || !owner.Alive)
-            {
-                if (!owner.Deleted)
-                    owner.SendMessage("Your Potion of Rebirth could not revive you. Double-click it again once alive.");
-                return;
-            }
+            if (!Server.Gumps.ResurrectGump.Offer(owner,
+                "Your Potion of Rebirth is ready. A charge is spent only if you accept its help and return to life.",
+                delegate { return !Deleted && m_Charges > 0 && owner.Backpack != null && IsChildOf(owner.Backpack); },
+                delegate { Complete(owner); }))
+                owner.SendMessage("Your Potion of Rebirth is unspent. Double-click it again once alive.");
+        }
 
+        private void Complete(PlayerMobile owner)
+        {
             owner.SendMessage(
                 "You died under the watch of the spirits, they have offered you another chance at life."
             );
@@ -202,7 +203,7 @@ namespace Server.Items
         {
             base.AddNameProperties(list);
             list.Add(1070722, "Drink Anytime Before Death");
-            list.Add(1049644, "One attempt after 30 seconds. Double-click again if unused.");
+            list.Add(1049644, "One offer after 30 seconds. Double-click again if unused.");
         }
 
         public override void Serialize(GenericWriter writer)

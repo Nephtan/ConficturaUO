@@ -76,7 +76,7 @@ namespace Server.Commands.Generic
                 }
                 case ObjectTypes.Mobiles:
                 {
-                    if (!(targeted is Mobile))
+                    if (!(targeted is Mobile) && !KillCommand.AcceptsSite(command, targeted))
                     {
                         from.SendMessage("This command only works on mobiles.");
                         return;

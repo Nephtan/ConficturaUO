@@ -887,24 +887,92 @@ namespace Server.Misc
 
     class Death
     {
-        // Staff aid never charges a player. A late window or a regional refusal
-        // must not trigger the success effects or change an already living character.
-        internal static bool TryStaffResurrect(Mobile patient, bool showEffect)
+        // The target command and staff menus can offer aid, never force a player's return.
+        internal static bool TryStaffResurrect(Mobile patient, bool showEffect, Mobile staff, Corpse selected = null)
         {
-            if (patient == null || patient.Deleted || patient.Alive)
+            if (patient == null || patient.Deleted || patient.Alive || staff == null || staff.Deleted ||
+                staff.AccessLevel < AccessLevel.GameMaster || (staff != patient && staff.AccessLevel <= patient.AccessLevel))
                 return false;
 
-            patient.Resurrect();
-            if (patient.Deleted || !patient.Alive)
-                return false;
-
-            if (showEffect)
+            Action effect = delegate
             {
-                patient.PlaySound(0x214);
-                patient.FixedEffect(0x376A, 10, 16);
+                if (showEffect)
+                {
+                    patient.PlaySound(0x214);
+                    patient.FixedEffect(0x376A, 10, 16);
+                }
+            };
+
+            if (patient is PlayerMobile && patient.Player)
+            {
+                NetState session = staff.NetState;
+                return ResurrectGump.Offer(patient, selected == null ?
+                    "A member of staff offers to revive you. Choose where to rise or stay a ghost." :
+                    "A member of staff offers aid at your body. You can rise there or stay a ghost.",
+                    delegate
+                    {
+                        return session != null && session.Running && staff.NetState == session && !staff.Deleted &&
+                            staff.AccessLevel >= AccessLevel.GameMaster &&
+                            (staff == patient || staff.AccessLevel > patient.AccessLevel);
+                    }, effect, selected);
             }
 
+            Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                patient as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (resident != null)
+                return Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(resident, staff);
+
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
+                patient as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            if (copy != null && copy.Fallen)
+            {
+                if (!copy.RaiseAt(copy.Memorial))
+                    return false;
+            }
+            else
+                patient.Resurrect();
+
+            if (patient.Deleted || !patient.Alive)
+                return false;
+            effect();
             return true;
+        }
+
+        internal static void MovementAid(Mobile patient, Func<bool> eligible, string message)
+        {
+            if (!eligible())
+                return;
+            Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                patient as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (resident != null)
+            {
+                Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(resident);
+                return;
+            }
+
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
+                patient as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            if (copy != null)
+            {
+                if (copy.Fallen && copy.RaiseAt(copy.Memorial))
+                {
+                    copy.PlaySound(0x214);
+                    copy.FixedEffect(0x376A, 10, 16);
+                    Penalty(copy, false);
+                }
+                return;
+            }
+
+            if (patient.Player && !patient.HasGump(typeof(ResurrectGump)))
+                ResurrectGump.Offer(patient, "The magic here offers you another chance at life. Stay close while deciding.",
+                    eligible, delegate
+                    {
+                        patient.PlaySound(0x214);
+                        patient.FixedEffect(0x376A, 10, 16);
+                        Penalty(patient, false);
+                        patient.Hidden = true;
+                        patient.SendMessage(message);
+                    });
         }
 
         internal static bool HasImmediatePenalty(Mobile from)

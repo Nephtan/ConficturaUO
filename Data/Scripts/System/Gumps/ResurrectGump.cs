@@ -21,6 +21,10 @@ namespace Server.Gumps
         private readonly RevivalChoice m_Choice;
         private readonly int m_Range;
         private readonly Corpse m_Selected;
+        private readonly Func<bool> m_Eligible;
+        private readonly Action m_Completed;
+        private readonly string m_Invitation;
+        private bool m_Replied;
         private Mobile m_Healer;
         private int m_Price;
         private bool m_FromSacrifice;
@@ -62,7 +66,24 @@ namespace Server.Gumps
             m_HitsScalar = hitsScalar;
         }
 
-        internal ResurrectGump(Mobile owner, Mobile healer, int range, Corpse selected)
+        // Staff, movement and personal protection have different success effects.
+        // They share the player's one-death choice and never take a price up front.
+        internal static bool Offer(Mobile owner, string invitation, Func<bool> eligible, Action completed,
+            Corpse selected = null)
+        {
+            if (!(owner is PlayerMobile) || !owner.Player || owner.Alive || owner.Deleted ||
+                owner.NetState == null || !owner.NetState.Running || eligible == null || completed == null ||
+                !eligible() || (selected == null && !ResurrectionTarget.Here(owner) &&
+                !ResurrectionTarget.CanReturn(owner, owner.Corpse)) ||
+                (selected != null && !ResurrectionTarget.CanReturn(owner, selected)))
+                return false;
+
+            owner.SendGump(new ResurrectGump(owner, owner, 0, selected, invitation, eligible, completed));
+            return true;
+        }
+
+        internal ResurrectGump(Mobile owner, Mobile healer, int range, Corpse selected,
+            string invitation = null, Func<bool> eligible = null, Action completed = null)
             : base(50, 50)
         {
             owner.CloseGump(typeof(ResurrectGump));
@@ -70,6 +91,9 @@ namespace Server.Gumps
             m_Choice = new RevivalChoice(owner, range > 0 ? healer : null, range, selected);
             m_Range = range;
             m_Selected = selected;
+            m_Invitation = invitation;
+            m_Eligible = eligible;
+            m_Completed = completed;
             owner.SendSound(0x0F8);
             string color = "#b7cbda";
 
@@ -107,7 +131,7 @@ namespace Server.Gumps
                 141,
                 @"<BODY><BASEFONT Color="
                     + color
-                    + (selected != null
+                    + (invitation != null ? ">" + invitation : selected != null
                         ? ">Someone has offered aid at your body. You can rise there or stay a ghost."
                         : ">Someone has offered to restore you to life. Choose where to rise or stay a ghost.")
                     + "<br><br>Your belongings stay on your corpse until you collect them.</BASEFONT></BODY>",
@@ -181,13 +205,20 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
-            if (!m_Choice.Current(from))
+            Mobile from = state == null ? null : state.Mobile;
+            if (m_Replied || info == null || !m_Choice.Current(from))
                 return;
+            m_Replied = true;
             from.CloseGump(typeof(ResurrectGump));
             int choice = info.ButtonID;
             if (choice != RevivalChoice.Here && choice != RevivalChoice.Body)
                 return;
+
+            if (m_Eligible != null && !m_Eligible())
+            {
+                from.SendMessage("This aid is no longer available.");
+                return;
+            }
 
             bool bank = m_Price > 0 && m_Bank >= m_Price;
             if (m_Price > 0)
@@ -210,7 +241,12 @@ namespace Server.Gumps
                 from.SendMessage("The offer or return site is no longer available.");
                 if (m_Choice.Current(from) && m_Selected == null && m_Price == 0 &&
                     (m_Choice.Available(from, RevivalChoice.Here) || m_Choice.Available(from, RevivalChoice.Body)))
-                    from.SendGump(new ResurrectGump(from, m_Healer, m_Range, null));
+                    from.SendGump(new ResurrectGump(from, m_Healer, m_Range, null, m_Invitation, m_Eligible, m_Completed));
+                return;
+            }
+            if (m_Completed != null)
+            {
+                m_Completed();
                 return;
             }
             if (bank)

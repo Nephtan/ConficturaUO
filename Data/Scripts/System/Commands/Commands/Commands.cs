@@ -1011,14 +1011,36 @@ namespace Server.Commands.Generic
             else
             {
                 Usage = "Resurrect";
-                Description = "Resurrects a targeted ghost.";
+                Description = "Offer aid to a ghost or target a current corpse or tombstone.";
             }
+        }
+
+        // Only explicit selections may include remains. Bulk scans stay mobile-only.
+        internal static bool AcceptsSite(BaseCommand command, object selected)
+        {
+            KillCommand action = command as KillCommand;
+            return action != null && !action.m_Value && ResurrectionTarget.Site(selected) != null;
         }
 
         public override void Execute(CommandEventArgs e, object obj)
         {
-            Mobile mob = (Mobile)obj;
             Mobile from = e.Mobile;
+            Mobile mob = obj as Mobile;
+            Corpse corpse = obj as Corpse;
+            if (mob == null && AcceptsSite(this, obj))
+            {
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone stone =
+                    obj as Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone;
+                if (stone != null && stone.Current)
+                    mob = stone.Subject;
+                else if (corpse != null && ResurrectionTarget.Owns(corpse.Owner, corpse))
+                    mob = corpse.Owner;
+            }
+            if (mob == null || mob.Deleted || (!m_Value && !IsAccessible(from, mob)))
+            {
+                LogFailure("That target is unavailable.");
+                return;
+            }
 
             if (m_Value)
             {
@@ -1079,25 +1101,12 @@ namespace Server.Commands.Generic
                         CommandLogging.Format(mob)
                     );
 
-                    if (mob is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                    if (!Server.Misc.Death.TryStaffResurrect(mob, true, from, corpse))
                     {
-                        if (!Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                            (Server.Custom.Confictura.Shardfolk.ResidentMobile)mob, from))
-                        {
-                            LogFailure("The resident could not be resurrected.");
-                            return;
-                        }
+                        LogFailure("They could not be resurrected.");
+                        return;
                     }
-                    else
-                    {
-                        if (!Server.Misc.Death.TryStaffResurrect(mob, true))
-                        {
-                            LogFailure("They could not be resurrected.");
-                            return;
-                        }
-                    }
-
-                    AddResponse("They have been resurrected.");
+                    AddResponse(mob.Alive ? "They have been resurrected." : "Resurrection offered.");
                 }
                 else
                 {

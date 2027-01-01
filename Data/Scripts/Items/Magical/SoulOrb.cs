@@ -150,10 +150,18 @@ namespace Server.Items
             if (owner.Alive || !owner.Player || owner.Corpse != corpse)
                 return;
 
-            owner.Resurrect();
-            if (owner.Deleted || !owner.Alive)
-                return;
+            Server.Gumps.ResurrectGump.Offer(owner,
+                "Your soul is protected. You may use that protection now or stay a ghost.",
+                delegate
+                {
+                    SoulOrb active;
+                    return !Deleted && Owner == owner && owner.Backpack != null && IsChildOf(owner.Backpack) &&
+                        m_ResList.TryGetValue(owner, out active) && active == this;
+                }, delegate { Complete(owner); });
+        }
 
+        private void Complete(PlayerMobile owner)
+        {
             Disarm();
             if (Name == "blood of a vampire")
                 owner.SendMessage("The blood pours out of the bottle, restoring your life.");

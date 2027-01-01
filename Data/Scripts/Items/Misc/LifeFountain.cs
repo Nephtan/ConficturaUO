@@ -28,32 +28,15 @@ namespace Server.Items
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            if (m == null || m.Deleted || Deleted || Parent != null || Map == null ||
-                Map == Map.Internal || m.Map != Map)
+            if (!ResurrectionTarget.Subject(m) || m.Alive || m.Deleted || m.Map != Map ||
+                !Utility.InRange(Location, m.Location, 15))
                 return;
 
-            if (Utility.InRange(Location, m.Location, 15) && m is PlayerMobile && !m.Alive)
+            Server.Misc.Death.MovementAid(m, delegate
             {
-                if (!Map.CanFit(m.Location, 16, false, false))
-                    return;
-
-                if (m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
-                {
-                    Server.Custom.Confictura.Shardfolk.ResidentRescue.Immediate(
-                        (Server.Custom.Confictura.Shardfolk.ResidentMobile)m);
-                    return;
-                }
-
-                m.Resurrect();
-                if (m.Deleted || !m.Alive)
-                    return;
-
-                m.PlaySound(0x214);
-                m.FixedEffect(0x376A, 10, 16);
-                Server.Misc.Death.Penalty(m, false);
-                m.Hidden = true;
-                m.SendMessage("The magic of the fountain has returned your life to you.");
-            }
+                return !Deleted && Parent == null && Map != null && Map != Map.Internal && m.Map == Map &&
+                    Utility.InRange(Location, m.Location, 15) && ResurrectionTarget.Fits(m, null);
+            }, "The magic of the fountain has returned your life to you.");
         }
 
         public override void OnDoubleClickDead(Mobile m)
