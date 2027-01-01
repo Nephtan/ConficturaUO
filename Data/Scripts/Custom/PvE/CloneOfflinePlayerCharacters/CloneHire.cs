@@ -17,6 +17,18 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private static readonly Dictionary<PlayerMobile, bool> Losses = new Dictionary<PlayerMobile, bool>();
         internal CompanionLife Outing;
 
+        // Remember one point on the restored double, independent of its interruptible outing.
+        // A new double starts at logout and cannot establish another base by following a party.
+        private Mobile m_OpeningOwner;
+        private Map m_OpeningMap;
+        private Point3D m_OpeningSite;
+
+        internal bool OpeningSite(out Point3D site)
+        {
+            site = m_OpeningSite;
+            return m_OpeningOwner != null && m_OpeningOwner == Original && m_OpeningMap == Map;
+        }
+
         internal void Withdraw()
         {
             CompanionParty.Dismiss(this);
@@ -205,6 +217,9 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 if (body.Friends != null)
                     body.Friends.Clear();
                 CloneOfflinePlayerCharacters.ReturnFree(body);
+                body.m_OpeningOwner = body.Original;
+                body.m_OpeningMap = body.Map;
+                body.m_OpeningSite = body.Location;
             }
         }
     }

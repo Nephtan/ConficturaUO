@@ -383,6 +383,31 @@ namespace Server.Custom.Confictura.Shardfolk
             return Math.Abs(point.X - home.X) <= 6 && Math.Abs(point.Y - home.Y) <= 6 && Math.Abs(point.Z - home.Z) <= 8;
         }
 
+        private static bool LocalBase(CharacterClone body, Mobile original, out Point3D home)
+        {
+            home = original.LogoutLocation;
+            Map map = body.Map;
+            if (map != original.LogoutMap)
+                return false;
+
+            bool nearby = Within(home, body.Location);
+            Point3D site = Point3D.Zero;
+            if (!nearby && (!body.OpeningSite(out site) || Within(home, site) || !Within(site, body.Location)))
+                return false;
+
+            // Available already checked the original's offline slot and permitted region.
+            if (Region.Find(home, map) != body.Region || !RoadGraph.PublicFloor(map, home))
+                return false;
+            if (nearby)
+                return true;
+
+            if (Region.Find(site, map) != body.Region || !RoadGraph.PublicFloor(map, site) ||
+                !map.CanFit(site, 16, true, false) || !map.CanFit(body.Location, 16, true, false))
+                return false;
+            home = site;
+            return true;
+        }
+
         private bool Choose(CharacterClone body, Point3D home, DateTime now, Interest first, Interest second, bool company)
         {
             // Consider a secondary trade or a social stop during the same bounded scan.
@@ -669,9 +694,8 @@ namespace Server.Custom.Confictura.Shardfolk
                 Locality.Interval(body) == 0)
                 return false;
 
-            Point3D home = original.LogoutLocation;
-            bool local = body.Map == original.LogoutMap && Within(home, body.Location) &&
-                Region.Find(home, body.Map) == body.Region && RoadGraph.PublicFloor(body.Map, home);
+            Point3D home;
+            bool local = LocalBase(body, original, out home);
             long generation;
             WorldActors.Resolve(body, out generation);
             if (plan == null || generation != plan.m_Generation)
