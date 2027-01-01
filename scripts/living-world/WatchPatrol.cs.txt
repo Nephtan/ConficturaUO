@@ -1,0 +1,180 @@
+        // The installer adds the shared actor, custody and event observers from WatchStreet.
+        private static int SameRegion, SameMap, BothAlive, Permitted, Known, Reverse, GuardHits, GuardDamage;
+        private static int ResidentHits, ResidentDamage, CivilianTurns, GuardLosses, HumanHits;
+        private static readonly List<int> Targets = new List<int>();
+        private static readonly List<int> Threatened = new List<int>();
+        private static readonly List<int> Active = new List<int>();
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                !File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 && World.Mobiles.Count == 0 &&
+                ResidentRegistry.Count == 0 && NetState.Instances.Count == 0 &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0", "scope");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24 && Accounts.GetAccount(id) == null, "synthetic");
+                new Account(id, key);
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Session.Locked = 3;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy, "empty");
+            Street = InvasionSite.All[14];
+            Need(Street.Facet == Map.Sosaria && Street.Label == "Britain", "district");
+            Point3D[] sites = { new Point3D(3003,973,0), new Point3D(2977,1025,0), new Point3D(3002,974,0) };
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && !a.Banned && a.Count == 0, "account");
+                Seats[i] = Make(a, Names[i], sites[i]);
+                if (i == 0)
+                    a.AccessLevel = Seats[i].AccessLevel = AccessLevel.Administrator;
+            }
+            Shop = new Blacksmith();
+            Shop.CantWalk = true;
+            Shop.MoveToWorld(new Point3D(2977,1026,0), Map.Sosaria);
+            ShopId = Id(Shop);
+            // Do not leave either guard on Internal across the normal cleanup tick.
+            North = new TownGuards();
+            North.MoveToWorld(Free(), Street.Facet);
+            West = new TownGuards();
+            West.MoveToWorld(Free(), Street.Facet);
+            GuardId = Id(North);
+            WatchId = Id(West);
+            Row("cast", Id(Seats[0]), Id(Seats[1]), Id(Seats[2]), ShopId, GuardId, WatchId,
+                Street.Id, Street.Strength, Stopwatch.Frequency);
+            Populate();
+            ResidentRegistry.Pause(false);
+            Observe("opening");
+            Session.Observed += Observe;
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            EventSink.AggressiveAction += Aggression;
+            EventSink.AggressiveAction += Verify;
+            ActorRoutine.Observed += Response;
+            ActorRoutine.Observed += Opportunity;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        // Use a legal stand on the approach rather than stacking civilians in the middle of a formation.
+        private static Point3D Edge(int radius)
+        {
+            InvasionSite.Lane lane = Street.Lanes[1];
+            foreach (Point3D tile in lane.Stands)
+                if (Math.Max(Math.Abs(tile.X - lane.Center.X), Math.Abs(tile.Y - lane.Center.Y)) >= radius &&
+                    Street.Free(tile))
+                    return tile;
+            return Free();
+        }
+
+        internal static void Panel(Mobile staff, int site, int button, int prior)
+        {
+            int active = Id(InvasionWave.Find(Street.Key));
+            Row("menu", site, button, Array.IndexOf(Seats, staff), staff.AccessLevel, prior, active, Entered, Left);
+            if (site != Street.Id || prior == active)
+                return;
+            if (active == 0)
+            {
+                Observe("ended");
+                return;
+            }
+            ++Wave;
+            Need(Wave == 1 && !North.Deleted && !West.Deleted && North.Alive && West.Alive &&
+                ResidentRegistry.Count == 3 && !ResidentRegistry.Paused, "patrol");
+            North.MoveToWorld(Free(), Street.Facet);
+            West.MoveToWorld(Free(), Street.Facet);
+            int radius = 4;
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                body.MoveToWorld(Edge(radius++), Street.Facet);
+            Observe("began");
+        }
+
+        private static void Observe(string kind)
+        {
+            Report(kind);
+            Row("law", Cut, Patrol, Known, SameMap, SameRegion, BothAlive, Permitted, Criminal, Reverse, Targets.Count);
+            Row("damage", Cut, GuardHits, GuardDamage, GuardLosses, ResidentHits, ResidentDamage, HumanHits,
+                Threatened.Count, CivilianTurns, Active.Count);
+            foreach (TownGuards body in new TownGuards[] { North, West })
+                Row("officer", Cut, Id(body), body.Deleted, body.Alive, body.Map == Street.Facet,
+                    body.X, body.Y, body.Z, body.Hits, Id(body.Combatant));
+        }
+
+        private static void Verify(AggressiveActionEventArgs e)
+        {
+            Mobile from = e.Aggressor, to = e.Aggressed;
+            if (Attackers.Contains(Id(from)))
+            {
+                if (to is TownGuards)
+                    ++Reverse;
+                if (to is ResidentMobile && !Threatened.Contains(Id(to)))
+                {
+                    Threatened.Add(Id(to));
+                    Row("danger", Id(to), Id(from), to.Hits, to.X, to.Y, to.Z, e.Criminal);
+                }
+            }
+            if (!(from is TownGuards) || !Attackers.Contains(Id(to)))
+                return;
+            if (from == North || from == West)
+                ++Known;
+            if (from.Map == to.Map && to.Map == Street.Facet)
+                ++SameMap;
+            if (from.Region != null && from.Region == to.Region)
+                ++SameRegion;
+            if (from != to && from.Alive && to.Alive && !from.Deleted && !to.Deleted)
+                ++BothAlive;
+            if (from.CanBeHarmful(to, false))
+                ++Permitted;
+            if (!Targets.Contains(Id(to)))
+                Targets.Add(Id(to));
+        }
+
+        internal static void Wound(Mobile victim, int amount, Mobile from, bool lethal)
+        {
+            if (amount <= 0 || from == null || Wave == 0)
+                return;
+            if (from is TownGuards && Attackers.Contains(Id(victim)))
+            {
+                ++GuardHits;
+                GuardDamage += amount;
+            }
+            if (!Attackers.Contains(Id(from)))
+                return;
+            if (victim is TownGuards)
+                ++GuardLosses;
+            if (victim is ResidentMobile)
+            {
+                ++ResidentHits;
+                ResidentDamage += amount;
+                if (lethal || ResidentHits <= 5)
+                    Row("wound", Id(victim), Id(from), amount, victim.Hits, lethal);
+            }
+            if (Array.IndexOf(Seats, victim) >= 0)
+                ++HumanHits;
+        }
+
+        private static void Opportunity(Mobile actor, BaseAI ai, string decision, DateTime time)
+        {
+            if (!(actor is ResidentMobile) || !InvasionWave.Running(Street.Key))
+                return;
+            ++CivilianTurns;
+            if (!Active.Contains(Id(actor)))
+                Active.Add(Id(actor));
+            if (CivilianTurns <= 12)
+                Row("turn", Id(actor), actor.X, actor.Y, actor.Z, actor.Hits, actor.Alive,
+                    Threatened.Contains(Id(actor)), decision == "flee" || decision == "shelter" || decision == "aid");
+        }

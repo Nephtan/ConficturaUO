@@ -248,6 +248,9 @@ def paired_visit(args):
 
 
 def speech_driver(args):
+    if args.label == "lw470":
+        import watch_patrol
+        return watch_patrol
     if args.label == "lw469":
         import watch_street
         return watch_street
@@ -958,6 +961,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             rows.append(record)
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
+            three_seats = wave or paired or (voices and meta["args"]["label"] == "lw470")
             # During a login wave each of three known seats can have one login and one game socket.
             client_limit = (6 * int(event["index"] in (0, 1)) if paired else
                             6 * int(event["index"] == 0) if wave or voices else
@@ -965,7 +969,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                                            if meta["args"].get("visit_saves") else event["index"] < 2))
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
                     record["clients"] <= client_limit and
-                    record["accounts"] == event.get("locked", 0) + (3 if wave or paired else 4 if voices else visiting) + int(
+                    record["accounts"] == event.get("locked", 0) + (3 if three_seats else 4 if voices else visiting) + int(
                         meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair", "linked") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
