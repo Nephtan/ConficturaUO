@@ -17,7 +17,8 @@ namespace LW
     {
         private static int Order, Deaths, Replies, LastGump;
         private static Corpse First, Current;
-        private static Item Block, Stock, Trial;
+        private static Item Stock, Trial;
+        private static bool LastSeen;
         private static Dagger Belonging;
         private static DoubleTombstone Grave;
         private static bool PriorLife = true, PriorCopy = true, PriorMaker = true;
@@ -46,15 +47,33 @@ namespace LW
             return m.Backpack.GetAmount(type);
         }
 
+        internal static void Cursor(string phase, Mobile helper)
+        {
+            if (helper != Seats[1])
+                return;
+            Mobile patient = Seats[0];
+            Row("cursor", Phase, phase, Order, patient.Warmode, helper.CanSee(patient),
+                helper.InLOS(patient), helper.InRange(patient, 1), patient.Hidden,
+                patient.HasGump(typeof(ResurrectGump)), Stock == null || Stock.Deleted);
+        }
+
         private static void Call(Mobile hero, IEntity target)
         {
             Mobile helper = Seats[1];
-            Need(target != null && helper.Alive && !helper.Hidden && helper.Map == target.Map &&
-                helper.InRange(target.Location, 1) && helper.CanSee(target) && helper.InLOS(target) &&
-                helper.Target == null && (Stock == null || Stock.Deleted), "offer range");
-
-            Stock = new ResurrectPotion();
-            helper.Backpack.DropItem(Stock);
+            if (target == null || !helper.Alive || helper.Hidden || helper.Map != target.Map ||
+                !helper.InRange(target.Location, 1) || !helper.CanSee(target) || !helper.InLOS(target) ||
+                helper.Target != null)
+            {
+                Cursor("declined", helper);
+                hero.SendMessage("Your helper cannot reach that target. Manifest before asking for direct aid.");
+                return;
+            }
+            if (Stock == null || Stock.Deleted)
+            {
+                Stock = new ResurrectPotion();
+                helper.Backpack.DropItem(Stock);
+            }
+            Need(Stock.IsChildOf(helper.Backpack), "custody");
             Item item = target as Item;
             int graphic = item == null ? ((Mobile)target).BodyValue : item.ItemID;
             string cue = "_lw/use-" + (++Order);
@@ -86,13 +105,6 @@ namespace LW
                 ResurrectionTarget.Owns(hero, First));
         }
 
-        private static void Obstruct()
-        {
-            Block = new Static(0x1167);
-            Block.MoveToWorld(Current.Location, Current.Map);
-            Row("blocked", Current.Serial.Value, ResurrectionTarget.CanReturn(Seats[0], Current));
-        }
-
         private static void Prompt(CommandEventArgs e)
         {
             PlayerMobile hero = e.Mobile as PlayerMobile;
@@ -102,39 +114,26 @@ namespace LW
             if (key == "talk" && !File.Exists("_lw/conversation"))
             {
                 File.WriteAllText("_lw/conversation", "1");
-                hero.SendMessage("Your neighbor is asking about work and weather.");
+                hero.SendMessage("Your neighbor is speaking to Mira.");
                 return;
             }
             if (key == "status")
             {
                 State("check");
+                Cursor("check", Seats[1]);
                 hero.SendMessage("Journey {0}, offers used {1}, returns answered {2}.", Phase, Order, Replies);
                 return;
             }
-            if (key == "body" && hero.Alive && First == null)
-            {
-                Phase = key;
-                Fall(hero);
-                Call(hero, Current);
-            }
-            else if (key == "offer" && !hero.Alive && Deaths == 1 && !hero.HasGump(typeof(ResurrectGump)))
-            {
-                if (Block != null && !Block.Deleted)
-                    Block.Delete();
-                Call(hero, Current);
-            }
-            else if (key == "block" && !hero.Alive && Deaths == 1 && Block == null &&
-                hero.HasGump(typeof(ResurrectGump)))
-            {
-                Obstruct();
-                hero.SendMessage("The return tile is now obstructed.");
-            }
-            else if (key == "hand" && hero.Alive && Deaths == 1)
+            if (key == "hand" && hero.Alive && First == null)
             {
                 Phase = key;
                 Fall(hero);
                 Call(hero, hero);
             }
+            else if (key == "aid" && !hero.Alive && !hero.HasGump(typeof(ResurrectGump)))
+                Call(hero, hero);
+            else if (key == "body" && !hero.Alive && !hero.HasGump(typeof(ResurrectGump)))
+                Call(hero, Current);
             else if (key == "copy" && hero.Alive && Grave == null)
             {
                 Phase = key;
@@ -165,7 +164,7 @@ namespace LW
                 Phase = key;
                 Call(hero, Marker);
             }
-            else if ((key == "potion" || key == "soul") && hero.Alive && Deaths >= 2 &&
+            else if ((key == "potion" || key == "soul") && hero.Alive && Deaths >= 1 &&
                 (Trial == null || Trial.Deleted))
             {
                 Phase = key;
@@ -205,6 +204,11 @@ namespace LW
         {
             if (hero.NetState == null)
                 return;
+            if (!hero.Alive && hero.Warmode != LastSeen)
+            {
+                LastSeen = hero.Warmode;
+                Cursor("visible", Seats[1]);
+            }
             foreach (Gump g in hero.NetState.Gumps)
             {
                 ResurrectGump window = g as ResurrectGump;
@@ -214,8 +218,6 @@ namespace LW
                     Row("offer", Phase, LastGump, window.Allows(hero, 1), window.Allows(hero, 3),
                         Current == null ? 0 : Current.Serial.Value, hero.X, hero.Y, hero.Z,
                         Count(Seats[1], typeof(Bottle)), Trial == null || Trial.Deleted);
-                    if (Phase == "body" && Order == 2 && Block == null)
-                        Obstruct();
                 }
             }
             if (!PriorLife && hero.Alive)

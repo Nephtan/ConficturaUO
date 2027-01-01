@@ -1,6 +1,6 @@
 """Isolated connected check of consent, targeting and spoken follow-ups. No original world."""
 from pathlib import Path
-import collections
+from hashlib import sha256
 import gzip
 import json
 import re
@@ -12,10 +12,10 @@ import candidate_image
 import peer_visit as peer
 import voice_visit as base
 
-TREE = "25b4331cf1247e4920241289fc89f78e74e3ce11"
-LABEL = "lw444"
+TREE = "317934d3343139f4ab6acd3cb152e7f1d3c30e4b"
+LABEL = "lw445"
 ARGS = [LABEL,"--probe","Voices","--world","empty","--seconds","840","--cpu","six","--arch","x64"]
-REGISTRY = "8f3146e2084d94ec59a20778cda03f44763d1d1592f988ab2d93bede51d4e172"
+REGISTRY = "08b32eb8dc56d86b937657e51faa4b2cd40b4fd8f742f63a6eb97fc63ddd3afe"
 HERE = Path(__file__).resolve().parent
 RECEIPT = HERE.parents[1]/"docs/living-world/evidence"/(LABEL+".json.gz")
 
@@ -71,6 +71,20 @@ def prepare(lab,meta,env):
     edit("Custom/Shardfolk/SocialTalk.cs", lambda s:sub(s,
            '                EndTurn(from);',
            '                bool wasWaiting = Pending(from);\n                EndTurn(from);\n                LW.Voices.Canceled(wasWaiting, Pending(from));'))
+    def potion(s):
+        s=sub(s, "                m.Target = new InternalTarget(m, this);",
+                 '                LW.Voices.Cursor("drink", m);\n                m.Target = new InternalTarget(m, this);')
+        mark='                Item marker = ResurrectionTarget.Site(o);'
+        s=sub(s,mark, '                LW.Voices.Cursor("target", from);\n'+mark)
+        mark='            protected override void OnTarget(Mobile from, object o)'
+        return sub(s,mark,'''            protected override void OnTargetFinish(Mobile from)
+            {
+                LW.Voices.Cursor("finished", from);
+                base.OnTargetFinish(from);
+            }
+
+'''+mark)
+    edit("Items/Potions/Special/ResurrectPotion.cs",potion)
     def choice(s):
         s=sub(s,"        public override void OnResponse(NetState state, RelayInfo info)",
               "        internal bool Allows(Mobile hero, int button) { return m_Choice.Available(hero, button); }\n\n        public override void OnResponse(NetState state, RelayInfo info)")
@@ -80,10 +94,8 @@ def prepare(lab,meta,env):
 
 class Hearing(base.Hearing):
     # The second visitor uses ordinary packet timing. Do not inject an answer or bypass a pause.
-    WORDS = ((0,0,"Nola, hello"),(.9,0,"Nola, what do you do?"),(1.6,0,"Nola, what do you do?"),
-             (2.4,0,"Nola, what do you do?"),(7.8,8,"Nola, do you like rain?"),(8.6,0,"why?"),
-             (15.6,0,"Mira, hello"),(17.6,0,"Mira, what do you do?"),
-             (24.3,0,"Mira, how is your day?"),(24.7,0,"[FolkTalk forget"))
+    WORDS = ((0,0,"Mira, hello"),(2.0,8,"Mira, what do you do?"),(3.75,0,"Mira, how is your day?"),
+             (4.35,0,"Mira, how is your day?"),(10,0,"Mira, how is your day?"),(10.45,0,"[FolkTalk forget"))
 
     def __init__(self,*args):
         self.begin=None
@@ -121,6 +133,11 @@ class Hearing(base.Hearing):
         helper.s.sendall(struct.pack(">BI",6,item))
 
     def receive(self,player,packet,stamp):
+        if packet[0]==0xae and len(packet)>=50 and packet[9] in (0,8):
+            # Synthetic offset 18 contains a zero-padded 30-byte speaker name. Retain only the expected flag.
+            if packet[18:48].rstrip(b"\0")==b"Mira":
+                self.evidence.setdefault("name",[]).append([player.seat,stamp,packet[9],
+                      int.from_bytes(packet[3:7],"big")])
         if packet[0] != 0x6c or player.seat!=1 or self.waiting is None:
             return
         peer.check(len(packet)==19 and packet[1]==0 and packet[6]==2,"beneficial cursor")
@@ -161,34 +178,25 @@ def evidence(event):
     answers=get("answer")
     assert all(r[7:11]==["Player","Owner" if r[-1]=="0" else "Player","True","False"] for r in asks)
     assert all(r[4:6]==["Player","Owner" if r[-1]=="0" else "Player"] for r in answers)
-    assert [p[0] for p in hearing.get("prompts",[])]==list(range(10))
+    assert [p[0] for p in hearing.get("prompts",[])]==list(range(len(Hearing.WORDS)))
     nearby = [r for r in asks if r[-1]=="1"]
-    assert [r[5] for r in nearby]==["Greeting","Work","Work","Work","Joy","Why","Greeting","Work","Day"]
-    assert [r[6] for r in nearby]==["True","True","False","False","True","True","True","True","True"]
-    def split(seat):
-        return [r[3].split("/")[-1] for r in answers if r[-1]==seat]
-    assert split("1")==["Greeting","Work","Joy","Why","Greeting","Work"]
+    assert [r[5] for r in nearby]==["Greeting","Work","Day","Day","Day"]
+    assert [r[6] for r in nearby]==["True","True","False","False","True"]
+    assert [r[3] for r in answers if r[-1]=="1"]==["Double/Greeting","Double/Work"]
     assert sum(r[-1]=="1" for r in get("hint"))==1
-    assert nearby[-1][1] < get("cancel")[0][1] < nearby[-1][1]+1.25*hz
-    assert get("out")[0][1] > nearby[-1][1] + 2*hz
-    def pair(who,lead,follow):
-        observed=[r for r in answers if r[-1]=="1"]
-        for one,two in zip(observed,observed[1:]):
-            if one[2]==two[2]==who and one[3].endswith("/"+lead) and two[3].endswith("/"+follow):
-                if 0<two[1]-one[1]<6*hz:
-                    return round(1000*(two[1]-one[1])/hz,2)
-        return None
-    memory=[r for r in hearing["heard"] if r[4] in (0,8)]
-    assert all(r[2] in (3,4,5) and r[1] in (1,2) for r in memory)
-    expected=[[],[]]
-    for a in answers:
-        mode=8 if a[3].endswith(("/Why","/Joy")) else 0
-        if a[3].endswith(("/Study","/Memory")):
-            continue
-        for seat in range(2):
-            if int(a[7 if mode else 6]) & (2<<seat):
-                expected[seat].append([int(a[2]),0xae,mode])
-    audience=[[r[2:5] for r in memory if r[1]==i] for i in (1,2)]
+    canceled,=get("cancel")
+    assert canceled[2:4]==["True","False"] and nearby[-1][1]<canceled[1]<nearby[-1][1]+1.25*hz
+    assert get("out")[0][1] > nearby[-1][1]+2*hz
+    greeting,work=[r for r in answers if r[-1]=="1"]
+    assert greeting[1]<nearby[1][1]<work[1]<greeting[1]+6*hz
+    assert greeting[6:8]==work[6:8]==["7","3"]
+    heard=[r for r in hearing["heard"] if r[2]==5 and r[4] in (0,8)]
+    assert hearing["name"]==[[r[1],r[0],r[4],int(cast[7])] for r in heard]
+    words=["Well met. You can invite me to your party or ask about my work.",
+           "My main interest is healing. I also know a little about close combat."]
+    for seat in (1,2):
+        assert [r[3:] for r in heard if r[1]==seat]==[
+            [0xae,mode,sha256(line.encode()).hexdigest()] for mode,line in zip((0,8),words[:3-seat])]
     offers=get("offer")
     choices=get("choice")
     replies=[(r[2],int(r[4])) for r in choices]
@@ -198,14 +206,16 @@ def evidence(event):
     for v in returns:
         opened,=[d for d in deaths if d[4]==v[8]]
         assert v[3]=="True" and v[10:12]==["True","False"] and int(v[9])==int(opened[12])
-        assert v[1]>opened[1] and v[7]=="Player"
+        assert v[1]>opened[1] and v[7]=="Player" and v[14]=="True"
         assert v[4:7]==(opened[8:11] if v[2]=="hand" else opened[5:8])
-    return dict(asks=len(asks),answers=len(answers),visitor=split("0"),reminders=len(get("hint")),
-                nearFar=[len(a) for a in audience],audiencesMatch=expected==audience,
-                immediate=[pair("3","Greeting","Work"),pair("3","Joy","Why"),pair("5","Greeting","Work")],
-                canceled=sum(r[2]=="True" and r[3]=="False" for r in get("cancel")),
+    for v in get("revive"):
+        grave,=[r for r in get("grave") if r[2]==v[2]]
+        assert v[3:5]==grave[4:6]!=grave[6:8] and v[5:7]==["True","True"]
+        assert v[7:9]==(["2","2"] if v[2]=="5" else ["0","13"])
+    return dict(asks=len(asks),answers=len(answers),reminders=len(get("hint")),spoken=len(heard),
+                followMs=round((work[1]-greeting[1])*1000/hz,1),canceled=len(get("cancel")),
                 cursorCount=len(requests),offers=len(offers),choices=replies,returns=[v[2] for v in returns],
-                blocked=len(get("blocked")),restored=[int(r[2]) for r in get("revive")])
+                restored=[int(r[2]) for r in get("revive")])
 
 
 def seal(lab,meta,event):
@@ -214,10 +224,8 @@ def seal(lab,meta,event):
                 and all(r["saves"]==0 for r in event["rows"]) and not event.get("save"),"Client closure")
     r=event["offerRead"]=evidence(event)
     print("Measured",r,flush=True)
-    lab.require(r["visitor"] and all(r["immediate"]) and r["reminders"]>=1 and r["audiencesMatch"] and r["canceled"] and
-                ("body",2) in r["choices"] and ("body",3) in r["choices"] and ("hand",1) in r["choices"] and
-                r["returns"][:2]==["body","hand"] and r["blocked"] and sorted(r["restored"])==[4,5],
-                "Partial follow-up or recovery visit")
+    lab.require(r["choices"]==[("hand",1),("potion",3),("soul",3)] and r["returns"]==["hand","potion","soul"]
+                and sorted(r["restored"])==[4,5],"Partial personal or companion return")
 
 
 if __name__=="__main__":
