@@ -1,0 +1,283 @@
+// Sterile ClassicUO visit. Only the staged Orin seat can ask for a new situation.
+// Observe the ordinary gumps and movements. No call to any offer or revive handler.
+using System;
+using System.IO;
+using Server;
+using Server.Gumps;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static Point3D Start;
+        private static Item Fixture;
+        private static BaseCreature Helper;
+        private static CityManagementStone City;
+        private static CivicSign Sign;
+        private static Corpse StaffBody;
+        private static Dagger StaffGear;
+        private static bool Stepped, Took, Offered, ReturnedPatient;
+        private static readonly System.Collections.Generic.List<int> Menus = new System.Collections.Generic.List<int>();
+        private static readonly string[] Stops = { "loss", "levy", "civic", "shrine", "vow", "dark", "light", "water", "rune" };
+
+        private static Point3D PlaceOnRoad(int x, int y)
+        {
+            return new Point3D(Start.X + x, Start.Y + y, Start.Z);
+        }
+
+        private static void Street()
+        {
+            Map map = Map.Sosaria;
+            for (int x = 2960; x <= 3010; ++x)
+                for (int y = 948; y <= 1005; ++y)
+                {
+                    if (Math.Abs(x - Sites[0].X) < 12 && Math.Abs(y - Sites[0].Y) < 12)
+                        continue;
+
+                    Start = new Point3D(x, y, 0);
+                    bool clear = true;
+                    for (int j = -1; j <= 6 && clear; ++j)
+                        for (int k = -1; k <= 1 && clear; ++k)
+                        {
+                            Point3D trial = PlaceOnRoad(j, k);
+                            clear = map.CanFit(trial, 16, true, true) &&
+                                RoadGraph.PublicFloor(map, trial) && Region.Find(trial, map) == Region.Find(Start, map);
+                        }
+                    if (clear && map.LineOfSight(new Point3D(x, y, 14), new Point3D(x + 5, y, 14)))
+                        return;
+                }
+
+            Need(false, "lane");
+        }
+
+        private static void Record(string why, PlayerMobile player)
+        {
+            Row("funds", Phase, why, player.Alive, player.AccessLevel, Banker.GetBalance(player), player.TithingPoints,
+                GetPlayerInfo.GetResurrectCost(player), City == null ? -1 : City.ResFee, City == null ? -1 : City.CityTreasury,
+                player.RawStr, player.RawDex, player.RawInt, player.Skills[SkillName.Anatomy].BaseFixedPoint);
+            Row("state", Phase, why, player.X, player.Y, player.Z, Current.Serial.Value, Current.Items.Count,
+                Current.AwaitingClaim, Belonging.Serial.Value, Belonging.Parent == Current, Belonging.IsChildOf(player.Backpack),
+                player.Map == Current.Map && player.Location == Current.Location, player.Karma);
+        }
+
+        internal static void Review(Mobile from, string kind, int choice, int serial)
+        {
+            if (from == Seats[0] && Current != null)
+            {
+                Row("decision", Phase, kind, choice, serial);
+                Record("before", (PlayerMobile)from);
+            }
+        }
+
+        internal static void ViewCity(Mobile who, Item source)
+        {
+            if (who == Seats[0])
+                Row("stone", Phase, source == Fixture, who.InRange(source, 2), who.InLOS(source), City.ResFee);
+        }
+
+        internal static void PlaceOffer(Mobile who, object source)
+        {
+            if (who == Seats[0])
+                Row("source", Phase, source.GetType().Name, who.X, who.Y, who.Z);
+        }
+
+        internal static void MenuAtStaff(ResurrectGump menu, Mobile player)
+        {
+            if (player != Seats[1] || StaffBody == null)
+                return;
+            Row("staffmenu", menu.Serial, menu.TypeID, menu.Allows(player, 1), menu.Allows(player, 3),
+                StaffBody.Owner == player, StaffGear.Parent == StaffBody, StaffBody.Serial.Value);
+            Offered = true;
+            File.WriteAllText("_lw/reply-" + menu.Serial, String.Join("\t", menu.TypeID, 3));
+        }
+
+        internal static void StaffChoice(Mobile player, int choice, int serial)
+        {
+            if (player == Seats[1] && StaffBody != null)
+                Row("staffreply", serial, choice, player.Alive, player.Location == StaffBody.Location);
+            else
+                Review(player, "enchantment", choice, serial);
+        }
+
+        private static void ObserveStreet(Mobile visitor)
+        {
+            PlayerMobile hero = visitor as PlayerMobile;
+            if (hero == null || hero.NetState == null || Current == null)
+                return;
+            if (Offered && !ReturnedPatient && Seats[1].Alive)
+            {
+                ReturnedPatient = true;
+                Row("staffreturn", StaffGear.Parent == StaffBody, StaffBody.AwaitingClaim,
+                    StaffBody.Location == Seats[1].Location && StaffBody.Map == Seats[1].Map,
+                    Seats[1].AccessLevel, hero.AccessLevel, StaffBody.Items.Count);
+                hero.SendMessage("The other traveler has answered.");
+            }
+            if (PriorLife && hero.Alive && !Took && Phase == "loss" && Belonging.IsChildOf(hero.Backpack))
+            {
+                Took = true;
+                Record("reclaimed", hero);
+            }
+            if (hero.Alive)
+            {
+                if (!PriorLife)
+                    Record("after", hero);
+                return;
+            }
+            if (!Stepped && Phase != "loss" && hero.Location != Start)
+            {
+                Stepped = true;
+                Row("step", Phase, hero.X, hero.Y, hero.Z, hero.Location == PlaceOnRoad(1, 0));
+            }
+            foreach (Gump g in hero.NetState.Gumps)
+                if ((g is CityResFeeGump || g is ResurrectCostGump || g is ResurrectNowGump || g is ResurrectGump) &&
+                    !Menus.Contains(g.Serial))
+                {
+                    Menus.Add(g.Serial);
+                    Row("review", Phase, g.GetType().Name, g.Serial, hero.X, hero.Y);
+                }
+        }
+
+        private static void ResetSources()
+        {
+            if (Fixture is CityResurrectionStone)
+                Fixture.Internalize();
+            else if (Fixture != null)
+                Fixture.Delete();
+            if (Helper != null)
+                Helper.Delete();
+            Fixture = null;
+            Helper = null;
+        }
+
+        private static void SetSource(PlayerMobile hero)
+        {
+            Point3D site = PlaceOnRoad(2, 0);
+            if (Phase == "levy" || Phase == "civic")
+            {
+                if (City == null)
+                {
+                    City = new CityManagementStone();
+                    City.CityTreasury = 50;
+                    City.HasHealer = true;
+                    Sign = new CivicSign();
+                    Sign.Type = CivicSignType.Healer;
+                    Sign.Stone = City;
+                    City.ResStone = new CityResurrectionStone();
+                    City.ResStone.Sign = Sign;
+                }
+                City.ResFee = Phase == "levy" ? 19 : 0;
+                Fixture = City.ResStone;
+                site = PlaceOnRoad(1, -1);
+            }
+            if (Phase == "shrine")
+                Fixture = new AnkhWest();
+            if (Phase == "vow")
+                Fixture = new AnkhOfSacrificeAddon(true);
+            if (Phase == "dark")
+                Helper = new NecromancerGuildmaster();
+            if (Phase == "light")
+            {
+                Helper = new EtherealWarrior();
+                site = PlaceOnRoad(5, 0);
+            }
+            if (Phase == "water")
+                Fixture = new LifeFountain();
+            if (Phase == "rune")
+            {
+                Fixture = new ResurrectTile();
+                site = PlaceOnRoad(1, 0);
+            }
+            if (Helper != null)
+            {
+                Helper.CantWalk = true;
+                Helper.MoveToWorld(site, hero.Map);
+            }
+            if (Fixture != null)
+                Fixture.MoveToWorld(site, hero.Map);
+            Row("lane", Phase, Start.X, Start.Y, site.X, site.Y,
+                Fixture != null ? Fixture.GetType().Name : Helper.GetType().Name, hero.Warmode);
+        }
+
+        private static bool PrepareStreet(PlayerMobile hero, string key)
+        {
+            if (key == "look" && Current != null)
+            {
+                Record("look", hero);
+                return true;
+            }
+            if (key == "revise" && Phase == "levy" && !hero.Alive &&
+                hero.HasGump(typeof(ResurrectCostGump)) && City.ResFee == 19)
+            {
+                City.ResFee = 20;
+                Record("revised", hero);
+                return true;
+            }
+            if (key == "reset" && !hero.Alive && Phase != "loss" && Current != null)
+            {
+                hero.MoveToWorld(Start, Map.Sosaria);
+                hero.Direction = Direction.East;
+                hero.Warmode = true;
+                Stepped = false;
+                Record("start", hero);
+                return true;
+            }
+            if (key == "staff" && hero.Alive && hero.AccessLevel == AccessLevel.Owner && StaffBody == null)
+            {
+                ResetSources();
+                hero.MoveToWorld(Start, Map.Sosaria);
+                Mobile patient = Seats[1];
+                StaffGear = new Dagger();
+                patient.MoveToWorld(PlaceOnRoad(1, -1), Map.Sosaria);
+                patient.Backpack.DropItem(StaffGear);
+                patient.Kill();
+                StaffBody = patient.Corpse as Corpse;
+                Need(StaffBody != null && StaffBody.AwaitingClaim && StaffGear.Parent == StaffBody, "staffbody");
+                patient.MoveToWorld(Sites[1], Map.Sosaria);
+                Row("staffbegin", StaffBody.Serial.Value, StaffGear.Serial.Value, hero.InRange(StaffBody, 2),
+                    hero.AccessLevel, patient.Alive, hero.InRange(patient, 2));
+                return true;
+            }
+            if (Array.IndexOf(Stops, key) < 0)
+                return false;
+            if (!hero.Alive || hero.AccessLevel != AccessLevel.Player || Deaths >= Stops.Length || key != Stops[Deaths])
+                return true;
+
+            ResetSources();
+            Phase = key;
+            hero.RevealingAction();
+            hero.MoveToWorld(Sites[0], Map.Sosaria);
+            if (key == "loss")
+            {
+                Street();
+                hero.RawStr = 70;
+                hero.RawDex = hero.RawInt = 40;
+                hero.Skills[SkillName.Swords].Base = hero.Skills[SkillName.Anatomy].Base =
+                    hero.Skills[SkillName.Healing].Base = 90;
+            }
+            else if (key == "levy")
+            {
+                hero.BankBox.AddItem(new Gold(100));
+                hero.TithingPoints = 900;
+            }
+            else if (key == "shrine")
+                hero.BankBox.AddItem(new Gold(5000));
+            hero.Karma = key == "dark" ? -500 : 500;
+            Fall(hero);
+            if (key != "loss")
+            {
+                hero.MoveToWorld(Start, Map.Sosaria);
+                hero.Direction = Direction.East;
+                hero.Warmode = true;
+                Stepped = false;
+                SetSource(hero);
+            }
+            Record("open", hero);
+            return true;
+        }
+    }
+}

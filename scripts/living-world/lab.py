@@ -241,6 +241,9 @@ def observe_growth(meta):
 
 
 def speech_driver(args):
+    if args.label == "lw450":
+        import sanctuary
+        return sanctuary
     if args.label == "lw448":
         import road_aid
         return road_aid
