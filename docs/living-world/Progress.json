@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T04:43:40Z",
-  "resume": "Keep G35 or newer. Reconcile current handlers and legitimate pre-existing claims, seller, civic, service and party rights before additional targeted work. No provider traffic, replay of accepted tests, deployment or production changes.",
+  "updated": "2027-01-01T04:57:33Z",
+  "resume": "Keep G35 or latest and the selected M4-205 package. Reconcile remaining player and staff interactions, party and event fairness, seller settlement, relationship continuity, failures and scope against the existing checklist. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -201,7 +201,8 @@
         "M4-206",
         "M4-208",
         "M4-210",
-        "M4-211"
+        "M4-211",
+        "M4-214"
       ]
     },
     {
@@ -695,7 +696,8 @@
         "M4-208",
         "M4-210",
         "M4-212",
-        "M4-213"
+        "M4-213",
+        "M4-214"
       ]
     },
     {
@@ -999,7 +1001,8 @@
         "M4-207",
         "M4-209",
         "M4-212",
-        "M4-213"
+        "M4-213",
+        "M4-214"
       ]
     },
     {
@@ -1391,7 +1394,8 @@
         "M4-206",
         "M4-208",
         "M4-210",
-        "M4-211"
+        "M4-211",
+        "M4-214"
       ]
     },
     "baseAndOmniAI": {
@@ -1695,7 +1699,8 @@
         "Iron-40a",
         "Iron-41",
         "Iron-42",
-        "M4-107"
+        "M4-107",
+        "M4-214"
       ]
     },
     "housingBufferAndCitizenship": {
@@ -1706,7 +1711,8 @@
         "M4-19",
         "M4-20",
         "M4-21",
-        "M4-22"
+        "M4-22",
+        "M4-214"
       ]
     },
     "economyAndHousing": {
@@ -1738,7 +1744,8 @@
         "M1-1",
         "HE2e",
         "M4-107",
-        "M4-208"
+        "M4-208",
+        "M4-214"
       ]
     },
     "economicAgency": {
@@ -2920,7 +2927,8 @@
         "M4-159",
         "M4-192",
         "M4-212",
-        "M4-213"
+        "M4-213",
+        "M4-214"
       ]
     },
     "scaleAndSoak": {
@@ -3569,7 +3577,8 @@
         "M4-81",
         "M4-82",
         "M4-84",
-        "M4-210"
+        "M4-210",
+        "M4-214"
       ]
     },
     "coverageReconciliation": {
@@ -16701,6 +16710,16 @@
       "receipts": [
         "lw455.json.gz"
       ]
+    },
+    "M4-214": {
+      "utc": "2027-01-01T04:57:33Z",
+      "summary": "An older home and the city that billed it",
+      "receipts": [
+        "lw456.json.gz"
+      ],
+      "revision": "a23ebb4faa0b940b4b7ea761159a61dfa5edef9d",
+      "raw": "fbdf9cf0468755b63a046d57f468b48847bab1a42d3575b0dc20fdea295bf4a5",
+      "release": false
     }
   }
 }

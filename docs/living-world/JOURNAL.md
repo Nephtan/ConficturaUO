@@ -3172,3 +3172,7 @@ At c6176959, QA accepted M4-211 within its connected-copy scope. The new offline
 ## 2027-01-01 04:43 UTC · M4-213 · A public estimate and a private request
 
 71f63cd7, lw455. One ClassicUO Player and two synthetic listeners. Both heard both 9g estimates with zero and then 100g in the pack. Buy availability changed. Cancel then one pending request, no deposit. Only the customer saw the order-specific reply. Seven conversation controls with assisted service disabled, no save. Private comparison only. Independent QA accepted M4-212 for the handoff scope.
+
+## 2027-01-01 04:57 UTC · M4-214 · An older home and the city that billed it
+
+[Readback](M4.md#m4-214--an-older-home-and-the-city-that-billed-it) and [lw456](evidence/lw456.json.gz), synthetic account-free old homes on the selected x64 build. Both paid records, four balances, earlier holder and title matched. Founding over the existing home admitted once. The same 37g debt and city survived removal and restart. Directed city controls only. The continuing world stayed at G35.
