@@ -238,7 +238,12 @@ namespace Server.Custom.Confictura.Shardfolk
 
             bool arrived;
             if (!CompanionFormation.Approach(ai, body, seat.m_Leader, out arrived))
+            {
+                // Checking formation can dispatch a disconnect and end this seat.
+                if (!seat.Bound())
+                    return;
                 arrived = ai.WalkMobileRange(seat.m_Leader, 1, (seat.m_Leader.Direction & Direction.Running) != 0, 1, 1);
+            }
             if (arrived)
                 seat.m_Regroup = false;
         }
