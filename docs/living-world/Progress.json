@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T01:11:56Z",
-  "resume": "Continue M4 from G33. Resolve the direct ghost target on an isolated synthetic client, verify personal choices and unprefixed double speech. Keep the prior receipt and do not reset the saved world.",
+  "updated": "2027-01-01T01:24:05Z",
+  "resume": "Correct returning double visibility. Verify outstanding recovery paths on a sterile copy. Preserve G33 and use the accepted candidate for the next onward save.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -736,7 +736,8 @@
         "M4-180",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     {
@@ -807,7 +808,8 @@
         "M4-197",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     {
@@ -953,7 +955,8 @@
         "M4-185",
         "M4-192",
         "M4-198",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     {
@@ -2490,7 +2493,8 @@
         "M4-180",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     "realHuntParity": {
@@ -2592,7 +2596,8 @@
         "M4-197",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     "allHenchmen": {
@@ -2734,7 +2739,8 @@
         "M4-180",
         "M4-192",
         "M4-198",
-        "M4-200"
+        "M4-200",
+        "M4-201"
       ]
     },
     "regressionSuites": {
@@ -16459,6 +16465,13 @@
       "receipts": [
         "m4-200-stock.json",
         "lw444.json.gz"
+      ]
+    },
+    "M4-201": {
+      "utc": "2027-01-01T01:24:05Z",
+      "summary": "A visible ghost and an audible double",
+      "receipts": [
+        "lw445.json.gz"
       ]
     }
   }

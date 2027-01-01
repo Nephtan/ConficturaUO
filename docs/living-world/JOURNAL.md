@@ -3120,3 +3120,7 @@ lw443 on 009f8a96 passed two displaced ghosts, a deliberately old marker, actual
 ## 2027-01-01 01:11 UTC · M4-200 · Player consent at the body and a direct ghost refusal
 
 Keep lw444 failed. ClassicUO showed decline, obstruction, and a fresh return with the dagger still on the corpse. Immediate Work and a private reminder were visible. A second ghost target yielded no new offer. Restore from Player was not reached.
+
+## 2027-01-01 01:24 UTC · M4-201 · A visible ghost and an audible double
+
+lw445 confirmed normal-name speech, whisper range, one related follow-up, cancellation, a visible ghost, two personal offers and both companion returns. A returning double needed a refresh. Keep lw444 failed and preserve G33.

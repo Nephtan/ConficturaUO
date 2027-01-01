@@ -1,6 +1,6 @@
 # Talking to Shardfolk and offline doubles
 
-**Walk up, say their name and ask one question. Wait about seven seconds before your next line.** Look above their head or in your journal. People nearby can hear both sides of an ordinary conversation.
+**Say their name and wait for the answer.** After a greeting you can ask one question right away. Nearby people can hear both sides of an ordinary conversation.
 
 > **Who can hear?** Stand within six tiles to ask a question. The answer travels up to 15 tiles from the speaker. Whisper from the next tile and the reply carries just one tile. Someone standing that close can still hear it.
 
@@ -8,13 +8,13 @@ With assisted conversation off, the game recognizes the phrases on this page and
 
 ## Quick start
 
-1. Find a living resident or a character whose tooltip says **Offline double**. A double represents a character who is away. The person behind that character isn't taking part in the conversation.
+1. Find a living resident or a character whose tooltip says **Offline Double**. A double represents a character who is away. The person behind that character isn't taking part in the conversation.
 2. Stand a tile or two away on the same public street, in view and out of combat. Turn off war mode. Use ordinary local speech. You can also whisper from one tile away.
-3. Replace Nola with the full name you see and say `Nola, hello!` Watch above Nola's head or check your journal. A double usually takes about a second and a quarter and starts the answer with `[Offline double]`.
-4. Wait seven seconds. Say `Nola, what do you do?` After another seven seconds, try `Nola, how's your day?`
-5. Wait seven more seconds. Try `Nola, do you like rain?` Wait seven seconds after the answer, then say just `Why?` You have 45 seconds from the first answer to follow up.
+3. Replace Nola with the full name you see and say `Nola, hello!` Watch above their head or check the journal. A double usually takes about a second and a quarter. The tooltip says **Offline Double**. In chat you'll see their name, just as you would for anyone else.
+4. Once Nola answers, ask `Nola, what do you do?` right away. Give her about seven seconds before asking `Nola, how's your day?`
+5. After another seven seconds, try `Nola, do you like rain?` As soon as she answers, you can ask `Why?` or `How so?` You have 45 seconds from her answer.
 
-**Got one hello and then silence?** Skip to [the timed check](#if-they-answer-once-and-then-go-quiet). Saying `hello` alone doesn't select anyone. The game silently skips questions during a six-second pause, even when you name the right person.
+**Got one hello and then silence?** Try [the timed check](#if-they-answer-once-and-then-go-quiet). Say the name again with your next question. A second greeting or a free-form comment won't start the next part of a conversation.
 
 | I want to… | Where to look |
 |---|---|
@@ -50,7 +50,7 @@ Use these with a name or one of the three room addresses. Each accepts a single 
 
 | Kind | All words and phrases | What you might hear |
 |---|---|---|
-| Greeting | `hey`, `gm`, `good morning`, `good afternoon`, `good evening`, `hai`, `hiya`, `heya`, `howdy`, `ahoy`, `hi`, `hello`, `hail`, `well met`, `greetings`, `good day` | A resident may recognize you or greet you according to temperament. A double may introduce itself or recognize a familiar companion. |
+| Greeting | `hey`, `gm`, `good morning`, `good afternoon`, `good evening`, `hai`, `hiya`, `heya`, `howdy`, `ahoy`, `hi`, `hello`, `hail`, `well met`, `greetings`, `good day` | A resident may recognize you or greet you according to temperament. A double may suggest asking about work or joining a party, or recognize a familiar companion. |
 | Thanks | `thank`, `ty`, `thx`, `thanks`, `thank you`, `many thanks` | A brief acknowledgement. |
 | Farewell | `bye`, `cya`, `later`, `gn`, `good night`, `goodbye`, `farewell`, `safe travels` | A goodbye. Your party stays together. |
 
@@ -115,7 +115,7 @@ The game expects `do you like sea?` exactly. Adding “the” changes the questi
 
 The 45-second window starts when the answer is delivered. A follow-up doesn't extend it. A new personal answer replaces the topic. An ordinary answer about something else, even a greeting, clears it. Fighting, disconnecting or closing the conversation can also interrupt it. A day, trade or work reply doesn't set up a follow-up.
 
-For example, the local answer to a question about rain can be “I love the patter of rain on a roof, once I'm on the dry side of it.” After the pause, `Why?` can draw “It makes even a crowded room sound quiet.”
+For example, the local answer to a question about rain can be “I love the patter of rain on a roof, once I'm on the dry side of it.” An immediate `Why?` can draw “It makes even a crowded room sound quiet.”
 
 ## Resident requests
 
@@ -229,14 +229,14 @@ Settings reset when you disconnect. A setting change can cancel a delayed reply.
 |---|---|---|
 | Before starting | `[FolkTalk status` | If muted, use `[FolkTalk local`. Wait seven seconds after any previous conversation. |
 | Start | `Nola, hello!` | Look above the speaker and in the journal. |
-| Seven seconds later | `Nola, what do you do?` | A description of work. A bare second hello or a free-form answer to their greeting won't do this. |
+| Once they answer | `Nola, what do you do?` | Their work. Say their name again, even right after the greeting. |
 | Seven seconds later | `Nola, how is your day?` | This spelling avoids apostrophe issues. The answer can change with activity. |
 | Seven seconds later | `Nola, do you like rain?` | A personal preference. |
-| Seven seconds after that reply | `Why?` | A short explanation, if the same person is still available. |
+| Once they answer | `Why?` | A short explanation if the same person is still there. |
 
 **What can interrupt a conversation?**
 
-- **A shared pause.** An accepted line starts a six-second pause for you across all speakers and for that speaker across all visitors. A second person can keep the same resident busy. Early lines aren't queued and don't restart the clock. The pause runs from the accepted question, even for a delayed answer. Calling the room has an additional 20-second limit per visitor. The game tracks up to 128 recent conversation windows. A search through more than 128 nearby characters also fails safely.
+- **A shared pause.** Each accepted question starts a six-second pause for you and for the speaker. Another visitor can keep the speaker busy. You can make one exception during that pause with the same person. After a named greeting, ask a question from the conversation lists. After a personal answer, try `Why?` or `How so?` If you used your follow-up to ask that personal question, wait about seven seconds before asking why. A valid question that comes too soon can give you one private reminder. Song requests still need the ordinary pause. Early lines aren't queued and don't restart the clock. Room greetings have an additional 20-second limit.
 - **No addressee.** A lone `hello` doesn't call the room. Use `Hello, folks!` or a name. If a greeting sounds like an invitation to tell a story, choose another listed line. Most questions still need the name every time.
 - **Range or activity.** Both of you must be alive, visible, able to speak, out of war mode and combat, on public ground in the same region, and able to see each other. Step off a boat or out of a house. A doorway can be a region boundary. A speaker casting, targeting, holding an item, frozen, paralyzed, pacified or provoked may be unavailable. A double must still be present when the answer comes due.
 - **Another system got the words.** Commands, pet orders, services, chat filters, an active message recorder, ignored characters or a chat restriction can preempt speech. ClassicUO can attach game keywords even to part of a name. An unexpected keyword can silently stop an otherwise correct line. Try another listed phrase, then a nearby person with a different name.
@@ -252,29 +252,29 @@ If the timed check still fails, report the exact in-game phrase, type of speaker
 
 These examples come from isolated ClassicUO visits. The phrase tables above follow the reviewed game source.
 
-- **Timing** · In `lw438`, Orin used an Access Level Stone to play at Player rank. Nola answered his greeting. He asked `Nola, what do you do?` after 2.56 seconds and got silence. At 8.24 seconds after the greeting, the same question got an answer about her clock design.
-- **Hearing** · A bystander one tile away heard both sides of Nola and Torin’s chat. Someone 15 tiles from Nola and 16 from Torin heard only Nola. The first bystander also heard whispered answers from Nola and Mira. Both kept the same range when Orin asked `Why?` aloud. Neither bystander received Orin’s personal recognition or lesson replies.
+- **Timing** · In `lw444`, Orin used an Access Level Stone to play at Player rank. Nola answered his greeting and his work question 3.26 seconds apart. The next question got a private reminder. The same question later got an answer. The earlier silence in `lw438` was on the old version.
+- **Hearing** · In `lw438`, a bystander one tile away heard both sides of Nola and Torin’s chat. Someone 15 tiles from Nola and 16 from Torin heard only Nola. The first bystander also heard whispered answers from Nola and Mira. Both kept the same range when Orin asked `Why?` aloud. Neither bystander received Orin’s personal recognition or lesson replies.
 - **Resident** · In `lw404`, `Nola, how's your day?` during a tinker's break produced “I'm puzzling out a catch you could open with one hand.” A later day question after the break produced “I'm wondering how small I could make a working clock.” Both appeared in the client journal.
-- **Double** · In `lw397`, Mira described practicing her stance without ammunition and recommended arrows. Nola described woodwork and cloth and leather. Four of five replies were witnessed on screen. The server recorded the fifth, which advised three leather for gloves. Mira also joined and left through the party controls.
+- **Double** · In `lw445`, Mira's tooltip read **Offline Double**. Her reply appeared under her own name. “Well met. You can invite me to your party or ask about my work.” The visitor whispered `Mira, what do you do?` Close by we heard “My main interest is healing. I also know a little about close combat.” A visitor 15 tiles away only heard the greeting. In `lw397`, a double joined and left through the party controls.
 - **Music** · In `lw370`, `Olinda, play a song?` received “I'm not taking requests at the moment.” No performance or payment followed.
 - **Trade** · In `lw411`, the player could decline and later sell four plain bandages for eight gold. That was one actual bid. Check the price in your own offer.
 
 <details>
 <summary>Reference for wiki maintainers</summary>
 
-Local test revision `c1b8a1d2` · game tree `073e097aab7b9c021479f039379b47cd805c79e9`. The local vocabulary consists of 96 shared phrases including the two conditional follow-ups and 17 specific preferences, four resident performance forms and two double supply questions. The 42 party order forms include one resident-only action. Counts exclude address formats and optional punctuation.
+Local test revision `e7a571ed` · game tree `317934d3343139f4ab6acd3cb152e7f1d3c30e4b`. The local vocabulary consists of 96 shared phrases including the two conditional follow-ups and 17 specific preferences, four resident performance forms and two double supply questions. The 42 party order forms include one resident-only action. Counts exclude address formats and optional punctuation.
 
 Paths below are relative to the repository. Files with just a name are in `Data/Scripts/Custom/Shardfolk/`.
 
 | Check | Source |
 |---|---|
 | Player speech and priority | `Data/System/Source/Network/PacketHandlers.cs` speech packets, `Data/System/Source/Mobile.cs` DoSpeech and OnSaid, `Data/System/Source/EventSink.cs` SpeechEventArgs and InvokeSpeechResolved, `Data/Scripts/System/Chat/General/General.cs` OnSpeech |
-| Questions, naming, reply timing and delivery | `LocalTalk.cs` Question, Eligible, Mentions, Addressed, RoomCourtesy, InTheRoom, ConversationWord, Address, Parse, CompanionReply.Finish, Listen, Begin, Deliver and Speak, with audience rules from `Data/System/Source/Mobile.cs` DoSpeech |
+| Questions, naming, reply timing and delivery | `LocalTalk.cs` Question, Eligible, Mentions, Addressed, RoomCourtesy, InTheRoom, ConversationWord, Address, Parse, CompanionReply.Finish, Listen, ContinueNow, Begin, Deliver and Speak, with audience rules from `Data/System/Source/Mobile.cs` DoSpeech |
 | Preferences, settings and follow-up | `SocialTalk.cs` SetTalk, Interest, Nouns, Detail, Prior, ContinueWith and Flavor, `DialogueProvider.cs` Open and Available |
 | Identity, rank and location | `ResidentRegistry.cs` Attached and IsHumanOnline, `Data/Scripts/Custom/Access Level Stone [2.0]/AccessLevelStone.cs` OnDoubleClick, `ActorRoutine.cs` Perceives, `RoadGraph.cs` PublicFloor, `Locality.cs` Interval, `LocalGuide.cs` PointOut |
 | Recognition and background speech | `Acquaintance.cs` Save, Recall, Spoke and Arrival, `Neighborhood.cs` CanConverse, Speak, Welcome, LastVisit and HasTime, `CompanionMemory.cs` Find, Remember and Restore |
-| Double and services | `CompanionTalk.cs` Identify and Reply, `CompanionLife.cs` Best, Work, Today and Supplies, `Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs` Available and OnGoldGiven, `StreetTradeMenu.cs` ShowStreetTrade, TradeReply, BowTerms and BowVisit, `Recital.cs` Ask, `TradeTerms.cs` and `Data/Shardfolk/Commerce.cfg` |
+| Double and services | `CompanionTalk.cs` Identify and Reply, `CompanionLife.cs` Best, Work, Today and Supplies, `Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs` GetProperties, Available and OnGoldGiven, `StreetTradeMenu.cs` ShowStreetTrade, TradeReply, BowTerms and BowVisit, `Recital.cs` Ask, `TradeTerms.cs` and `Data/Shardfolk/Commerce.cfg` |
 | Menus and party | `Data/Scripts/Mobiles/Base/` PlayerMobile.cs, BaseCreature.cs and TrainingQuoteGump.cs, `Data/Scripts/System/Misc/` ContextMenu.cs and Party.cs, `Data/Scripts/System/Chat/General/Chat3Party.cs`, `CompanionParty.cs`, `CompanionOrders.cs`, `CompanionCombat.cs`, `CompanionGrowth.cs`, `CompanionStance.cs` and `CompanionAid.cs` |
-| Recorded visits | `docs/living-world/M4.md` and `docs/living-world/evidence/` for lw370, lw397, lw404, lw411 and lw438 |
+| Recorded visits | `docs/living-world/M4.md` and `docs/living-world/evidence/` for lw370, lw397, lw404, lw411 lw438, lw444 and lw445 |
 
 </details>
