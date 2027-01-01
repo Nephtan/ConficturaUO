@@ -3116,3 +3116,7 @@ Recorded the updated recovery rules. Stock compilation passed for 415b8e19. Conn
 ## 2027-01-01 00:48 UTC · M4-199 · The walk back from a healer
 
 lw443 on 009f8a96 passed two displaced ghosts, a deliberately old marker, actual healer return to each stone, body 676, partial player loot, failed final drop, cold custody and directed login retirement. Two synthetic accounts only. No connected acceptance.
+
+## 2027-01-01 01:11 UTC · M4-200 · Player consent at the body and a direct ghost refusal
+
+Keep lw444 failed. ClassicUO showed decline, obstruction, and a fresh return with the dagger still on the corpse. Immediate Work and a private reminder were visible. A second ghost target yielded no new offer. Restore from Player was not reached.

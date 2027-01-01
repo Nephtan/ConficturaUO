@@ -2,7 +2,7 @@
 
 **Milestone 4 remains open.** A player has walked around a busy Britain, traded with a resident and helped a fallen resident in separate local visits. The [three-client comparison](M4.md#m4-189--three-clients-through-thirty-warm-saves) met the warm save target. [The revised route work](M4.md#m4-196--time-between-updates-and-time-players-waited) brought ping inside the limit. Elapsed update time still missed it. Slow inputs during saves remain important. A private test result does not change production.
 
-**New recovery rules are open.** [M4-198](M4.md#m4-198--claiming-a-body-and-asking-a-follow-up) supersedes timed marker expiry and stationary hidden patients. Keep the prior tests for the portions that still apply. [M4-199](M4.md#m4-199--the-walk-back-from-a-healer) covers two ghost journeys, healer return, partial player loot and restart on a sterile world. Check voluntary player return, current-death targeting, competing aid and the revised conversation pace in the client.
+**New recovery rules are open.** [M4-198](M4.md#m4-198--claiming-a-body-and-asking-a-follow-up) supersedes timed marker expiry and stationary hidden patients. Keep the prior tests for the portions that still apply. [M4-199](M4.md#m4-199--the-walk-back-from-a-healer) covers two ghost journeys, healer return, partial player loot and restart on a sterile world. [M4-200](M4.md#m4-200--the-player-can-decline-or-return-to-the-body) observed consent at a corpse and immediate spoken follow-ups in ClassicUO. That visit failed at a direct ghost target. Keep the direct offer, personal aid, competing offers and the new speech presentation open.
 
 ## What players have seen
 
