@@ -1,0 +1,447 @@
+// One sterile party crossing, directed bottleneck and contested encounter. No save or live accounts.
+using System;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Engines.PartySystem;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Doubles = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static ResidentMobile Host, First, Second;
+        private static PlayerMobile Original;
+        private static CharacterClone Copy;
+        private static Ratman Foe;
+        private static int Entered, Left, Phase, Seen, Answers, Previous = -1;
+        private static DateTime Departed, Since, Next;
+        private static Point3D[] Sites;
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static void Flag(string name)
+        {
+            File.WriteAllText("_lw/" + name, "1");
+        }
+
+        private static bool Place(int x, int y)
+        {
+            Point3D[] sites = {
+                new Point3D(x, y, 0), new Point3D(x + 1, y - 1, 0), new Point3D(x - 1, y + 2, 0),
+                new Point3D(x + 1, y + 5, 0), new Point3D(x + 4, y, 0), new Point3D(x + 5, y, 0),
+                new Point3D(x + 1, y + 1, 0), new Point3D(x + 2, y, 0), new Point3D(x, y + 1, 0)
+            };
+            Map map = Map.Sosaria;
+            for (int i = 0; i < sites.Length; ++i)
+            {
+                Point3D p = sites[i];
+                if (!map.CanFit(p, 16, true, true) || !RoadGraph.PublicFloor(map, p) ||
+                    Region.Find(p, map) != Region.Find(sites[0], map))
+                    return false;
+                for (int j = 0; j < i; ++j)
+                {
+                    Point3D q = sites[j];
+                    if (!map.LineOfSight(new Point3D(p.X, p.Y, 14), new Point3D(q.X, q.Y, 14)))
+                        return false;
+                }
+            }
+            Sites = sites;
+            return true;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Language = "ENU";
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(95, 85, 20);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            p.Skills.Fencing.Base = 95;
+            p.Skills.FistFighting.Base = 95;
+            p.Skills.Tactics.Base = 95;
+            if (name == "Mira")
+                pack.DropItem(new Bandage(2));
+            else if (name != "Hettie")
+                p.AddItem(new Dagger());
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                !File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 && World.Mobiles.Count == 0 &&
+                ResidentRegistry.Count == 0 && NetState.Instances.Count == 0 &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == "0" &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                Environment.GetEnvironmentVariable("LW_INDEX") == "0", "scope");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24 && Accounts.GetAccount(id) == null, "synthetic");
+                new Account(id, key);
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Account offline = new Account("lw-" + Guid.NewGuid().ToString("N").Substring(0, 16),
+                Guid.NewGuid().ToString("N"));
+            offline.Banned = true;
+            Session.Locked = 4;
+            EventSink.ServerStarted += delegate { Prepare(offline); };
+        }
+
+        private static void Prepare(Account offline)
+        {
+            Need(Accounts.Count == 4 && offline.Banned && World.Mobiles.Count == 0 &&
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == 0, "empty");
+            for (int dx = -4; dx <= 4 && Sites == null; ++dx)
+                for (int dy = -4; dy <= 4 && Sites == null; ++dy)
+                    if (Place(3002 + dx, 973 + dy))
+                        break;
+            Need(Sites != null, "street");
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && a != offline && !a.Banned && a.Count == 0, "account");
+                Seats[i] = Make(a, Names[i], Sites[i]);
+            }
+            Original = Make(offline, "Mira", Sites[6]);
+
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                Need(ResidentRegistry.Named(staff, "Torin", "Mage", null).StartsWith("Created."), "mage");
+                Need(ResidentRegistry.Named(staff, "Lian", "Adventurer", null).StartsWith("Created."), "guard");
+                Need(ResidentRegistry.Named(staff, "Nola", "Crafter", "tinker").StartsWith("Created."), "tinker");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+            {
+                if (body.Name == "Nola")
+                    Host = body;
+                else if (body.Name == "Torin")
+                    First = body;
+                else if (body.Name == "Lian")
+                    Second = body;
+            }
+            Need(Host != null && First != null && Second != null && ResidentRegistry.Count == 3, "residents");
+            Host.MoveToWorld(Sites[3], Map.Sosaria);
+            First.MoveToWorld(Sites[4], Map.Sosaria);
+            Second.MoveToWorld(Sites[5], Map.Sosaria);
+            ResidentRegistry.Pause(true);
+            Doubles.CreateCloneOf(Original);
+            foreach (Mobile m in World.Mobiles.Values)
+            {
+                CharacterClone c = m as CharacterClone;
+                if (c == null)
+                    continue;
+                Need(Copy == null && c.Original == Original && c.Location == Sites[6], "double");
+                Copy = c;
+            }
+            Need(Copy != null && Copy.Available && Copy.Account == null && Copy.NetState == null, "link");
+            Copy.CantWalk = true;
+            Row("cast", Seats[0].Serial.Value, Seats[1].Serial.Value, Seats[2].Serial.Value, Host.Serial.Value,
+                First.Serial.Value, Second.Serial.Value, Copy.Serial.Value, Original.Serial.Value, Stopwatch.Frequency);
+            for (int i = 0; i < Sites.Length; ++i)
+                Row("site", i, Sites[i].X, Sites[i].Y, Sites[i].Z);
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            Acquaintance.Observed += Memory;
+            CompanionParty.Ordered += Answer;
+            Core.Slice += Inspect;
+            Session.Observed += Report;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            Flag("start-voices");
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) == 0 && actor.Account[0] == actor &&
+                actor.Account.AccessLevel == AccessLevel.Player &&
+                actor.AccessLevel == actor.Account.AccessLevel && actor.Location == Sites[index] &&
+                actor.Map == Map.Sosaria && actor.NetState != null && actor.NetState.Running &&
+                actor.NetState.Unpack && actor.Player && Accounts.Count == 4, "login");
+            Entered |= 1 << index;
+            Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z);
+            if (Entered != 7)
+                return;
+            ResidentRegistry.Pause(false);
+            Need(!ResidentRegistry.Paused && Host.Alive && First.Alive && Second.Alive, "cast");
+            Hold(Host);
+            Hold(First);
+            Hold(Second);
+            Phase = 1;
+            Since = DateTime.UtcNow;
+            Row("ready", Host.Location == Sites[3], Seats[1].InRange(Host, 5), Copy.Location == Sites[6]);
+        }
+
+        private static void Hold(ResidentMobile body)
+        {
+            ResidentRecord r = ResidentRegistry.ActiveProfile(body);
+            r.Intent = "Social";
+            r.ResumeUtc = DateTime.UtcNow.AddMinutes(9).Ticks;
+        }
+
+        private static void Memory(ResidentMobile host, Mobile actor, string kind)
+        {
+            if (kind != "company")
+                return;
+            Row("company", host.Serial.Value, actor.Serial.Value, actor.X, actor.Y, host.X, host.Y,
+                actor.CreationTime != DateTime.MinValue, Seats[0].InRange(host, 5));
+            if (host == Host && actor == Seats[1])
+                ++Seen;
+        }
+
+        private static void Answer(Mobile owner, Mobile body, string order)
+        {
+            Row("answer", Phase, owner.Serial.Value, body.Serial.Value, order);
+            if (owner == Seats[1] && body == Copy)
+            {
+                ++Answers;
+                Last = order;
+            }
+        }
+
+        private static string Last;
+        private static int Checkpoint;
+
+        private static void Signal(int phase, string name)
+        {
+            Phase = phase;
+            Since = DateTime.UtcNow;
+            Checkpoint = Answers;
+            Row("action", phase, name, Seen, Answers);
+            Flag(name);
+        }
+
+        private static int Damage(Mobile source)
+        {
+            int damage = 0;
+            foreach (DamageEntry entry in Foe.DamageEntries)
+                if (entry.Damager == source && !entry.HasExpired)
+                    damage += entry.DamageGiven;
+            return damage;
+        }
+
+        private static void Inspect()
+        {
+            DateTime now = DateTime.UtcNow;
+            if (Entered != 7 || Left != 0 || now < Next)
+                return;
+            Next = now.AddMilliseconds(75);
+            Party party = Party.Get(Seats[1]);
+            int n = party == null ? 0 : party.Count;
+            if (n != Previous)
+            {
+                Previous = n;
+                Row("roster", Phase, n, party != null && party.Leader == Seats[1], Party.Get(Seats[0]) == party,
+                    Party.Get(Seats[2]) == null, CompanionParty.HasSeat(First), CompanionParty.HasSeat(Second),
+                    CompanionParty.HasSeat(Copy), Seats[1].Followers);
+            }
+            double age = (now - Since).TotalSeconds;
+            if (Phase == 1 && age >= 15)
+                Signal(2, "human");
+            else if (Phase == 2 && n == 2 && party.Contains(Seats[0]) &&
+                DailyLife.Started(ResidentRegistry.ActiveProfile(Host), now) && Locality.Available(Host))
+                Signal(3, "step");
+            else if (Phase == 3 && Seats[1].Location == Sites[7])
+            {
+                Row("arrival", Seen, Host.Location == Sites[3], party.Count, party.Leader == Seats[1]);
+                Signal(4, "first");
+            }
+            else if (Phase == 4 && n == 3 && party.Contains(First))
+                Signal(5, "second");
+            else if (Phase == 5 && n == 4 && party.Contains(Second))
+            {
+                // Put a same-party walker between the other and its guide, then call the genuine request.
+                First.MoveToWorld(Sites[4], Map.Sosaria);
+                Second.MoveToWorld(Sites[5], Map.Sosaria);
+                Row("room", First.Serial.Value, Second.Serial.Value, First.X, First.Y, Second.X, Second.Y,
+                    Seats[1].X, Seats[1].Y, CompanionParty.TrialRoom(Second, First));
+                Signal(6, "march");
+            }
+            else if (Phase == 6 && age >= 3)
+            {
+                Row("after", First.X, First.Y, Second.X, Second.Y, party.Count);
+                Signal(7, "releaseone");
+            }
+            else if (Phase == 7 && n == 3 && !CompanionParty.HasSeat(First))
+                Signal(8, "releasetwo");
+            else if (Phase == 8 && n == 2 && !CompanionParty.HasSeat(Second))
+            {
+                Hold(First);
+                Hold(Second);
+                Signal(9, "double");
+            }
+            else if (Phase == 9 && n == 3 && party.Contains(Copy))
+            {
+                Copy.CantWalk = false;
+                Signal(10, "passive");
+            }
+            else if (Phase == 10 && Answers > Checkpoint && Last == "spoken/Passive")
+            {
+                // A long-lived low-damage target gives both participants a chance to engage without a kill.
+                Foe = new Ratman();
+                Foe.FightMode = FightMode.None;
+                Foe.CantWalk = true;
+                Foe.HitsMaxSeed = 2400;
+                Foe.Hits = Foe.HitsMax;
+                Foe.VirtualArmor = 0;
+                Foe.SetDamage(1, 2);
+                Foe.MoveToWorld(Sites[8], Map.Sosaria);
+                Row("foe", Foe.Serial.Value, Foe.X, Foe.Y, Foe.Z, Foe.Body.BodyID, Foe.Hits, Copy.X, Copy.Y,
+                    ResidentDefense.Threat(Foe) >= 3 * ResidentDefense.Power(Copy), Foe.CanBeDamaged());
+                Signal(11, "idle");
+            }
+            else if (Phase >= 11 && Phase <= 17)
+                Battle(age);
+            else if (Phase == 18 && n == 2 && !CompanionParty.HasSeat(Copy))
+            {
+                Row("result", n, party.Contains(Seats[0]), party.Contains(Seats[1]), Party.Get(Copy) == null,
+                    Party.Get(First) == null, Party.Get(Second) == null, Seats[1].Followers, Seen, Answers);
+                Phase = 19;
+            }
+        }
+
+        private static int LastHits = -1, LastMask = -1, LastPhase;
+
+        private static void Battle(double age)
+        {
+            int player = Damage(Seats[0]), other = Damage(Seats[2]), copy = Damage(Copy);
+            int rights = CompanionParty.TrialCombat(Copy, Foe);
+            if (Phase != LastPhase || LastMask != rights || LastHits != player + other + copy)
+            {
+                LastPhase = Phase;
+                LastMask = rights;
+                LastHits = player + other + copy;
+                Row("fight", Phase, rights, player, Damage(Seats[1]), copy, other, Foe.Hits, Copy.Combatant == Foe,
+                    Foe.Alive, Seats[0].Combatant == Foe, Seats[2].Combatant == Foe, Copy.X, Copy.Y);
+            }
+            if (Phase == 11 && Answers > Checkpoint && Last == "spoken/Refuse")
+            {
+                Seats[0].SendMessage("Attack the ratman now.");
+                Signal(12, "strike");
+            }
+            else if (Phase == 12 && player > 0 && (rights & 7) == 7)
+                Signal(13, "assist");
+            else if (Phase == 13 && Answers > Checkpoint && Last == "spoken/Warn")
+                Signal(14, "confirm");
+            else if (Phase == 14 && Answers > Checkpoint && Last == "spoken/Attack" &&
+                (copy > 0 || age >= 6))
+                Signal(15, "interfere");
+            else if (Phase == 15 && other > 0)
+                Signal(16, "challenge");
+            else if (Phase == 16 && Answers > Checkpoint && Last == "spoken/Refuse")
+                Signal(17, "watch");
+            else if (Phase == 17 && age >= 4)
+            {
+                Row("finish", player, copy, other, rights, Foe.Alive, Copy.Combatant == Foe,
+                    Seats[0].Alive, Seats[2].Alive, Copy.Alive);
+                Foe.Delete();
+                Seats[0].SendMessage("The encounter is over.");
+                Signal(18, "releasecopy");
+            }
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            if (index == 0)
+                File.WriteAllText("_lw/end-voices", "1");
+            Departed = DateTime.UtcNow;
+            if (index == 0)
+                ResidentRegistry.Pause(true);
+        }
+
+        private static void Report(string kind)
+        {
+            Need(Accounts.Count == 4 && Original.Map == Map.Internal && Original.NetState == null &&
+                Original.Account[0] == Original && ((Account)Original.Account).Banned && !Copy.Deleted && Copy.Original == Original &&
+                ResidentRegistry.Healthy && ResidentRegistry.Count == 3, "continuity");
+            Row("cut", kind, Phase, Entered, Left, Host.Alive, First.Alive, Second.Alive, Copy.Alive, Original.Alive,
+                Original.Backpack.GetAmount(typeof(Bandage)), Copy.Backpack.GetAmount(typeof(Bandage)),
+                Banker.GetBalance(Original), NetState.Instances.Count);
+        }
+    }
+}
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal sealed partial class CompanionParty
+    {
+        internal static int TrialRoom(ResidentMobile rear, ResidentMobile ahead)
+        {
+            CompanionParty requester = Seats[rear], recipient = Seats[ahead];
+            DateTime before = recipient.m_RoomUntil;
+            int result = (requester.CanWalk(rear) ? 1 : 0) | (recipient.CanWalk(ahead) ? 2 : 0);
+            requester.AskForRoom(rear);
+            if (recipient.m_RoomUntil > before && recipient.m_RoomUntil > DateTime.UtcNow)
+                result |= 4;
+            return result;
+        }
+
+        internal static int TrialCombat(CharacterClone copy, BaseCreature target)
+        {
+            CompanionParty seat;
+            if (!Seats.TryGetValue(copy, out seat))
+                return 0;
+            return (seat.JoinedFight(target) ? 1 : 0) | (seat.Uncontested(target) ? 2 : 0) |
+                (seat.Legal(target) ? 4 : 0) | (seat.LiveOrder(target) ? 8 : 0);
+        }
+    }
+}
