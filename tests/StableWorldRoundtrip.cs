@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using Server;
 using Server.Items;
 using Server.Mobiles;
@@ -14,6 +16,41 @@ internal static class StableWorldRoundtrip
     private static void Require(bool value, string message)
     {
         if (!value) throw new Exception(message);
+    }
+
+    private static string Record(PlayerMobile owner, StableAccount bill)
+    {
+        BaseCreature pet = bill.Pet;
+        Require(pet != null && !pet.Deleted && owner.Stabled.Contains(pet) && pet.IsStabled,
+            "Each stable bill requires its stored pet");
+        return String.Join("/", new object[] {
+            owner.Serial.Value, pet.Serial.Value, pet.GetType().FullName, owner.AutoStabled.Contains(pet),
+            bill.WeeklyRate, bill.Outstanding, bill.NextBillUtc.Ticks, bill.City == null ? 0 : bill.City.Serial.Value
+        });
+    }
+
+    // Keep only a digest in the disposable fixture. A total alone can conceal swapped bills.
+    private static string Ledger()
+    {
+        List<string> rows = new List<string>();
+        HashSet<BaseCreature> pets = new HashSet<BaseCreature>();
+        foreach (Mobile mobile in World.Mobiles.Values)
+        {
+            PlayerMobile player = mobile as PlayerMobile;
+            if (player == null) continue;
+            Require(player.Stabled.Count == player.StableAccounts.Count, "One bill per stabled pet");
+            HashSet<Mobile> pending = new HashSet<Mobile>();
+            foreach (Mobile pet in player.AutoStabled)
+                Require(player.Stabled.Contains(pet) && pending.Add(pet), "Pending stable list is unique and owned");
+            foreach (StableAccount account in player.StableAccounts)
+            {
+                Require(pets.Add(account.Pet), "A pet cannot have multiple stable bills");
+                rows.Add(Record(player, account));
+            }
+        }
+        rows.Sort(StringComparer.Ordinal);
+        using (SHA256 digest = SHA256.Create())
+            return Convert.ToBase64String(digest.ComputeHash(Encoding.UTF8.GetBytes(String.Join("\n", rows.ToArray()))));
     }
 
     public static int Main(string[] args)
@@ -33,19 +70,36 @@ internal static class StableWorldRoundtrip
             World.Load();
             if (args[1] == "write")
             {
-                int adopted = 0;
+                int adopted = 0, existing = 0;
                 foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
                 {
                     PlayerMobile player = mobile as PlayerMobile;
                     if (player == null) continue;
-                    // All existing player records are version 37 in the copied input.
-                    Require(player.StableAccounts.Count == 0, "Expected pre-billing copied save");
+                    Dictionary<BaseCreature, string> prior = new Dictionary<BaseCreature, string>();
+                    foreach (StableAccount account in player.StableAccounts)
+                        prior.Add(account.Pet, Record(player, account));
+                    int stored = player.Stabled.Count;
+                    int pending = player.AutoStabled.Count;
                     StableService.Reconcile(player);
+                    Require(player.Stabled.Count == stored && player.AutoStabled.Count == pending,
+                        "Reconciliation cannot silently remove a pet");
                     foreach (StableAccount account in player.StableAccounts)
                     {
-                        Require(account.Outstanding == 0 && account.NextBillUtc > DateTime.UtcNow.AddDays(6), "Legacy adoption must grant grace");
-                        ++adopted;
+                        string original;
+                        if (prior.TryGetValue(account.Pet, out original))
+                        {
+                            Require(Record(player, account) == original, "Reconciliation changed an existing bill");
+                            prior.Remove(account.Pet);
+                            ++existing;
+                        }
+                        else
+                        {
+                            Require(account.Outstanding == 0 && account.NextBillUtc > DateTime.UtcNow.AddDays(6),
+                                "Legacy adoption must grant grace");
+                            ++adopted;
+                        }
                     }
+                    Require(prior.Count == 0, "Reconciliation lost a bill");
                 }
                 PlayerMobile owner = new PlayerMobile();
                 owner.Player = true;
@@ -69,14 +123,17 @@ internal static class StableWorldRoundtrip
                 owner.Internalize();
                 File.WriteAllLines("fixture.private.txt", new string[] {
                     owner.Serial.Value.ToString(), pet.Serial.Value.ToString(), cargo.Serial.Value.ToString(),
-                    bill.WeeklyRate.ToString(), bill.Outstanding.ToString(), bill.NextBillUtc.Ticks.ToString(), adopted.ToString()
+                    bill.WeeklyRate.ToString(), bill.Outstanding.ToString(), bill.NextBillUtc.Ticks.ToString(),
+                    adopted.ToString(), Ledger()
                 });
                 World.Save(false, false);
-                Console.WriteLine("PASS: adopted {0} pre-billing stable records; saved version-38 world with pending loaded pet and unpaid billing.", adopted);
+                World.WaitForWriteCompletion();
+                Console.WriteLine("PASS: adopted {0} retained {1} stable bills with one pending fixture pet.", adopted, existing);
             }
             else
             {
                 string[] saved = File.ReadAllLines("fixture.private.txt");
+                Require(saved.Length == 8 && Ledger() == saved[7], "Every stable bill and pending association must roundtrip");
                 PlayerMobile owner = World.FindMobile((Serial)Int32.Parse(saved[0])) as PlayerMobile;
                 BaseCreature pet = World.FindMobile((Serial)Int32.Parse(saved[1])) as BaseCreature;
                 Item cargo = World.FindItem((Serial)Int32.Parse(saved[2]));
@@ -91,6 +148,7 @@ internal static class StableWorldRoundtrip
                 StableService.Reconcile(owner);
                 bill.Accrue(DateTime.UtcNow);
                 Require(bill.Outstanding == debt, "Reload cannot duplicate already accrued billing");
+                Require(Ledger() == saved[7], "Claim preparation cannot duplicate bills");
                 Console.WriteLine("PASS: independent world reload preserved pet identity, owner stable/pending lists, nested cargo, weekly rate, due date and unpaid balance.");
             }
             return 0;

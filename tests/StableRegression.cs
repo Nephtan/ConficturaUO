@@ -353,19 +353,28 @@ internal static class StableRegression
         PackHorse horse = Pet<PackHorse>(owner);
         StableAccount original = Stable(owner, horse);
         original.Accrue(original.NextBillUtc.AddDays(14));
+        FieldInfo mask = typeof(PlayerMobile).GetField("SpellBarLoginMask", Hidden);
+        FieldInfo protect = typeof(PlayerMobile).GetField("m_ProtectedPetLogout", Hidden);
+        mask.SetValue(owner, 37);
+        protect.SetValue(owner, true);
+        owner.PreferredRunebookMethod = RunebookTravelMethod.BlackGate;
         byte[] bytes = Serialize(owner);
         PlayerMobile loaded = new PlayerMobile((Serial)0x00EF0001);
         BinaryFileReader reader = new BinaryFileReader(new BinaryReader(new MemoryStream(bytes)));
         loaded.Deserialize(reader);
-        Check(reader.ReadInt() == 123456789, "version 38 consumes exact positional payload");
+        Check(reader.ReadInt() == 123456789, "version 40 consumes exact positional payload");
+        Check((int)mask.GetValue(loaded) == 37 && (bool)protect.GetValue(loaded)
+            && loaded.PreferredRunebookMethod == RunebookTravelMethod.BlackGate, "current prefix fields survive reload");
         StableAccount restored = StableService.FindAccount(loaded, horse);
         Check(restored != null && restored.Outstanding == original.Outstanding && restored.WeeklyRate == original.WeeklyRate
             && restored.NextBillUtc == original.NextBillUtc, "billing fields survive production serializer roundtrip");
 
         MemoryStream prefixStream = new MemoryStream();
         BinaryFileWriter prefixWriter = new BinaryFileWriter(prefixStream, true);
-        prefixWriter.Write((int)38);
-        prefixWriter.Write((bool)typeof(PlayerMobile).GetField("m_ProtectedPetLogout", Hidden).GetValue(owner));
+        prefixWriter.Write((int)40);
+        prefixWriter.Write((int)mask.GetValue(owner));
+        prefixWriter.Write((byte)owner.PreferredRunebookMethod);
+        prefixWriter.Write((bool)protect.GetValue(owner));
         prefixWriter.Write(owner.StableAccounts.Count);
         foreach (StableAccount account in owner.StableAccounts) account.Serialize(prefixWriter);
         prefixWriter.Flush();
@@ -378,7 +387,28 @@ internal static class StableRegression
             while (j < prefix.Length && bytes[i + j] == prefix[j]) ++j;
             if (j == prefix.Length) { start = i; ++matches; }
         }
-        Check(matches == 1, "fixture locates unique version-38 prefix without assuming Mobile offsets");
+        Check(matches == 1, "fixture locates unique version-40 prefix without assuming Mobile offsets");
+        // Retain the original v38 billing check and the intermediate v39 runebook prefix.
+        // Strip only the fields that did not exist in those versions, preserving all later bytes.
+        for (int version = 38; version <= 39; ++version)
+        {
+            MemoryStream earlier = new MemoryStream();
+            earlier.Write(bytes, 0, start);
+            earlier.Write(BitConverter.GetBytes(version), 0, 4);
+            int offset = start + 4 + 4 + (version == 38 ? 1 : 0);
+            earlier.Write(bytes, offset, bytes.Length - offset);
+            PlayerMobile copy = new PlayerMobile((Serial)(0x00EF0003 + version - 38));
+            reader = new BinaryFileReader(new BinaryReader(new MemoryStream(earlier.ToArray())));
+            copy.Deserialize(reader);
+            Check(reader.ReadInt() == 123456789, "version " + version + " consumes exact positional payload");
+            StableAccount prior = StableService.FindAccount(copy, horse);
+            Check(prior != null && prior.Outstanding == original.Outstanding && prior.WeeklyRate == original.WeeklyRate
+                && prior.NextBillUtc == original.NextBillUtc && (bool)protect.GetValue(copy),
+                "version " + version + " preserves billing and pending protection");
+            Check((int)mask.GetValue(copy) == 0 && copy.PreferredRunebookMethod ==
+                (version == 38 ? RunebookTravelMethod.Charge : RunebookTravelMethod.BlackGate),
+                "version " + version + " uses the correct optional fields");
+        }
         int end = start + prefix.Length;
         MemoryStream legacy = new MemoryStream();
         legacy.Write(bytes, 0, start);
@@ -388,6 +418,8 @@ internal static class StableRegression
         reader = new BinaryFileReader(new BinaryReader(new MemoryStream(legacy.ToArray())));
         old.Deserialize(reader);
         Check(reader.ReadInt() == 123456789 && old.StableAccounts.Count == 0, "unchanged version 37 payload loads without billing data");
+        Check((int)mask.GetValue(old) == 0 && !(bool)protect.GetValue(old)
+            && old.PreferredRunebookMethod == RunebookTravelMethod.Charge, "version 37 prefix defaults");
         StableService.Reconcile(old);
         Check(StableService.FindAccount(old, horse).Outstanding == 0
             && StableService.FindAccount(old, horse).NextBillUtc > DateTime.UtcNow.AddDays(6), "legacy stabled pets receive grace without retroactive debt");

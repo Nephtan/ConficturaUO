@@ -10,6 +10,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import stat
 from pathlib import Path, PurePosixPath
 import struct
@@ -127,7 +128,49 @@ def inputs():
     return payload, stage, change
 
 
-def compile_only(stage):
+COMPONENTS = {
+    "payments": ("FoundationPaymentRegression", r"PASS current payments: (\d+) assertions; no saves or listener\."),
+    "stabling": ("StableRegression", r"PASS: (\d+) production component assertions; no saves loaded, timer thread or listeners started\."),
+    "townhouse": ("TownHouseRegionRegression", r"PASS: (\d+) assertions; no saves loaded or listeners started\."),
+    "champion": ("ChampionRewardRegression", r"PASS: (\d+) assertions; no world saves loaded or listeners started\."),
+}
+
+
+def components(root, names, env):
+    # These four standalone entry points only need scripts, the core and read-only map data.
+    # Deliberately exclude the independent StableWorldRoundtrip world loader.
+    compiler = Path(env["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    assembly = (root / "Data/Data.bin").read_bytes()
+    (root / "Data.dll").write_bytes(assembly)
+    for rel in ("Data/System/CFG/body.cfg", "Data/Bounds.bin"):
+        (root / rel).write_bytes(read(rel))
+    assets = ROOT / "Data/Files"
+    check_parent(assets)
+    require((assets / "tiledata.mul").is_file(), "Missing stock map assets")
+
+    def run(args):
+        job = subprocess.run(args, cwd=root, env=env, stdin=subprocess.DEVNULL, timeout=120,
+                             creationflags=subprocess.CREATE_NO_WINDOW, capture_output=True)
+        output = (job.stdout + job.stderr).decode("utf8", errors="replace")
+        require(job.returncode == 0, "Component check failed\n" + output[-1500:])
+        return output
+
+    for name in dict.fromkeys(names):
+        fixture, marker = COMPONENTS[name]
+        source = read("tests/" + fixture + ".cs")
+        (root / (fixture + ".cs")).write_bytes(source)
+        run([compiler, "/nologo", "/codepage:65001", "/target:exe", "/platform:x64",
+             "/out:" + fixture + ".exe", "/reference:" + PROGRAM, "/reference:Data.dll", fixture + ".cs"])
+        output = run([root / (fixture + ".exe"), assets])
+        hits = re.findall("^" + marker + "$", output.replace("\r\n", "\n"), re.MULTILINE)
+        require(len(hits) == 1 and int(hits[0]) > 0 and (root/"Data.dll").read_bytes() == assembly and
+                (root/PROGRAM).read_bytes() == read(PROGRAM) and
+                not any((root/k).exists() for k in ("Saves", "ShardfolkState", "Backups")),
+                "Missing component proof or changed inputs for " + name)
+        print(f"{name} passed {hits[0]} assertions. Fixture SHA-256 {sha(source)}")
+
+
+def compile_only(stage, cases):
     (ROOT / "output").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="lw-compile-", dir=ROOT / "output") as folder:
         root = Path(folder)
@@ -147,6 +190,8 @@ def compile_only(stage):
                 not any((root / k).exists() for k in ("Info","Saves","ShardfolkState","Backups")),
                 "Isolated compile-only failed\n" + log[-2000:])
         print("Compile-only passed. No world loaded. Script assembly", sha((root / "Data/Data.bin").read_bytes()))
+        if cases:
+            components(root, cases, env)
 
 
 def pack(payload, expected):
@@ -173,9 +218,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compile", action="store_true")
     parser.add_argument("--zip", action="store_true")
+    parser.add_argument("--components", nargs="+", choices=sorted(COMPONENTS),
+                        help="Compile once and run selected standalone x64 fixtures, without any save inputs")
     args = parser.parse_args()
     source, compiler, selected = inputs()
-    if args.compile:
-        compile_only(compiler)
+    if args.compile or args.components:
+        compile_only(compiler, args.components)
     if args.zip:
         pack(source, selected["zip"])
