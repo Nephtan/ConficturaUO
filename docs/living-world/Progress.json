@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T02:02:50Z",
-  "resume": "Preserve G33. Pin the corrected x64 image, cover outstanding shared and custom paths, bind the seven suites and continue the newest world. Keep independent and provider evidence separate. No deployment.",
+  "updated": "2027-01-01T02:17:03Z",
+  "resume": "Retain G33 and all six slots. Verify program-only upgrade and next native save against the selected recovery source. Reconcile final discovery and remaining recovery routes without resetting the continuing world. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -112,7 +112,8 @@
         "M4-197",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-205"
       ]
     },
     {
@@ -152,7 +153,8 @@
         "M4-190",
         "M4-193",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-205"
       ]
     },
     {
@@ -964,7 +966,8 @@
         "M4-200",
         "M4-201",
         "M4-202",
-        "M4-204"
+        "M4-204",
+        "M4-205"
       ]
     },
     {
@@ -1139,7 +1142,8 @@
         "M4-171",
         "M4-173",
         "M4-174",
-        "M4-186"
+        "M4-186",
+        "M4-205"
       ]
     },
     "cleanBuild": {
@@ -1161,7 +1165,8 @@
         "M4-172",
         "M4-177",
         "M4-179",
-        "M4-185"
+        "M4-185",
+        "M4-205"
       ]
     },
     "runtimeCompile": {
@@ -1254,7 +1259,8 @@
         "M4-197",
         "M4-198",
         "M4-199",
-        "M4-200"
+        "M4-200",
+        "M4-205"
       ]
     },
     "projectTruth": {
@@ -1285,7 +1291,8 @@
         "M4-185",
         "M4-193",
         "M4-195",
-        "M4-197"
+        "M4-197",
+        "M4-205"
       ]
     },
     "upstreamParity": {
@@ -2817,7 +2824,8 @@
         "M4-170",
         "M4-171",
         "M4-179",
-        "M4-185"
+        "M4-185",
+        "M4-205"
       ]
     },
     "connectedStories": {
@@ -16512,6 +16520,24 @@
       "summary": "Eight declines, one body return and two companions",
       "receipts": [
         "lw448.json.gz"
+      ]
+    },
+    "M4-205": {
+      "utc": "2027-01-01T02:17:03Z",
+      "summary": "Seven suites on the recovery candidate",
+      "receipts": [
+        "m4-205-x64.json",
+        "m4-205-stock.json",
+        "m4-205-changes.tsv",
+        "reg23-29-inputs.json",
+        "reg23-29-inputs.sha256",
+        "reg23.json.gz",
+        "reg24.json.gz",
+        "reg25.json.gz",
+        "reg26.json.gz",
+        "reg27.json.gz",
+        "reg28.json.gz",
+        "reg29.json.gz"
       ]
     }
   }

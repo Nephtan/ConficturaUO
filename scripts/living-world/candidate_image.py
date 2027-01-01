@@ -32,6 +32,40 @@ SPEECH = Build("c1b8a1d278dd74f0876166b5301f80eff9b66def",
                source.ROOT/"docs/living-world/evidence/m4-179-x64.json")
 
 
+RECOVERY = Build("54e43a64122cca4688ecabd6602e40f04fe87c22",
+                 "0eea37fba9e54043e0c29347d592dd44db2d5479",
+                 "ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28",
+                 lab.scratch/"candidate-0eea37fb-x64.zip",
+                 source.ROOT/"docs/living-world/evidence/m4-205-x64.json")
+
+
+def recovery_source(selected, registry):
+    import check_hearing
+    # The stock compiler receipt came from the last gameplay change. The subsequent
+    # nomination also includes the test drivers, player guide and sealed results.
+    raw = (RECOVERY.record.parent/"m4-202-stock.json").read_bytes().replace(b"\r\n", b"\n")
+    assert digest(raw) == "01861ee6812dd04599e79d4902c03493101688b1ebf6f6d68f68bda913cff69a"
+    smoke = json.loads(raw)["1ededb0f"]
+    assert smoke["exit"] == 0 and smoke["core"] == SHA and digest(registry) == smoke["register"]
+    assert source.git("rev-parse","1ededb0f:Data").decode().strip() == RECOVERY.tree
+    changed = smoke["changed"]
+    assert len(changed)==48 and all(k.startswith("Data/Scripts/") and k.endswith(".cs") for k in changed)
+    # Only the 48 edits were LF in the earlier development compile. Keep the
+    # delivered bytes intact. Check the actual archive separately, including CRLF.
+    edited = {k:selected[k].replace(b"\r\n", b"\n") for k in changed}
+    assert {k:digest(v) for k,v in edited.items()} == changed
+    previous, old_dispositions = source.catalogue(source.git("show", SPEECH.commit+":"+source.CSV))
+    now, dispositions = source.catalogue(registry)
+    assert now.keys() == previous.keys() and old_dispositions == dispositions
+    assert {k for k,v in now.items() if previous[k]!=v} == set(changed)
+    scripts = {k:v for k,v in selected.items() if k.startswith("Data/Scripts/") and k.endswith(".cs")}
+    assert inventory(dict(scripts, **edited))==smoke["scripts"]
+    assert inventory(scripts)["sha256"]=="8e49f8d053e4ece139dfe5c26d956c33e9562e850dc8392cea9d81251caf8219"
+    check_hearing.privacy(selected)
+    source.analyze(selected, registry, replaced=130)
+    return source.compare(selected), set(changed)
+
+
 def digest(data):
     return sha256(data).hexdigest()
 
@@ -55,17 +89,20 @@ def regular(path):
 def changes(build):
     git = source.git
     # The base supplies all unchanged files, including map data, assembly references and libraries.
-    assert build in (REVIEW,SPEECH)
+    assert build in (REVIEW,SPEECH,RECOVERY)
     assert git("rev-parse",build.commit+":Data").decode().strip()==build.tree
     fixed = ["Data", "Spawns", "Info", "*.dll", PROGRAM, CONFIG, source.CSV]
     if build == SPEECH:
         import check_hearing
         assert check_hearing.delta(build.commit)==build.tree
+    elif build == RECOVERY:
+        assert not git("diff","--name-only",build.commit,"HEAD","--",*fixed)
+        assert not git("diff","--name-only",SPEECH.commit,build.commit,"--",PROGRAM)
     assert not git("status","--porcelain","--untracked-files=all","--",*fixed)
     paths = git("diff","-z","--no-renames","--name-status",BASE,build.commit,"--",*fixed[:-3],CONFIG).decode().split("\0")
-    assert paths.pop()=="" and len(paths)==2*602
+    assert paths.pop()=="" and len(paths)==2*(608 if build==RECOVERY else 602)
     changes = dict(zip(paths[1::2],paths[::2],strict=True))
-    assert Counter(changes.values())=={"A":141,"M":461}
+    assert Counter(changes.values())=={"A":141,"M":467 if build==RECOVERY else 461}
     assert all(k.startswith(tuple(s+"/" for s in STEMS)) for k in changes)
     return changes
 
@@ -73,7 +110,7 @@ def changes(build):
 def tree(rev):
     stems = ["Data/Scripts", "Data/System/Source", "Data/TurnBasedCombat",
              "Data/System/CFG/Assemblies.cfg", CONFIG, "*.dll"]
-    if rev in (COMMIT,SPEECH.commit):
+    if rev in (COMMIT,SPEECH.commit,RECOVERY.commit):
         stems.append("Data/Shardfolk")
     raw = source.git("archive","--format=zip","-0",rev,*stems)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -94,6 +131,8 @@ def assemble(build=REVIEW):
     if build == SPEECH:
         import check_hearing
         linked = check_hearing.verify(selected,registry)
+    elif build == RECOVERY:
+        linked, updates = recovery_source(selected,registry)
     else:
         assert digest(registry)=="0a2656a2b07dbde083026dd1ac23031f1aba693ce6e75cc7687518af78e19900"
         source.analyze(selected,registry)
@@ -109,7 +148,7 @@ def assemble(build=REVIEW):
     assert digest(code)==SHA==linked["exe"] and source.image(code,"x64")
     payload = {name:current[name] for name in differences}
     payload.update({PROGRAM:code,CONFIG:current[CONFIG],source.CSV:registry})
-    assert len(payload)==len({p.casefold() for p in payload})==605
+    assert len(payload)==len({p.casefold() for p in payload})==len(differences)+3
     # Reconstruct every staged byte in the source scope before relying on the delta.
     restored = dict(stock)
     restored.update(payload)
@@ -129,6 +168,15 @@ def assemble(build=REVIEW):
             assert set(original.namelist())==set(payload)
             assert {k for k,v in payload.items() if v!=original.read(k)}==check_hearing.CHANGED|{source.CSV}
         evidence.update(predecessor=REVIEW.archive, speechFiles=sorted(check_hearing.CHANGED))
+    elif build == RECOVERY:
+        previous, old_exe, old_config = inputs(SPEECH)
+        assert old_exe == code and old_config == payload[CONFIG]
+        assert all(evidence[k]==previous[k] for k in ("baseline","base","core","dependencies","exe","config"))
+        with zipfile.ZipFile(SPEECH.local) as original:
+            names = set(original.namelist())
+            assert names <= set(payload) and len(set(payload)-names)==6
+            assert {k for k,v in payload.items() if k not in names or v!=original.read(k)} == updates|{source.CSV}
+        evidence.update(predecessor=SPEECH.archive,updatedScripts=sorted(updates))
     return payload,evidence
 
 
@@ -153,19 +201,21 @@ def matches(raw, payload):
 
 
 def inputs(build=REVIEW):
-    assert build in (SPEECH,REVIEW)
+    assert build in (SPEECH,REVIEW,RECOVERY)
     # Only the read-back archive can supply the candidate program, never an arbitrary local build.
     assert regular(build.record)<64*1024
     detail = build.record.read_bytes()
     if build == SPEECH:
         assert digest(detail.replace(b"\r\n",b"\n"))=="831406e00f9c8204390717c22b2114f8bcff38cafb96a76fd90565812bfcdf1d"
+    elif build == RECOVERY:
+        assert digest(detail.replace(b"\r\n",b"\n"))=="a5649be4df2062fe7122f9fb1748f13ebf93104b913552cfeed5886ee86a37fe"
     record = json.loads(detail)
     assert record["commit"]==build.commit and record["data"]==build.tree and record["exe"]==SHA
     assert regular(build.local)==record["size"]<32*lab.MiB
     raw = build.local.read_bytes()
     assert digest(raw)==record["zip"]==build.archive
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        assert len(set(z.namelist()))==len(z.namelist())==605
+        assert len(set(z.namelist()))==len(z.namelist())==(611 if build==RECOVERY else 605)
         exe,configuration = z.read(PROGRAM),z.read(CONFIG)
     assert digest(exe)==SHA and source.image(exe,"x64") and digest(configuration)==record["config"]
     return record,exe,configuration
@@ -210,6 +260,7 @@ def main(action,build=REVIEW):
 
 
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:] not in (["--rebuild"],["--check"],["--rebuild","--speech"],["--check","--speech"]):
-        raise SystemExit("--check or --rebuild followed by optional --speech")
-    main(sys.argv[1],SPEECH if "--speech" in sys.argv else REVIEW)
+    options = {():REVIEW, ("--speech",):SPEECH, ("--recovery",):RECOVERY}
+    if not __debug__ or sys.argv[1:2] not in (["--rebuild"],["--check"]) or tuple(sys.argv[2:]) not in options:
+        raise SystemExit("--check or --rebuild followed by optional --speech or --recovery")
+    main(sys.argv[1],options[tuple(sys.argv[2:])])

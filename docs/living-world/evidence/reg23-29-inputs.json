@@ -1,0 +1,42 @@
+{
+  "archive": "e5807e8c3f9913c25892f753839dd84c851fc141d2fa30931a717c1701565473",
+  "commit": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+  "driver": "3eb2db1acdab79c9dfe58f8b67f599b7c1a10a7a34019f06880b8a1600f344bb",
+  "fixtures": {
+    "ChampionRewardRegression.cs": "2cd04b82b3a3992e9b4d6a190f08b89b77ba6b6f0f4af74dc429c2145d477b4b",
+    "DropReagentRegression.cs": "fc2b4682a114c8906d85728e62d08b75f8fd2087b1621248e274263add47b4a2",
+    "FoundationActionRegression.cs": "a5cf91c8cd140d491902ac6cbd5f037ac41d931c11444f90eb88a8ddae274381",
+    "FoundationBandageRegression.cs": "6770ebab1371bd03b47c6207134cc3815b479a76d82f1df3bdf94867507550ea",
+    "FoundationPaymentRegression.cs": "9a19b6233456ebcc29768e2ab3f8d3e7e01acc8890133412a38f1ff410b3f7b1",
+    "ResearchLogoutRegression.cs": "78f8773d77803fb8bda26a97f0aa7df4c79e2a456b1ea439941f617c5eda1940",
+    "SkillCapInvestigation.cs": "7f1e35278e1dd76b35ed187c4d69930df491c086a71f5e7b8536fd3d8194a2e4",
+    "SkillCapMutationInventory.cs": "36464ea8362974250bddc1d8385ef20c5a0a26af7e9669e4b0ce0ad0083de878",
+    "StableRegression.cs": "10dc87404d2c4437178fc2bff2ead1e04e79a84956b45f5e365c28e1cf6df970",
+    "StableWorldRoundtrip.cs": "33dff6b98d31e8aff0424b31b410f4b24b8443c45090ab5a9a95ecf9cd034d6c",
+    "TownHouseRegionRegression.cs": "89deb22c8cd301676ed978ee586dac2295a9cef38611314879576efc7619517e",
+    "WyrmDamageRegression.cs": "0a4ba9c7cd4be43b3b9bbda9d3b715f756bebf8a72de66438a23923e37333db0",
+    "foundation-fixtures.json": "fd6b9d38b2fce97781ee19d645182eeeedce0859625006fee179430e58735159"
+  },
+  "lab": "e722b22b090cfcb3748071afdc5802423dc46c586deaba84735838b67c617ef8",
+  "overlays": {},
+  "runners": {
+    "ChampionRewards": "83416f97f41e88a2b8d526eab1898bf27b53edb8202a21ddd6a0b0d4babd7052",
+    "DropReagent": "e894101dd817b374ff2e4da2195581a61b0dfd7f70f97becd9d2765d5929a3e9",
+    "Foundation": "59ce570e49a896ec718a06546e463a2e0867026ab465f9f445d5f8d8e5f86c31",
+    "ResearchLogout": "0f84941116f98a545d8aab453ebf23fec094112f4638934885f4c94384bdd385",
+    "Stabling": "116607f93735ad860057b60c0b8cb0d9a588e192ccfce9f5586cd80c0ef63c7b",
+    "TownHouseRegions": "2ba7a5b972222b9aa6ba04dfc66b0c988c8a3efffc01b581fb36a3ab10bfb134",
+    "WyrmDamage": "c6462db25b3085e8c80657bd4ca9b00197569771ea7c6aca388d667a44d1cfb1"
+  },
+  "stabling": {
+    "drivers": {
+      "check_backup_package.py": "1e9b9af78b767d68ee981c2f8cdc95e4bfa6fb4bedd19c8e67b0cfb4bbcd3fc7",
+      "check_backup_slot.py": "963110637dab230f6edae2fd4ad4fa740385d50b83610df42da1e8cade5a2658",
+      "observer_records.py": "39bb4568695dda36649ea89535374e846c1fe84fd8ec6350f2a2e8afea4f2145",
+      "owner_world.py": "db403c4639db9b774a8af8f6884a583029fbf685ada88be2049c19654462a8d9",
+      "world_fixture.py": "d7ace169e59b7002886fa03370b68212a7cf43d9f2e3893f489e19bc723bdb1a",
+      "world_store.py": "2ac7225ea6c86115d60d17359d71d24314705bf11eda445c15e9760802d4587d"
+    },
+    "projection": "6c7b8217afb1a04a9cd3ca00bfe312dfc8b21f39457201be4f7c7f0fcb1f2460"
+  }
+}

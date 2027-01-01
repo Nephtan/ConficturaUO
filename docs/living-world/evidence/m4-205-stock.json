@@ -1,0 +1,19 @@
+{
+  "archive": "ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28",
+  "assembly": "947741c09aa78d0a31c39ea3b6e3c8b17bbe5b00f36561e62e8f0197fdb7b72a",
+  "command": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "compiler": {},
+  "data": "0eea37fba9e54043e0c29347d592dd44db2d5479",
+  "diagnostics": 0,
+  "exit": 0,
+  "files": 6777,
+  "inputs": "7d2be8d234320384ba32790649cddd778ff5635cb97607f899d615324c93b137",
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "program": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "scripts": 6770,
+  "serialization": 0
+}

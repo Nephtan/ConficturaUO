@@ -3136,3 +3136,7 @@ The prior writer saved an overdue player corpse and two companion markers. The n
 ## 2027-01-01 02:02 UTC · M4-204 · Eight declines, one body return and two companions
 
 The ordinary helper targeted one current player corpse eight ways, then cast Noble Sacrifice through the Book of Chivalry. Exactly three patients, one return each, two markers cleared and four items still on the player corpse. Protocol patient choices. Sterile world only. See [M4-204](M4.md#m4-204--one-body-and-three-distinct-patients).
+
+## 2027-01-01 02:17 UTC · M4-205 · Seven suites on the recovery candidate
+
+54e43a64, Data 0eea37fb. Matched 611-file x64 overlay, clean 6,770-script compile and seven source-based regressions on preselected inputs. reg29 used the isolated legacy projection retained by G33. Retired the disposable stages. The three latest successful visits share the data tree. Preserve prior adverse cases and move the continuing shard forward without a reset.

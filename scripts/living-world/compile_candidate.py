@@ -1,4 +1,4 @@
-"""Check the M4-179 Release program and stock scripts through Core.Main, with no world."""
+"""Check the selected Release program and stock scripts through Core.Main, with no world."""
 from collections import Counter
 import json
 import re
@@ -12,8 +12,7 @@ ARGS = ["-service", "-nocache", "-compileonly"]
 MARKER = "Scripts: Compile-only verification completed successfully."
 
 
-def inputs():
-    build = image.SPEECH
+def inputs(build=image.SPEECH):
     assert lab.git("rev-parse","HEAD:Data")==build.tree
     payload, _ = image.assemble(build)
     receipt, exe, cfg = image.inputs(build)
@@ -45,12 +44,12 @@ def check(lines, exit_code):
                 diagnostics=sum(warnings.values()),serialization=sum("Warning: " in line for line in lines))
 
 
-def run():
+def run(build=image.SPEECH):
     lab.preflight()
     with lab.exclusive() as used:
         stage = lab.stage
         env = lab.environment(stage)
-        files = inputs()
+        files = inputs(build)
         for name, data in files.items():
             path = lab.safe(stage/name)
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,8 +66,8 @@ def run():
         assert all(not (stage/name).exists() for name in ("Saves","Backups","ShardfolkState","Info"))
         output = stage/"Data/Data.bin"
         assert image.regular(output)>0
-        trace = dict(archive=image.SPEECH.archive,program=image.SHA,inputs=image.digest(image.encoded(before)),
-                     data=image.SPEECH.tree,files=len(before),scripts=6770,command=ARGS,assembly=lab.sha(output),
+        trace = dict(archive=build.archive,program=image.SHA,inputs=image.digest(image.encoded(before)),
+                     data=build.tree,files=len(before),scripts=6770,command=ARGS,assembly=lab.sha(output),
                      **evidence)
     lab.available(lab.port)
     assert not stage.exists()
@@ -76,9 +75,10 @@ def run():
 
 
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:] not in (["--inputs"],["--compile"]):
-        raise SystemExit("--inputs or --compile")
-    if sys.argv[1:]==["--inputs"]:
-        print("Inputs only",len(inputs()))
+    if not __debug__ or sys.argv[1:2] not in (["--inputs"],["--compile"]) or sys.argv[2:] not in ([],["--recovery"]):
+        raise SystemExit("--inputs or --compile followed by optional --recovery")
+    build = image.RECOVERY if sys.argv[2:] else image.SPEECH
+    if sys.argv[1]=="--inputs":
+        print("Inputs only",len(inputs(build)))
     else:
-        run()
+        run(build)

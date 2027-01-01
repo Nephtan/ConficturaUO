@@ -87,14 +87,15 @@ def run(texts):
 def changes(build=candidate_image.REVIEW):
     candidate_image.changes(build)
     assert __debug__ and git("rev-parse",ORIGINAL+":Data").decode().strip() == OLD
-    if build == candidate_image.SPEECH:
+    if build in (candidate_image.SPEECH, candidate_image.RECOVERY):
         assert git("rev-parse","HEAD:Data").decode().strip() == build.tree
     assert not git("status","--porcelain","--untracked-files=all","--","Data")
     assert not git("diff","--name-only",ORIGINAL,build.commit,"--","tests","Spawns","Info/settings.xml",
                    "Info/colors.set","*.dll","scripts/Test-*.ps1","scripts/foundation_fixture_runner.py")
     before, after = files(OLD), files(build.tree)
     paths = sorted(p for p in before.keys()|after.keys() if before.get(p) != after.get(p))
-    assert len(paths)==(103 if build==candidate_image.SPEECH else 98) and [p for p in paths if not p.endswith(".cs")]==["Data/Scripts/Scripts.csproj"]
+    expected = {candidate_image.REVIEW:98, candidate_image.SPEECH:103, candidate_image.RECOVERY:123}
+    assert len(paths)==expected[build] and [p for p in paths if not p.endswith(".cs")]==["Data/Scripts/Scripts.csproj"]
     assert not before.keys()-after.keys()
     source = [p for p in paths if p.endswith(".cs")]
     assert len(source) == len(paths)-1
@@ -198,9 +199,17 @@ def surface(source, images, pair, build=candidate_image.REVIEW):
         diff.append("\t".join([path,images[0].get(path,"-"),images[1][path]] +
                     [str(delta[k]) for k in ("unchanged","modified","removed","added")] +
                     other + [",".join(notable) or "-"]))
-    assert names==dict(Serialize=3,Deserialize=3,OnResponse=2,Initialize=2,Configure=1,Save=3)
-    assert sizes==(dict(type=376,register=74,event=29) if build==candidate_image.SPEECH else
-                   dict(type=359,register=73,event=29))
+    if build == candidate_image.RECOVERY:
+        assert names==dict(Serialize=3,Deserialize=4,OnResponse=6,Initialize=2,Configure=1,Save=3)
+        assert sizes==dict(type=443,register=85,event=35)
+        for name, size in (("PlayerMobile",263),("Corpse",59)):
+            path, = [p for p in source if Path(p).stem==name]
+            before, after = ([v for k,t,v,_,_ in tab[path] if k=="field"] for tab in pair)
+            assert before==after and len(after)==size
+    else:
+        assert names==dict(Serialize=3,Deserialize=3,OnResponse=2,Initialize=2,Configure=1,Save=3)
+        assert sizes==(dict(type=376,register=74,event=29) if build==candidate_image.SPEECH else
+                       dict(type=359,register=73,event=29))
     return ("\n".join(diff)+"\n").encode(), dict(counts), dict(sizes)
 
 
@@ -239,6 +248,34 @@ def revised(table):
     assert {p for p in new if new[p]!=old.get(p)} == check_hearing.CHANGED
 
 
+def recovery(table):
+    build = candidate_image.RECOVERY
+    folder = ROOT/"docs/living-world/evidence"
+    def by_file(lines):
+        return {s.split("\t",1)[0]:s for s in lines[1:]}
+    old = by_file((folder/"m4-185-changes.tsv").read_text("utf-8").splitlines())
+    now = by_file(table.decode().splitlines())
+    updated = set(candidate_image.inputs(build)[0]["updatedScripts"])
+    assert len(old)==102 and len(now)==122 and old.keys() <= now.keys()
+    assert {p for p,v in now.items() if old.get(p)!=v} == updated
+
+    # Keep failed history visible and distinguish same executable from same game tree.
+    gaps = {}
+    for n, count in ((438,48),(440,47),(441,46),(442,44),(443,16),(444,3),(445,1),(446,0),(447,0),(448,0)):
+        label = "lw%d" % n
+        raw = gzip.decompress((folder/(label+".json.gz")).read_bytes())
+        record = json.loads(raw)
+        assert record["args"]["label"]==label and record["success"]==(n!=444) and not record["edits"]
+        assert record["source"]==record["head"] and re.fullmatch(r"[0-9a-f]{40}",record["source"])
+        tree = git("rev-parse",record["source"]+":Data").decode().strip()
+        assert tree==record["dataTree"]
+        diff = git("diff","--no-renames","--name-only",tree,build.tree).decode().splitlines()
+        assert len(diff)==count and {"Data/"+p for p in diff}<=updated
+        assert (record["exe"]==candidate_image.SHA)==(n not in (440,441,443))
+        gaps[label] = count
+    return gaps
+
+
 def earlier(build=candidate_image.REVIEW):
     # Compare source trees before the per-visit instrumentation. Never infer runtime coverage from a match.
     counts = {}
@@ -268,16 +305,19 @@ def earlier(build=candidate_image.REVIEW):
 
 
 if __name__ == "__main__":
-    if not __debug__ or sys.argv[1:] not in ([],["--table"],["--speech"],["--speech","--table"]):
-        raise SystemExit("Use --speech for the revised candidate, --table to print either register.")
-    build = candidate_image.SPEECH if "--speech" in sys.argv else candidate_image.REVIEW
-    register = "m4-185-changes.tsv" if build==candidate_image.SPEECH else "m4-170-changes.tsv"
+    modes = {(): (candidate_image.REVIEW,170), ("--speech",): (candidate_image.SPEECH,185),
+             ("--recovery",): (candidate_image.RECOVERY,205)}
+    key = tuple(sys.argv[1:-1] if sys.argv[-1]=="--table" else sys.argv[1:])
+    if not __debug__ or key not in modes:
+        raise SystemExit("Optional --speech or --recovery and optional --table")
+    build, number = modes[key]
+    register = "m4-%d-changes.tsv" % number
     paths, blobs, rows = changes(build)
     table, methods, totals = surface(paths,blobs,rows,build)
     assert controls(rows)==8
     if build==candidate_image.SPEECH:
         revised(table)
-    prior = earlier(build)
+    prior = recovery(table) if build==candidate_image.RECOVERY else earlier(build)
     if "--table" in sys.argv:
         sys.stdout.buffer.write(table)
     else:

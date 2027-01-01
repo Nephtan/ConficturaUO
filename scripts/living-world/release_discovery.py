@@ -1,4 +1,4 @@
-"""Release discovery against the clean speech package, never a server launch.
+"""Release discovery against the selected candidate package, never a server launch.
 
 The pinned Roslyn scanner sees all three input layers. References are syntax-only.
 Retain multiplicity when comparing sites. A matching registration does not establish
@@ -180,6 +180,9 @@ def summarize(label, write):
 
 
 if __name__ == "__main__":
+    if sys.argv[3:] == ["--recovery"]:
+        BUILD = image.RECOVERY
+        sys.argv.pop()
     if __debug__ and sys.argv[1:] == ["--history"]:
         history()
     elif __debug__ and len(sys.argv) == 3 and sys.argv[1] == "--scan":
@@ -187,4 +190,4 @@ if __name__ == "__main__":
     elif __debug__ and len(sys.argv) == 3 and sys.argv[1] == "--read":
         summarize(sys.argv[2], False)
     else:
-        raise SystemExit("--history or --scan/--read invNN")
+        raise SystemExit("--history or --scan/--read invNN [--recovery]")
