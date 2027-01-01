@@ -348,6 +348,8 @@ def prepare(meta, args, predecessor=None):
         page_image.bind(sys.modules[__name__], meta)
     released = args.probe in ("Onward","Voices","GraveBridge") or (args.probe == "EstateBridge" and args.label=="lw436" and not native_control)
     released |= args.probe == "Wave" and args.world == "checkpoint"
+    rights = args.probe == "Legacy" and args.label == "lw456"
+    released |= rights
     if released:
         import onward
         onward.program(sys.modules[__name__], args, meta)
@@ -369,6 +371,7 @@ def prepare(meta, args, predecessor=None):
             meta["armorerCatalog"] = sha(shop_code)
             if args.trade_audit and "role == typeof(Tinker)" in shop_code.read_text("utf-8-sig"):
                 meta["tinkerCatalog"] = meta["armorerCatalog"]
+    measure |= rights
     env["LW_WRITER"] = str(int(measure))
     if measure:
         meta["manualWriter"] = 1
@@ -409,6 +412,9 @@ def prepare(meta, args, predecessor=None):
         page_image.install(sys.modules[__name__], meta)
     elif args.probe:
         install(meta, args.probe)
+        if rights:
+            import legacy_rights
+            install(meta, "BuilderRights")
         if args.probe == "Onward":
             onward.install(sys.modules[__name__],meta,env)
     if args.probe == "CatalogCases":
@@ -698,6 +704,8 @@ def prepare(meta, args, predecessor=None):
     observe_growth(meta)
     import register as compatibility
     compatibility.install(sys.modules[__name__], args, meta, env)
+    if rights:
+        legacy_rights.register(sys.modules[__name__], meta)
     if args.probe == "PageImage":
         require(meta["registryProof"]["inputs"] == page_image.REGISTRY, "Changed save-image scripts")
     if getattr(args, "visit_watch", False):
@@ -780,6 +788,8 @@ def prepare(meta, args, predecessor=None):
         import legacy_seed
         env["LW_OLD_HOMES"] = "1"
         meta["input"] = legacy_seed.prepare(sys.modules[__name__])
+        if rights:
+            legacy_rights.load(sys.modules[__name__], meta)
         if args.probe == "Openings":
             import opening_trial
             meta["input"]["oldBodies"] = opening_trial.image(sys.modules[__name__], 0, 4)
@@ -1773,6 +1783,9 @@ def launch(meta, args, env, index, write):
     if args.probe == "Legacy":
         import legacy_seed
         legacy_seed.observe(sys.modules[__name__], folder, event)
+        if args.label == "lw456":
+            import legacy_rights
+            legacy_rights.observe(sys.modules[__name__], folder, event)
     if args.probe == "Progression":
         data = safe(folder / "progression.tsv").read_text("utf-8-sig").splitlines()
         require(50 <= len(data) <= 4400 and all(re.fullmatch(
@@ -2467,7 +2480,10 @@ def main():
     if args.probe == "Supplies":
         require(__debug__ and sys.argv[1:] == ["lw302", "--world", "empty", "--probe", "Supplies",
                 "--cold", "--seconds", "8", "--periods", "2"], "Targeted supply checkout only")
-    if args.probe == "Legacy":
+    if args.probe == "Legacy" and args.label == "lw456":
+        import legacy_rights
+        legacy_rights.lock(sys.modules[__name__])
+    elif args.probe == "Legacy":
         require(args.cold and args.seconds == 8 and args.periods == 2 and not args.overlay and
                 args.people == 0 and args.source == "HEAD" and args.cpu == "six" and args.arch == "x86",
                 "Legacy Builder limits")
@@ -2644,7 +2660,8 @@ def main():
                 boots=[], success=False)
     with exclusive(full=args.probe == "Wave") as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if ((args.probe == "Legacy" and args.label == "lw456") or
+                args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or

@@ -1,0 +1,205 @@
+// Directed checks on a disposable copy of the four old Builders. Never place a new house.
+using System;
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Multis;
+using Server.Network;
+
+namespace LW
+{
+    public static class BuilderRights
+    {
+        private const BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
+        private static CityManagementStone Town;
+        private static ResidentMobile Owner;
+        private static ResidentRecord Title;
+        private static PlayerMobile Mayor;
+        private static SmallOldHouse Home;
+        private static int Boot;
+
+        public static void Initialize()
+        {
+            Session.Observed += Observe;
+        }
+
+        private static void Check(bool valid, string step)
+        {
+            if (!valid)
+                throw new InvalidOperationException("Old title control " + step);
+        }
+
+        private static void Open(ResidentState state)
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Title = state.People[2];
+            Owner = (ResidentMobile)World.FindMobile(Title.Serial);
+            Home = BuilderWork.Home(Owner, Title);
+            Mayor = World.FindMobile(1) as PlayerMobile;
+            Check(Boot >= 0 && Boot <= 2 && Mayor != null && Mayor.GetType() == typeof(PlayerMobile) &&
+                Mayor.Account == null && Home != null && Home.Serial.Value == 1073741864, "fixture");
+            Check(PlayerGovernmentSystem.AllCityStones.Count == (Boot == 0 ? 0 : 1), "cities");
+            if (Boot == 0)
+            {
+                Check(Mayor.City == null && Owner.City == null && !Owner.OwesBackTaxes &&
+                    Owner.BackTaxesAmount == 0 && Title.CityBills.Count == 0, "opening");
+                Mayor.Player = true; // An accountless fixture body, never a client.
+            }
+            else
+            {
+                Town = PlayerGovernmentSystem.AllCityStones[0];
+                Check(Town != null && Mayor.City == Town, "city read");
+            }
+            Check(CityHomes.PlayerOffice(Mayor), "eligible office control");
+        }
+
+        private static void Found(ResidentState state)
+        {
+            HouseSign sign = Home.Sign;
+            Rectangle2D area = new Rectangle2D(sign.X - 16, sign.Y - 16, 32, 32);
+            Town = new CityManagementStone();
+            Town.CityName = "Old Mill";
+            Town.Level = 1;
+            Town.Mayor = Mayor;
+            Town.Center = new Point2D(sign.X, sign.Y);
+            Town.RegionCoords = PlayerGovernmentSystem.FormatRegion(area);
+            Town.Coords = new ArrayList { area };
+            Town.Citizens = new ArrayList { Mayor };
+            Mayor.City = Town;
+            Mayor.CityTitle = "Mayor";
+            Town.toDelete = new ArrayList();
+            Town.isLockedDown = new ArrayList();
+            Town.Sponsored = new ArrayList();
+            Town.Vendors = new ArrayList();
+            Town.AddOns = new ArrayList();
+            Town.Waring = new ArrayList();
+            Town.WarsDeclared = new ArrayList();
+            Town.WarsInvited = new ArrayList();
+            Town.Allegiances = new ArrayList();
+            Town.AllegiancesDeclared = new ArrayList();
+            Town.AllegiancesInvited = new ArrayList();
+            Town.Gardens = new ArrayList();
+            Town.Parks = new ArrayList();
+            Town.Banned.Add(Owner);
+            Town.MoveToWorld(new Point3D(sign.X, sign.Y + 3, sign.Z), sign.Map);
+            Town.UpdateRegion();
+            Check(PlayerGovernmentSystem.CheckIfSpecificHouseInCity(Home, Town.PCRegion) &&
+                Owner.City == null && !Town.Citizens.Contains(Owner), "banned owner");
+            Town.Banned.Remove(Owner);
+            Town.AllowHousing = false;
+            Check(!CityHomes.Allows(Town.PCRegion, Owner) &&
+                !Town.PCRegion.AllowHousing(Mayor, sign.Location), "housing closed");
+            Town.AllowHousing = true;
+            Check(CityHomes.Allows(Town.PCRegion, Owner) &&
+                Town.PCRegion.AllowHousing(Mayor, sign.Location), "housing open");
+            Town.UpdateRegion();
+            Check(Owner.City == null, "same boundary");
+            Write("unbanned");
+            // Invoke the founding entry explicitly once the synthetic city is registered.
+            CityHomes.Founded(Town);
+            Check(Owner.City == Town && Town.Citizens.Count == 2, "enrolled");
+            CityHomes.Founded(Town);
+            Town.DoJoin(Mayor, Owner);
+            ResidentMobile tenant = (ResidentMobile)World.FindMobile(state.People[1].Serial);
+            Town.DoJoin(Mayor, tenant);
+            Town.AdminDoJoin(Mayor, tenant);
+            Town.Mayor = Owner;
+            Town.AssistMayor = Owner;
+            Check(tenant.City == null && !Town.Citizens.Contains(tenant) && Town.Citizens.Count == 2 &&
+                Town.Mayor == Mayor && Town.AssistMayor == null, "one eligible member");
+            Write("member");
+            // Direct an arrears entry. This is not a simulated tax cycle or bank withdrawal.
+            CityHomes.Assess(Owner, Town, 37);
+        }
+
+        private static void Write(string cut)
+        {
+            CityBill bill = Title.CityBills.Count == 1 ? Title.CityBills[0] : null;
+            File.AppendAllText("_lw/rights.tsv", String.Join("\t", new object[] {
+                Boot, cut, Town.Serial.Value, Town.Mayor.Serial.Value, Town.Citizens.Count,
+                Town.Citizens.Contains(Owner), Owner.City == Town, Owner.Serial.Value, Home.Serial.Value,
+                Owner.BackTaxesAmount, Title.CityBills.Count, bill == null ? 0 : bill.Creditor,
+                bill == null ? 0 : bill.Due, Town.CityTreasury, Title.Transactions.Count,
+                Owner.Backpack.GetAmount(typeof(Gold)), Owner.FindBankNoCreate().GetAmount(typeof(Gold)),
+                Owner.Opening, Home.Sign.Serial.Value, ((Item)Home.Doors[0]).Serial.Value
+            }) + Environment.NewLine);
+        }
+
+        private static void Verify(bool member)
+        {
+            Check(Town != null && !Town.Deleted && Town.PCRegion.Registered && Town.PCRegion.Stone == Town &&
+                Town.Mayor == Mayor && Mayor.City == Town && Town.AssistMayor == null &&
+                Town.Citizens.Count == (member ? 2 : 1) && Town.Citizens.Contains(Mayor) &&
+                Town.Citizens.Contains(Owner) == member && Owner.City == (member ? Town : null) &&
+                PlayerGovernmentSystem.CheckIfCitizen(Owner) == member &&
+                PlayerGovernmentSystem.CheckIfSpecificHouseInCity(Home, Town.PCRegion), "membership");
+            Check(Title.CityBills.Count == 1 && Owner.OwesBackTaxes && Owner.BackTaxesAmount == 37 &&
+                Town.CityTreasury == PlayerGovernmentSystem.TreasuryAmount, "unpaid");
+            CityBill bill = Title.CityBills[0];
+            Check(bill.Version == 1 && bill.Owner == Owner.Serial.Value && !bill.Review && bill.Due == 37 &&
+                bill.Stone == Town && World.FindItem(bill.Creditor) == Town, "same creditor");
+        }
+
+        private static void Existing(ResidentState state)
+        {
+            TradeBook book = (TradeBook)typeof(ResidentEconomy).GetField("m_Book", Static).GetValue(null);
+            for (int i = 0; i < state.People.Count; ++i)
+            {
+                ResidentRecord person = state.People[i];
+                ResidentMobile body = (ResidentMobile)World.FindMobile(person.Serial);
+                Check(body.Kit == null && book.Due(person) == 0 && !CityHomes.PlayerOffice(body) &&
+                    body.Opening != SkillOpening.Pending && BuilderWork.Title(body, person), "no grant or kit");
+                Check(RemovalReview.Native(Mayor, body.Backpack) &&
+                    RemovalReview.Native(Mayor, body.FindBankNoCreate()), "storage");
+                if (i == 2)
+                {
+                    Check(BuilderWork.Next(body, person) == WorkRoute.Need.Tend && Home.Owner == body &&
+                        RemovalReview.Native(Mayor, Home) && RemovalReview.Native(Mayor, Home.Sign) &&
+                        RemovalReview.Native(Mayor, Home.Doors[0]) && RemovalReview.NativeSelection(Mayor,
+                            new ArrayList { Mayor.Backpack, Home.Sign }), "care and removal guard");
+                    continue;
+                }
+                Check(body.City == null && !body.OwesBackTaxes && person.CityBills.Count == 0, "no title");
+                if (i == 1)
+                {
+                    Item paper = World.FindItem(person.PaidDeed);
+                    Check(paper != null && paper.Serial.Value == 1073741853 && paper.Parent == body.Backpack &&
+                        BuilderWork.Interest(person).Contains("got the deed") && person.PlotX == 0 &&
+                        person.PlotY == 0 && person.PlotZ == 0 && BuilderWork.Destination(body, person) == null,
+                        "unassigned deed");
+                }
+                else if (i == 0)
+                    Check(BuilderWork.Next(body, person) == WorkRoute.Need.None &&
+                        BuilderWork.Destination(body, person) == null, "no construction");
+            }
+        }
+
+        private static void Observe(string cut)
+        {
+            Check(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_OLD_HOMES") == "1" && Accounts.Count == 0 &&
+                NetState.Instances.Count == 0 && ResidentRegistry.Healthy && ResidentRegistry.Paused &&
+                ResidentRegistry.Count == 4 && ResidentRegistry.ActiveCount == 3, "isolation");
+            ResidentState state = (ResidentState)typeof(ResidentRegistry).GetField("State", Static).GetValue(null);
+            if (cut == "started")
+                Open(state);
+            Existing(state);
+            if (cut == "started" && Boot == 0)
+                Found(state);
+            if (cut == "started" && Boot == 1)
+            {
+                Verify(true);
+                Write("loaded");
+                Check(Town.RemoveCitizen(Owner) && !Town.RemoveCitizen(Owner), "single removal");
+                Town.UpdateRegion();
+            }
+            Verify(Boot == 0);
+            Write(cut);
+        }
+    }
+}

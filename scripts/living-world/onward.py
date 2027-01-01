@@ -39,7 +39,8 @@ def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
     tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
-    updated = advancing or tested or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455"))
+    titles = args.probe=="Legacy" and args.world=="legacy" and args.label=="lw456"
+    updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455"))
     build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
     predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)
@@ -52,7 +53,7 @@ def program(lab,args,meta):
         import grave_bridge
         need(args.world=="empty" and meta["dataTree"] in grave_bridge.PINS and args.label==grave_bridge.ARGS[0],
              "unregistered-upgrade")
-    elif tested:
+    elif tested or titles:
         need(meta["dataTree"] == build.tree == lab.git("rev-parse", "HEAD:Data"), "unregistered-checkpoint")
     elif advancing:
         need(args.world=="continuing" and lab.git("rev-parse","HEAD:Data")==build.tree
