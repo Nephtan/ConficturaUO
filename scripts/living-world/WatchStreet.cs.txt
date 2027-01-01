@@ -1,0 +1,382 @@
+// Only the sterile watcher builds this script. All connected accounts are temporary.
+using System;
+using Server.Custom.Confictura;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using System.Security.Cryptography;
+using System.Text;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static int Boot, Entered, Left, Wave, Cut;
+        private static DateTime Departed;
+        private static InvasionSite Street;
+        private static Blacksmith Shop;
+        private static int ShopId, GuardId, WatchId;
+        private static TownGuards North, West;
+        private static int Patrol, Criminal, Against, By, Rights, Deaths, PlayerRights, Fled, Sheltered, Aided;
+        private static readonly HashSet<int> Responders = new HashSet<int>();
+        private static readonly HashSet<int> Attackers = new HashSet<int>();
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static int Id(IEntity e)
+        {
+            return e == null ? 0 : e.Serial.Value;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 3, "initial");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24, "synthetic");
+                if (Boot == 0)
+                {
+                    Need(Accounts.GetAccount(id) == null, "duplicate");
+                    new Account(id, key);
+                }
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Session.Locked = 3;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy, "empty");
+            Street = InvasionSite.All[14];
+            Need(Street != null && Street.Facet == Map.Sosaria && Street.Label == "Britain", "district");
+            Point3D[] sites = { new Point3D(3003,973,0), new Point3D(2977,1025,0), new Point3D(3002,974,0) };
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && !a.Banned && a.Count == (Boot == 0 ? 0 : 1), "account");
+                Seats[i] = Boot == 0 ? Make(a, Names[i], sites[i]) : a[0];
+                Mobile actor = Seats[i];
+                if (Boot == 0 && i == 0)
+                    a.AccessLevel = actor.AccessLevel = AccessLevel.Administrator;
+                Need(actor != null && actor.Player && actor.Name == Names[i] && actor.AccessLevel == a.AccessLevel &&
+                    a.AccessLevel == (i == 0 ? AccessLevel.Administrator : AccessLevel.Player), "player");
+            }
+            if (Boot == 0)
+            {
+                Shop = new Blacksmith();
+                Shop.CantWalk = true;
+                Shop.Name = "Tarin";
+                Shop.MoveToWorld(new Point3D(2977,1026,0), Map.Sosaria);
+                North = new TownGuards();
+                West = new TownGuards();
+                ShopId = Id(Shop);
+                GuardId = Id(North);
+                WatchId = Id(West);
+                File.WriteAllLines("_lw/watch", new string[] { ShopId.ToString(), GuardId.ToString(), WatchId.ToString() });
+            }
+            else
+            {
+                string[] ids = File.ReadAllLines("_lw0/watch");
+                ShopId = Int32.Parse(ids[0]);
+                GuardId = Int32.Parse(ids[1]);
+                WatchId = Int32.Parse(ids[2]);
+                Shop = World.FindMobile(ShopId) as Blacksmith;
+                Wave = 2;
+            }
+            Row("cast", Id(Seats[0]), Id(Seats[1]), Id(Seats[2]), ShopId, GuardId, WatchId,
+                Street.Id, Street.Strength, Stopwatch.Frequency);
+            ResidentRegistry.Pause(true);
+            Report("opening");
+            Session.Observed += Report;
+            if (Boot == 2)
+                return;
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            EventSink.AggressiveAction += Aggression;
+            ActorRoutine.Observed += Response;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int i = Array.IndexOf(Seats, actor);
+            Need(i >= 0 && (Entered & (1 << i)) == 0 && actor.Account[0] == actor &&
+                actor.AccessLevel == actor.Account.AccessLevel && actor.Map == Map.Sosaria &&
+                actor.NetState != null && actor.NetState.Running && actor.NetState.Unpack && actor.Player, "login");
+            Entered |= 1 << i;
+            Row("in", i, actor.AccessLevel, actor.X, actor.Y, actor.Z, actor.Alive);
+            if (Entered != 7)
+                return;
+            if (Boot == 1)
+                ResidentRegistry.Pause(false);
+            Report("ready");
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            Departed = DateTime.UtcNow;
+            if (index == 0)
+                File.WriteAllText("_lw/end-voices", "1");
+            if (Left == 7)
+                ResidentRegistry.Pause(true);
+        }
+
+        private static Point3D Free()
+        {
+            foreach (Point3D tile in Street.Lanes[1].Stands)
+                if (Street.Free(tile))
+                    return tile;
+            throw new InvalidOperationException("No open position on the approach.");
+        }
+
+        // The player starts and ends each wave through the unchanged Administrator panel.
+        // At the first End, admit three ordinary residents on the now clear street.
+        private static void Populate()
+        {
+            Need(ResidentRegistry.Count == 0 && !InvasionWave.Running(Street.Key), "admission");
+            ResidentRegistry.Pause(false);
+            PlayerMobile helper = new PlayerMobile();
+            try
+            {
+                helper.AccessLevel = AccessLevel.Administrator;
+                helper.MoveToWorld(Free(), Street.Facet);
+                Need(ResidentRegistry.Named(helper, "Nola", "Crafter", "tinker").StartsWith("Created."), "tinker");
+                Need(ResidentRegistry.Named(helper, "Lian", "Crafter", "tailor").StartsWith("Created."), "tailor");
+                Need(ResidentRegistry.Named(helper, "Mira", "Socialite", null).StartsWith("Created."), "social");
+            }
+            finally
+            {
+                helper.Delete();
+            }
+            ResidentRegistry.Pause(true);
+            Report("admitted");
+        }
+
+        internal static void Panel(Mobile staff, int site, int button, int prior)
+        {
+            int active = Id(InvasionWave.Find(Street.Key));
+            Row("menu", site, button, Array.IndexOf(Seats, staff), staff.AccessLevel, prior, active, Entered, Left);
+            if (site != Street.Id || prior == active)
+                return;
+            if (active == 0)
+            {
+                Report("ended");
+                if (Boot == 0 && Wave == 1)
+                    Populate();
+                return;
+            }
+            ++Wave;
+            Patrol = Criminal = Against = By = Rights = Deaths = PlayerRights = Fled = Sheltered = Aided = 0;
+            Responders.Clear();
+            Attackers.Clear();
+            // A patrol starts at the occupied end of the real route for each comparison.
+            if (Wave == 1)
+            {
+                North.MoveToWorld(Free(), Street.Facet);
+                West.MoveToWorld(Free(), Street.Facet);
+            }
+            else
+            {
+                // Keep any surviving officers. Do not refill their health or stock.
+                if (!North.Deleted && North.Alive)
+                    North.MoveToWorld(Free(), Street.Facet);
+                if (!West.Deleted && West.Alive)
+                    West.MoveToWorld(Free(), Street.Facet);
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                body.MoveToWorld(Free(), Street.Facet);
+            if (Wave == 2)
+                ResidentRegistry.Pause(false);
+            Report("began");
+            File.WriteAllText("_lw/quote" + Wave, "1");
+        }
+
+        private static void Aggression(AggressiveActionEventArgs e)
+        {
+            bool attacker = Attackers.Contains(Id(e.Aggressor));
+            bool defender = Attackers.Contains(Id(e.Aggressed));
+            if (!attacker && !defender)
+                return;
+            if (defender && e.Aggressor is TownGuards)
+            {
+                ++Patrol;
+                if (e.Criminal)
+                    ++Criminal;
+            }
+            if (attacker && e.Aggressed is ResidentMobile)
+                ++Against;
+            if (defender && e.Aggressor is ResidentMobile)
+                ++By;
+        }
+
+        // Observe the game's single GetLootingRights result. Do not invoke it a second time.
+        internal static void RightsRead(BaseCreature foe, List<DamageStore> list)
+        {
+            if (!Attackers.Contains(Id(foe)))
+                return;
+            ++Deaths;
+            foreach (DamageStore damage in list)
+            {
+                if (!damage.m_HasRight)
+                    continue;
+                ++Rights;
+                if (Array.IndexOf(Seats, damage.m_Mobile) >= 0)
+                    ++PlayerRights;
+            }
+            Row("killed", Wave, Id(foe), list.Count, Rights, PlayerRights);
+        }
+
+        private static void Response(Mobile actor, BaseAI ai, string decision, DateTime time)
+        {
+            if (!(actor is ResidentMobile) || !InvasionWave.Running(Street.Key))
+                return;
+            if (decision == "flee")
+                ++Fled;
+            else if (decision == "shelter")
+                ++Sheltered;
+            else if (decision == "aid")
+                ++Aided;
+            else
+                return;
+            if (Responders.Add(Id(actor)) || Fled + Sheltered + Aided <= 16)
+                Row("action", Wave, Id(actor), decision, actor.X, actor.Y, actor.Z, actor.Hits, actor.Alive);
+        }
+
+        private static string Pin(List<int> ids)
+        {
+            ids.Sort();
+            using (SHA256 hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(Encoding.ASCII.GetBytes(String.Join(",", ids)))).Replace("-", "");
+        }
+
+        private static void Report(string kind)
+        {
+            ++Cut;
+            InvasionWave wave = InvasionWave.Find(Street.Key);
+            List<int> mob = new List<int>(), pieces = new List<int>(), living = new List<int>();
+            int guards = 0, foreign = 0, orphan = 0, corpses = 0, memorials = 0;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is Spawner || item is WayPoint)
+                    pieces.Add(Id(item));
+                if (item is Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone)
+                    ++memorials;
+                Corpse c = item as Corpse;
+                if (c != null && c.Owner is ResidentMobile)
+                    ++corpses;
+            }
+            foreach (Mobile actor in World.Mobiles.Values)
+            {
+                if (actor is TownGuards && actor.Alive && actor.Map == Street.Facet)
+                    ++guards;
+                BaseCreature m = actor as BaseCreature;
+                if (m == null)
+                    continue;
+                InvasionSite found;
+                if (wave != null && (m.Spawner == wave || InvasionWave.Owner(m, out found) == wave))
+                {
+                    mob.Add(Id(m));
+                    Attackers.Add(Id(m));
+                    if (m.Player || m.Account != null || m.NetState != null || m.Controlled || m.Summoned)
+                        ++foreign;
+                }
+                if (Attackers.Contains(Id(m)))
+                    living.Add(Id(m));
+                if (m.Spawner != null && wave == null)
+                    ++orphan;
+            }
+            Row("scene", Cut, kind, Wave, Id(wave), ResidentRegistry.Count, Entered, Left,
+                ResidentRegistry.Paused, guards, corpses, memorials, orphan);
+            Row("force", Cut, mob.Count, Pin(mob), pieces.Count, Pin(pieces), living.Count, Pin(living), foreign);
+            Row("totals", Cut, Patrol, Criminal, Against, By, Responders.Count, Fled, Sheltered, Aided,
+                Deaths, Rights, PlayerRights);
+            foreach (ResidentMobile actor in ResidentRegistry.DirectoryBodies())
+            {
+                ResidentRecord p = ResidentRegistry.ActiveProfile(actor);
+                Row("person", Cut, Id(actor), actor.Alive, actor.X, actor.Y, actor.Z, actor.Hits, Id(actor.Backpack),
+                    actor.Player, actor.Account != null, actor.MemorialSerial, Id(actor.Memorial), p == null ? "absent" : p.Job);
+                Row("assets", Cut, Id(actor), actor.Fame, actor.Karma, actor.Kills, actor.Backpack.GetAmount(typeof(Gold)),
+                    p == null ? -1 : p.Transactions.Count, actor.Kit == null ? -1 : actor.Kit.Basis);
+            }
+            for (int i = 0; i < Seats.Length; ++i)
+            {
+                Mobile actor = Seats[i];
+                Row("viewer", Cut, i, Id(actor), actor.Alive, actor.Fame, actor.Karma, actor.Kills,
+                    actor.Criminal, actor.Backpack == null ? -1 : actor.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(actor));
+            }
+            bool open = Shop != null && !Shop.Deleted && Shop.Alive;
+            GenericBuyInfo stock = open ? TownTrade.Find(Shop, typeof(SmithHammer)) : null;
+            Item pack = open ? Shop.FindItemOnLayer(Layer.ShopBuy) : null;
+            Row("smith", Cut, ShopId, open, Id(pack), stock == null ? 0 : stock.Price, stock == null ? 0 : stock.Amount,
+                Seats[1].InRange(new Point3D(2977,1026,0), 2) && Seats[1].Map == Street.Facet, Seats[1].Alive);
+        }
+    }
+}
