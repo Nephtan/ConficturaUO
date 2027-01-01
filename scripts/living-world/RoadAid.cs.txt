@@ -1,0 +1,221 @@
+// One ordinary client is the helper. An invented patient's protocol seat can
+// decline each offer or accept the last one. No customer data and no saving.
+using System;
+using System.IO;
+using Server;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static readonly string[] Routes =
+            { "wrap", "magic", "gift", "soil", "soul", "faith", "rod", "relic", "mercy" };
+        private static int NextRoute, Answered;
+        private static Item Instrument;
+        private static HolySymbol Symbol;
+        private static bool StartedAid, EndedAid;
+
+        private static void EquipMedic(PlayerMobile helper)
+        {
+            helper.RawStr = 75;
+            helper.RawDex = 65;
+            helper.RawInt = 85;
+            helper.Hits = helper.HitsMax;
+            helper.Stam = helper.StamMax;
+            helper.Mana = helper.ManaMax;
+            helper.Karma = 10000;
+            helper.TithingPoints = 60;
+            Stone.Location = new Point3D(151, 114, 0);
+            Symbol = new HolySymbol(helper) { BanishedEvil = 800 };
+            helper.Backpack.AddItem(Symbol);
+            Symbol.Location = new Point3D(50, 118, 0);
+            Mobile player = Seats[1];
+            Belonging = new Dagger();
+            player.Backpack.DropItem(Belonging);
+            player.Kill();
+            Current = player.Corpse as Corpse;
+            Need(Current != null && Belonging.Parent == Current && Current.Location == Sites[1], "own");
+            player.MoveToWorld(Sites[2], Map.Sosaria);
+            Need(!player.Alive && !helper.InRange(player, 3) && helper.CanSee(Current) &&
+                helper.InLOS(Current) && ResurrectionTarget.Owns(player, Current), "separation");
+            Row("patient", player.Serial.Value, Current.Serial.Value, Belonging.Serial.Value, Current.Items.Count,
+                player.X, player.Y, Current.X, Current.Y, helper.X, helper.Y, helper.AccessLevel);
+        }
+
+        private static void SetupArea(PlayerMobile helper)
+        {
+            Copy.Kill();
+            Peer.Kill();
+            Grave = Copy.Memorial;
+            Marker = Peer.Memorial;
+            Peer.Frozen = true;
+            Maker.MoveToWorld(Sites[2], Map.Sosaria);
+            Peer.MoveToWorld(Sites[3], Map.Sosaria);
+            Peer.Warmode = true;
+            Copy.MoveToWorld(Sites[2], Map.Sosaria);
+            Need(Grave != null && Marker != null && Grave.Current && Marker.Current &&
+                !helper.InRange(Copy, 3) && helper.InRange(Peer, 3), "area");
+            Row("area", Grave.Serial.Value, Marker.Serial.Value, helper.CanSee(Peer), Peer.Warmode,
+                ResurrectionTarget.CanAid(Peer, helper, 3, null),
+                ResurrectionTarget.Patient(helper, 3, Marker) == Peer,
+                ResurrectionTarget.Patient(helper, 3, Grave) == Copy, Peer.Kit.Basis,
+                Count(Copy, typeof(Bandage)), Count(Original, typeof(Bandage)));
+        }
+
+        private static Item Supply(int number, PlayerMobile hero)
+        {
+            switch (number)
+            {
+                case 0: return new Bandage(2);
+                case 1: return new ResurrectionScroll();
+                case 2: return new VampireGiftScroll();
+                case 3: return new RestorativeSoilPotion();
+                case 4: return new Elemental_Soul_Scroll();
+                case 5: return new HolyManSpellbook(1UL << 7, hero);
+                case 6: return new RodOfResurrection();
+                case 7: return new Artifact_RodOfResurrection();
+                case 8: return new BookOfChivalry();
+                default: throw new InvalidOperationException();
+            }
+        }
+
+        // Different synthetic loadouts. Elementalism must never overlap Magery or Necromancy.
+        private static void Specialty(PlayerMobile hero, int number)
+        {
+            SkillName[] skills = { SkillName.Healing, SkillName.Magery, SkillName.Necromancy, SkillName.Druidism,
+                SkillName.Elementalism, SkillName.Spiritualism, SkillName.Anatomy, SkillName.Knightship };
+            foreach (SkillName skill in skills)
+                hero.Skills[skill].Base = 0;
+            SkillName specialty = skills[Math.Min(number, skills.Length - 1)];
+            if (number == 0)
+            {
+                hero.Skills[SkillName.Anatomy].Cap = 120;
+                hero.Skills[SkillName.Anatomy].Base = 120;
+            }
+            if (number != 6 && number != 7)
+            {
+                hero.Skills[specialty].Cap = 120;
+                hero.Skills[specialty].Base = 120;
+                Need(hero.Skills[specialty].BaseFixedPoint == 1200, "training");
+            }
+            if (number == 8)
+                hero.Karma = 10000;
+            hero.Stam = hero.StamMax;
+            Row("school", Phase, hero.Skills[SkillName.Magery].Fixed, hero.Skills[SkillName.Necromancy].Fixed,
+                hero.Skills[SkillName.Elementalism].Fixed, hero.Skills[SkillName.Druidism].Fixed,
+                hero.Skills[SkillName.Spiritualism].Fixed, hero.Skills[SkillName.Healing].Fixed,
+                hero.Skills[SkillName.Anatomy].Fixed, hero.Skills[SkillName.Knightship].Fixed);
+        }
+
+        private static void Balance(string kind)
+        {
+            Mobile hero = Seats[0];
+            RodOfResurrection rod = Instrument as RodOfResurrection;
+            Row(kind, Phase, Instrument.Serial.Value, Instrument.Deleted ? 0 : Instrument.Amount,
+                rod == null ? -1 : rod.Charges, Symbol.BanishedEvil, hero.TithingPoints, hero.Mana, hero.Hits,
+                hero.Stam, hero.Karma, Count(hero, typeof(Jar)), hero.AccessLevel, Instrument.Parent == hero);
+        }
+
+        private static bool NewCase(PlayerMobile hero, string key)
+        {
+            if (key != "next")
+                return true;
+            if (hero.AccessLevel != AccessLevel.Player || !hero.Alive || hero.Hidden ||
+                hero.Location != Sites[0] || hero.Target != null || hero.Spell != null ||
+                BandageContext.GetClockContext(hero) != null || NextRoute != Answered || NextRoute >= Routes.Length)
+            {
+                hero.SendMessage("Finish this case first.");
+                return true;
+            }
+            if (!StartedAid)
+            {
+                StartedAid = true;
+                EquipMedic(hero);
+            }
+            if (Instrument != null && !Instrument.Deleted)
+            {
+                hero.Backpack.AddItem(Instrument);
+                Instrument.Location = new Point3D(117 + (NextRoute % 3) * 14, 75, 0);
+            }
+            int number = NextRoute++;
+            Phase = Routes[number];
+            Specialty(hero, number);
+            if (Phase == "mercy")
+                SetupArea(hero);
+            Instrument = Supply(number, hero);
+            if (number == 6 || number == 7)
+                Need(hero.EquipItem(Instrument), "armed");
+            else
+            {
+                hero.Backpack.AddItem(Instrument);
+                Instrument.Location = new Point3D(55, 72, 0);
+            }
+            // Isolate the entry points. Mana spent on each native action is observed before the next setup.
+            hero.Mana = hero.ManaMax;
+            Need(!Seats[1].Alive && Current.AwaitingClaim && Belonging.Parent == Current, "claim");
+            Balance("issued");
+            hero.SendMessage("Prepared {0}. Aim at the corpse. Use the area spell last.", Phase);
+            return true;
+        }
+
+        internal static void CursorCase(string source, Mobile from, object selected)
+        {
+            if (StartedAid && from == Seats[0])
+                Row("aim", Phase, source, selected == Current, from.InRange(Current, 1),
+                    from.InRange(Seats[1], 3), Current.AwaitingClaim, from.AccessLevel);
+        }
+
+        internal static void AreaList(Mobile caster, Mobile subject, Item site)
+        {
+            if (caster == Seats[0])
+                Row("roll", Phase, subject.Serial.Value, site == null ? 0 : site.Serial.Value);
+        }
+
+        internal static void CallCase(Mobile patient, Mobile healer, int range, Item site)
+        {
+            if (StartedAid && healer == Seats[0])
+                Row("route", Phase, patient.Serial.Value, range, site == null ? 0 : site.Serial.Value,
+                    healer.InRange(patient, range), healer.AccessLevel);
+        }
+
+        internal static void MenuCase(ResurrectGump menu, Mobile player)
+        {
+            if (!StartedAid || player != Seats[1])
+                return;
+            Need(NextRoute == Answered + 1 && NextRoute <= Routes.Length, "order");
+            bool local = menu.Allows(player, 1), body = menu.Allows(player, 3);
+            Need(!local && body && Current.Owner == player && player.Corpse == Current, "single choice");
+            int key = NextRoute == Routes.Length ? 3 : 2;
+            string name = "_lw/reply-" + menu.Serial;
+            Row("aidmenu", Phase, menu.Serial, menu.TypeID, key, local, body, Current.Serial.Value);
+            File.WriteAllText(name, String.Join("\t", menu.TypeID, key));
+        }
+
+        internal static void AnswerCase(Mobile player, int choice, int serial)
+        {
+            Need(player == Seats[1] && StartedAid && NextRoute == Answered + 1 &&
+                choice == (NextRoute == Routes.Length ? 3 : 2), "response");
+            ++Answered;
+            Row("aidreply", Phase, serial, choice, player.Alive, player.X, player.Y, Belonging.Parent == Current,
+                Current.Items.Count, Current.AwaitingClaim);
+            Balance("after");
+            Seats[0].SendMessage("The patient answered the {0} offer.", Phase);
+        }
+
+        private static void ReadCase()
+        {
+            Mobile patient = Seats[1];
+            if (EndedAid || !StartedAid || Answered != Routes.Length || !patient.Alive)
+                return;
+            EndedAid = true;
+            Row("closedcase", patient.Location == Sites[1], Current.AwaitingClaim, Belonging.Parent == Current,
+                Current.Items.Count, Peer.Alive, Copy.Alive, Peer.Location == Sites[4], Copy.Location == Sites[5],
+                Grave.Deleted, Marker.Deleted, Peer.Kit.Basis, Count(Copy, typeof(Bandage)), Count(Original, typeof(Bandage)));
+            Seats[0].SendMessage("The patient returned to the corpse.");
+        }
+    }
+}
