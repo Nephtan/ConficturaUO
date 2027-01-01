@@ -27,14 +27,15 @@ namespace LW
         private static Point3D[] Sites;
         private static DateTime Departed;
         private static HenchmanFighterItem Contract;
-        private static Gold Payment;
+        private static Gold Payment, Coin;
+        private static bool Tried, Bounced;
         private static Horse Ride;
         private static Bandage Stock;
         private static CharacterClone Previous;
         private static Mobile PreviousMount;
         private static Item PreviousPack, PreviousStock;
         private static string Last;
-        private static bool Mounted, Mixed, Ready, Asked, Returned, Paid, SecondHire, Clear;
+        private static bool Mounted, Ready, Asked, Returned, Paid, SecondHire, Clear;
         private static Region Inn, Excluded;
 
         private static void Need(bool ok, string phase)
@@ -63,7 +64,7 @@ namespace LW
             XmlDocument xml = new XmlDocument();
             xml.LoadXml("<region name='Test Inn' priority='9000'><logoutDelay active='false'/>" +
                 "<rect x='2987' y='954' width='34' height='36'/></region>");
-            BaseRegion inn = new BaseRegion(xml.DocumentElement, Map.Sosaria, null);
+            VillageRegion inn = new VillageRegion(xml.DocumentElement, Map.Sosaria, null);
             inn.Register();
             Inn = inn;
             for (int dx = -4; dx <= 4 && Sites == null; ++dx)
@@ -151,7 +152,7 @@ namespace LW
         private static void Prepare()
         {
             Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy &&
-                ResidentRegistry.Count == 0, "sterile");
+                ResidentRegistry.Count == 0 && Locality.At(Map.Sosaria, Sites[0]).Speech > 0, "sterile");
             for (int i = 0; i < 3; ++i)
             {
                 Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
@@ -163,7 +164,9 @@ namespace LW
             }
             if (Boot == 0)
             {
-                Seats[0].Backpack.DropItem(new Gold(196));
+                Coin = new Gold(1);
+                Seats[0].Backpack.AddItem(Coin);
+                Coin.Location = new Point3D(82, 78, 0);
                 Contract = new HenchmanFighterItem();
                 Contract.HenchName = "Pip";
                 Contract.HenchTimer = 300;
@@ -178,12 +181,14 @@ namespace LW
                 Ride.MoveToWorld(Sites[3], Map.Sosaria);
                 Need(Ride.SetControlMaster(Seats[2]), "horse");
                 File.WriteAllLines("_lw/cast", new string[] { Id(Contract).ToString(), Id(Payment).ToString(),
-                    Id(Ride).ToString(), Id(Stock).ToString() });
+                    Id(Ride).ToString(), Id(Stock).ToString(), Id(Coin).ToString() });
             }
             string[] ids = File.ReadAllLines((Boot == 0 ? "_lw" : "_lw0") + "/cast");
             Contract = World.FindItem(Int32.Parse(ids[0])) as HenchmanFighterItem;
             Ride = World.FindMobile(Int32.Parse(ids[2])) as Horse;
             Stock = World.FindItem(Int32.Parse(ids[3])) as Bandage;
+            Coin = World.FindItem(Int32.Parse(ids[4])) as Gold;
+            Need(Coin != null && Coin.Amount == 1 && Coin.Parent == Seats[0].Backpack, "coin");
             Need(Ride != null && Ride.ControlMaster == Seats[2] && Stock != null &&
                 Stock.RootParent == Seats[2] && Contract != null && Contract.RootParent == Seats[1], "property");
             Row("cast", Id(Seats[0]), Id(Seats[1]), Id(Seats[2]), Id(Contract), ids[1], Id(Ride),
@@ -291,6 +296,7 @@ namespace LW
                 hire == null ? 0 : hire.Hunger, hire == null ? 0 : hire.ControlSlots,
                 hire != null && hire.CompanionToken == Contract, hire != null && hire.IsStabled,
                 hire != null && HenchmanFunctions.Deployed(hire));
+            Row("coin", kind, Id(Coin), Coin.Deleted, Coin.Amount, Id(Coin.Parent as Item), pupil.Holding == Coin);
             Row("funds", kind, Id(pupil.Backpack), pupil.Backpack.GetAmount(typeof(Gold)), Banker.GetBalance(pupil),
                 pupil.Skills.Anatomy.BaseFixedPoint, Id(holder.Backpack), holder.Backpack.GetAmount(typeof(Gold)),
                 Banker.GetBalance(holder), Id(original.Backpack), original.Backpack.GetAmount(typeof(Gold)),
@@ -319,12 +325,24 @@ namespace LW
                 Row("reply", Id(actor), topic);
         }
 
+        public static void Gift(CharacterClone actor, Mobile from, Gold gold, bool accepted)
+        {
+            if (actor == Previous && from == Seats[0] && gold == Coin)
+            {
+                Tried = true;
+                Row("gift", Id(actor), Id(gold), actor.CheckTeachingMatch(from), accepted, actor.Available,
+                    from.Followers, CompanionParty.HasSeat(actor));
+            }
+        }
+
         public static void BeginReply(Mobile from, Mobile actor, string topic)
         {
             if (Boot == 1 && !Asked && actor == Previous && from == Seats[0] && actor != null)
             {
                 Asked = true;
-                Row("pending", Id(actor), topic, LocalTalk.Pending(actor), LocalTalk.Pending(from));
+                Row("pending", Id(actor), topic, LocalTalk.Pending(actor), LocalTalk.Pending(from),
+                    CompanionParty.HasSeat(actor), actor.Region == Inn, Locality.Interval(actor), from.Followers);
+                Report("asking");
                 File.WriteAllText("_lw/return", "1");
             }
         }
@@ -387,10 +405,10 @@ namespace LW
                 Report("paid");
                 File.WriteAllText("_lw/paid", "1");
             }
-            if (Boot == 0 && !Mixed && group != null && group.Count == 4 && hire != null && copy != null)
+            if (Boot == 0 && Tried && !Bounced && !Coin.Deleted && Coin.Parent == pupil.Backpack && pupil.Holding == null)
             {
-                Mixed = true;
-                Report("mixed");
+                Bounced = true;
+                Report("bounced");
             }
             if (Boot != 1)
                 return;

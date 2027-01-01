@@ -1,4 +1,4 @@
-"""One sterile evening with a mounted original, a voluntary seat and a paid contract."""
+"""Test a gold refusal, a fresh seat invitation and the returning player's interrupted answer."""
 import gzip
 import json
 from pathlib import Path
@@ -13,9 +13,9 @@ import matched
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw461"
+LABEL = "lw462"
 TREE = candidate_image.ROSTER.tree
-REGISTRY = "c13336ed15e9417df7501a62793e7d7028eb0392ef4e0bb91bddefe709cbf41a"
+REGISTRY = "d16f9085f88ef5b78a03b376edade40a33d8892f10d57b7f629ea468531d49a9"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "night_return.py",
@@ -55,6 +55,10 @@ def prepare(lab, meta, env):
         lab.atomic(dest, data)
         meta["voiceHooks"][path] = [prior, lab.sha(dest)]
 
+    hook("Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
+         (b"return Available && from != null && CheckTeachingMatch(from) && AcceptLessonGold(from, dropped);",
+          b"bool accepted = Available && from != null && CheckTeachingMatch(from) && AcceptLessonGold(from, dropped); "
+          b"LW.Voices.Gift(this, from, dropped, accepted); return accepted;"))
     hook("Custom/Shardfolk/LocalTalk.cs",
          (b"turn.Answer = topic;", b"LW.Voices.Answer(visitor, actor, topic.ToString()); turn.Answer = topic;"),
          (b"Waiting.Add(visitor, answer);",
@@ -235,7 +239,8 @@ def summary(meta):
     assert meta["dataTree"] == TREE and meta["registryProof"]["inputs"] == REGISTRY
     assert set(meta["voiceInputs"]) == set(INPUTS) and meta["runner"] == meta["voiceInputs"]["lab.py"]
     assert meta["probes"]["Voices"] == meta["voiceInputs"]["NightReturn.cs.txt"]
-    assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Custom/Shardfolk/CompanionParty.cs"}
+    assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Custom/Shardfolk/CompanionParty.cs",
+                                       "Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs"}
     assert meta["viewer"]["access"] == "Player" and not meta["viewer"]["plugins"]
     if meta['success']:
         assert check_machine.check(meta)
@@ -287,7 +292,7 @@ def summary(meta):
             assert r[9:] == one(0,"funds","opening")[6:] and r[-2:] == ["600","0"]
 
     a = first["hearing"]
-    assert sorted(x[0] for x in a["actions"]) == sorted(["mount","deploy","lift","pay","accept","menu","request"])
+    assert sorted(x[0] for x in a["actions"]) == sorted(["mount","deploy","lift","pay"])
     assert a["joined"] <= a["mountedExit"] < a["depart"]
     assert one(0,"logout","2") == ["True","False","True","True","True"]
     assert one(1,"logout","2") == ["False","True","True","True","False"]
@@ -296,29 +301,33 @@ def summary(meta):
     identity,pack,stock,n,mount = away[:5]
     assert len({pack,stock,token,supply,payment}) == 5 and len({identity,mount,ride,original,leader,holder}) == 6
     assert n == "3" and "0" not in away[:5] and away[5:10] == ["True","0","True","600","400"]
-    for i,key in [(0,"away"), (0,"mixed"), (0,"end"), (0,"saved"), (1,"opening"), (1,"away")]:
+    for i,key in [(0,"away"), (0,"bounced"), (0,"end"), (0,"saved"), (1,"opening"), (1,"away")]:
         assert one(i,"double",key)[:10] == away[:10]
         assert one(i,"rider",key)[:2] == [ride,original] and one(i,"rider",key)[8:10] == ["True","False"]
     for i,key in [(0,"mounted"), (1,"returned"), (1,"continued"), (1,"end"), (2,"opening"), (2,"end")]:
         assert not many(i,"double",key) and one(i,"rider",key)[:2] == [ride,original]
-    hire = str(a["hire"])
-    assert sorted(r[2:] for r in many(0,"decision")) == sorted(
-        [[leader,identity,"True","False"],[holder,hire,"True","False"]])
-    assert one(0,"group","mixed")[3:11] == ["15","4","0",leader,"0","1","1","True"]
-    assert any(r[2:4] == [leader,identity] for r in many(0,"order"))
+    assert not many(0, "decision") and not many(0,"order")
+    coin, deleted, quantity, parent, holding = one(0,"coin","opening")
+    assert [deleted, quantity, parent, holding] == ["False","1",one(0,"funds","opening")[0],"False"]
+    assert one(0,"gift") == [identity,coin,"False","False","True","0","False"]
+    for i in range(3):
+        for stage in ("opening","end") + (("saved",) if i < 2 else ()):
+            assert one(i,"coin",stage) == one(0,"coin","opening")
+    assert one(0,"coin","bounced") == one(0,"coin","opening")
+    assert one(0,"funds","opening")[1:4] == ["1","7","0"] and one(0,"funds","opening")[5:7] == ["25","7"]
+    for i in range(3):
+        assert one(i,"funds","end")[1:7] == ["1","7","0",one(0,"funds","opening")[4],"0","7"]
     assert one(0,"contract","opening")[1:5] == ["True","0","300","7"]
-    for i,key in [(0,"paid"),(0,"mixed"),(1,"renewed")]:
+    for i,key in [(0,"paid"),(1,"renewed")]:
         c = one(i,"contract",key)
         assert c[1] == "False" and c[2] == c[5] != "0" and c[6:10] == ["325","7","1","True"]
     assert one(1,"contract","token")[1:5] == ["True","0","325","7"]
     assert one(2,"contract","end")[1:5] == ["True","0","325","7"]
-    # Check the change in base skill alongside both balances.
-    assert one(0,"funds","opening")[1:4] == ["196","7","0"] and one(0,"funds","opening")[5:7] == ["25","7"]
-    for i,key in [(0,"end"), (1,"opening"), (1,"end"), (2,"end")]:
-        f = one(i,"funds",key)
-        assert f[1:4] == ["0","3","200"] and f[5:7] == ["0","7"]
-    assert any(r[6] == "True" for r in many(0,"state"))
-    assert one(1,"pending") == [identity,"Day","True","True"] and not many(1,"reply")
+    assert one(1,"decision") == [leader,identity,"True","False"]
+    assert one(1,"group","asking")[3:11] == ["5","2","0",leader,"0","1","1","True"]
+    pending = one(1,"pending")
+    assert pending[:6] == [identity,"Day","True","True","True","True"] and int(pending[6]) > 0
+    assert pending[7:] == ["0"] and not many(1,"reply")
     assert one(1,"closed")[:4] == [identity,"False","False","False"]
     assert one(1,"gone") == [identity]+["True"]*5+["False","False"]
     p = back["hearing"]
@@ -328,7 +337,7 @@ def summary(meta):
     assert since <= p["released"] <= stopped <= login and p["listedAgain"] <= p["released"]
     assert login + int(hz)*6 <= int(many(1,"group","end")[0][1])
     assert all(any(r[0]=="speak" and r[-1]==1 for r in v["replies"]) for v in p["players"])
-    return dict(seats=4, lessonGold=200, hireGold=25, remaining=325, mixed=True, turns=len(many(0,"order")),
+    return dict(seats=2, declinedGold=1, hireGold=25, remaining=325, pendingWithSeat=True,
                 closeMs=round((stopped-since)*1000/int(hz),3), mounted=True, excluded=True)
 
 
