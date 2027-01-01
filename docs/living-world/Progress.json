@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T04:57:33Z",
-  "resume": "Keep G35 or latest and the selected M4-205 package. Reconcile remaining player and staff interactions, party and event fairness, seller settlement, relationship continuity, failures and scope against the existing checklist. No deployment.",
+  "updated": "2027-01-01T05:18:03Z",
+  "resume": "Use the game’s existing clock conversion for the directed checkout, confirm normal seller proceeds across reconnect and preserve G35.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -697,7 +697,8 @@
         "M4-210",
         "M4-212",
         "M4-213",
-        "M4-214"
+        "M4-214",
+        "M4-215"
       ]
     },
     {
@@ -1002,7 +1003,8 @@
         "M4-209",
         "M4-212",
         "M4-213",
-        "M4-214"
+        "M4-214",
+        "M4-215"
       ]
     },
     {
@@ -2508,7 +2510,8 @@
         "M4-124",
         "M4-168",
         "M4-182",
-        "M4-213"
+        "M4-213",
+        "M4-215"
       ]
     },
     "residentHomeVendors": {
@@ -2845,7 +2848,8 @@
         "M4-207",
         "M4-209",
         "M4-212",
-        "M4-213"
+        "M4-213",
+        "M4-215"
       ]
     },
     "regressionSuites": {
@@ -2928,7 +2932,8 @@
         "M4-192",
         "M4-212",
         "M4-213",
-        "M4-214"
+        "M4-214",
+        "M4-215"
       ]
     },
     "scaleAndSoak": {
@@ -3589,7 +3594,8 @@
         "V6",
         "M4-185",
         "M4-211",
-        "M4-212"
+        "M4-212",
+        "M4-215"
       ]
     },
     "sourceFreeze": {
@@ -16719,6 +16725,16 @@
       ],
       "revision": "a23ebb4faa0b940b4b7ea761159a61dfa5edef9d",
       "raw": "fbdf9cf0468755b63a046d57f468b48847bab1a42d3575b0dc20fdea295bf4a5",
+      "release": false
+    },
+    "M4-215": {
+      "utc": "2027-01-01T05:18:03Z",
+      "summary": "An interrupted market visit preserved separate memories",
+      "receipts": [
+        "lw457.json.gz"
+      ],
+      "revision": "40e52da4237eff8f4744f1f04f12213a8e580a4d",
+      "raw": "d4982c506fa0b0e310907bfb4758a8d88ec9a509fc7038d98aec852ac4becc39",
       "release": false
     }
   }

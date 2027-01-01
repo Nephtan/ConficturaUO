@@ -3176,3 +3176,7 @@ At c6176959, QA accepted M4-211 within its connected-copy scope. The new offline
 ## 2027-01-01 04:57 UTC · M4-214 · An older home and the city that billed it
 
 [Readback](M4.md#m4-214--an-older-home-and-the-city-that-billed-it) and [lw456](evidence/lw456.json.gz), synthetic account-free old homes on the selected x64 build. Both paid records, four balances, earlier holder and title matched. Founding over the existing home admitted once. The same 37g debt and city survived removal and restart. Directed city controls only. The continuing world stayed at G35.
+
+## 2027-01-01 05:18 UTC · M4-215 · An interrupted market visit preserved separate memories
+
+lw457 failed before a merchant choice. I closed the two synthetic listener connections using their stop signal after confirming the local and UTC mismatch in the test. The unsold stack, declined withdrawal, interrupted new request, returning customer and separate private acquaintance records remained inspectable over two ordinary saves and a read. No merchant outcome or human return credited.

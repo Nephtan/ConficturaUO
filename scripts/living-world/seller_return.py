@@ -12,9 +12,10 @@ import matched
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw457"
+LABEL = "lw458"
 TREE = candidate_image.RECOVERY.tree
-REGISTRY = "e147aec96230c07bc047733821a43d5ad84fbb9bb206e5e5437ce82f64421eda"
+REGISTRY = "0725e1f6122fa2b7d67029b2ba883adbabdd6c31762f4a685a7d04d1af75af17"
+PRIOR = "e147aec96230c07bc047733821a43d5ad84fbb9bb206e5e5437ce82f64421eda"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "seller_return.py",
@@ -99,12 +100,15 @@ def seal(lab, meta, event):
     print("Seller cut", idx, len(event["sellerImage"]), flush=True)
 
 
-def summary(meta):
+def summary(meta, *, prior=False):
+    label = 'lw457' if prior else LABEL
+    if prior:
+        assert not meta['success'] and meta['failure'] == 'ValueError' and meta['head'].startswith('40e52da4')
     import check_machine
-    assert __debug__ and meta["args"]["label"] == LABEL and meta["args"]["world"] == "empty"
+    assert __debug__ and meta["args"]["label"] == label and meta["args"]["world"] == "empty"
     assert meta["args"]["arch"] == "x64" and meta["args"]["cold"] and meta["args"]["periods"] == 2
     assert meta["candidate"] == candidate_image.RECOVERY.archive and meta["exe"] == candidate_image.SHA
-    assert meta["dataTree"] == TREE and meta["registryProof"]["inputs"] == REGISTRY
+    assert meta["dataTree"] == TREE and meta["registryProof"]["inputs"] == (PRIOR if prior else REGISTRY)
     assert set(meta["voiceInputs"]) == set(INPUTS) and meta["runner"] == meta["voiceInputs"]["lab.py"]
     assert meta["probes"]["Voices"] == meta["voiceInputs"]["SellerReturn.cs.txt"]
     assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Mobiles/Base/PlayerVendor.cs"}
@@ -175,6 +179,41 @@ def summary(meta):
     assert (cash, bank, pack) == (1000, 7, 0)
     assert one(0, "cut", "opening")[7:11] == ["False","False","True","-1"]
     assert not many(0,"claim") and not many(1,"market") and not many(2,"claim")
+    unseen = sha256(b"I don't recall us speaking before.").hexdigest()
+    known = sha256(b"We've spoken before. It's good to see you again.").hexdigest()
+    visitor = 0 if prior else 1
+    assert one(0,"memory") == [str(visitor),"True","False",unseen.upper()]
+    if prior:
+        assert [r[2:] for r in many(1,"memory")] == [
+            ["1","True","False",unseen.upper()],["0","True","True",known.upper()]]
+    else:
+        assert one(1,"memory") == ["1","True","True",known.upper()]
+    for i in (0,1):
+        held = ledger(i,"end")["met"]
+        assert [r[:2] for r in held] == [["0",str(int(prior))],["1",str(i if prior else 1)],["2","0"]]
+        assert (int(held[0][2]) > 0) == prior and (int(held[1][2]) > 0) == (not prior or i == 1)
+        receive = [r for r in boots[i]["hearing"]["heard"] if r[-1] in (unseen,known)]
+        assert len(receive) == (i if prior else 1)
+        for stamp,seat,speaker,packet,channel,line in receive:
+            assert (seat,speaker,packet,channel) == (1,3,174,0) and boots[i]["hearing"]["asked"] <= stamp
+            assert line == (known if i and not prior else unseen)
+    if prior:
+        # The synthetic witnesses were disconnected by the operator, after the clock mismatch.
+        # This is the hash of the recorder prefix BEFORE disconnection, not a checkout signal.
+        prefix = ("\r\n".join(first["voices"][:33])+"\r\n").encode()
+        assert sha256(prefix).hexdigest() == "7af8e6af8e44de66714754938f418214a85b2f2be173a01d5b6ea0e7138b0210"
+        assert not any(many(0,k) for k in ("offer","market","checkout","absent","clock"))
+        assert one(1,"claim") == ["6","0","4","7","0","True","True","Player"]
+        prompts = [r for r in many(1,"change") if r[2] == "CollectGoldPrompt"]
+        assert len(prompts) == 2 and int(prompts[0][1]) < int(many(1,"claim")[0][1]) < int(prompts[1][1])
+        assert int(prompts[1][1]) < int(many(1,"out","0")[0][1])
+        for i in (0,1,2):
+            assert one(i,"funds","end") == opening and ledger(i,"end")["bill"] == ledger(0,"opening")["bill"]
+            assert one(i,"cut","end")[7:] == ["True","False","False","6","True"]
+        return dict(checkout=False, manualWitnessDisconnect=True, held=4, bank=7, paid=0,
+                    identifiedReturn=True, otherVisitorNew=True)
+    clock = one(0,"clock")
+    assert abs(int(clock[1])-int(clock[2])) < 10000000
     before = one(0, "cut", "before")
     assert before[:6] == ["7","1","Player","False","False",parcel] and one(0,"funds","before") == opening
     priced = [r for r in many(0,"change") if r[2] == "VendorPricePrompt" and r[5] == "True"]
@@ -202,25 +241,16 @@ def summary(meta):
     for a,b in zip(prompts, claims):
         assert int(a[1]) < int(b[1]) < int(many(1,"out","0")[0][1])
 
-    # Same question, one returning character and one first encounter. No other seat receives it.
-    unseen = sha256(b"I don't recall us speaking before.").hexdigest()
-    known = sha256(b"We've spoken before. It's good to see you again.").hexdigest()
-    assert one(0,"memory") == ["0","True","False",unseen.upper()]
-    assert [r[2:] for r in many(1,"memory")] == [
-        ["1","True","False",unseen.upper()],["0","True","True",known.upper()]]
-    for i in (0,1):
-        held = ledger(i,"end")["met"]
-        assert [r[:2] for r in held] == [["0","1"],["1",str(i)],["2","0"]]
-        assert int(held[0][2]) > 0 and (int(held[1][2]) > 0) == bool(i)
-        receive = [r for r in boots[i]["hearing"]["heard"] if r[-1] in (unseen,known)]
-        assert len(receive) == i and all(r[1:3] == [1,3] and r[-1] == unseen and
-                                         boots[i]["hearing"]["asked"] <= r[0] for r in receive)
     return dict(listings=1, gold=6, tax=0, heldBefore=initial, paid=6, bankAfter=13, claims=len(claims),
-                ageAdjusted=terms[1] != terms[2], buyerEstimate=int(terms[8]), memory=[1,2], witnessPackets=[0,1])
+                ageAdjusted=terms[1] != terms[2], buyerEstimate=int(terms[8]), memory=[1,1], witnessPackets=[1,1],
+                clockShiftSeconds=(int(clock[1])-int(clock[0])) // 10000000, priorTest=int(clock[3]=="True"))
 
 
 if __name__ == "__main__":
     assert __debug__ and sys.argv[1:] == ["--closed"]
+    earlier = gzip.decompress(RECEIPT.with_name("lw457.json.gz").read_bytes())
+    assert sha256(earlier).hexdigest() == "d4982c506fa0b0e310907bfb4758a8d88ec9a509fc7038d98aec852ac4becc39"
+    print("Interrupted", summary(json.loads(earlier), prior=True))
     data = json.loads(gzip.decompress(RECEIPT.read_bytes()))
     assert data["success"] and summary(data) == data["seller"]
     print(data["seller"])

@@ -243,8 +243,7 @@ namespace LW
             ResidentRegistry.Pause(false);
             Need(!ResidentRegistry.Paused && Maker.Alive && !Maker.Hidden, "cast");
             Report("ready");
-            if (Boot == 1)
-                File.WriteAllText("_lw/ask", "1");
+            File.WriteAllText("_lw/ask", "1");
         }
 
         private static void Leave(Mobile actor)
@@ -267,8 +266,13 @@ namespace LW
             Need(ActorRoutine.Offer(actor, ActorRoutine.Activity.Work,
                 delegate(ResidentMobile b, ResidentRecord p, DateTime at)
                 {
-                    if (Boot == 0 && Left == 1 && Seats[0].NetState == null && !Looked && DailyLife.Started(p, at))
+                    if (Boot == 0 && Left == 1 && Seats[0].NetState == null && !Looked)
                     {
+                        // Match DailyLife.Plan when entering from the combat bridge's actor clock.
+                        DateTime utc = at.ToUniversalTime();
+                        if (!DailyLife.Started(p, utc))
+                            return true;
+                        Row("clock", at.Ticks, utc.Ticks, DateTime.UtcNow.Ticks, DailyLife.Started(p, at));
                         Looked = true;
                         Browse(b, p);
                         File.WriteAllText("_lw/end-voices", "1");

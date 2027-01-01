@@ -241,7 +241,7 @@ def observe_growth(meta):
 
 
 def seller_case(args):
-    return args.probe == "Voices" and args.label == "lw457"
+    return args.probe == "Voices" and args.label == "lw458"
 
 
 def speech_driver(args):
@@ -895,7 +895,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
     if stamped is not None or file.exists():
         wave = meta["args"]["probe"] == "Wave"
         voices = meta["args"]["probe"] == "Voices"
-        seller = voices and meta["args"]["label"] == "lw457"
+        seller = voices and meta["args"]["label"] == "lw458"
         linked = meta["args"].get("visit_aid") == "linked"
         fair = linked or meta["args"].get("visit_aid") == "fair"
         if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit"):
