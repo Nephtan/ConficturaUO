@@ -3204,3 +3204,7 @@ M4-205 threw on five prepared party scans. f5a2a437 stopped all five exceptions.
 ## 2027-01-01 06:42 UTC · M4-221 · Disconnect, lesson and recovered hire
 
 The corrected party reached G1 after the ClassicUO leader left, then reopened with the paid fighter's full 325 and seven bandages, the 20.0 lesson and separate original and copy mounts. lw461 failed during the second visit. The unlisted inn is silent. The pending answer never started and a protocol peer closed. No G2, no original return credit.
+
+## 2027-01-01 06:52 UTC · M4-222 · A coin is not a hire
+
+A single unquoted gold drop on a mounted double was refused in ClassicUO. Same coin and purse on cold restart. lw462 failed later before the second invitation with a protocol socket closed. No G2. Restrict the next selection wait to the interval after a fresh invitation. No login or gameplay rule change.

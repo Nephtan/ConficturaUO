@@ -56,6 +56,41 @@ def partial():
     return dict(firstCut=43, firstPaid=25, contract=325, lessonGold=200, secondSave=False, success=False)
 
 
+def refused():
+    raw = gzip.decompress((Path(__file__).resolve().parents[2] /
+                          "docs/living-world/evidence/lw462.json.gz").read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == "6bf072ee7138485e8779cf0fb8fa26ce3dbd8e5df9d5c8b107c905367daa50f5"
+    d = json.loads(raw)
+    assert not d["success"] and d["head"] == "aad9e840ad48b8b6191cc5f3f109d6318c1a64d2"
+    assert d["candidate"] == candidate_image.ROSTER.archive and d["exe"] == candidate_image.SHA
+    assert d["dataTree"] == candidate_image.ROSTER.tree and d["viewer"]["access"] == "Player"
+    a, b = d["boots"]
+    assert a["client"]["exit"] == 0 and a["pair"]["sequence"] == 1 and a["rows"][-1]["kind"] == "saved"
+    assert a["rows"][-1]["clients"] == 0 and a["rows"][-1]["saves"] == 1 and len(a["nightImage"]) == 43
+    pairs.verify(a["nightImage"], a["pair"]["manifest"], None)
+    records = [[line.split("\t") for line in boot["voices"]] for boot in (a,b)]
+
+    def at(i, name, key):
+        row, = [r[3:] for r in records[i] if r[0] == name and r[2] == key]
+        return row
+
+    copy = at(0,"double","away")
+    assert copy == at(0,"double","saved") == at(1,"double","opening")
+    coin = at(0,"coin","opening")
+    assert coin[1:] == ["False","1",at(0,"funds","opening")[0],"False"]
+    assert [r[2:] for r in records[0] if r[0] == "gift"] == [copy[:1]+coin[:1]+["False","False","True","0","False"]]
+    for i,key in ((0,"bounced"),(0,"end"),(0,"saved"),(1,"opening")):
+        assert at(i,"coin",key) == coin and at(i,"funds",key)[:4] == [coin[3],"1","7","0"]
+        assert at(i,"group",key)[3:8] == ["0"]*5 and at(i,"state",key)[:4] == ["False"]*4
+    assert not any(r[0] in {"decision","pending","gone"} for block in records for r in block)
+    h = b["hearing"]
+    assert h["failure"] == "visit" and h["condition"] == "unexpected close" and "released" not in h
+    assert b["forced"] and "pair" not in b
+    left, = [int(r[1]) for r in records[1] if r[0:1] == ["out"] and r[2] == "1"]
+    return dict(firstCut=43, noOfferGold=1, openSeconds=round((left-h["listedAgain"])/h["hz"],3),
+                secondSave=False, success=False)
+
+
 if __name__ == "__main__":
     assert __debug__ and sys.argv[1:] == ["--interrupted"]
-    print(partial())
+    print(partial(), refused())

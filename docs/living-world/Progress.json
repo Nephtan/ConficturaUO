@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T06:42:19Z",
-  "resume": "Keep G35 or its latest successor. On a separate sterile village check unsolicited coins, the pending reply interrupted by an original login and logout on excluded ground. Continue the remaining acceptance cases without repeating the lesson or leader disconnect.",
+  "updated": "2027-01-01T06:52:07Z",
+  "resume": "Check the interruption on original login and the subsequent logout on excluded ground with the M4-220 candidate. Keep lw461 and lw462 interrupted. Continue civic, pressure, field, operator and service checks against the shared list. Preserve G35 or its successor.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -855,7 +855,8 @@
         "M4-218",
         "M4-219",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     {
@@ -888,7 +889,8 @@
         "M4-104",
         "M4-219",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     {
@@ -1021,7 +1023,8 @@
         "M4-217",
         "M4-218",
         "M4-219",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     {
@@ -2724,7 +2727,8 @@
         "M4-218",
         "M4-219",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     "allHenchmen": {
@@ -2773,7 +2777,8 @@
         "M4-104",
         "M4-219",
         "M4-220",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     "cloudflareFreeLive": {
@@ -2886,7 +2891,8 @@
         "M4-216",
         "M4-217",
         "M4-219",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     "regressionSuites": {
@@ -2974,7 +2980,8 @@
         "M4-216",
         "M4-218",
         "M4-219",
-        "M4-221"
+        "M4-221",
+        "M4-222"
       ]
     },
     "scaleAndSoak": {
@@ -16854,6 +16861,16 @@
       "revision": "375443fc",
       "raw": "1db454834b2b35c6c0cf3b70ab41ab0f933204322f769264e8e3941f6e68318c",
       "success": false,
+      "release": false
+    },
+    "M4-222": {
+      "utc": "2027-01-01T06:52:07Z",
+      "summary": "A coin is not a hire",
+      "receipts": [
+        "lw462.json.gz"
+      ],
+      "revision": "aad9e840",
+      "raw": "6bf072ee7138485e8779cf0fb8fa26ce3dbd8e5df9d5c8b107c905367daa50f5",
       "release": false
     }
   }

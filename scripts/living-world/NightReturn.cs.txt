@@ -28,7 +28,7 @@ namespace LW
         private static DateTime Departed;
         private static HenchmanFighterItem Contract;
         private static Gold Payment, Coin;
-        private static bool Tried, Bounced;
+        private static bool Formed;
         private static Horse Ride;
         private static Bandage Stock;
         private static CharacterClone Previous;
@@ -231,8 +231,6 @@ namespace LW
                 actor.NetState.Unpack && actor.Player && Accounts.Count == 3, "login");
             Entered |= 1 << index;
             Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z, actor.Mounted, actor.Followers);
-            if (Boot == 1 && index == 0)
-                File.WriteAllText("_lw/start-voices", "1");
             if (Entered != 7)
                 return;
             if (Boot == 0)
@@ -325,16 +323,6 @@ namespace LW
                 Row("reply", Id(actor), topic);
         }
 
-        public static void Gift(CharacterClone actor, Mobile from, Gold gold, bool accepted)
-        {
-            if (actor == Previous && from == Seats[0] && gold == Coin)
-            {
-                Tried = true;
-                Row("gift", Id(actor), Id(gold), actor.CheckTeachingMatch(from), accepted, actor.Available,
-                    from.Followers, CompanionParty.HasSeat(actor));
-            }
-        }
-
         public static void BeginReply(Mobile from, Mobile actor, string topic)
         {
             if (Boot == 1 && !Asked && actor == Previous && from == Seats[0] && actor != null)
@@ -405,13 +393,15 @@ namespace LW
                 Report("paid");
                 File.WriteAllText("_lw/paid", "1");
             }
-            if (Boot == 0 && Tried && !Bounced && !Coin.Deleted && Coin.Parent == pupil.Backpack && pupil.Holding == null)
-            {
-                Bounced = true;
-                Report("bounced");
-            }
             if (Boot != 1)
                 return;
+            // Open the character list only after the invitation. The native login timeout still applies.
+            if (!Formed && copy != null && group != null && CompanionParty.Guide(copy) == pupil)
+            {
+                Formed = true;
+                Report("formed");
+                File.WriteAllText("_lw/start-voices", "1");
+            }
             if (!Ready && (Entered & 2) != 0 && Contract.Visible && Contract.HenchSerial == 0)
             {
                 Ready = true;

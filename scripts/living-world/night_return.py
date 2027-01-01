@@ -1,4 +1,4 @@
-"""Test a gold refusal, a fresh seat invitation and the returning player's interrupted answer."""
+"""Invite the returning player's double and interrupt a pending local answer on original login."""
 import gzip
 import json
 from pathlib import Path
@@ -13,9 +13,9 @@ import matched
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw462"
+LABEL = "lw463"
 TREE = candidate_image.ROSTER.tree
-REGISTRY = "d16f9085f88ef5b78a03b376edade40a33d8892f10d57b7f629ea468531d49a9"
+REGISTRY = "f5fbb00acf5da6d08ebb79bfacd6ef34bf2d9f93565c17c11c88aefb9f616db0"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "night_return.py",
@@ -55,10 +55,6 @@ def prepare(lab, meta, env):
         lab.atomic(dest, data)
         meta["voiceHooks"][path] = [prior, lab.sha(dest)]
 
-    hook("Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
-         (b"return Available && from != null && CheckTeachingMatch(from) && AcceptLessonGold(from, dropped);",
-          b"bool accepted = Available && from != null && CheckTeachingMatch(from) && AcceptLessonGold(from, dropped); "
-          b"LW.Voices.Gift(this, from, dropped, accepted); return accepted;"))
     hook("Custom/Shardfolk/LocalTalk.cs",
          (b"turn.Answer = topic;", b"LW.Voices.Answer(visitor, actor, topic.ToString()); turn.Answer = topic;"),
          (b"Waiting.Add(visitor, answer);",
@@ -68,19 +64,6 @@ def prepare(lab, meta, env):
     hook("Custom/Shardfolk/CompanionParty.cs",
          (b"if (refusal != null)",
           b"LW.Voices.Decision(m_Owner, m_Body, approve, refusal != null); if (refusal != null)"))
-
-
-def add_entry(packet, hire):
-    peer.check(packet[3:7] == b"\x00\x14\x00\x01" and int.from_bytes(packet[7:11],"big") == hire,
-               "expected deployed companion menu")
-    offset, indices = 12, []
-    for _ in range(packet[11]):
-        index, number, flags = struct.unpack_from(">HHH", packet, offset)
-        offset += 8 if flags & 32 else 6
-        if number == 197 and not (flags & 1):
-            indices.append(index)
-    peer.check(offset == len(packet) and len(indices) == 1, "add member entry")
-    return indices[0]
 
 
 class Hearing(voice.Hearing):
@@ -110,8 +93,8 @@ class Hearing(voice.Hearing):
                 events.append([name, player.seat, peer.qpc()])
                 player.s.sendall(packet)
 
-            closing = ping = menu = hire = lifted = hire_at = 0
-            selected = invited = None
+            closing = ping = hire = lifted = hire_at = 0
+            selected = None
             mounted = departed = deployed = paid = sent = continued = False
             phase = "visit"
             while True:
@@ -150,9 +133,6 @@ class Hearing(voice.Hearing):
                 if lifted and not paid and now-lifted > hz//4:
                     act("pay", assistant, struct.pack(">BIhhbBI",8,coins,-1,-1,0,0,hire))
                     paid = True
-                if paid and invited and not menu and now-invited > hz and self.signaled("paid"):
-                    act("menu", assistant, struct.pack(">BHHI",0xBF,9,0x13,hire))
-                    menu = now
                 if boot and together and not sent and self.signaled("present"):
                     rider.request("speak", now)
                     assistant.request("speak", now)
@@ -180,14 +160,6 @@ class Hearing(voice.Hearing):
                             selected = packet
                             continue
                         player.on_packet(packet, stamp)
-                        if not boot and player is assistant and packet[0] == 0xBF:
-                            if packet[3:6] == b"\x00\x06\x07":
-                                peer.check(not invited and int.from_bytes(packet[6:], "big") == leader, "leader")
-                                act("accept", assistant, struct.pack(">BHHBI",0xBF,10,6,8,leader))
-                                invited = stamp
-                            elif packet[3:5] == b"\x00\x14":
-                                index = add_entry(packet, hire)
-                                act("request", assistant, struct.pack(">BHHIH",0xBF,11,0x15,hire,index))
             evidence["ended"] = peer.qpc()
         except Exception as error:
             self.evidence["failure"] = phase
@@ -239,8 +211,7 @@ def summary(meta):
     assert meta["dataTree"] == TREE and meta["registryProof"]["inputs"] == REGISTRY
     assert set(meta["voiceInputs"]) == set(INPUTS) and meta["runner"] == meta["voiceInputs"]["lab.py"]
     assert meta["probes"]["Voices"] == meta["voiceInputs"]["NightReturn.cs.txt"]
-    assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Custom/Shardfolk/CompanionParty.cs",
-                                       "Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs"}
+    assert set(meta["voiceHooks"]) == {"Custom/Shardfolk/LocalTalk.cs", "Custom/Shardfolk/CompanionParty.cs"}
     assert meta["viewer"]["access"] == "Player" and not meta["viewer"]["plugins"]
     if meta['success']:
         assert check_machine.check(meta)
@@ -301,7 +272,7 @@ def summary(meta):
     identity,pack,stock,n,mount = away[:5]
     assert len({pack,stock,token,supply,payment}) == 5 and len({identity,mount,ride,original,leader,holder}) == 6
     assert n == "3" and "0" not in away[:5] and away[5:10] == ["True","0","True","600","400"]
-    for i,key in [(0,"away"), (0,"bounced"), (0,"end"), (0,"saved"), (1,"opening"), (1,"away")]:
+    for i,key in [(0,"away"), (0,"end"), (0,"saved"), (1,"opening"), (1,"away")]:
         assert one(i,"double",key)[:10] == away[:10]
         assert one(i,"rider",key)[:2] == [ride,original] and one(i,"rider",key)[8:10] == ["True","False"]
     for i,key in [(0,"mounted"), (1,"returned"), (1,"continued"), (1,"end"), (2,"opening"), (2,"end")]:
@@ -309,11 +280,9 @@ def summary(meta):
     assert not many(0, "decision") and not many(0,"order")
     coin, deleted, quantity, parent, holding = one(0,"coin","opening")
     assert [deleted, quantity, parent, holding] == ["False","1",one(0,"funds","opening")[0],"False"]
-    assert one(0,"gift") == [identity,coin,"False","False","True","0","False"]
     for i in range(3):
         for stage in ("opening","end") + (("saved",) if i < 2 else ()):
             assert one(i,"coin",stage) == one(0,"coin","opening")
-    assert one(0,"coin","bounced") == one(0,"coin","opening")
     assert one(0,"funds","opening")[1:4] == ["1","7","0"] and one(0,"funds","opening")[5:7] == ["25","7"]
     for i in range(3):
         assert one(i,"funds","end")[1:7] == ["1","7","0",one(0,"funds","opening")[4],"0","7"]
@@ -334,10 +303,12 @@ def summary(meta):
     since = int(many(1,"pending")[0][1])
     stopped = int(many(1,"closed")[0][1])
     login = int(many(1,"in","2")[0][1])
-    assert since <= p["released"] <= stopped <= login and p["listedAgain"] <= p["released"]
+    formed = int(many(1,"group","formed")[0][1])
+    assert one(1,"group","formed")[3:8] == ["5","2","0",leader,"0"]
+    assert formed < p["listedAgain"] <= since <= p["released"] <= stopped <= login
     assert login + int(hz)*6 <= int(many(1,"group","end")[0][1])
     assert all(any(r[0]=="speak" and r[-1]==1 for r in v["replies"]) for v in p["players"])
-    return dict(seats=2, declinedGold=1, hireGold=25, remaining=325, pendingWithSeat=True,
+    return dict(seats=2, hireGold=25, remaining=325, pendingWithSeat=True,
                 closeMs=round((stopped-since)*1000/int(hz),3), mounted=True, excluded=True)
 
 
