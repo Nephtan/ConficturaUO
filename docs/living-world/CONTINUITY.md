@@ -75,3 +75,7 @@ The release program is the M4-205 x64 binary. Its scripts include private observ
 ## G36 on the party correction
 
 [The private shard](M4.md#m4-227--the-corrected-party-build-continued-from-g35) continued in place on [the corrected package](evidence/m4-220-x64.json) and made one native save. G35 became PREVIOUS and the first backup. G36 was the new head at shutdown. Follow the newest verified CURRENT and [the operating procedure](OPERATIONS.md#continue-the-private-shard) on the next start. Program-before-G36 retains six replaced inputs and the old record. They do not form a world restore or an instruction to roll back.
+
+## G37 after the first G36 restart
+
+[The first cold start on the corrected build](M4.md#m4-237--g36-opens-on-the-corrected-build) loaded the G36 identities, linked doubles, grants and ledger. It saved G37 once and stopped after the writer drained. The active predecessor is G36. The six backup slots hold G36 through G31. The verified checkpoint is `b6778963913d086c5074d96a5610a941cd48f08db558a034db4389ca5d36598f`. Keep the current program and world together. Follow [the stopped installation check](OPERATIONS.md#continue-the-private-shard) before the next necessary session and always use the newest verified CURRENT. G37 needs no immediate replay.

@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T10:05:58Z",
-  "resume": "Continue only from G36 or its newest verified successor. Capture the first ordinary cold opening after the party correction without a reset. Keep the provider off. QA owns acceptance. Owner scope still covers independent observation and return, external dialogue and older exhaustive comparisons.",
+  "updated": "2027-01-01T10:15:10Z",
+  "resume": "Stop at verified G37 or its newest successor. No repeat or rollback. Independent QA owns certification. Jeremy decides the timing of independent play and voluntary return, external dialogue scope and older exhaustive comparisons. Keep provider off and production untouched.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -207,7 +207,8 @@
         "M4-210",
         "M4-211",
         "M4-214",
-        "M4-227"
+        "M4-227",
+        "M4-237"
       ]
     },
     {
@@ -878,7 +879,8 @@
         "M4-223",
         "M4-226",
         "M4-227",
-        "M4-234"
+        "M4-234",
+        "M4-237"
       ]
     },
     {
@@ -1217,7 +1219,8 @@
         "M4-210",
         "M4-211",
         "M4-227",
-        "M4-234"
+        "M4-234",
+        "M4-237"
       ]
     }
   ],
@@ -1465,7 +1468,8 @@
         "M4-210",
         "M4-211",
         "M4-214",
-        "M4-227"
+        "M4-227",
+        "M4-237"
       ]
     },
     "baseAndOmniAI": {
@@ -2796,7 +2800,8 @@
         "M4-222",
         "M4-223",
         "M4-226",
-        "M4-227"
+        "M4-227",
+        "M4-237"
       ]
     },
     "allHenchmen": {
@@ -3261,7 +3266,8 @@
         "M4-206",
         "M4-211",
         "M4-227",
-        "M4-234"
+        "M4-234",
+        "M4-237"
       ]
     },
     "restoreRollback": {
@@ -3546,7 +3552,8 @@
         "M4-206",
         "M4-210",
         "M4-227",
-        "M4-234"
+        "M4-234",
+        "M4-237"
       ]
     }
   },
@@ -3762,7 +3769,8 @@
         "M4-231",
         "M4-234",
         "M4-235",
-        "M4-236"
+        "M4-236",
+        "M4-237"
       ]
     },
     "sourceFreeze": {
@@ -3778,7 +3786,8 @@
         "M4-220",
         "M4-227",
         "M4-231",
-        "M4-235"
+        "M4-235",
+        "M4-237"
       ]
     }
   },
@@ -17143,6 +17152,18 @@
       ],
       "revision": "dffa5b87784b2f3e2710b40db06f3c180ad29306",
       "raw": "4320f174792e674bd512a46de3cb0d63cdbc86e5d3de91e346767020c3485efe",
+      "release": false
+    },
+    "M4-237": {
+      "utc": "2027-01-01T10:15:10Z",
+      "summary": "G36 opens on the corrected build",
+      "receipts": [
+        "lw473.json.gz",
+        "m4-237-roles.json"
+      ],
+      "revision": "445b39faacf013c88723d45b3809d65e15587453",
+      "raw": "363819e3c017b95c5b6d6b7f5604256f1b777b8408bb23ce9b8b84f6baed4a5b",
+      "checkpoint": "b6778963913d086c5074d96a5610a941cd48f08db558a034db4389ca5d36598f",
       "release": false
     }
   }

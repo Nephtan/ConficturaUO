@@ -3264,3 +3264,7 @@ The corrected package review is fixed at d74f8029. Its 178 files link the existi
 ## 2027-01-01 10:05 UTC · M4-236 · A party crosses the ladder and buys the saved ingot
 
 lw472 recorded Alric and Torin at the same raised portal and landing, 2.522 seconds apart. The v0 counter loaded stationary before AI, charged 5g and surrendered the same ingot. G2 retained the pack, ingot and all 66 files. Preserve success=false for the missing Enter stack frame. The separate reader checks the physical travel events and rejected 20 altered observations. M4-217 counts retain their original revision. The older citations for Acquaintance.Save now match by method and lw466 matches the later file. G36 untouched.
+
+## 2027-01-01 10:15 UTC · M4-237 · G36 opens on the corrected build
+
+lw473 reopened G36 in place, matched all 400 profiles, grants, 871+633 links and 1,795 opening ledger rows. One publication, G37 with G36 previous and six slots G36–31. The stopped file check passed. Added 27 sales for 215g. First callback 629.58 ms, drain 1,711.19 ms, no clients. Keep first-save and connected evidence separate.
