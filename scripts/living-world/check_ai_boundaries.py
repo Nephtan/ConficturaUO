@@ -57,9 +57,12 @@ def assignment(row):
         return "base-lifetime"
 
 
-def classify(cases, rows):
+def classify(cases, rows, recovery=False):
     profiles = {x["owner"]: x for x in cases}
     readers = consumers()
+    if recovery:
+        readers["Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+                "OnAfterResurrect"] = "revival"
     observed = set()
     labels = Counter()
     hooks = defaultdict(list)
@@ -80,7 +83,8 @@ def classify(cases, rows):
             report.append(dict(scope="site", owner=owner, choice=category, basis=caller+"."+member,
                                location=ca.location(r)))
     assert observed == set(readers)
-    assert sum(n for k, n in labels.items() if k.startswith("shell-")) == 47
+    assert sum(n for k, n in labels.items() if k.startswith("shell-")) == (49 if recovery else 47)
+    assert labels.get("shell-revival", 0) == (2 if recovery else 0)
     assert {k: v for k, v in labels.items() if not k.startswith("shell-") and k != "override"} == {
         "base-lifetime": 22, "construction": 87, "spawn": 8, "load": 2, "combat-switch": 4,
         "summon-target": 2, "mixture": 1, "item": 2, "crew": 1}

@@ -1,0 +1,157 @@
+{
+  "actorDriver": {
+    "AISurvey.cs": "8424d536cfebc25fccc2dc58086f4e0d0dc356a2ba948aca8bae72385740a733",
+    "Discover.cs": "fe1e493ad88fa1f44ccf10eb193d6f3f5cb99f234eeebb83f1e17707734e12c6"
+  },
+  "actors": {
+    "file": "inv08-actors.tsv.gz",
+    "rows": 7054,
+    "sha256": "d2853e4a58f05321c5d1951986913e70f7dac443aeafe26392f5e397fb8aa396"
+  },
+  "callers": {
+    "Shardfolk": 12114,
+    "other": 281033
+  },
+  "calls": {
+    "entries": 293147,
+    "sha256": "020e0b1a3ee9ef92c0fa1d5a9137957a40ee2e20e2e2bd21c5059e2df7d58c55"
+  },
+  "compiler": "cf32cb7e8e5691b962e1b6f92b03d87409dd9e7afbed71c5bf77b8203cc56ee1",
+  "data": "0eea37fba9e54043e0c29347d592dd44db2d5479",
+  "driver": "2a510fdbb429a3f161dc18ef4a0eb41ec81a91c4872f3408f28535abd77db208",
+  "ended": "2027-01-01T02:28:21.467172+00:00",
+  "exe": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "files": {
+    "core": 120,
+    "script": 6770,
+    "upstream": 45
+  },
+  "kinds": {
+    "core": {
+      "assignment": 1,
+      "attribute": 383,
+      "call": 440,
+      "ctor": 477,
+      "delegate": 72,
+      "enum": 643,
+      "eventField": 49,
+      "field": 134,
+      "hook": 527,
+      "identity": 1033,
+      "method": 1546,
+      "new": 1326,
+      "override": 302,
+      "property": 1335,
+      "subscription": 4,
+      "type": 519,
+      "typeof": 16,
+      "unit": 1
+    },
+    "script": {
+      "assignment": 211,
+      "attribute": 18377,
+      "call": 44918,
+      "case": 2170,
+      "ctor": 24745,
+      "delegate": 49,
+      "enum": 3028,
+      "eventField": 23,
+      "field": 4416,
+      "hook": 3512,
+      "identity": 16123,
+      "method": 10782,
+      "new": 94383,
+      "override": 31299,
+      "property": 33584,
+      "subscription": 183,
+      "type": 14318,
+      "typeof": 27371
+    },
+    "upstream": {
+      "attribute": 59,
+      "call": 616,
+      "case": 108,
+      "ctor": 11,
+      "enum": 174,
+      "field": 931,
+      "hook": 220,
+      "identity": 417,
+      "method": 682,
+      "new": 450,
+      "override": 11,
+      "property": 155,
+      "subscription": 6,
+      "type": 104,
+      "typeof": 120
+    }
+  },
+  "manifest": "48a0f42974af00da342b9a48b5fbbea0b859cf31004cf5c8cbcd767cc1986a8e",
+  "package": "ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28",
+  "peakObservedMiB": 2649.1,
+  "reference": {
+    "contracts": "13443fcdcfa89e7d4177b1c760a2d54f382afdef0b39afb1079c8dfae00a1206",
+    "inputs": 52,
+    "labels": "44ae6840c798478f1de83aa0b76fb8defc90b9274b27562d522a5abf37ce9ffb",
+    "phases": {
+      "01": 1,
+      "02": 8,
+      "03": 2,
+      "04": 7,
+      "05": 2,
+      "06": 8,
+      "07": 5,
+      "09": 7,
+      "10": 3,
+      "11": 9
+    },
+    "root": "b8bf3447024b0e706d9ec5d25541231ed6d71b5f1f5146c599796e39de1195c0",
+    "sites": "655683145c9b03fdc3042e4814787c4d95ed3e087e22f9f180b528663038c50c"
+  },
+  "referenceJoin": {
+    "added": 0,
+    "classified": {
+      "option": 137,
+      "panel-call": 39,
+      "panel-case": 53,
+      "panel-enum": 9,
+      "panel-field": 173,
+      "panel-hook": 9,
+      "panel-method": 53,
+      "panel-override": 6,
+      "registration": 28
+    },
+    "missing": 0,
+    "original": 4064,
+    "rebuilt": 4064
+  },
+  "representedFiles": {
+    "core": 120,
+    "script": 6770,
+    "upstream": 45
+  },
+  "revision": "12dcdb19910e4a88c3a4c42b596e8eae8c27af39",
+  "runner": "2ae1232e98e8c1daa89325ae67faf7a4188d6475fed09ad4e035a36adb3544ac",
+  "scanner": "3d34fa66114806ecd78507d289f6b973b356616f9fc03cc8d9b2e49f0252e3b8",
+  "sites": {
+    "entries": 342364,
+    "sha256": "1c81953d64f351c954a43717619acf546d9398ed6ee29600076cafce981153e7"
+  },
+  "source": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+  "started": "2027-01-01T02:26:35.392648+00:00",
+  "truth": {
+    "duplicates": 0,
+    "missing": [],
+    "project": 6770,
+    "runtime": 6770,
+    "unlisted": []
+  },
+  "vendorDriver": {
+    "Discover.cs": "fe1e493ad88fa1f44ccf10eb193d6f3f5cb99f234eeebb83f1e17707734e12c6",
+    "VendorSurvey.cs": "a050afaf5435b58335e4b135f7a657b8c4a21ffb2e6053fd87aef7dea313e41b"
+  },
+  "vendors": {
+    "file": "inv08-vendors.tsv.gz",
+    "rows": 23612,
+    "sha256": "6480f11b726bf181b6cd337c2b41b85148e6548bacd560a7a6e9883702520d98"
+  }
+}

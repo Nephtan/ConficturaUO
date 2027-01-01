@@ -1,0 +1,64 @@
+// Offline only. Compare method tokens in exact Git blobs, preserving overload multiplicity.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+internal static class MethodSites
+{
+    private static string Owner(SyntaxNode node)
+    {
+        List<string> names = new List<string>();
+        foreach (SyntaxNode parent in node.Ancestors().Reverse())
+        {
+            if (parent is NamespaceDeclarationSyntax)
+                names.Add(((NamespaceDeclarationSyntax)parent).Name.ToString());
+            if (parent is TypeDeclarationSyntax)
+                names.Add(((TypeDeclarationSyntax)parent).Identifier.Text);
+        }
+        return String.Join(".", names);
+    }
+
+    public static void Main()
+    {
+        CSharpParseOptions options = new CSharpParseOptions(preprocessorSymbols: new string[] { "TRACE" });
+        using (SHA256 sha = SHA256.Create())
+        using (StreamWriter output = new StreamWriter("methods.tsv", false, new UTF8Encoding(false)))
+        {
+            foreach (string input in File.ReadLines("inputs.tsv"))
+            {
+                string[] parts = input.Split('\t');
+                string text = File.ReadAllText(parts[2]);
+                SyntaxTree tree = CSharpSyntaxTree.ParseText(text, options);
+                if (tree.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error))
+                    throw new InvalidDataException(parts[2]);
+
+                output.WriteLine(input + "\ttree");
+                foreach (MethodDeclarationSyntax method in tree.GetRoot().DescendantNodes().OfType<MethodDeclarationSyntax>())
+                {
+                    string name = method.Identifier.Text;
+                    switch (name)
+                    {
+                        case "Initialize": case "Configure": case "Serialize": case "Deserialize": case "OnResponse":
+                        case "Save": case "Load": case "OnSave": case "OnLoad":
+                            break;
+                        default:
+                            continue;
+                    }
+                    string arguments = String.Join(",", method.ParameterList.Parameters.Select(p => p.Type.ToString()));
+                    string signature = Owner(method) + "::" + name + "(" + arguments + ")";
+                    string tokens = String.Join("\0", method.DescendantTokens().Select(t => t.Text));
+                    string hash = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(tokens))).Replace("-", "").ToLowerInvariant();
+                    FileLinePositionSpan lines = method.GetLocation().GetLineSpan();
+                    output.WriteLine("{0}\t{1}\t{2}\t{3}\t{4}\t{5}", input, name, signature,
+                        lines.StartLinePosition.Line + 1, lines.EndLinePosition.Line + 1, hash);
+                }
+            }
+        }
+    }
+}

@@ -3148,3 +3148,7 @@ lw449 ran from the installed G33 world. G34, 400 identities and grants, 1,504 li
 ## 2027-01-01 02:44 UTC · M4-207 · Nine player returns and a staff offer on the recovery candidate
 
 I tested immediate loss and manual retrieval, a changed fee, a fee-free city, both ankhs, the guildmaster, warrior, fountain and tile in ClassicUO. Three local and six body returns preserved the current belongings. The separate staff target offered the other player a body return. Its protocol seat accepted. Sterile actors and nine invented deaths for the visitor, no save, no G34 changes.
+
+## 2027-01-01 02:53 UTC · M4-208 · Reconcile candidate AI, vendors and entry points
+
+Matched the M4-205 inputs, 4,064 upstream reference entries, all 1,450 AI assignments and 537 vendor-family types. Reproduced 3,775 earlier method records and found 19 changes to the method comparison. The current staff menu entries need separate connected evidence. No launch or release claim.

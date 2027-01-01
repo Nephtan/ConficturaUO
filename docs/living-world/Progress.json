@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T02:44:02Z",
-  "resume": "Continue from G34 or newer. Reconcile the candidate code inventory and release evidence. Keep the Cloudflare service off and do not deploy.",
+  "updated": "2027-01-01T02:53:44Z",
+  "resume": "Preserve G34 or newer. Verify the three changed staff consent routes and map candidate evidence to the release checks. Provider stays off. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -156,7 +156,8 @@
         "M4-193",
         "M4-195",
         "M4-197",
-        "M4-205"
+        "M4-205",
+        "M4-208"
       ]
     },
     {
@@ -194,7 +195,8 @@
         "M4-182",
         "M4-186",
         "M4-191",
-        "M4-206"
+        "M4-206",
+        "M4-208"
       ]
     },
     {
@@ -226,7 +228,8 @@
         "M4-113",
         "M4-114",
         "M4-117",
-        "M4-118"
+        "M4-118",
+        "M4-208"
       ]
     },
     {
@@ -312,7 +315,8 @@
         "M4-178",
         "M4-180",
         "M4-192",
-        "M4-206"
+        "M4-206",
+        "M4-208"
       ]
     },
     {
@@ -679,7 +683,8 @@
         "M4-188",
         "M4-189",
         "M4-190",
-        "M4-206"
+        "M4-206",
+        "M4-208"
       ]
     },
     {
@@ -1305,7 +1310,8 @@
         "M4-193",
         "M4-195",
         "M4-197",
-        "M4-205"
+        "M4-205",
+        "M4-208"
       ]
     },
     "upstreamParity": {
@@ -1316,7 +1322,8 @@
         "I3",
         "M4-29",
         "M4-46",
-        "M4-190"
+        "M4-190",
+        "M4-208"
       ]
     },
     "registryReconciliation": {
@@ -1356,7 +1363,8 @@
         "M4-182",
         "M4-186",
         "M4-191",
-        "M4-206"
+        "M4-206",
+        "M4-208"
       ]
     },
     "baseAndOmniAI": {
@@ -1395,7 +1403,8 @@
         "M4-113",
         "M4-114",
         "M4-117",
-        "M4-118"
+        "M4-118",
+        "M4-208"
       ]
     },
     "spawnsAndFacets": {
@@ -1444,7 +1453,8 @@
         "HE2b",
         "HE2c",
         "HE2d",
-        "M4-114"
+        "M4-114",
+        "M4-208"
       ]
     },
     "inhabitedRegions": {
@@ -1695,7 +1705,8 @@
         "HE2d",
         "M1-1",
         "HE2e",
-        "M4-107"
+        "M4-107",
+        "M4-208"
       ]
     },
     "economicAgency": {
@@ -16574,6 +16585,20 @@
       "summary": "Nine player returns and a staff offer on the recovery candidate",
       "receipts": [
         "lw450.json.gz"
+      ]
+    },
+    "M4-208": {
+      "utc": "2027-01-01T02:53:44Z",
+      "summary": "Reconcile candidate AI, vendors and entry points",
+      "receipts": [
+        "inv08.json",
+        "inv08-actors.tsv.gz",
+        "inv08-families.tsv.gz",
+        "inv08-decisions.tsv.gz",
+        "inv08-methods.tsv.gz",
+        "inv08-vendors.tsv.gz",
+        "inv08-sites-delta.tsv.gz",
+        "inv08-review.json"
       ]
     }
   }

@@ -1,0 +1,746 @@
+{
+  "ai": {
+    "added": [
+      {
+        "caller": "-",
+        "extra": "concrete",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+        "kind": "type",
+        "member": "Server.Mobiles.BaseCreature",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "OnAfterResurrect",
+        "extra": "-",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+        "kind": "read",
+        "member": "AIObject",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "OnAfterResurrect",
+        "extra": "Activate",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+        "kind": "read",
+        "member": "AIObject",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "-",
+        "extra": "concrete",
+        "file": "Data/Scripts/Custom/Shardfolk/PersonalKit.cs",
+        "kind": "type",
+        "member": "Server.Mobile",
+        "owner": "Server.Custom.Confictura.Shardfolk.ResidentMobile",
+        "target": "Server.Mobiles.PlayerMobile"
+      },
+      {
+        "caller": "ThinkDouble",
+        "extra": "-",
+        "file": "Data/Scripts/Custom/ThirdParty/OmniAI/OmniAI Core.cs",
+        "kind": "call",
+        "member": "DoActionCombat",
+        "owner": "Server.Mobiles.OmniAI",
+        "target": "Server.Mobiles.OmniAI"
+      }
+    ],
+    "boundaryRows": 2740,
+    "choices": {
+      "dedicated": 1133,
+      "excluded": 312,
+      "existing-only": 5
+    },
+    "classes": 1450,
+    "current": [
+      "Server.Mobiles.HeadlessOne",
+      "Server.Mobiles.Lizardman",
+      "Server.Mobiles.LizardmanArcher",
+      "Server.Mobiles.Ratman",
+      "Server.Mobiles.RatmanArcher"
+    ],
+    "removed": [
+      {
+        "caller": "FinishIdleCast",
+        "extra": "-",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs",
+        "kind": "read",
+        "member": "ControlOrder",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "FinishIdleCast",
+        "extra": "-",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs",
+        "kind": "read",
+        "member": "ControlOrder",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "Suspend",
+        "extra": "OrderType.Stay",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs",
+        "kind": "write",
+        "member": "ControlOrder",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "ReturnToService",
+        "extra": "OrderType.Follow",
+        "file": "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs",
+        "kind": "write",
+        "member": "ControlOrder",
+        "owner": "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone",
+        "target": "Server.Mobiles.BaseCreature"
+      },
+      {
+        "caller": "Obey",
+        "extra": "Server.Mobiles.OmniAI.Obey()",
+        "file": "Data/Scripts/Custom/ThirdParty/OmniAI/OmniAI Core.cs",
+        "kind": "override",
+        "member": "Obey",
+        "owner": "Server.Mobiles.OmniAI",
+        "target": "Server.Mobiles.BaseAI"
+      },
+      {
+        "caller": "Obey",
+        "extra": "-",
+        "file": "Data/Scripts/Custom/ThirdParty/OmniAI/OmniAI Core.cs",
+        "kind": "call",
+        "member": "Obey",
+        "owner": "Server.Mobiles.OmniAI",
+        "target": "Server.Mobiles.BaseAI"
+      }
+    ]
+  },
+  "data": "0eea37fba9e54043e0c29347d592dd44db2d5479",
+  "files": {
+    "inv08-actors.tsv.gz": "d2853e4a58f05321c5d1951986913e70f7dac443aeafe26392f5e397fb8aa396",
+    "inv08-decisions.tsv.gz": "c7cd3caa9052ffe8f62b32519827ba2087b6f3f58dbb62dde7f90f973885c918",
+    "inv08-families.tsv.gz": "3f7d77303e7bb551fbab2c880ef99407b8248e50d9842b6459080f691cd98ad7",
+    "inv08-methods.tsv.gz": "5e03f36fb10697784eb2d54fd01e53bdf31cbdbe9c282e316719f1b524a45a24",
+    "inv08-sites-delta.tsv.gz": "966c9a933f9f104dedc21a967e561caaecf4cfb872909007882d225bdcff7e36",
+    "inv08-vendors.tsv.gz": "6480f11b726bf181b6cd337c2b41b85148e6548bacd560a7a6e9883702520d98",
+    "inv08.json": "28ab26305a4f8fe8a84cc7a6feff15d361b1d6aa972dca818126b7f78a1cf772"
+  },
+  "methods": {
+    "different": 147,
+    "relativeToEarlier": [
+      [
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Deserialize(GenericReader)"
+      ],
+      [
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone::Serialize(GenericWriter)"
+      ],
+      [
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters::Initialize()"
+      ],
+      [
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone::Deserialize(GenericReader)"
+      ],
+      [
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+        "Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone::Serialize(GenericWriter)"
+      ],
+      [
+        "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::Deserialize(GenericReader)"
+      ],
+      [
+        "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs",
+        "Server.Custom.Confictura.Shardfolk.ResidentMobile::Serialize(GenericWriter)"
+      ],
+      [
+        "Data/Scripts/Custom/Shardfolk/ResidentRegistry.cs",
+        "Server.Custom.Confictura.Shardfolk.ResidentRegistry::Configure()"
+      ],
+      [
+        "Data/Scripts/Items/Magical/God/LevelItemManager.cs",
+        "Server.Items.LevelItemManager::Initialize()"
+      ],
+      [
+        "Data/Scripts/Items/Misc/Bodies/Corpses/Corpse.cs",
+        "Server.Items.Corpse::Deserialize(GenericReader)"
+      ],
+      [
+        "Data/Scripts/System/Commands/Commands/Interface.cs",
+        "Server.Commands.Generic.InterfaceMobileGump::OnResponse(NetState,RelayInfo)"
+      ],
+      [
+        "Data/Scripts/System/Commands/Gumps/AdminGump.cs",
+        "Server.Gumps.AdminGump::OnResponse(Server.Network.NetState,RelayInfo)"
+      ],
+      [
+        "Data/Scripts/System/Gumps/ClientGump.cs",
+        "Server.Gumps.ClientGump::OnResponse(NetState,RelayInfo)"
+      ],
+      [
+        "Data/Scripts/System/Gumps/ResurrectGump.cs",
+        "Server.Gumps.ResurrectGump::OnResponse(NetState,RelayInfo)"
+      ],
+      [
+        "Data/Scripts/System/Misc/AutoSave.cs",
+        "Server.Misc.AutoSave::Save(bool)"
+      ],
+      [
+        "Data/Scripts/System/Misc/Death.cs",
+        "Server.Gumps.ResurrectCostGump::OnResponse(NetState,RelayInfo)"
+      ],
+      [
+        "Data/Scripts/System/Misc/Death.cs",
+        "Server.Gumps.ResurrectNowGump::OnResponse(NetState,RelayInfo)"
+      ],
+      [
+        "Data/System/Source/Persistence/ParallelSaveStrategy.cs",
+        "Server.ParallelSaveStrategy::Save(SaveMetrics,bool)"
+      ],
+      [
+        "Data/System/Source/World.cs",
+        "Server.World::Save(bool,bool)"
+      ]
+    ],
+    "rows": 3914,
+    "sha256": "5e03f36fb10697784eb2d54fd01e53bdf31cbdbe9c282e316719f1b524a45a24"
+  },
+  "native": {
+    "added": 486,
+    "after": 46700,
+    "before": 46288,
+    "removed": 74
+  },
+  "package": "ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28",
+  "source": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+  "vendors": {
+    "added": 5083,
+    "allPublic": 143,
+    "changedFiles": [
+      "Data/Scripts/Custom/Inventory/VendorBagSale.cs",
+      "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/DoubleTombstone.cs",
+      "Data/Scripts/Custom/Shardfolk/BuilderWork.cs",
+      "Data/Scripts/Custom/Shardfolk/CompanionLife.cs",
+      "Data/Scripts/Custom/Shardfolk/Errands.cs",
+      "Data/Scripts/Custom/Shardfolk/ExpeditionCash.cs",
+      "Data/Scripts/Custom/Shardfolk/HuntGoods.cs",
+      "Data/Scripts/Custom/Shardfolk/PersonalKit.cs",
+      "Data/Scripts/Custom/Shardfolk/ResidentMobile.cs",
+      "Data/Scripts/Custom/Shardfolk/StreetOffers.cs",
+      "Data/Scripts/Custom/Shardfolk/ToolStock.cs",
+      "Data/Scripts/Custom/Shardfolk/TownTrade.cs",
+      "Data/Scripts/Custom/Shardfolk/WorkGear.cs",
+      "Data/Scripts/Custom/Shardfolk/WorkLots.cs",
+      "Data/Scripts/Custom/Shardfolk/WorkRoute.cs",
+      "Data/Scripts/Custom/Shardfolk/WorkshopOrders.cs",
+      "Data/Scripts/Items/Magical/Artifacts/Artifact_RodOfResurrection.cs",
+      "Data/Scripts/Items/Magical/Artifacts/Obsolete/Obsolete_RodOfResurrection.cs",
+      "Data/Scripts/Items/Magical/SoulOrb.cs",
+      "Data/Scripts/Items/Potions/Special/AutoResPotion.cs",
+      "Data/Scripts/Items/Potions/Special/ResurrectPotion.cs",
+      "Data/Scripts/Items/Trades/Misc/Bandage.cs",
+      "Data/Scripts/Magic/Druidism/Effects/RestorativeSoilSpell.cs",
+      "Data/Scripts/Magic/Elementalism/Sphere 8/Elemental_Soul.cs",
+      "Data/Scripts/Magic/Holy Man/Spells/RebirthSpell.cs",
+      "Data/Scripts/Magic/Magery/Magery 8th/Resurrection.cs",
+      "Data/Scripts/Magic/Witch/Effects/VampireGift.cs",
+      "Data/Scripts/Mobiles/Base/BaseVendor.cs",
+      "Data/Scripts/Mobiles/Base/GenericBuy.cs",
+      "Data/Scripts/Mobiles/Base/GenericSell.cs",
+      "Data/Scripts/Mobiles/Base/ShopCatalog.cs",
+      "Data/Scripts/Mobiles/Base/ShopShortages.cs",
+      "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+      "Data/Scripts/Mobiles/Civilized/Vendors/Blacksmith.cs",
+      "Data/Scripts/System/Misc/Death.cs"
+    ],
+    "concreteExceptions": [
+      "Server.Factions.FactionHorseVendor",
+      "Server.Mobiles.ExaltedDealer",
+      "Server.Mobiles.IharaSoko",
+      "Server.Mobiles.LegendaryDealer",
+      "Server.Mobiles.MythicalDealer",
+      "Server.Mobiles.PowerDealer",
+      "Server.Mobiles.WanderingHealer",
+      "Server.Mobiles.WonderousDealer"
+    ],
+    "creationOrTypeChanges": {
+      "Server.Mobiles.ArcherGuildmaster": [
+        0,
+        1
+      ],
+      "Server.Mobiles.Armorer": [
+        5,
+        6
+      ],
+      "Server.Mobiles.Blacksmith": [
+        8,
+        11
+      ],
+      "Server.Mobiles.Bowyer": [
+        5,
+        6
+      ],
+      "Server.Mobiles.IronWorker": [
+        1,
+        2
+      ],
+      "Server.Mobiles.Miner": [
+        4,
+        5
+      ],
+      "Server.Mobiles.RangerGuildmaster": [
+        3,
+        4
+      ],
+      "Server.Mobiles.Tailor": [
+        7,
+        8
+      ],
+      "Server.Mobiles.Tinker": [
+        5,
+        6
+      ],
+      "Server.Mobiles.Weaponsmith": [
+        4,
+        5
+      ]
+    },
+    "directRetail": [
+      [
+        [
+          "RSIngotsMain",
+          "IronIngot"
+        ],
+        "5",
+        "IronPrice"
+      ],
+      [
+        [
+          "SBBowyer",
+          "FletcherTools"
+        ],
+        "2",
+        "SupplyPrices.Fletching"
+      ],
+      [
+        [
+          "SBTailor",
+          "Scissors"
+        ],
+        "11",
+        "11"
+      ],
+      [
+        [
+          "SBTailor",
+          "SewingKit"
+        ],
+        "3",
+        "SupplyPrices.Sewing"
+      ],
+      [
+        [
+          "SBTailor",
+          "StandardTailoringStudyBook"
+        ],
+        "7500",
+        "7500"
+      ],
+      [
+        [
+          "SBTailorGuild",
+          "SewingKit"
+        ],
+        "3",
+        "SupplyPrices.Sewing"
+      ],
+      [
+        [
+          "SBTinker",
+          "SewingKit"
+        ],
+        "3",
+        "SupplyPrices.Sewing"
+      ],
+      [
+        [
+          "SBTinkerGuild",
+          "SewingKit"
+        ],
+        "3",
+        "SupplyPrices.Sewing"
+      ]
+    ],
+    "dynamic": [
+      {
+        "amount": "-",
+        "catalog": "Server.Mobiles.SBPublisher",
+        "column": "30",
+        "condition": "loop(i<books.Length)",
+        "detail": "newBookBuyInfo(books[i])",
+        "family": "-",
+        "file": "Data/Scripts/Custom/Book Publisher [2.0]/SBPublisher.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "36",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBPublisher.InternalBuyInfo",
+        "price": "-",
+        "target": "Server.Mobiles.BookBuyInfo"
+      },
+      {
+        "amount": "1",
+        "catalog": "-",
+        "column": "40",
+        "condition": "-",
+        "detail": "newGenericBuyInfo(typeof(IronIngot),5,1,0x1BF2,0)",
+        "family": "public",
+        "file": "Data/Scripts/Custom/Shardfolk/IronCounter.cs",
+        "item": "Server.Items.IronIngot",
+        "kind": "retailLine",
+        "line": "125",
+        "member": "Ask",
+        "owner": "Server.Custom.Confictura.Shardfolk.IronCounter",
+        "price": "5",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "-",
+        "catalog": "-",
+        "column": "13",
+        "condition": "-",
+        "detail": "Add(refill.Type,price)",
+        "family": "purchase",
+        "file": "Data/Scripts/Mobiles/Base/GenericSell.cs",
+        "item": "-",
+        "kind": "purchaseLine",
+        "line": "21",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.GenericSellInfo",
+        "price": "price",
+        "target": "Server.Mobiles.GenericSellInfo"
+      },
+      {
+        "amount": "0",
+        "catalog": "-",
+        "column": "42",
+        "condition": "loop(i<count)&&loop(j<items)",
+        "detail": "newGenericBuyInfo(name,product,price,0,art,hue)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/ShopCatalog.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "124",
+        "member": "Read",
+        "owner": "Server.Mobiles.ShopCatalog",
+        "price": "price",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "chosen?Random(1,15):0",
+        "catalog": "-",
+        "column": "34",
+        "condition": "-",
+        "detail": "newGenericBuyInfo(product,price,chosen?Random(1,15):0,art,0)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/ShopCatalog.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "197",
+        "member": "OptionalStock",
+        "owner": "Server.Mobiles.StockRoll",
+        "price": "price",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "units",
+        "catalog": "-",
+        "column": "20",
+        "condition": "-",
+        "detail": "newGenericBuyInfo(Product,m_Price,units,m_Art,0)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "107",
+        "member": "Stock",
+        "owner": "Server.Mobiles.CommonStock",
+        "price": "m_Price",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "-",
+        "catalog": "-",
+        "column": "13",
+        "condition": "-",
+        "detail": "terms.Add(Product,m_Bid)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "purchaseLine",
+        "line": "112",
+        "member": "Offer",
+        "owner": "Server.Mobiles.CommonStock",
+        "price": "m_Bid",
+        "target": "Server.Mobiles.GenericSellInfo"
+      },
+      {
+        "amount": "Utility.Random(1,15)",
+        "catalog": "Server.Mobiles.SBHolyMage",
+        "column": "29",
+        "condition": "loop(i<types.Length&&i<8)&&(MyServerSettings.SellChance())",
+        "detail": "newGenericBuyInfo(types[i],12+((i/8)*10),Utility.Random(1,15),itemID,0)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "18279",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBHolyMage.InternalBuyInfo",
+        "price": "12+((i/8)*10)",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "-",
+        "catalog": "Server.Mobiles.SBHolyMage",
+        "column": "25",
+        "condition": "loop(i<types.Length)&&(MyServerSettings.BuyChance())",
+        "detail": "Add(types[i],((i/8)+1)*4)",
+        "family": "purchase",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "purchaseLine",
+        "line": "18354",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBHolyMage.InternalSellInfo",
+        "price": "((i/8)+1)*4",
+        "target": "Server.Mobiles.GenericSellInfo"
+      },
+      {
+        "amount": "Utility.Random(1,15)",
+        "catalog": "Server.Mobiles.SBMage",
+        "column": "29",
+        "condition": "loop(i<circles*8&&i<types.Length)&&(MyServerSettings.SellChance())",
+        "detail": "newGenericBuyInfo(types[i],12+((i/8)*10),Utility.Random(1,15),itemID,0)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "31751",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBMage.InternalBuyInfo",
+        "price": "12+((i/8)*10)",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "-",
+        "catalog": "Server.Mobiles.SBMage",
+        "column": "25",
+        "condition": "loop(i<types.Length)&&(MyServerSettings.BuyChance())",
+        "detail": "Add(types[i],((i/8)+1)*4)",
+        "family": "purchase",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "purchaseLine",
+        "line": "31894",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBMage.InternalSellInfo",
+        "price": "((i/8)+1)*4",
+        "target": "Server.Mobiles.GenericSellInfo"
+      },
+      {
+        "amount": "Utility.Random(1,15)",
+        "catalog": "Server.Mobiles.SBMageGuild",
+        "column": "25",
+        "condition": "loop(i<circles*8&&i<types.Length)",
+        "detail": "newGenericBuyInfo(types[i],12+((i/8)*10),Utility.Random(1,15),itemID,0)",
+        "family": "-",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "retailLine",
+        "line": "38281",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBMageGuild.InternalBuyInfo",
+        "price": "12+((i/8)*10)",
+        "target": "Server.Mobiles.GenericBuyInfo"
+      },
+      {
+        "amount": "-",
+        "catalog": "Server.Mobiles.SBMageGuild",
+        "column": "21",
+        "condition": "loop(i<types.Length)",
+        "detail": "Add(types[i],((i/8)+1)*4)",
+        "family": "purchase",
+        "file": "Data/Scripts/Mobiles/Base/StoreSalesList.cs",
+        "item": "-",
+        "kind": "purchaseLine",
+        "line": "38319",
+        "member": ".ctor",
+        "owner": "Server.Mobiles.SBMageGuild.InternalSellInfo",
+        "price": "((i/8)+1)*4",
+        "target": "Server.Mobiles.GenericSellInfo"
+      }
+    ],
+    "factories": [
+      {
+        "bid": 11,
+        "catalog": "SBAxeWeapon",
+        "factory": "AxePick",
+        "price": 22,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Pickaxe"
+      },
+      {
+        "bid": 7,
+        "catalog": "SBBlacksmith",
+        "factory": "SmithTongs",
+        "price": 13,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Tongs"
+      },
+      {
+        "bid": 10,
+        "catalog": "SBBlacksmith",
+        "factory": "SmithMallet",
+        "price": 21,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "SmithHammer"
+      },
+      {
+        "bid": 12,
+        "catalog": "SBMiner",
+        "factory": "MinerPick",
+        "price": 25,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Pickaxe"
+      },
+      {
+        "bid": 6,
+        "catalog": "SBMiner",
+        "factory": "MinerShovel",
+        "price": 12,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Shovel"
+      },
+      {
+        "bid": 7,
+        "catalog": "SBSmithTools",
+        "factory": "WorkerTongs",
+        "price": 13,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Tongs"
+      },
+      {
+        "bid": 7,
+        "catalog": "SBTinker",
+        "factory": "TinkerTongs",
+        "price": 13,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Tongs"
+      },
+      {
+        "bid": 11,
+        "catalog": "SBTinker",
+        "factory": "TinkerHammer",
+        "price": 23,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "SmithHammer"
+      },
+      {
+        "bid": 6,
+        "catalog": "SBTinker",
+        "factory": "TinkerShovel",
+        "price": 12,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Shovel"
+      },
+      {
+        "bid": 16,
+        "catalog": "SBTinker",
+        "factory": "TinkerPick",
+        "price": 25,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Pickaxe"
+      },
+      {
+        "bid": 10,
+        "catalog": "SBKnifeWeapon",
+        "factory": "Knife",
+        "price": 21,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "Dagger"
+      },
+      {
+        "bid": 10,
+        "catalog": "SBKnifeWeapon",
+        "factory": "Spike",
+        "price": 21,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "AssassinSpike"
+      },
+      {
+        "bid": 35,
+        "catalog": "SBMetalShields",
+        "factory": "Kite",
+        "price": 70,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "WoodenKiteShield"
+      },
+      {
+        "bid": 60,
+        "catalog": "SBMetalShields",
+        "factory": "Shield",
+        "price": 121,
+        "priorBid": 1,
+        "priorRetail": 1,
+        "type": "MetalShield"
+      },
+      {
+        "bid": 2,
+        "catalog": "RSIngotsMain",
+        "factory": "Iron",
+        "price": 5,
+        "priorBid": 2,
+        "priorRetail": 1,
+        "type": "IronIngot"
+      },
+      {
+        "bid": 2,
+        "catalog": "RSOreMain",
+        "factory": "Ore",
+        "price": 5,
+        "priorBid": 2,
+        "priorRetail": 1,
+        "type": "IronOre"
+      }
+    ],
+    "lines": {
+      "purchaseLine": 3852,
+      "retailLine": 3894
+    },
+    "removed": 4995,
+    "sitesAfter": 23612,
+    "sitesBefore": 23524,
+    "stockRollMatches": 4904,
+    "types": 537
+  }
+}
