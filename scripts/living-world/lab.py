@@ -240,7 +240,7 @@ def observe_growth(meta):
     meta["probes"]["UmbraGuard"] = sha(path)
 
 
-PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw469": "street"}
+PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw469": "street", "lw471": "terms"}
 
 
 def paired_visit(args):
@@ -248,6 +248,9 @@ def paired_visit(args):
 
 
 def speech_driver(args):
+    if args.label == "lw471":
+        import counter_terms
+        return counter_terms
     if args.label == "lw470":
         import watch_patrol
         return watch_patrol
@@ -961,15 +964,17 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             rows.append(record)
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
+            shopper = paired and meta["args"]["label"] == "lw471"
             three_seats = wave or paired or (voices and meta["args"]["label"] == "lw470")
             # During a login wave each of three known seats can have one login and one game socket.
-            client_limit = (6 * int(event["index"] in (0, 1)) if paired else
+            client_limit = (2 * int(event["index"] == 1) if shopper else
+                            6 * int(event["index"] in (0, 1)) if paired else
                             6 * int(event["index"] == 0) if wave or voices else
                             visiting * int(staff_client(meta["args"]["label"], event["index"])
                                            if meta["args"].get("visit_saves") else event["index"] < 2))
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
                     record["clients"] <= client_limit and
-                    record["accounts"] == event.get("locked", 0) + (3 if three_seats else 4 if voices else visiting) + int(
+                    record["accounts"] == event.get("locked", 0) + (1 if shopper else 3 if three_seats else 4 if voices else visiting) + int(
                         meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair", "linked") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
@@ -1105,7 +1110,8 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe in ("Town", "Reservations") and index == 0 else args.seconds
-    if viewer_once(args) and index == 0:
+    shopper = paired_visit(args) and args.label == "lw471"
+    if (viewer_once(args) or shopper) and index == 0:
         seconds = 8
     if "nativeGate" in meta and index == 3:
         seconds = 6
@@ -1278,7 +1284,7 @@ def launch(meta, args, env, index, write):
     if args.probe in ("Visit","Voices"):
         import viewer
         if (staff_client(args.label, index) if getattr(args, "visit_saves", False) else
-                index < 2 and (not viewer_once(args) or index == 1)):
+                index < 2 and (not (viewer_once(args) or shopper) or index == 1)):
             client = viewer.Client(sys.modules[__name__], event)
     available(port)
     action = "client visit" if client else "save" if write else "read"
@@ -1346,7 +1352,7 @@ def launch(meta, args, env, index, write):
                             event["audited"] += 1
                             if client and not client.process:
                                 client.start(env, meta)
-                                if args.probe == "Voices":
+                                if args.probe == "Voices" and not shopper:
                                     voice_visit = speech_driver(args)
                                     seats = voice_visit.Hearing(sys.modules[__name__], proc, folder, env, event)
                         else:

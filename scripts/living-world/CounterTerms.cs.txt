@@ -1,0 +1,301 @@
+// One disconnected fixture, one ordinary shopping visit and one cold read.
+// Only synthetic item identifiers, terms and custody enter the receipt.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static int Boot, Cut;
+        private static PlayerMobile Customer;
+        private static Bag Samples;
+        private static DateTime Departure;
+        private static bool Entered, Left;
+        private static readonly Point3D Street = new Point3D(2999, 1030, 0);
+        private static readonly Type[] Shops = { typeof(Tinker), typeof(Bowyer), typeof(Herbalist), typeof(Mage) };
+        private static readonly Type[] Goods = { typeof(SewingKit), typeof(FletcherTools), typeof(Garlic),
+            typeof(Ginseng), typeof(MandrakeRoot), typeof(SpidersSilk), typeof(Bloodmoss), typeof(Nightshade) };
+        private static readonly List<BaseVendor> Counters = new List<BaseVendor>();
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static int Id(IEntity e)
+        {
+            return e == null ? 0 : e.Serial.Value;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            pack.DropItem(new Gold(100));
+            p.Skills[SkillName.Mercantile].Base = 50;
+            p.Skills[SkillName.Anatomy].Base = 50;
+            Samples = new Bag();
+            Samples.Name = "Reagent samples";
+            Samples.Hue = 0x48E;
+            Samples.DropItem(new Garlic());
+            Samples.DropItem(new Bloodmoss());
+            pack.DropItem(Samples);
+            Samples.Location = new Point3D(97, 103, 0);
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 1, "initial");
+            string id = Environment.GetEnvironmentVariable("SF_NAME_player");
+            string key = Environment.GetEnvironmentVariable("LW_VISIT_SECRET");
+            Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                key.Length == 24, "synthetic");
+            if (Boot == 0)
+                new Account(id, key);
+            Environment.SetEnvironmentVariable("LW_VISIT_SECRET", null);
+            Session.Locked = 1;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Account account = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_player")) as Account;
+            Need(Accounts.Count == 1 && account != null && !account.Banned &&
+                account.AccessLevel == AccessLevel.Player && account.Count == (Boot == 0 ? 0 : 1) &&
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == 0, "start");
+            if (Boot == 0)
+            {
+                Customer = Make(account, "Alric", Street);
+                File.WriteAllText("_lw/sample", Id(Samples).ToString());
+            }
+            else
+            {
+                Customer = account[0] as PlayerMobile;
+                Samples = World.FindItem(Int32.Parse(File.ReadAllText("_lw0/sample"))) as Bag;
+                if (Boot == 2)
+                    foreach (string id in File.ReadAllLines("_lw1/sellers"))
+                    {
+                        BaseVendor shop = World.FindMobile(Int32.Parse(id)) as BaseVendor;
+                        Need(shop != null && !shop.Deleted && shop.GetType() == Shops[Counters.Count], "shop");
+                        Counters.Add(shop);
+                    }
+            }
+            Need(Customer != null && Customer.Name == "Alric" && Customer.Account == account &&
+                Customer.Player && Customer.Map == Map.Internal && Samples != null &&
+                Samples.Parent == Customer.Backpack && Counters.Count == (Boot == 2 ? Shops.Length : 0), "cold");
+            Observe("opening");
+            Session.Observed += Observe;
+            if (Boot != 1)
+                return;
+            EventSink.Login += Connect;
+            EventSink.Disconnected += Leave;
+            Session.EarlyFinish = delegate { return Left && DateTime.UtcNow >= Departure.AddSeconds(6); };
+        }
+
+        private static void Connect(LoginEventArgs e)
+        {
+            Need(!Entered && e.Mobile == Customer && Customer.Location == Street && Customer.Map == Map.Sosaria &&
+                Customer.NetState != null && Customer.NetState.Running && Customer.NetState.Unpack &&
+                Customer.AccessLevel == AccessLevel.Player && !Customer.Blessed && !Customer.Hidden, "login");
+            Entered = true;
+            for (int i = 0; i < Shops.Length; ++i)
+                Counter(i);
+            Observe("enter");
+        }
+
+        private static void Leave(DisconnectedEventArgs e)
+        {
+            Need(Entered && e.Mobile == Customer && !Left, "exit");
+            Left = true;
+            Departure = DateTime.UtcNow;
+            Observe("leave");
+        }
+
+        private static void Counter(int slot)
+        {
+            // One preselected factory draw per role from the account-free comparison.
+            // Choose an empty tile before drawing. Keep the test counters still for the drag and drop.
+            Point3D[] offsets = { new Point3D(2,-1,0), new Point3D(-1,2,0), new Point3D(-2,-1,0),
+                new Point3D(1,2,0), new Point3D(1,-2,0), new Point3D(-2,1,0), new Point3D(2,1,0),
+                new Point3D(-1,-2,0), new Point3D(1,0,0), new Point3D(-1,0,0),
+                new Point3D(0,1,0), new Point3D(0,-1,0) };
+            int seed = slot == 0 ? 4 : slot == 3 ? 1 : 0;
+            for (int k = 0; k < offsets.Length; ++k)
+            {
+                Point3D p = offsets[(slot + k) % offsets.Length];
+                p = new Point3D(Customer.X + p.X, Customer.Y + p.Y, Customer.Z);
+                if (!Customer.Map.CanFit(p, 16, true, true) || !Customer.InLOS(p))
+                    continue;
+                FieldInfo source = typeof(Utility).GetField("m_Random", BindingFlags.NonPublic | BindingFlags.Static);
+                object original = source.GetValue(null);
+                try
+                {
+                    source.SetValue(null, new Random(42000 + seed));
+                    BaseVendor vendor = (BaseVendor)Activator.CreateInstance(Shops[slot]);
+                    source.SetValue(null, new Random(52000 + seed));
+                    vendor.Home = p;
+                    vendor.RangeHome = 1;
+                    vendor.MoveToWorld(p, Customer.Map);
+                    vendor.CantWalk = true;
+                    Counters.Add(vendor);
+                    File.AppendAllText("_lw/sellers", Id(vendor) + Environment.NewLine);
+                    Row("fixture", slot, seed, vendor.Serial.Value, vendor.GetType().Name, p.X, p.Y, p.Z);
+                    return;
+                }
+                finally { source.SetValue(null, original); }
+            }
+            Need(false, "floor");
+        }
+
+        private static void Observe(string action)
+        {
+            Need(Customer.Player && Customer.Alive && Customer.AccessLevel == AccessLevel.Player &&
+                Customer.Account.AccessLevel == AccessLevel.Player && !Customer.Deleted &&
+                Customer.FindBankNoCreate() != null, "customer");
+            Container bag = Customer.Backpack;
+            Row("cut", ++Cut, action, Id(Customer), Id(bag), Id(Samples), Id(Samples.Parent as IEntity),
+                bag.GetAmount(typeof(Gold)), Customer.FindBankNoCreate().GetAmount(typeof(Gold)),
+                Customer.Skills[SkillName.Mercantile].BaseFixedPoint, (int)Customer.Skills[SkillName.Mercantile].Value,
+                Customer.Map.MapIndex, Customer.NetState != null, Customer.Holding == null ? 0 : Id(Customer.Holding));
+            foreach (Item item in bag.FindItemsByType(Goods))
+                Row("item", Cut, Id(item), item.GetType().Name, item.Amount, Id(item.Parent as IEntity),
+                    item is IUsesRemaining ? ((IUsesRemaining)item).UsesRemaining : 0, item.RootParent == Customer);
+            foreach (BaseVendor shop in Counters)
+            {
+                Row("seller", Cut, Id(shop), shop.GetType().Name, shop.X, shop.Y, shop.Z, shop.AtCounter(Customer));
+                foreach (GenericBuyInfo offer in shop.GetBuyInfo())
+                    if (Array.IndexOf(Goods, offer.Type) >= 0)
+                        Row("stock", Cut, Id(shop), offer.Type.Name, offer.BasePrice, offer.PriceScalar,
+                            offer.Amount, offer.MaxAmount, offer.ItemID, offer.Hue);
+            }
+        }
+
+        private static bool Active(BaseVendor shop, Mobile person)
+        {
+            return Boot == 1 && Entered && !Left && person == Customer && Counters.Contains(shop);
+        }
+
+        public static void Retail(BaseVendor shop, Mobile from, List<BuyItemState> list)
+        {
+            if (!Active(shop, from))
+                return;
+            Observe("menu");
+            Row("menu", Cut, Id(shop), list.Count);
+            foreach (BuyItemState row in list)
+            {
+                Item shown = World.FindItem(row.MySerial);
+                if (shown != null && Array.IndexOf(Goods, shown.GetType()) >= 0)
+                    Row("ask", Cut, Id(shop), Id(shown), shown.GetType().Name, row.Price, row.Amount);
+            }
+        }
+
+        public static void Quote(BaseVendor shop, Mobile from, Container bag, SellItemState offer)
+        {
+            if (Active(shop, from) && Array.IndexOf(Goods, offer.Item.GetType()) >= 0)
+                Row("bid", Cut, Id(shop), Id(bag), Id(offer.Item), offer.Item.GetType().Name,
+                    offer.Price, offer.Amount, offer.Item.RootParent == Customer);
+        }
+
+        public static void Preview(BaseVendor shop, Mobile from, Container bag)
+        {
+            if (Active(shop, from))
+            {
+                Observe(bag == null ? "direct" : "bag");
+                Row("preview", Cut, Id(shop), Id(bag));
+            }
+        }
+
+        public static void Request(BaseVendor shop, Mobile from, List<BuyItemResponse> list)
+        {
+            if (!Active(shop, from) || list == null)
+                return;
+            Observe("buy");
+            foreach (BuyItemResponse row in list)
+                if (row != null)
+                    Row("request", Cut, Id(shop), row.Serial.Value, row.Amount, Origin());
+        }
+
+        public static void Request(BaseVendor shop, Mobile from, List<SellItemResponse> list)
+        {
+            if (!Active(shop, from) || list == null)
+                return;
+            Observe("sell");
+            foreach (SellItemResponse row in list)
+                if (row != null && row.Item != null)
+                    Row("offer", Cut, Id(shop), Id(row.Item), row.Amount, Origin());
+        }
+
+        private static string Origin()
+        {
+            foreach (StackFrame frame in new StackTrace().GetFrames())
+            {
+                MethodBase call = frame.GetMethod();
+                if (call.DeclaringType == typeof(PacketHandlers))
+                {
+                    if (call.Name == "VendorBuyReply" || call.Name == "VendorSellReply")
+                        return call.Name;
+                }
+                if (call.DeclaringType == typeof(Server.Custom.Confictura.Inventory.VendorBagSale) &&
+                    (call.Name == "OnResponse" || call.Name == "Sell"))
+                    return "Bag";
+            }
+            return "Other";
+        }
+
+        public static void Done(BaseVendor shop, Mobile from, string phase)
+        {
+            if (Active(shop, from))
+                Observe(phase);
+        }
+    }
+}
