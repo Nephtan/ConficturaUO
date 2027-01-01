@@ -49,10 +49,7 @@ namespace Server.Commands
 
                         if (corpseBoat == playerBoat)
                         {
-                            if (
-                                !(corpse.Owner is PlayerMobile)
-                                || (corpse.Owner is PlayerMobile && corpse.Items.Count == 0)
-                            )
+                            if (!corpse.AwaitingClaim)
                             {
                                 corpsesToDelete.Add(corpse);
                             }

@@ -83,7 +83,7 @@ namespace Server.Misc
             // An unreachable corpse can still contain the player's belongings.
             foreach (Corpse body in empty)
             {
-                if (!body.Deleted && body.Owner == from && body.Items.Count == 0)
+                if (!body.Deleted && body.Owner == from && body.EmptyAndSettled && !body.AwaitingClaim)
                     body.Delete();
             }
 
@@ -111,7 +111,7 @@ namespace Server.Misc
         }
 
         [Usage("corpseclear")]
-        [Description("Deletes your corpses near boats. Loot them first. Items inside can be lost.")]
+        [Description("Clears your empty corpses from boats once all items have been taken.")]
         public static void Corpse_OnCommand(CommandEventArgs e)
         {
             Mobile from = e.Mobile;
@@ -132,7 +132,7 @@ namespace Server.Misc
                 if (body is Corpse)
                 {
                     Corpse cadaver = (Corpse)body;
-                    if (cadaver.Owner == from && Server.Misc.Worlds.ItemOnBoat(body))
+                    if (cadaver.Owner == from && cadaver.EmptyAndSettled && Server.Misc.Worlds.ItemOnBoat(body))
                         targets.Add(cadaver);
                 }
             for (int i = 0; i < targets.Count; ++i)
@@ -142,7 +142,7 @@ namespace Server.Misc
             }
 
             if (targets.Count == 0)
-                from.SendMessage("No corpses of yours were found near boats.");
+                from.SendMessage("You have no empty corpses to clear from boats.");
             else
                 from.SendMessage("Your corpses deleted near boats: {0}.", targets.Count);
         }
