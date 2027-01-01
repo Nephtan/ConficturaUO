@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T08:56:17Z",
-  "resume": "Reconcile remaining release obligations and six stories on 02fa15b4 with Independent QA. Retain G36. No new deployment or provider call.",
+  "updated": "2027-01-01T09:15:50Z",
+  "resume": "Reconcile the M4-220 package and scoped evidence across all release obligations for independent QA. Preserve G36 or its newest verified successor. Keep production and provider access off.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -712,7 +712,8 @@
         "M4-214",
         "M4-215",
         "M4-216",
-        "M4-224"
+        "M4-224",
+        "M4-233"
       ]
     },
     {
@@ -1055,7 +1056,8 @@
         "M4-229",
         "M4-230",
         "M4-231",
-        "M4-232"
+        "M4-232",
+        "M4-233"
       ]
     },
     {
@@ -2074,7 +2076,8 @@
         "M4-206",
         "M4-210",
         "M4-212",
-        "M4-216"
+        "M4-216",
+        "M4-233"
       ]
     },
     "professionLivelihoods": {
@@ -2957,7 +2960,8 @@
         "M4-225",
         "M4-226",
         "M4-229",
-        "M4-230"
+        "M4-230",
+        "M4-233"
       ]
     },
     "regressionSuites": {
@@ -3056,7 +3060,8 @@
         "M4-229",
         "M4-230",
         "M4-231",
-        "M4-232"
+        "M4-232",
+        "M4-233"
       ]
     },
     "scaleAndSoak": {
@@ -3591,7 +3596,8 @@
         "E18",
         "E20",
         "E21",
-        "E22"
+        "E22",
+        "M4-233"
       ]
     },
     "P3": {
@@ -4331,7 +4337,9 @@
           "verified": "Iron-44 prepared settlement and Iron-47 old kit and first cold opening",
           "live": false,
           "release": false,
-          "openClientChecks": [
+          "openClientChecks": [],
+          "currentClientChecks": "M4-233 on M4-220, 50 Mercantile, kit and bowcrafting tools, garlic and blood moss. Drained second save and cold read.",
+          "openAtIron47": [
             "candidate Buy, Sell and bag entry",
             "candidate payment and custody",
             "drained candidate write and cold read"
@@ -17065,6 +17073,20 @@
       "cases": 5,
       "clients": 0,
       "report": "720f674981be37dc00af9ee9948f7f5ae9c17ccc259e22836d01cd3493e1851b",
+      "release": false
+    },
+    "M4-233": {
+      "utc": "2027-01-01T09:15:50Z",
+      "summary": "ClassicUO supply checkout and cold custody",
+      "receipts": [
+        "lw471.json.gz"
+      ],
+      "revision": "de805737f74d8a392d9a681db9abc06796520c75",
+      "raw": "012e223fa8c3cd163ba1a2b396270fc50e759fb7ca1ec44a241133a417fb71c0",
+      "package": "M4-220",
+      "clients": 1,
+      "transfers": 5,
+      "profile": "synthetic Player",
       "release": false
     }
   }
