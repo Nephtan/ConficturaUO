@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T06:32:07Z",
-  "resume": "Run the corrected mixed party and return check from a sterile world. Preserve G35. Follow with civic, operator and integrated gaps.",
+  "updated": "2027-01-01T06:42:19Z",
+  "resume": "Keep G35 or its latest successor. On a separate sterile village check unsolicited coins, the pending reply interrupted by an original login and logout on excluded ground. Continue the remaining acceptance cases without repeating the lesson or leader disconnect.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -854,7 +854,8 @@
         "M4-211",
         "M4-218",
         "M4-219",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     {
@@ -886,7 +887,8 @@
         "M4-103",
         "M4-104",
         "M4-219",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     {
@@ -1018,7 +1020,8 @@
         "M4-216",
         "M4-217",
         "M4-218",
-        "M4-219"
+        "M4-219",
+        "M4-221"
       ]
     },
     {
@@ -2720,7 +2723,8 @@
         "M4-211",
         "M4-218",
         "M4-219",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     "allHenchmen": {
@@ -2734,7 +2738,8 @@
         "M4-16",
         "M4-17",
         "M4-219",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     "realParties": {
@@ -2767,7 +2772,8 @@
         "M4-103",
         "M4-104",
         "M4-219",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     "cloudflareFreeLive": {
@@ -2879,7 +2885,8 @@
         "M4-215",
         "M4-216",
         "M4-217",
-        "M4-219"
+        "M4-219",
+        "M4-221"
       ]
     },
     "regressionSuites": {
@@ -2966,7 +2973,8 @@
         "M4-215",
         "M4-216",
         "M4-218",
-        "M4-219"
+        "M4-219",
+        "M4-221"
       ]
     },
     "scaleAndSoak": {
@@ -3633,7 +3641,8 @@
         "M4-215",
         "M4-216",
         "M4-217",
-        "M4-220"
+        "M4-220",
+        "M4-221"
       ]
     },
     "sourceFreeze": {
@@ -16834,6 +16843,17 @@
       "archive": "dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203",
       "data": "4f758c37342e9c32b816fc99336ea14c6004fc9d",
       "prior": "M4-205",
+      "release": false
+    },
+    "M4-221": {
+      "utc": "2027-01-01T06:42:19Z",
+      "summary": "Disconnect, lesson and recovered hire",
+      "receipts": [
+        "lw461.json.gz"
+      ],
+      "revision": "375443fc",
+      "raw": "1db454834b2b35c6c0cf3b70ab41ab0f933204322f769264e8e3941f6e68318c",
+      "success": false,
       "release": false
     }
   }

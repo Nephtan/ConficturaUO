@@ -3200,3 +3200,7 @@ lw460 reached both admissions, the paid lesson, contract extension and two order
 ## 2027-01-01 06:32 UTC · M4-220 · Stop party checks safely on disconnect
 
 M4-205 threw on five prepared party scans. f5a2a437 stopped all five exceptions. A further directed disconnect still produced a follow request from a withdrawn seat. 02fa15b4 removed that request and preserved valid follow. Package and stock compile checked. Keep G35 and existing evidence intact. Next test the corrected party in ClassicUO.
+
+## 2027-01-01 06:42 UTC · M4-221 · Disconnect, lesson and recovered hire
+
+The corrected party reached G1 after the ClassicUO leader left, then reopened with the paid fighter's full 325 and seven bandages, the 20.0 lesson and separate original and copy mounts. lw461 failed during the second visit. The unlisted inn is silent. The pending answer never started and a protocol peer closed. No G2, no original return credit.
