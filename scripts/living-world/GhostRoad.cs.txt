@@ -1,0 +1,406 @@
+// Disposable offline characters only. No real accounts, saved characters or player names.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Copies = Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class GhostRoad
+    {
+        private const int People = 2;
+        private const string Log = "_lw/ghost.tsv";
+        private static int Boot;
+        private static readonly Account[] Slots = new Account[People + 1];
+        private static PlayerMobile Original, Traveler;
+        private static CharacterClone Copy;
+        private static ResidentMobile Maker;
+        private static Healer Guide;
+        private static Corpse Remains;
+        private static DoubleTombstone Stone, Cairn;
+        private static Point3D CopyHome, MakerHome;
+        private static int CopySteps, MakerSteps, Helped;
+        private static bool Done;
+
+        private static void Need(bool pass, string reason)
+        {
+            if (pass)
+                return;
+            File.WriteAllText("_lw/ghost-stop", reason);
+            throw new InvalidOperationException("Ghost road: " + reason);
+        }
+
+        private static void Note(string kind, params object[] row)
+        {
+            File.AppendAllText(Log, kind + "\t" + String.Join("\t", row) + "\n");
+        }
+
+        public static void Initialize()
+        {
+            Need(Core.Service && Environment.CurrentDirectory == Environment.GetEnvironmentVariable("LW_ROOT") &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" && !File.Exists(Log) &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" && !DialogueProvider.Available &&
+                Int32.TryParse(Environment.GetEnvironmentVariable("LW_INDEX"), out Boot) && Boot >= 0 && Boot <= 2 &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot < 2 ? "1" : "0"), "entry");
+            Need(NetState.Instances.Count == 0 && Accounts.Count == (Boot == 0 ? 0 : People) &&
+                (Boot > 0 || (World.Mobiles.Count == 0 && !File.Exists("Saves/Accounts/accounts.xml"))), "population");
+            for (int i = 1; i <= People; ++i)
+            {
+                string key = "lw-road-" + i;
+                if (Boot == 0)
+                {
+                    Account slot = new Account(key, Guid.NewGuid().ToString("N"));
+                    slot.Banned = true;
+                    slot.Young = false;
+                }
+                Slots[i] = Accounts.GetAccount(key) as Account;
+                Need(Slots[i] != null && Slots[i].Banned && Slots[i].AccessLevel == AccessLevel.Player &&
+                    Slots[i].Count == (Boot == 0 ? 0 : 1), "slot");
+            }
+            Session.Locked = People;
+            File.WriteAllText("_lw/locked.tsv", People.ToString());
+            Session.Observed += Observe;
+        }
+
+        private static PlayerMobile Player(int i)
+        {
+            PlayerMobile body = new PlayerMobile();
+            Slots[i][0] = body;
+            using (new Server.Misc.RegenRates.RatePreview(body))
+                body.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(body);
+            body.Name = i == 1 ? "Mira" : "Nola";
+            body.Race = Race.Human;
+            body.Female = true;
+            body.BodyValue = 401;
+            body.Young = false;
+            body.Hunger = body.Thirst = 20;
+            body.InitStats(40, 20, 20);
+            body.AddItem(new Backpack { Movable = false });
+            body.BankBox.DropItem(new Gold(7 + i));
+            body.Skills[SkillName.Healing].Base = 50;
+            body.Skills[SkillName.Tactics].Base = 50;
+            return body;
+        }
+
+        private static void First()
+        {
+            Original = Player(1);
+            Original.LogoutMap = Map.Sosaria;
+            Original.LogoutLocation = new Point3D(960, 1030, 0);
+            Original.Backpack.DropItem(new Bandage(3));
+            BaseRace skin = BaseRace.GetCostume(BaseRace.GetBody(2));
+            Need(Original.EquipItem(skin) && Original.RaceID == 676, "costume");
+            Copies.CreateCloneOf(Original);
+            Traveler = Player(2);
+            Traveler.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+            Traveler.Backpack.DropItem(new Dagger());
+            Traveler.Backpack.DropItem(new Hammer());
+            Traveler.Kill();
+            Remains = Traveler.Corpse as Corpse;
+            Need(!Traveler.Alive && Remains != null && Remains.PlayerRemains &&
+                Remains.Items.Count == 2 && ResurrectionTarget.Owns(Traveler, Remains), "player remains");
+            Remains.BeginDecay(TimeSpan.Zero);
+            Traveler.Internalize();
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                ResidentRegistry.Pause(false);
+                Need(ResidentRegistry.Create(staff, "tinker", "road-maker").StartsWith("Created."), "admit");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Maker = ResidentRegistry.DirectoryBodies()[0];
+            Maker.MoveToWorld(new Point3D(961, 1030, 0), Map.Sosaria);
+            Maker.Hunger = Maker.Thirst = 20;
+        }
+
+        private static void Locate()
+        {
+            Original = (PlayerMobile)Slots[1][0];
+            Traveler = (PlayerMobile)Slots[2][0];
+            Need(ResidentRegistry.Count == 1 && ResidentRegistry.ActiveCount == 1, "resident");
+            Maker = ResidentRegistry.DirectoryBodies()[0];
+            Need(ResidentRegistry.ActiveProfile(Maker).Request == "road-maker", "identity");
+            Remains = Traveler.Corpse as Corpse;
+            if (Remains == null)
+                foreach (Item item in World.Items.Values)
+                {
+                    Corpse c = item as Corpse;
+                    if (c != null && c.Owner == Traveler)
+                    {
+                        Need(Remains == null, "duplicate corpse");
+                        Remains = c;
+                    }
+                }
+            Need(Remains != null && !Remains.Deleted && Remains.AwaitingClaim, "current corpse");
+            foreach (Mobile actor in World.Mobiles.Values)
+            {
+                CharacterClone other = actor as CharacterClone;
+                if (other != null && other.Original == Original)
+                {
+                    Need(Copy == null, "duplicate double");
+                    Copy = other;
+                }
+            }
+            Need(Copy != null && Copies.IsPresent(Copy) && Copy.Fallen == (Boot == 1) &&
+                Maker.Alive == (Boot != 1), "reconcile");
+        }
+
+        private static void Fall()
+        {
+            Need(Copy.Alive && Copy.BodyValue == 676, "racial living");
+            Copy.Kill();
+            Maker.Kill();
+            Stone = Copy.Memorial;
+            Cairn = Maker.Memorial;
+            Need(Stone != null && Cairn != null && Stone.Current && Cairn.Current, "markers");
+            Stone.Delete();
+            Cairn.Delete();
+            Need(!Stone.Deleted && !Cairn.Deleted, "custody");
+            // Simulate a pre-upgrade date that has elapsed before either boot finishes.
+            typeof(DoubleTombstone).GetField("m_Until", BindingFlags.NonPublic | BindingFlags.Instance)
+                .SetValue(Stone, DateTime.UtcNow.AddDays(-1));
+        }
+
+        private static void Bind()
+        {
+            Stone = Copy.Memorial;
+            Cairn = Maker.Memorial;
+            Need(Copy.Fallen && !Copy.Alive && !Maker.Alive &&
+                Stone != null && Cairn != null && Stone.Current && Cairn.Current &&
+                (DateTime)typeof(DoubleTombstone).GetField("m_Until", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .GetValue(Stone) < DateTime.UtcNow, "overdue");
+            CopyHome = Stone.Location;
+            MakerHome = Cairn.Location;
+            Need(CopyHome == new Point3D(960,1030,0) && MakerHome == new Point3D(961,1030,0) &&
+                Copy.Body.IsGhost && Maker.Body.IsGhost && !Copy.Hidden && !Maker.Hidden, "ghost forms");
+            if (Boot == 1)
+                Need(Copy.Location != CopyHome && Maker.Location != MakerHome, "displaced");
+        }
+
+        private static void Clinic()
+        {
+            Static block = new Static(0x1167);
+            try
+            {
+                block.MoveToWorld(CopyHome, Map.Sosaria);
+                Need(!ResurrectionTarget.CanReturn(Copy, Stone) && !Copy.RaiseAt(Stone) && Stone.Current,
+                    "occupied grave");
+            }
+            finally
+            {
+                block.Delete();
+            }
+            Need(ResurrectionTarget.CanReturn(Copy, Stone) && ResurrectionTarget.CanReturn(Maker, Cairn),
+                "unobstructed");
+            Map map = Map.Sosaria;
+            for (int x = 971; x <= 974; ++x)
+                for (int y = 1030; y <= 1035; ++y)
+                {
+                    Point3D point = new Point3D(x, y, map.GetAverageZ(x, y));
+                    if (!map.CanFit(point, 16, true, true) || !RoadGraph.PublicFloor(map, point) ||
+                        Copy.InRange(point, 6) || Maker.InRange(point, 6))
+                        continue;
+                    Guide = new Healer();
+                    Guide.Home = point;
+                    Guide.RangeHome = 0;
+                    Guide.MoveToWorld(point, map);
+                    Note("clinic", Guide.Serial.Value, point.X, point.Y, point.Z);
+                    return;
+                }
+            Need(false, "clinic floor");
+        }
+
+        private static bool TimerArmed()
+        {
+            return typeof(Corpse).GetField("m_DecayTimer", BindingFlags.NonPublic | BindingFlags.Instance)
+                .GetValue(Remains) != null;
+        }
+
+        private static void Take(Item item, bool bounce)
+        {
+            bool denied;
+            LRReason why;
+            Traveler.NextActionTime = DateTime.MinValue;
+            Traveler.Lift(item, item.Amount, out denied, out why);
+            Need(!denied && Traveler.Holding == item && Remains.AwaitingClaim && !TimerArmed() &&
+                !Remains.EmptyAndSettled, "lift pending");
+            if (bounce)
+            {
+                Need(!Traveler.Drop((Item)null, Point3D.Zero) && item.Parent == Remains &&
+                    Remains.AwaitingClaim && !TimerArmed(), "bounce");
+            }
+            else
+                Need(Traveler.Drop(Traveler.Backpack, new Point3D(55, 80, 0)) && item.Parent == Traveler.Backpack,
+                    "owner lift");
+            Note(bounce ? "bounce" : "take", item.Serial.Value, Remains.Items.Count, TimerArmed() ? 1 : 0);
+        }
+
+        private static void Loot()
+        {
+            Traveler.MoveToWorld(new Point3D(Remains.X + 1, Remains.Y, Remains.Z), Remains.Map);
+            Hammer hammer = Remains.FindItemByType(typeof(Hammer)) as Hammer;
+            Need(hammer != null && !TimerArmed(), "remaining goods");
+            if (Boot == 1)
+            {
+                Dagger blade = Remains.FindItemByType(typeof(Dagger)) as Dagger;
+                Need(!Traveler.Alive && Remains.Items.Count == 2 && blade != null &&
+                    ResurrectionTarget.Return(Traveler, Remains, Traveler.Resurrect) &&
+                    Traveler.Location == Remains.Location && Traveler.Alive && blade.Parent == Remains &&
+                    hammer.Parent == Remains && Remains.AwaitingClaim && !TimerArmed(), "manual loot");
+                Take(blade, false);
+                Take(hammer, true);
+                Remains.BeginDecay(TimeSpan.Zero);
+                Need(Remains.Items.Count == 1 && !TimerArmed(), "partial");
+            }
+            else
+            {
+                Need(Traveler.Alive && Traveler.Backpack.FindItemByType(typeof(Dagger)) != null, "owner after boot");
+                Take(hammer, false);
+                Need(!Remains.AwaitingClaim && Remains.EmptyAndSettled && TimerArmed(), "claimed");
+            }
+            Traveler.Internalize();
+            Traveler.LogoutMap = Map.Internal;
+        }
+
+        private static void Custody(string label)
+        {
+            ResidentRecord person = ResidentRegistry.ActiveProfile(Maker);
+            TinkerTools tool = Maker.Backpack.FindItemByType(typeof(TinkerTools)) as TinkerTools;
+            Bandage stock = Copy.Backpack.FindItemByType(typeof(Bandage)) as Bandage;
+            Bandage original = Original.Backpack.FindItemByType(typeof(Bandage)) as Bandage;
+            Need(person != null && tool != null && Maker.Kit != null && Maker.Kit.Valid(Maker, person) &&
+                tool.Parent == Maker.Backpack && Maker.Kit.Basis == 7 && PersonalKit.Price(person, tool) == 7 &&
+                ResidentLoss.Purse(Maker) + Maker.FindBankNoCreate().GetAmount(typeof(Gold)) == 993 &&
+                person.Deaths == 1 && person.ReturnFees == 0 && person.LostGold == 0, "personal kit");
+            Need(original != null && stock != null && stock != original && stock.Amount == 3 &&
+                original.Amount == 3 && Original.Map == Map.Internal && Original.Alive && Original.RaceID == 676 &&
+                Original.BankBox.GetAmount(typeof(Gold)) == 8 && Traveler.BankBox.GetAmount(typeof(Gold)) == 9 &&
+                Original.Account == Slots[1] && Traveler.Account == Slots[2] && Copy.Original == Original &&
+                !Copy.Controlled && Copy.ControlSlots == 0 && person.Controller == 0, "protected");
+            int stones = 0;
+            foreach (Item item in World.Items.Values)
+            {
+                if (item is DoubleTombstone)
+                    ++stones;
+                Corpse c = item as Corpse;
+                Need(c == null || (c == Remains && c.Owner == Traveler), "extra corpse");
+            }
+            Need(stones == (Copy.Alive ? 0 : 2) && Maker.Alive == Copy.Alive && !Remains.Deleted &&
+                Remains.Items.Count == (Boot == 0 ? 2 : (Boot == 1 ? 1 : 0)) && TimerArmed() == (Boot == 2),
+                "inventory");
+            Note(label, Original.Serial.Value, Original.Backpack.Serial.Value, original.Serial.Value, original.Amount,
+                Original.FindItemOnLayer(Layer.Special).Serial.Value, Original.BankBox.Serial.Value,
+                Traveler.Serial.Value, Traveler.Backpack.Serial.Value, Traveler.BankBox.Serial.Value, Remains.Serial.Value,
+                Copy.Serial.Value, Copy.Backpack.Serial.Value, stock.Serial.Value, stock.Amount,
+                Maker.Serial.Value, Maker.Backpack.Serial.Value, Maker.FindBankNoCreate().Serial.Value,
+                tool.Serial.Value, tool.UsesRemaining, Maker.Kit.Basis, ResidentLoss.Purse(Maker),
+                Maker.FindBankNoCreate().GetAmount(typeof(Gold)), person.Deaths, person.ReturnFees,
+                stones, Copy.BodyValue, Maker.BodyValue, Copy.X, Copy.Y, Copy.Z, Maker.X, Maker.Y, Maker.Z,
+                Copy.Memorial == null ? 0 : Copy.Memorial.Serial.Value, Maker.MemorialSerial,
+                Remains.Items.Count, TimerArmed() ? 1 : 0);
+        }
+
+        internal static void Step(Mobile actor)
+        {
+            DoubleTombstone grave = ResurrectionTarget.Memorial(actor);
+            Need(!actor.Alive && actor.Body.IsGhost && actor.Warmode && !actor.Hidden &&
+                grave != null && grave.Current && grave.Location == (actor == Maker ? MakerHome : CopyHome) &&
+                (actor == Maker || actor == Copy), "ghost step");
+            if (actor == Maker)
+                ++MakerSteps;
+            else
+                ++CopySteps;
+            Note("step", actor.Serial.Value, actor.X, actor.Y, actor.Z, grave.Serial.Value, grave.X, grave.Y, grave.Z);
+        }
+
+        internal static void Help(Mobile actor, IEntity service, Point3D from)
+        {
+            DoubleTombstone grave = actor == Maker ? Cairn : Stone;
+            Need(Boot == 1 && service == Guide && grave.Deleted && actor.Alive &&
+                actor.Location == (actor == Maker ? MakerHome : CopyHome) && actor.Location != from &&
+                actor.Map == Guide.Map && ResurrectionTarget.Memorial(actor) == null &&
+                (actor == Maker || actor.BodyValue == 676), "return");
+            ++Helped;
+            Note("help", actor.Serial.Value, service.Serial.Value, from.X, from.Y, from.Z, actor.X, actor.Y, actor.Z,
+                actor.BodyValue);
+        }
+
+        private static void Monitor()
+        {
+            if (Done || (Boot == 0 ? CopySteps == 0 || MakerSteps == 0 : Helped != 2))
+                return;
+            Need(CopySteps > 0 && MakerSteps > 0 && (Boot == 0 ? Copy.Location != CopyHome &&
+                Maker.Location != MakerHome && Stone.Current && Cairn.Current :
+                Copy.Alive && Maker.Alive && !Copy.RaiseAt(Stone) && !Stone.Current && !Cairn.Current), "journey");
+            ResidentRegistry.Pause(true);
+            Done = true;
+            Core.Slice -= Monitor;
+            Custody("settled");
+        }
+
+        private static void Retire()
+        {
+            ResidentRegistry.Pause(false);
+            Need(Copy.BodyValue == 676 && Maker.Alive && Copy.Alive, "cold forms");
+            Copy.Kill();
+            DoubleTombstone last = Copy.Memorial;
+            Need(last != null && last.Current && Copy.Fallen, "new death");
+            int item = last.Serial.Value;
+            Copies.OnLogin(new LoginEventArgs(Original));
+            Need(Copy.Deleted && last.Deleted && !last.Current && !Original.Deleted &&
+                Original.Backpack.GetAmount(typeof(Bandage)) == 3 && Original.Map == Map.Internal &&
+                Original.BankBox.GetAmount(typeof(Gold)) == 8 && Original.RaceID == 676, "original return");
+            Note("retire", Copy.Serial.Value, item, Original.Serial.Value, Maker.Serial.Value);
+            ResidentRegistry.Pause(true);
+            Done = true;
+        }
+
+        private static void Observe(string cut)
+        {
+            Need(Accounts.Count == People && NetState.Instances.Count == 0 && ResidentRegistry.Healthy,
+                "isolation");
+            if (cut == "started")
+            {
+                if (Boot == 0)
+                    First();
+                Locate();
+                ResidentRegistry.Pause(false);
+                if (Boot == 0)
+                    Fall();
+                else
+                    Loot();
+                if (Boot != 2)
+                    Bind();
+                Custody(cut);
+                if (Boot == 2)
+                    Retire();
+                else
+                {
+                    if (Boot == 1)
+                        Clinic();
+                    Core.Slice += Monitor;
+                }
+            }
+            else if (cut != "pulse")
+            {
+                Need(Done && ResidentRegistry.Paused, "incomplete");
+                if (Boot != 2)
+                    Custody(cut);
+            }
+        }
+    }
+}
