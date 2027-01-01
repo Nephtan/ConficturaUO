@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T04:21:37Z",
-  "resume": "M4 remains open. Keep G35 or the newest verified installed successor. Use the M4-212 review on source 54e43a64 and QA's scoped M4-211 result. Resolve remaining actionable behavior and evidence gaps. Keep provider and human decisions explicit. No reset, repeating accepted visits or deployment.",
+  "updated": "2027-01-01T04:43:40Z",
+  "resume": "Keep G35 or newer. Reconcile current handlers and legitimate pre-existing claims, seller, civic, service and party rights before additional targeted work. No provider traffic, replay of accepted tests, deployment or production changes.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -694,7 +694,8 @@
         "M4-206",
         "M4-208",
         "M4-210",
-        "M4-212"
+        "M4-212",
+        "M4-213"
       ]
     },
     {
@@ -898,7 +899,8 @@
         "M4-178",
         "M4-189",
         "M4-192",
-        "M4-211"
+        "M4-211",
+        "M4-213"
       ]
     },
     {
@@ -996,7 +998,8 @@
         "M4-205",
         "M4-207",
         "M4-209",
-        "M4-212"
+        "M4-212",
+        "M4-213"
       ]
     },
     {
@@ -2497,7 +2500,8 @@
         "M4-110",
         "M4-124",
         "M4-168",
-        "M4-182"
+        "M4-182",
+        "M4-213"
       ]
     },
     "residentHomeVendors": {
@@ -2749,7 +2753,8 @@
         "M4-178",
         "M4-189",
         "M4-192",
-        "M4-211"
+        "M4-211",
+        "M4-213"
       ]
     },
     "normalClassicUO": {
@@ -2832,7 +2837,8 @@
         "M4-204",
         "M4-207",
         "M4-209",
-        "M4-212"
+        "M4-212",
+        "M4-213"
       ]
     },
     "regressionSuites": {
@@ -2913,7 +2919,8 @@
         "M4-138",
         "M4-159",
         "M4-192",
-        "M4-212"
+        "M4-212",
+        "M4-213"
       ]
     },
     "scaleAndSoak": {
@@ -16687,6 +16694,13 @@
       "source": "54e43a64122cca4688ecabd6602e40f04fe87c22",
       "snapshot": "c617695960b347f5d373300251dfc7294fe0eccd",
       "releaseReady": false
+    },
+    "M4-213": {
+      "utc": "2027-01-01T04:43:40Z",
+      "summary": "A public estimate and a private request",
+      "receipts": [
+        "lw455.json.gz"
+      ]
     }
   }
 }

@@ -3168,3 +3168,7 @@ The recovery package served two login waves in a private copy. In 220 seconds 2,
 ## 2027-01-01 04:21 UTC · M4-212 · Reconcile candidate actions and the 34 home districts
 
 At c6176959, QA accepted M4-211 within its connected-copy scope. The new offline reports bind 56 obligations and stories, 40 actions, 28 command registrations, 36 active changed responses and 125 receipt files. All 400 identities match across the long run and both comparison boots. All 34 admission groups had at least one arrival. The developer index supplies no independent release verdict. G35 unchanged.
+
+## 2027-01-01 04:43 UTC · M4-213 · A public estimate and a private request
+
+71f63cd7, lw455. One ClassicUO Player and two synthetic listeners. Both heard both 9g estimates with zero and then 100g in the pack. Buy availability changed. Cancel then one pending request, no deposit. Only the customer saw the order-specific reply. Seven conversation controls with assisted service disabled, no save. Private comparison only. Independent QA accepted M4-212 for the handoff scope.
