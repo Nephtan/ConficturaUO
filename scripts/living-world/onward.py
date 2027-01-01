@@ -10,6 +10,7 @@ REGISTRY = "31fbdc36e708aeabf109e7143c5fd355f154cd8998bf9a490e0d14cec736b47d"
 LOCAL_TREE = "fed906e0383b17acfd8348f8711c13719a98da6e"
 LOCAL_REGISTRY = "8569626bd41b9879c5bd00b5d1a174fefa42339128ea5a367e41cadf68d59cbb"
 RECOVERY_REGISTRY = "fb16431f88044ae5f2039a84eb352d2be04d859500c14b52b81c5229171ee102"
+ROSTER_REGISTRY = "262ae5a3cad9b5f1cc96d3be814d8d3adabf159665222ad9d62eef0e88e6d7a6"
 RECOVERY_SCOPE = "5593a1cc817e464c302fa3b87225a09a4f053b75e6d1ce75444c0e6cd23d2ce6"
 CHANGES = frozenset([
     "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs",
@@ -29,6 +30,8 @@ def recovery_scripts(lab):
 
 
 def registry(tree):
+    if tree == candidate_image.ROSTER.tree:
+        return ROSTER_REGISTRY
     if tree == candidate_image.RECOVERY.tree:
         return RECOVERY_REGISTRY
     need(tree in (LOCAL_TREE, candidate_image.SPEECH.tree), "unknown-program")
@@ -38,10 +41,11 @@ def registry(tree):
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
+    upgrading = args.probe=="Onward" and meta["dataTree"]==candidate_image.ROSTER.tree
     tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
     titles = args.probe=="Legacy" and args.world=="legacy" and args.label=="lw456"
     updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455","lw458"))
-    if args.probe == "Voices" and args.label in ("lw463", "lw464", "lw465", "lw466"):
+    if upgrading or (args.probe == "Voices" and args.label in ("lw463", "lw464", "lw465", "lw466")):
         build, predecessor = candidate_image.ROSTER, candidate_image.RECOVERY
         need(meta["dataTree"] == build.tree == lab.git("rev-parse", "HEAD:Data"), "unregistered-roster")
     elif updated:
@@ -60,6 +64,9 @@ def program(lab,args,meta):
              "unregistered-upgrade")
     elif tested or titles:
         need(meta["dataTree"] == build.tree == lab.git("rev-parse", "HEAD:Data"), "unregistered-checkpoint")
+    elif upgrading:
+        need(args.world=="continuing" and set(record["updatedScripts"])==candidate_image.ROSTER_PATHS,
+             "roster-installation")
     elif advancing:
         need(args.world=="continuing" and lab.git("rev-parse","HEAD:Data")==build.tree
              and recovery_scripts(lab) <= set(record["updatedScripts"]), "unregistered-recovery")

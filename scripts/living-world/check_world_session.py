@@ -202,6 +202,20 @@ def verify_visit(label,digest):
                 import world_patch
                 need(data["prior"]["checkpoint"]==world_patch.G33 and
                      set(data["upgrade"])==world_patch.recovery_paths(w.lab),"upgrade-inputs")
+            if n==35:
+                import world_patch
+                retained = w.ROOT/"Program-before-G36"
+                need(data["prior"]["checkpoint"]==world_patch.G35 and
+                     data["candidate"]==live.onward.candidate_image.ROSTER.archive and
+                     w.sha(w.observe(retained/"installed.json"))==world_patch.BEFORE_ROSTER and
+                     json.loads(w.observe(retained/"changes.json"))==data["upgrade"] and
+                     set(data["upgrade"])==world_patch.ROSTER_PATHS, "roster-inputs")
+                for path, pair in data["upgrade"].items():
+                    need(len(pair)==2 and pair[0]!=pair[1] and w.sha(w.observe(retained/path))==pair[0],
+                         "roster-predecessor")
+                if latest["number"]==36:
+                    need(work.inventory(work.SHARD)["pin"]==world_patch.AFTER_ROSTER and all(
+                         w.sha(w.observe(work.SHARD/k))==v[1] for k,v in data["upgrade"].items()), "roster-installation")
             print("Unclaimed, empty, bones, direct items, resolved, residents, copies, other, current, digest",
                   data["remains"])
     print(json.dumps(locality(data["locality"],n>=32),sort_keys=True))
@@ -221,6 +235,14 @@ def upgrade_controls():
     before = {p:"before" for p in paths|{"Saves/native","core.dll"}}
     after = {p:("after" if p in paths else before[p]) for p in before}
     need(len(world_patch.changes(before,after,paths))==46,"recovery-program-scope")
+    for key in before:
+        altered = dict(after)
+        altered[key] = before[key] if key in paths else "extra"
+        bad += reject(world_patch.changes,before,altered,paths)
+    paths = world_patch.ROSTER_PATHS
+    before = {p:"before" for p in paths|{"Saves/native","core.dll",work.COHORT_NAME,"Data/Shardfolk/Population.cfg"}}
+    after = {p:("after" if p in paths else before[p]) for p in before}
+    need(len(world_patch.changes(before,after,paths))==6,"roster-program-scope")
     for key in before:
         altered = dict(after)
         altered[key] = before[key] if key in paths else "extra"
@@ -263,7 +285,7 @@ def controls():
     raw = gzip.decompress(w.observe(w.lab.root/"docs/living-world/evidence/lw430.json.gz"))
     need(w.sha(raw)=="b2fef5f9c95227de8b541a4102a687ef614d62e0df609aade315e6f630b34f42","archive")
     arm = json.loads(raw)
-    from candidate_image import REVIEW,SPEECH,RECOVERY
+    from candidate_image import REVIEW,SPEECH,RECOVERY,ROSTER
     test = copy.deepcopy(current)
     test.update(origin="lw431",number=31,source=REVIEW.tree)
     stock = base()
@@ -278,6 +300,12 @@ def controls():
     legacy = dict(follow,origin="lw442",number=33,source=live.onward.LOCAL_TREE)
     upgraded = dict(legacy,number=34,source=RECOVERY.tree,origin="lw449")
     need(work.target(legacy)==work.target(upgraded)==RECOVERY.tree, "approved-recovery")
+    stopped = dict(upgraded,number=35,origin="lw453")
+    next_world = dict(stopped,number=36,source=ROSTER.tree,origin="lw467")
+    need(work.target(stopped)==work.target(next_world)==ROSTER.tree,"roster-programs")
+    for wrong in [dict(stopped,origin="other"),dict(stopped,source=ROSTER.tree),
+                  dict(next_world,source=RECOVERY.tree),dict(upgraded,source=ROSTER.tree)]:
+        cases += reject(work.target,wrong)
     for wrong in [dict(legacy,origin="other"),dict(legacy,source=RECOVERY.tree),
                   dict(upgraded,source=live.onward.LOCAL_TREE),dict(test,source=SPEECH.tree),dict(test,number=30),dict(test,origin="other"),
                   dict(follow,source=REVIEW.tree),dict(follow,origin="lw431"),dict(follow,number=31)]:

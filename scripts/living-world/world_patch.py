@@ -21,6 +21,11 @@ G33 = "8a77a88ed7d7fb11702197a5c5955c7e01bef527f9598bd6ae4819f3c2a3e14d"
 BEFORE_RECOVERY = "a0937169972ee5c8cb05ad61264c236d7273b69bc6f423b874282b6799ab80cc"
 AFTER_RECOVERY = "728a851edc2a26441bd9c8e195dfcc860ab6dfce4c02814d8f1d3b65b4a9df03"
 
+G35 = "da9a5ee34baeeb72cb822dc9483c906c6c4aa036df4a5c1e741f39f2b32c086f"
+BEFORE_ROSTER = "55fbd56145675dfc3b5fe41447c68f319d199fb9656d0cb40f2bf07de0f30f55"
+AFTER_ROSTER = "4f31fb6530b238be77d2d38a1e993beecee10d3f4a87534d58f5b6e6338523bb"
+ROSTER_PATHS = onward.candidate_image.ROSTER_PATHS | {"docs/turn-based-combat/compatibility-register.csv"}
+
 
 def recovery_paths(lab):
     return onward.recovery_scripts(lab) | {"Data/Scripts/LWOnward.cs",
@@ -41,7 +46,11 @@ def replace(path, expected, data):
 
 
 def install(lab,args,cut,other):
-    if cut["number"]==33:
+    if cut["number"]==35:
+        checkpoint,installed,approved = G35,BEFORE_ROSTER,AFTER_ROSTER
+        paths,retain = ROSTER_PATHS,w.ROOT/"Program-before-G36"
+        tree = onward.candidate_image.ROSTER.tree
+    elif cut["number"]==33:
         checkpoint,installed,approved = G33,BEFORE_RECOVERY,AFTER_RECOVERY
         paths,retain = recovery_paths(lab),w.ROOT/"Program-before-G34"
         tree = onward.candidate_image.RECOVERY.tree

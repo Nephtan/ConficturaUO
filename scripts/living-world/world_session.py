@@ -8,7 +8,6 @@ import sys
 import xml.etree.ElementTree as ET
 
 import check_save_town as town
-import check_world_store
 import onward
 import world_patch
 import save_bills
@@ -163,7 +162,7 @@ def run(lab,args):
     """One ordinary forward session. A failed launch leaves the working tree intact."""
     import check_lab_listener
     need(__debug__ and re.fullmatch(r"lw[0-9]{3,5}",args.label) and sys.argv[1:]==command(args.label)
-         and lab.git("rev-parse","HEAD:Data")==onward.candidate_image.RECOVERY.tree and
+         and lab.git("rev-parse","HEAD:Data")==onward.candidate_image.ROSTER.tree and
          not lab.git("status","--porcelain"),"onward-arguments")
     lab.preflight()
     result = lab.scratch/(args.label+".json")
@@ -172,12 +171,10 @@ def run(lab,args):
     with w.exclusive(),lab.exclusive(full=True) as other:
         need(not w.present(result),"used-label")
         cut = w.current(full=True)
-        need(cut is not None and cut["number"]>=31,"no-completed-origin")
+        need(cut is not None and cut["number"]>=35 and work.target(cut)==onward.candidate_image.ROSTER.tree,
+             "no-completed-origin")
         arm = closed()
-        if cut["origin"]=="lw431":
-            check_world_store.compare(cut,arm)
-        else:
-            need(cut["number"]>31 and work.directory_present(work.SHARD),"missing-world")
+        need(work.directory_present(work.SHARD),"missing-world")
         meta = dict(args=vars(args),helperPins=lab.pins,runner=lab.sha(Path(lab.__file__)),start=lab.utc(),
                     boots=[],success=False,otherMiB=round(other/lab.MiB,1))
         meta["prior"] = w.describe(cut)
@@ -186,10 +183,12 @@ def run(lab,args):
         original = lab.stage
         try:
             meta["listenerPreflight"] = check_lab_listener.check(lab)
-            if cut["number"]==33:
+            if cut["number"]==35:
                 meta["upgrade"] = world_patch.install(lab,args,cut,other)
             lab.stage = work.SHARD
             env = work.prepare(lab,args,meta,cut,arm)
+            need(meta["candidate"]==onward.candidate_image.ROSTER.archive and
+                 json.loads(observe(work.ENTRY))["program"]["pin"]==world_patch.AFTER_ROSTER, "installed-roster")
             meta["capacity"] = reserve(lab,other)
             print("Opening the continuing world at generation",cut["number"],flush=True)
             lab.launch(meta,args,env,cut["number"],True)

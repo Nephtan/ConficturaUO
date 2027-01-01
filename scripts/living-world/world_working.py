@@ -97,11 +97,18 @@ def target(cut):
         need(cut["origin"]=="lw437" and cut["source"]==latest, "unexpected-handoff")
         return onward.LOCAL_TREE
     recovery = onward.candidate_image.RECOVERY.tree
+    roster = onward.candidate_image.ROSTER.tree
     if cut["number"] == 33:
         need(cut["origin"]=="lw442" and cut["source"]==onward.LOCAL_TREE,"unexpected-recovery-origin")
-    else:
-        need(cut["number"]>33 and cut["source"]==recovery, "unexpected-world-version")
-    return recovery
+        return recovery
+    if cut["number"] == 34:
+        need(cut["source"]==recovery, "unexpected-world-version")
+        return recovery
+    if cut["number"] == 35:
+        need(cut["origin"]=="lw453" and cut["source"]==recovery, "unexpected-roster-origin")
+        return roster
+    need(cut["number"]>35 and cut["source"]==roster, "unexpected-world-version")
+    return roster
 
 
 def release(parent,mark,origin,source):

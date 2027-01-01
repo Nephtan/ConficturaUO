@@ -1,5 +1,8 @@
-"""Validate the installed recovery candidate and its latest stopped world without opening the game."""
+"""Inspect the last stopped private world, including a staged program transition. Never launch it."""
 from types import SimpleNamespace
+import json
+import register
+import world_patch as patch
 import sys
 
 import candidate_image as image
@@ -12,14 +15,32 @@ from world_store import need
 
 def installed(host, cut, other):
     """Caller holds both the protected world's lock and the sole lab slot."""
-    need(cut is not None and cut["number"] >= 34 and work.directory_present(work.SHARD)
-         and store.present(work.ENTRY) and work.target(cut) == image.RECOVERY.tree, "expected-installation")
+    need(cut is not None and cut["number"] >= 35 and work.directory_present(work.SHARD)
+         and store.present(work.ENTRY) and work.target(cut) == image.ROSTER.tree, "expected-installation")
     prior = host.stage
     try:
         host.stage = work.SHARD
-        meta = {}
-        work.prepare(host, SimpleNamespace(seconds=180), meta, cut, live.closed())
-        record, exe, config = image.inputs(image.RECOVERY)
+        host.native_control = False
+        raw = store.observe(work.ENTRY)
+        if cut["number"] == 35 and store.sha(raw) == patch.BEFORE_ROSTER:
+            # Inspect the exact stopped predecessor without authorizing that build to run.
+            old = json.loads(raw)
+            meta = old["meta"]
+            need(store.describe(cut)["checkpoint"] == patch.G35 and old["world"] == cut["world"]
+                 and old["program"] == work.inventory(work.SHARD)
+                 and old["program"]["pin"] == patch.AFTER_RECOVERY and meta["dataTree"] == image.RECOVERY.tree
+                 and meta["registryProof"]["inputs"] == register.proof(host)["inputs"] == live.onward.RECOVERY_REGISTRY
+                 and not work.directory_present(work.SHARD/"_lw")
+                 and not work.directory_present(work.SHARD/"_lw35"), "G35-installation")
+            work.same(work.SHARD,cut)
+            meta["installation"] = store.sha(raw)
+            build = image.RECOVERY
+        else:
+            meta = {}
+            work.prepare(host, SimpleNamespace(seconds=180), meta, cut, live.closed())
+            need(json.loads(raw)["program"]["pin"] == patch.AFTER_ROSTER, "installed-roster")
+            build = image.ROSTER
+        record, exe, config = image.inputs(build)
         need(meta["candidate"] == record["zip"] and meta["dependencies"] == record["dependencies"]
              and store.observe(work.SHARD/image.PROGRAM) == exe and store.observe(work.SHARD/image.CONFIG) == config
              and all(host.sha(host.safe(work.SHARD/key)) == value for key, value in record["dependencies"].items()),

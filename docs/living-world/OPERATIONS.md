@@ -4,14 +4,14 @@ This guide covers the isolated Living World test installation. The [release chec
 
 ## Check the build
 
-Run these checks in PowerShell from the LivingWorld worktree with .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The recovery candidate](evidence/m4-205-x64.json) uses source `54e43a64` and the x64 executable in `output/lw/candidate-0eea37fb-x64.zip`. Its 611 files are a delta against `4a549cf5`. Apply it only to that clean base. The tracked root executable is a different x86 build. Check the package SHA-256 `ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28` and its exact program, configuration, four libraries and 6,770 scripts.
+Run these checks in PowerShell from the LivingWorld worktree with .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The party correction](evidence/m4-220-x64.json) uses source `02fa15b4` and the x64 executable in `output/lw/candidate-4f758c37-x64.zip`. Its 611 files are a delta against `4a549cf5`. Apply it only to that clean base. The tracked root executable is a different x86 build. Check the package SHA-256 `dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203` and its exact program, configuration, four libraries and 6,770 scripts.
 
 ```powershell
-python -B -X utf8 scripts/living-world/candidate_image.py --check --recovery
-python -B -X utf8 scripts/living-world/compile_candidate.py --inputs --recovery
+python -B -X utf8 scripts/living-world/candidate_image.py --check --roster
+python -B -X utf8 scripts/living-world/compile_candidate.py --inputs --roster
 ```
 
-Stop on any failing exit code. [The sealed compiler result](evidence/m4-205-stock.json) covers these inputs. If the exact local compiler check is needed again, run `python -B -X utf8 scripts/living-world/compile_candidate.py --compile --recovery` with the lab free. This check exits before configuration, world load and listener startup. The stock configuration caps the roster at 32 and starts no automatic admissions. Retain all four [local population overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) with the test world. Never run the executable from a checkout containing a player world.
+Stop on any failing exit code. [The sealed compiler result](evidence/m4-220-stock.json) covers these inputs. If the exact local compiler check is needed again, run `python -B -X utf8 scripts/living-world/compile_candidate.py --compile --roster` with the lab free. This check exits before configuration, world load and listener startup. The stock configuration caps the roster at 32 and starts no automatic admissions. Retain all four [local population overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) with the test world. Never run the executable from a checkout containing a player world.
 
 ## Continue the private shard
 
@@ -24,6 +24,8 @@ python -B -X utf8 scripts/living-world/check_turnover.py --current
 ```
 
 [The installation check](../../scripts/living-world/world_ready.py) takes both locks and compares the stopped installation, active pair, entire backup set and stored objects with the newest verified checkpoint. It never starts the game. The separate listener check must see its own loopback socket and its release. A restricted shell may be unable to see it. Use a host session authorized to audit the socket. Preserve a failed preflight and leave the listener check enabled.
+
+At the G35 transition the inspection can report either the exact [previous installation](evidence/m4-205-x64.json) or the completed correction. The [installer](../../scripts/living-world/world_patch.py) preserves the five prior scripts, their compatibility register and the installation record in `Program-before-G36`. It verifies all 7,192 program files and checks that the world and its six backup slots are unchanged before the new server opens. The program copies contain no world save. Leave any partial installation intact for inspection.
 
 Only when a forward session is needed, assign `$visit` an unused label of the form `lw` followed by three to five digits. Check both `output/lw` and the evidence directory. A label stays spent even after a failed attempt. This private session has zero clients and requests one rotating save at its end.
 
