@@ -1,0 +1,29 @@
+{
+  "source": "bab0668c5069d949fee095db5357b2288ddd312b",
+  "data": "e69a69eab2fa41ea37883d568620d925631125e7",
+  "files": 6777,
+  "command": [
+    "-service",
+    "-nocache",
+    "-compileonly"
+  ],
+  "scope": "Temporary x64 stock compiler stage using the M4-186 package plus the three listed script replacements. No world or service. Changed script and register digests matched back to the commit with LF normalization.",
+  "assembly": "4b87c381b0b365246dfb802e97f416da6e7938330fc09ed9bcaed46cdbd24191",
+  "changed": {
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs": "547bd2fd581b67e85de9bd21f042a7ad09439e31712742ea4e0657e504acfb61",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs": "2a57bc08169f350b63d6d1689c7fcf94c49eb01a13f5d412f180609f82ff9007",
+    "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs": "b1c95e289b85671d2d0a99eac48a834975322217ebbc99d8d710579448cef1c8"
+  },
+  "compiler": {},
+  "core": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "diagnostics": 0,
+  "exit": 0,
+  "marker": "Scripts: Compile-only verification completed successfully.",
+  "register": "92646e1889158045b8af60e038faa1c9c313ea478c94bf4c1810b5251155d293",
+  "scripts": {
+    "bytes": 61793519,
+    "files": 6770,
+    "sha256": "813577b4c6e46722ceb039265d6faacd33d73f530bd94afc0aae7f6bba54c4ba"
+  },
+  "serialization": 0
+}

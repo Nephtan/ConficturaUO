@@ -3096,3 +3096,11 @@ Preserved the first route allowance. Checked the eff57711 x64 script compile, pr
 ## 2026-12-31 23:49 UTC · M4-194 · Route work and player response under load
 
 Closed the 400-resident retest against existing controls. Ping p95 5.07 ms. All 30 warm save callbacks and updates below 500 ms. Overall update p95 32.28 ms still fails. Read the wait component before changing service again. Continuing world unchanged at G32.
+
+## 2027-01-01 00:02 UTC · M4-195 · Offline doubles keep racial bodies at startup
+
+At bab0668c the stock compiler passed. lw441 showed 172 incorrect effective copies before correction and 172 correct forms afterward. Both human controls and a saved-ID-only control matched. A second cold start repaired living and fallen cases with the original identities intact. Sterile subjects only. G32 untouched.
+
+## 2027-01-01 00:02 UTC · M4-196 · Player response during the main loop wait
+
+Reused four sealed comparisons. The revised elapsed indicator failed. Among 340 inputs sent after waiting already exceeded the target the remaining wait p95 was 0.41 ms. Of 31 answers at least 150 ms after schedule, 30 overlapped a save callback. Keep the skipped input, slower tail versus lw434 and pending capacity review visible.
