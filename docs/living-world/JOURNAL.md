@@ -3164,3 +3164,7 @@ Restricted listener check stopped before startup. The audited continuation retai
 ## 2027-01-01 04:04 UTC · M4-211 · Three connected players on a G35 copy
 
 The recovery package served two login waves in a private copy. In 220 seconds 2,266 requests returned and one was skipped. All 20 replies taking at least 150 ms overlapped a callback. For 30 warm saves, callback and containing interval p95 were 327.60 and 343.01 ms. Elapsed p95 33.50 ms still misses the historical line. One fixed route worked in the long wave and two got refusals. All 400 residents had recorded activity and 73 doubles received AI calls. No daylight turns. G66 in the copy reopened with 66 matching files. The main installation never started. Its 440 files and pointer still matched G35.
+
+## 2027-01-01 04:21 UTC · M4-212 · Reconcile candidate actions and the 34 home districts
+
+At c6176959, QA accepted M4-211 within its connected-copy scope. The new offline reports bind 56 obligations and stories, 40 actions, 28 command registrations, 36 active changed responses and 125 receipt files. All 400 identities match across the long run and both comparison boots. All 34 admission groups had at least one arrival. The developer index supplies no independent release verdict. G35 unchanged.
