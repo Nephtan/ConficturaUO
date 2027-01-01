@@ -328,7 +328,7 @@ def prepare(meta, args, predecessor=None):
     if "workBoundary" in meta:
         import work_boundary
         work_boundary.core(sys.modules[__name__], meta)
-    if args.probe == "Wave":
+    if args.probe == "Wave" and args.world != "checkpoint":
         import client_load
         client_load.core(sys.modules[__name__], meta)
     if args.probe in ("LoopTown", "SaveTown", "SavePhase"):
@@ -344,6 +344,7 @@ def prepare(meta, args, predecessor=None):
         import page_image
         page_image.bind(sys.modules[__name__], meta)
     released = args.probe in ("Onward","Voices","GraveBridge") or (args.probe == "EstateBridge" and args.label=="lw436" and not native_control)
+    released |= args.probe == "Wave" and args.world == "checkpoint"
     if released:
         import onward
         onward.program(sys.modules[__name__], args, meta)
@@ -498,7 +499,10 @@ def prepare(meta, args, predecessor=None):
         if args.queue_audit:
             import queue_audit
             queue_audit.script(sys.modules[__name__], meta, intervals=True)
-    if args.probe == "Wave":
+    if args.probe == "Wave" and args.world == "checkpoint":
+        import qualify
+        qualify.install(sys.modules[__name__], meta, env)
+    elif args.probe == "Wave":
         client_load.install(sys.modules[__name__], meta)
     if args.probe in ("SaveTown", "SavePhase"):
         save_town.install(sys.modules[__name__], meta)
@@ -875,8 +879,9 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         fair = linked or meta["args"].get("visit_aid") == "fair"
         if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
+            carried = wave and meta["args"]["world"] == "checkpoint"
             if wave:
-                require(count == 1490, "Unexpected visitor control roster")
+                require(count == (2123 if carried else 1490), "Unexpected visitor control roster")
             if fair:
                 require(count == (2123 if linked else 871), "Expected the synthetic market population")
             if meta["args"]["probe"] == "KitBridge":
@@ -896,6 +901,8 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                 require(count == expected, "Expected exactly the locked cohort")
             elif meta["args"]["probe"]=="Onward":
                 require(count==2123 and meta["args"]["world"]=="continuing","Missing existing locked cohort")
+            elif carried:
+                require(count == 2123 and meta["args"]["label"] == "lw454", "Incorrect checkpoint cohort")
             elif linked:
                 require(meta["args"]["label"] == "lw432" and count == 2123, "Incorrect connected population")
             else:
@@ -2061,7 +2068,7 @@ def main():
                          cycle="lw320")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label", type=str)
-    parser.add_argument("--world", choices=("empty", "frozen", "legacy", "continuing"), default="empty")
+    parser.add_argument("--world", choices=("empty", "frozen", "legacy", "continuing", "checkpoint"), default="empty")
     parser.add_argument("--arch", choices=["x86", "x64"], default="x86")
     parser.add_argument("--cpu", choices=["six", "dual", "host"], default="six")
     parser.add_argument("--other-reader", action="store_true")
@@ -2161,6 +2168,9 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     args = parser.parse_args()
+    if args.world == "checkpoint":
+        import qualify
+        return qualify.run(sys.modules[__name__], args)
     if args.probe == "Onward" or args.world == "continuing":
         import world_session
         return world_session.run(sys.modules[__name__], args)

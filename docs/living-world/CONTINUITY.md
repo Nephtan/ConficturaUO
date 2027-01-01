@@ -63,3 +63,9 @@ For the private `Onward` visit, [world_session.py](../../scripts/living-world/wo
 ## Reopening the recovery build
 
 [The post-restart visit](M4.md#m4-210--the-recovery-candidate-reopened-g34) opened G34 in place and advanced to G35. Use the [installation check](../../scripts/living-world/world_ready.py) and follow the newest verified pointer on the next handoff. The staff consent tests and accelerated three-player comparison do not have permission to publish over this installation.
+
+## Connected comparison on a working copy
+
+[The G35 measurement](../../scripts/living-world/qualify.py) needs two logins per test player and a compressed series of 31 saves. These add new accounts and rotate through all six backups. They would change the authoritative history. Hold both locks, verify CURRENT, installation, cohort and complete pair, and stage only in a new private Check directory. Copy the current six backups with their pins. Keep the continuing installation closed, then check its files and CURRENT again when releasing the lab. The temporary branch has no publication path into the store.
+
+The release program is the M4-205 x64 binary. Its scripts include private observation, synthetic visitors and the existing directed save timer in place of the scheduled one. Keep the first callback separate from the 30 warm samples. Measure input scheduling, replies, movement, actual offline activity, survey service and paired publication through a read-only reopen. The [reader](../../scripts/living-world/check_qualified.py) compares the same 220 seconds from the second callback as lw440. Each Core.Slice interval includes the wait to wake. It cannot measure active CPU alone. Retain slow and skipped requests. No client graphics, external dialogue service or release on the live shard is involved.

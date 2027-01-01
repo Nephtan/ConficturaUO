@@ -38,7 +38,8 @@ def registry(tree):
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
-    updated = advancing or (args.probe=="Voices" and args.label in ("lw450","lw451"))
+    tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
+    updated = advancing or tested or (args.probe=="Voices" and args.label in ("lw450","lw451"))
     build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
     predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)
@@ -51,6 +52,8 @@ def program(lab,args,meta):
         import grave_bridge
         need(args.world=="empty" and meta["dataTree"] in grave_bridge.PINS and args.label==grave_bridge.ARGS[0],
              "unregistered-upgrade")
+    elif tested:
+        need(meta["dataTree"] == build.tree == lab.git("rev-parse", "HEAD:Data"), "unregistered-checkpoint")
     elif advancing:
         need(args.world=="continuing" and lab.git("rev-parse","HEAD:Data")==build.tree
              and recovery_scripts(lab) <= set(record["updatedScripts"]), "unregistered-recovery")

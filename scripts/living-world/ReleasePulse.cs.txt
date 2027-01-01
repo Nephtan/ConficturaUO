@@ -1,0 +1,93 @@
+// Script-side observer for the existing released x64 executable. No gameplay hook runs off-thread.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using Server;
+using Server.Mobiles;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+
+namespace LW
+{
+    internal static class ReleasePulse
+    {
+        private static readonly List<long> Edges = new List<long>(65536);
+        private static readonly Dictionary<CharacterClone, int> Copies = new Dictionary<CharacterClone, int>();
+        private static readonly StringBuilder Notes = new StringBuilder();
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static readonly Point3D[] Position = new Point3D[3];
+        private static readonly int[] Visit = new int[3];
+
+        internal static int Completed { get { return Edges.Count - 1; } }
+
+        internal static void Start()
+        {
+            Edges.Add(Stopwatch.GetTimestamp());
+        }
+
+        internal static void Login(int seat, int round, Mobile body)
+        {
+            Seats[seat] = body;
+            Position[seat] = body.Location;
+            Visit[seat] = round;
+        }
+
+        internal static void Leave(int seat)
+        {
+            SeatPosition(seat);
+            Seats[seat] = null;
+        }
+
+        private static void SeatPosition(int seat)
+        {
+            Mobile body = Seats[seat];
+            if (body == null || body.Map == null || body.Map == Map.Internal || Position[seat] == body.Location)
+                return;
+            Position[seat] = body.Location;
+            Notes.AppendLine(String.Join("\t", "position", seat, Visit[seat], Completed, Stopwatch.GetTimestamp(),
+                body.X, body.Y, body.Z));
+        }
+
+        internal static void CompletedUpdate()
+        {
+            for (int i = 0; i < Seats.Length; ++i)
+                SeatPosition(i);
+            Edges.Add(Stopwatch.GetTimestamp());
+        }
+
+        internal static void Thought(CharacterClone body)
+        {
+            int prior;
+            Copies.TryGetValue(body, out prior);
+            Copies[body] = prior + 1;
+        }
+
+        internal static void Scan(string stamp)
+        {
+            int[] total = new int[2], available = new int[2], active = new int[2], thinking = new int[2];
+            foreach (KeyValuePair<CharacterClone, int> pair in Copies)
+            {
+                CharacterClone c = pair.Key;
+                int group = Growth.Added(c) ? 1 : 0;
+                ++thinking[group];
+                total[group] += pair.Value;
+                if (!c.Deleted && c.Map != null && c.Map != Map.Internal && c.Map.GetSector(c).Active)
+                    ++active[group];
+                if (c.Available)
+                    ++available[group];
+            }
+            for (int i = 0; i < 2; ++i)
+                Notes.AppendLine(String.Join("\t", "thought", stamp, i, total[i], thinking[i], active[i], available[i]));
+        }
+
+        internal static void Export()
+        {
+            // Only completed intervals. One boundary per pass, after flush and disposal, including WaitOne.
+            using (BinaryWriter writer = new BinaryWriter(File.Create("_lw/loops.bin")))
+                foreach (long stamp in Edges)
+                    writer.Write(stamp);
+            File.WriteAllText("_lw/visitors.tsv", Notes.ToString());
+        }
+    }
+}
