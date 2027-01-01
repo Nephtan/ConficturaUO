@@ -248,6 +248,9 @@ def paired_visit(args):
 
 
 def speech_driver(args):
+    if args.label == "lw465":
+        import quiet_service
+        return quiet_service
     if args.label == "lw464":
         import council_visit
         return council_visit
