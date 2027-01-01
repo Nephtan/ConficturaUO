@@ -1,0 +1,299 @@
+// One connected step on the existing Grey dig ladder and a v0 iron counter
+// at a prepared destination. No current shard files, live actors or accounts.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using Server;
+using Server.Accounting;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static int Boot, Cut;
+        private static PlayerMobile Customer;
+        private static IronCounter Shop;
+        private static Teleporter Gate;
+        private static IronIngot Parcel;
+        private static ResidentMobile Companion;
+        private static int ReadShop, Version, Reads;
+        private static bool Before, After;
+        private static bool Seated;
+        private static DateTime Departure;
+        private static bool Entered, Left;
+        private static readonly Point3D Start = new Point3D(3520, 3309, 0);
+        private static readonly Point3D Pad = new Point3D(3520, 3308, 17);
+        private static readonly Point3D Behind = new Point3D(3520, 3310, 0);
+        private static readonly Point3D Landing = new Point3D(2999, 1030, 0);
+        private static readonly Point3D Post = new Point3D(3001, 1030, 0);
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static int Id(IEntity e)
+        {
+            return e == null ? 0 : e.Serial.Value;
+        }
+
+        private static string Place(Map map, Point3D p)
+        {
+            return map.MapIndex + "/" + p.X + "/" + p.Y + "/" + p.Z;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            pack.DropItem(new Gold(100));
+            p.Skills[SkillName.Mercantile].Base = 50;
+            p.Skills[SkillName.Anatomy].Base = 50;
+            p.Direction = Direction.North;
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 1, "initial");
+            string id = Environment.GetEnvironmentVariable("SF_NAME_player");
+            string key = Environment.GetEnvironmentVariable("LW_VISIT_SECRET");
+            Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                key.Length == 24, "synthetic");
+            if (Boot == 0)
+                new Account(id, key);
+            Environment.SetEnvironmentVariable("LW_VISIT_SECRET", null);
+            Session.Locked = 1;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Account account = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_player")) as Account;
+            Need(Accounts.Count == 1 && account != null && !account.Banned &&
+                account.AccessLevel == AccessLevel.Player && account.Count == (Boot == 0 ? 0 : 1) &&
+                !DialogueProvider.Available && ResidentRegistry.Healthy && ResidentRegistry.Count == (Boot == 2 ? 1 : 0),
+                "start");
+            ResidentRegistry.Pause(true);
+            if (Boot == 0)
+            {
+                Customer = Make(account, "Alric", Start);
+                Gate = new Teleporter(Landing, Map.Sosaria);
+                Gate.MoveToWorld(Pad, Map.Sosaria);
+                Shop = new IronCounter();
+                Shop.Name = "Gareth";
+                Shop.Home = Post;
+                Shop.RangeHome = 1;
+                Shop.MoveToWorld(Post, Map.Sosaria);
+                Parcel = new IronIngot(1);
+                Shop.BuyPack.DropItem(Parcel);
+                File.WriteAllLines("_lw/cast", new string[] { Id(Shop).ToString(), Id(Parcel).ToString(), Id(Gate).ToString() });
+            }
+            else
+            {
+                Customer = account[0] as PlayerMobile;
+                string[] serials = File.ReadAllLines("_lw0/cast");
+                Shop = World.FindMobile(Int32.Parse(serials[0])) as IronCounter;
+                Parcel = World.FindItem(Int32.Parse(serials[1])) as IronIngot;
+                Gate = World.FindItem(Int32.Parse(serials[2])) as Teleporter;
+                if (Boot == 2)
+                    Companion = ResidentRegistry.DirectoryBodies()[0];
+            }
+            Need(Customer != null && Customer.Name == "Alric" && Customer.Account == account &&
+                Customer.Player && Customer.Map == Map.Internal && Gate != null && Gate.Location == Pad &&
+                Shop != null && Shop.Location == Post && Parcel != null && Shop.Map == Map.Sosaria, "cold");
+            Row("reader", Boot, Reads, ReadShop, Version, Before, After);
+            ResidentPortal.Crossing trip = ResidentPortal.Describe(Gate);
+            Need(trip != null && trip.From == Map.Sosaria && trip.To == Map.Sosaria &&
+                !trip.Use && trip.Exit == Landing, "gate");
+            int floor;
+            bool foot = Server.Movement.MovementImpl.CheckFoot(trip.From, Start, Direction.North, out floor);
+            bool steep = ResidentPortal.ValidHeight(trip, Start);
+            bool distant = ResidentPortal.ValidHeight(trip, Behind);
+            // Describe returns a fresh value. Change only this local copy for the click control.
+            trip.Use = true;
+            Row("route", Id(Gate), Place(trip.From, Start), Place(trip.From, Pad), Place(trip.To, trip.Exit),
+                foot, floor, steep, distant, ResidentPortal.ValidHeight(trip, Start), Stopwatch.Frequency);
+            Observe("opening");
+            Session.Observed += Observe;
+            if (Boot != 1)
+                return;
+            EventSink.Login += Connect;
+            EventSink.Disconnected += Leave;
+            Session.EarlyFinish = delegate { return Left && DateTime.UtcNow >= Departure.AddSeconds(6); };
+        }
+
+        private static void Connect(LoginEventArgs e)
+        {
+            Need(!Entered && e.Mobile == Customer && Customer.Location == Start && Customer.Map == Map.Sosaria &&
+                Customer.NetState != null && Customer.NetState.Running && Customer.NetState.Unpack &&
+                Customer.AccessLevel == AccessLevel.Player && !Customer.Blessed && !Customer.Hidden, "login");
+            Entered = true;
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                Need(ResidentRegistry.Named(staff, "Torin", "Mage", null).StartsWith("Created."), "mage");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            Companion = ResidentRegistry.DirectoryBodies()[0];
+            Companion.MoveToWorld(Behind, Map.Sosaria);
+            ResidentRecord r = ResidentRegistry.ActiveProfile(Companion);
+            r.Intent = "Social";
+            r.ResumeUtc = DateTime.UtcNow.AddMinutes(9).Ticks;
+            Core.Slice += Roster;
+            Observe("enter");
+        }
+
+        private static void Leave(DisconnectedEventArgs e)
+        {
+            Need(Entered && e.Mobile == Customer && !Left, "exit");
+            Left = true;
+            Departure = DateTime.UtcNow;
+            Observe("leave");
+        }
+
+        private static bool Together()
+        {
+            Party party = Party.Get(Customer);
+            return Companion != null && party != null && party.Leader == Customer && party.Count == 2 &&
+                party.Contains(Companion) && Party.Get(Companion) == party && CompanionParty.HasSeat(Companion);
+        }
+
+        private static void Roster()
+        {
+            bool joined = Together();
+            if (joined != Seated)
+            {
+                Seated = joined;
+                Row("party", joined, Id(Customer), Id(Companion), Customer.Followers, Customer.NetState != null);
+            }
+        }
+
+        internal static void Reader(IronCounter shop, int version, bool before)
+        {
+            ++Reads;
+            ReadShop = Id(shop);
+            Version = version;
+            Before = before;
+            After = shop.CantWalk;
+        }
+
+        private static string Origin()
+        {
+            foreach (StackFrame frame in new StackTrace().GetFrames())
+            {
+                MethodBase call = frame.GetMethod();
+                if (call.DeclaringType == typeof(ResidentPortal) && call.Name == "Enter")
+                    return call.Name;
+                if (call.DeclaringType == typeof(PacketHandlers) &&
+                    (call.Name == "MovementReq" || call.Name == "VendorBuyReply"))
+                    return call.Name;
+            }
+            return "Other";
+        }
+
+        internal static void Cross(Item gate, Mobile body, Map map, Point3D departure)
+        {
+            if (gate == Gate)
+                Row("cross", Id(gate), Id(body), Place(map, departure), Place(body.Map, body.Location),
+                    Together(), Origin(), body.NetState != null, body is ResidentMobile);
+        }
+
+        internal static void Follow(string phase, Item gate, Mobile leader, ResidentMobile body)
+        {
+            if (gate == Gate)
+                Row("passage", phase, Id(gate), Id(leader), Id(body), Place(leader.Map, leader.Location),
+                    Place(body.Map, body.Location), Together(), leader.NetState != null, leader.Followers);
+        }
+
+        internal static void Charge(IronCounter shop, Mobile buyer, Item stock, int amount, int price)
+        {
+            if (shop == Shop)
+            {
+                Row("charge", Id(shop), Id(buyer), Id(stock), amount, price, Origin(), buyer.NetState != null,
+                    buyer.AccessLevel, buyer.InRange(shop, 3), buyer.CanSee(shop), buyer.InLOS(shop));
+                Observe("pay");
+            }
+        }
+
+        internal static void Paid(IronCounter shop, bool paid)
+        {
+            if (shop == Shop)
+                Observe(paid ? "bought" : "refused");
+        }
+
+        private static void Observe(string action)
+        {
+            if (Boot == 0 && action == "end")
+                Shop.CantWalk = false; // Store a legacy unpinned v0 counter in the first image only.
+            Need(Customer.Player && Customer.Alive && Customer.AccessLevel == AccessLevel.Player &&
+                Customer.Account.AccessLevel == AccessLevel.Player && !Customer.Deleted &&
+                Customer.FindBankNoCreate() != null, "customer");
+            Container pack = Customer.Backpack;
+            Row("cut", ++Cut, action, Id(Customer), Id(pack), pack.GetAmount(typeof(Gold)),
+                Customer.FindBankNoCreate().GetAmount(typeof(Gold)), pack.GetAmount(typeof(IronIngot)),
+                Customer.NetState != null, Id(Customer.Holding), Customer.Followers);
+            Row("stock", Cut, Id(Shop), Shop.CantWalk, Place(Shop.Map, Shop.Location), Id(Shop.BuyPack),
+                Id(Shop.Stock), Shop.BuyPack.Items.Count, Id(Parcel), Id(Parcel.Parent as IEntity), Parcel.Amount);
+            if (Companion != null)
+            {
+                ResidentRecord r = ResidentRegistry.ActiveProfile(Companion);
+                Need(r != null && Companion.Alive && Companion.NetState == null, "companion");
+                Row("mage", Cut, Id(Companion), Id(Companion.Backpack), r.Job, Companion.Kit.Basis,
+                    Place(Companion.Map, Companion.Location), Together(), CompanionParty.HasSeat(Companion));
+            }
+        }
+    }
+}

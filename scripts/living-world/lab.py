@@ -240,7 +240,8 @@ def observe_growth(meta):
     meta["probes"]["UmbraGuard"] = sha(path)
 
 
-PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw469": "street", "lw471": "terms"}
+PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw469": "street", "lw471": "terms",
+                 "lw472": "terms"}
 
 
 def paired_visit(args):
@@ -248,6 +249,9 @@ def paired_visit(args):
 
 
 def speech_driver(args):
+    if args.label == "lw472":
+        import stair_visit
+        return stair_visit
     if args.label == "lw471":
         import counter_terms
         return counter_terms
@@ -964,7 +968,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             rows.append(record)
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
-            shopper = paired and meta["args"]["label"] == "lw471"
+            shopper = paired and meta["args"]["label"] in ("lw471", "lw472")
             three_seats = wave or paired or (voices and meta["args"]["label"] == "lw470")
             # During a login wave each of three known seats can have one login and one game socket.
             client_limit = (2 * int(event["index"] == 1) if shopper else
@@ -1110,7 +1114,7 @@ def launch(meta, args, env, index, write):
         import origins
         origins.snapshot(sys.modules[__name__], folder)
     seconds = 6 if args.probe in ("Town", "Reservations") and index == 0 else args.seconds
-    shopper = paired_visit(args) and args.label == "lw471"
+    shopper = paired_visit(args) and args.label in ("lw471", "lw472")
     if (viewer_once(args) or shopper) and index == 0:
         seconds = 8
     if "nativeGate" in meta and index == 3:
