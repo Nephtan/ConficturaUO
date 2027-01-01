@@ -42,7 +42,6 @@ namespace Server.Custom.Confictura.Shardfolk
             public Mobile Actor;
             public DateTime Due;
             public DateTime NextCare;
-            public DateTime TryReturn;
             public DateTime NextCast;
             public ResidentDefense.RetreatLine Retreat;
             public bool Busy;
@@ -651,6 +650,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static void RunRound(bool populated, bool canSearch, DateTime utc)
         {
+            if (canSearch)
+                HealingPlace.Slice(utc);
             TakeRound();
             for (int i = 0; i < Round.Count; ++i)
             {
@@ -677,29 +678,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         // Manifest by the ordinary ghost rule. Dead actors never plan jobs or surveys.
                         if (!ResidentRegistry.Paused && !resident.Hidden && !resident.Warmode)
                             resident.Warmode = true;
-                        ResidentRecord ghost = ResidentRegistry.ActiveProfile(resident);
-                        if (canSearch && !ResidentRegistry.Paused && ghost != null && ghost.DiedUtc > 0 &&
-                            ghost.ReturnUtc <= utc.Ticks && entry.TryReturn <= utc && !entry.Busy)
-                        {
-                            // At most one 200-tile healer search on this world slice.
-                            canSearch = false;
-                            entry.Busy = true;
-                            entry.TryReturn = utc.AddSeconds(5);
-                            try
-                            {
-                                HealingPlace.Recover(resident, ghost, utc);
-                                if (resident.GhostWalk != null && !ResidentPortal.Waiting(resident))
-                                    entry.TryReturn = utc.AddSeconds(0.4);
-                            }
-                            catch (Exception error)
-                            {
-                                ResidentRegistry.Quarantine("Resident recovery stopped. Check the last matched save. " + error.GetType().Name);
-                            }
-                            finally
-                            {
-                                entry.Busy = false;
-                            }
-                        }
+                        HealingPlace.Track(resident);
                         continue;
                     }
                     if (actor is ResidentMobile && !entry.Busy && TurnBasedCombatBridge.GetTime(actor) < entry.Due)

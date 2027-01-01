@@ -33,6 +33,12 @@ namespace Server.Items
             if (m.Alive)
                 return;
 
+            if (!m.Player)
+            {
+                Server.Custom.Confictura.Shardfolk.HealingPlace.Attend(m, item);
+                return;
+            }
+
             if (!m.InRange(item.GetWorldLocation(), ResurrectRange))
                 m.SendLocalizedMessage(500446); // That is too far away.
             else if (m.Map != null && m.Map.CanFit(m.Location, 16, false, false))

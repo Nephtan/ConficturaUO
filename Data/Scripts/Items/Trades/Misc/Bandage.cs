@@ -555,6 +555,7 @@ namespace Server.Items
         private Point3D m_TargetPoint;
         private Map m_TargetMap;
         private DoubleTombstone m_PatientStone;
+        private NetState m_HealerClient, m_PatientClient;
         private int m_Death;
         private bool m_Rescue;
 
@@ -572,6 +573,8 @@ namespace Server.Items
             PlayerMobile human = m_Patient as PlayerMobile;
             if (m_Rescue && (m_Patient.Alive || m_Patient.Deleted ||
                 (human != null && human.DeathSequence != m_Death) ||
+                (m_Healer.Player && m_Healer.NetState != m_HealerClient) ||
+                (m_Patient.Player && m_Patient.NetState != m_PatientClient) ||
                 m_PatientStone != ResurrectionTarget.Memorial(m_Patient) ||
                 (m_Marker != null && (m_Marker.Map != m_TargetMap || m_Marker.Location != m_TargetPoint)) ||
                 !ResurrectionTarget.CanAid(m_Patient, m_Healer, Bandage.Range, m_Marker)))
@@ -950,6 +953,8 @@ namespace Server.Items
                 context.m_Rescue = !patient.Alive && ResurrectionTarget.Subject(patient);
                 if (context.m_Rescue)
                 {
+                    context.m_HealerClient = healer.NetState;
+                    context.m_PatientClient = patient.NetState;
                     context.m_PatientStone = ResurrectionTarget.Memorial(patient);
                     if (patient is PlayerMobile)
                         context.m_Death = ((PlayerMobile)patient).DeathSequence;

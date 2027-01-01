@@ -194,8 +194,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 return;
             }
 
-            // Mobile.Kill has already cleared combat, poison, hits and mana. Do not
-            // create a ghost or pass through the creature reward/deletion pipeline.
+            // Use the regular ghost body without the creature reward/deletion pipeline.
             if (container != null)
                 container.Delete();
             Fall();

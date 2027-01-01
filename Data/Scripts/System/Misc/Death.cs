@@ -914,15 +914,17 @@ namespace Server.Misc
 
         public static void Penalty(Mobile from, bool allPenalty)
         {
-            if (
-                from is PlayerMobile
-                && ((GetPlayerInfo.isFromSpace(from) && !allPenalty) || allPenalty)
-            )
+            // A double has no bank or tithing account. Apply hardship to its
+            // temporary stats only. Its player's origin determines the usual rate.
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone copy =
+                from as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            PlayerMobile origin = copy != null && copy.OfflineDouble ? copy.Original as PlayerMobile : from as PlayerMobile;
+            if (origin != null && (GetPlayerInfo.isFromSpace(origin) || allPenalty))
             {
                 double val1 = 0.10;
                 double val2 = 0.95;
 
-                if (GetPlayerInfo.isFromSpace(from) && allPenalty)
+                if (GetPlayerInfo.isFromSpace(origin) && allPenalty)
                 {
                     val1 = 0.20;
                     val2 = 0.90;
@@ -991,6 +993,24 @@ namespace Server.Misc
 {
     class GhostHelper
     {
+        internal static bool Shrine(Item shrine)
+        {
+            return shrine is AnkhWest
+                || shrine is AnkhNorth
+                || shrine is AltarDryad
+                || shrine is AltarEvil
+                || shrine is AltarDurama
+                || shrine is AltarWizard
+                || shrine is AltarGargoyle
+                || shrine is AltarDaemon
+                || shrine is AltarSea
+                || shrine is AltarStatue
+                || shrine is AltarShrineSouth
+                || shrine is AltarShrineEast
+                || shrine is AltarGodsSouth
+                || shrine is AltarGodsEast;
+        }
+
         public static void OnGhostWalking(Mobile from)
         {
             Map map = from.Map;
@@ -1051,23 +1071,7 @@ namespace Server.Misc
             try
             {
                 foreach (Item shrine in eable2)
-                    if (
-                        shrine is AnkhWest
-                        || shrine is AnkhNorth
-                        || /* shrine is AnkhOfSacrificeAddon || */
-                        shrine is AltarDryad
-                        || shrine is AltarEvil
-                        || shrine is AltarDurama
-                        || shrine is AltarWizard
-                        || shrine is AltarGargoyle
-                        || shrine is AltarDaemon
-                        || shrine is AltarSea
-                        || shrine is AltarStatue
-                        || shrine is AltarShrineSouth
-                        || shrine is AltarShrineEast
-                        || shrine is AltarGodsSouth
-                        || shrine is AltarGodsEast
-                    )
+                    if (Shrine(shrine))
                     {
                         Region spot = Region.Find(shrine.Location, shrine.Map);
 

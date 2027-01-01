@@ -167,13 +167,13 @@ namespace Server.Custom.Confictura.Shardfolk
 
         // Keep permission out of the shared geometry cache. Recheck even a previously
         // planned step if skills or the controlling region change during the walk.
-        internal static bool CanVisit(ResidentMobile actor, Map map, Point3D point)
+        internal static bool CanVisit(Mobile actor, Map map, Point3D point)
         {
             return actor != null && Access(actor, map, point);
         }
 
         // The staff preview walks as an ordinary untrained traveler.
-        private static bool Access(ResidentMobile actor, Map map, Point3D point)
+        private static bool Access(Mobile actor, Map map, Point3D point)
         {
             if (!WorldActors.Playable(map) || point.X < 0 || point.Y < 0 || point.X >= map.Width || point.Y >= map.Height)
                 return false;
@@ -300,7 +300,7 @@ namespace Server.Custom.Confictura.Shardfolk
             return clear || door != null;
         }
 
-        internal Link Probe(ResidentMobile actor, Point3D from, Direction heading, Item permitted)
+        internal Link Probe(Mobile actor, Point3D from, Direction heading, Item permitted)
         {
             Link edge = Geometry(actor, from, heading, permitted);
             return edge != null && CanVisit(actor, Facet, edge.End) ? edge : null;
@@ -549,6 +549,11 @@ namespace Server.Custom.Confictura.Shardfolk
                 return m_Costs.ContainsKey(point);
             }
 
+            internal static Search Aid(Mobile actor, Point3D goal, Func<Point3D, DateTime, bool> near)
+            {
+                return new Search(actor, actor as ResidentMobile, goal, 4096, near) { PublicDoorsOnly = true };
+            }
+
             internal static Search Preview(Mobile staff, Point3D goal)
             {
                 return new Search(staff, null, goal, 4096, null) { PublicDoorsOnly = true };
@@ -744,7 +749,7 @@ namespace Server.Custom.Confictura.Shardfolk
                         if (visited && known <= cost)
                             continue;
                         if ((PublicDoorsOnly && edge.Door != null && !PublicDoor(edge.Door)) ||
-                            !Access(m_Resident, m_Graph.Facet, edge.End))
+                            !Access(m_Actor is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone ? m_Actor : m_Resident, m_Graph.Facet, edge.End))
                             continue;
                         if (m_Commute && m_Footprint != Point3D.Zero &&
                             edge.End.X >= m_Footprint.X - 3 && edge.End.X <= m_Footprint.X + 4 &&

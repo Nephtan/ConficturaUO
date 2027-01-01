@@ -34,8 +34,8 @@ namespace Server.Custom.Confictura.Shardfolk
         private static void Schedule(ResidentMobile body, ResidentRecord profile)
         {
             profile.DiedUtc = DateTime.UtcNow.Ticks;
-            bool companion = profile.Controller != 0 || Party.Get(body) != null;
-            profile.ReturnUtc = profile.DiedUtc + (companion ? 45 : 30) * TimeSpan.TicksPerSecond;
+            // Keep the historical field in the profile. New ghosts can seek aid immediately.
+            profile.ReturnUtc = profile.DiedUtc;
         }
 
         internal static void Death(ResidentMobile body, ResidentRecord profile, Container remains)
@@ -48,6 +48,8 @@ namespace Server.Custom.Confictura.Shardfolk
             WorkLots.Reconcile(body, profile);
             Schedule(body, profile);
             body.MarkDeath(profile);
+            body.Hidden = false;
+            body.Warmode = true;
             DungeonRoad road = PassageIndex.Inside(body);
             RoadDanger.Record(profile, road == null ? body.Map : road.Inward.From,
                 road == null ? DailyLife.LossSite(body) : road.Inward.Entrance, body.LastKiller,

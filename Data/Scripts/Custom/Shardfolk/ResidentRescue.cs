@@ -237,6 +237,7 @@ namespace Server
         {
             if (helper == null || helper == patient || helper.Deleted || !helper.Alive ||
                 !Subject(patient) || patient.Alive || patient.Deleted || !InRange(helper, patient, range, site) ||
+                (helper.Player && helper.NetState == null) || (patient.Player && patient.NetState == null) ||
                 !helper.CanBeBeneficial(patient, false, true))
                 return false;
 

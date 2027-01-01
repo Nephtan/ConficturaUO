@@ -1,138 +1,218 @@
 using System;
 using System.Collections.Generic;
 using Server.Misc;
+using Server.Items;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Engines.PartySystem;
 using Server.Mobiles;
 using Server.Regions;
 
 namespace Server.Custom.Confictura.Shardfolk
 {
-    // A choice is a short-lived proposal. Check it again on the world thread
-    // before travel, without reserving a player offer or touching anyone's gold.
+    // One patient per slice. Rebuild routes from the actual ghost and its
+    // current death on load. Never reserve a living worker's tile or turn.
     internal sealed class HealingPlace
     {
-        private readonly ResidentMobile m_Body;
-        private readonly Map m_Map;
-        private readonly Point3D m_Start;
-        private readonly long m_Death;
-        private readonly Point3D m_Center;
-        internal readonly Point3D Point;
-        internal readonly BaseVendor Healer;
+        private static readonly LinkedList<HealingPlace> Waiting = new LinkedList<HealingPlace>();
+        private static readonly Dictionary<Mobile, LinkedListNode<HealingPlace>> Ghosts =
+            new Dictionary<Mobile, LinkedListNode<HealingPlace>>();
 
-        private HealingPlace(ResidentMobile body, ResidentRecord profile, Point3D center, BaseVendor healer, Point3D point)
+        private readonly Mobile m_Body;
+        private readonly ResidentMobile m_Resident;
+        private DateTime m_Next, m_Look;
+        private IEntity m_Goal;
+        private Map m_Map;
+        private Point3D m_Target, m_Expected;
+        private RoadGraph.Search m_Search;
+        private int m_Alternate;
+        private int m_Direction;
+
+        private HealingPlace(Mobile body)
         {
             m_Body = body;
-            m_Map = body.Map;
-            m_Start = body.Location;
-            m_Death = profile.DiedUtc;
-            m_Center = center;
-            Healer = healer;
-            Point = point;
+            m_Resident = body as ResidentMobile;
+            m_Direction = (int)body.Serial & 7;
         }
 
-        private static bool Allowed(ResidentMobile body, Point3D point)
+        internal static void Track(Mobile body)
+        {
+            if (body != null && !body.Deleted && !body.Alive && !Ghosts.ContainsKey(body))
+                Ghosts.Add(body, Waiting.AddLast(new HealingPlace(body)));
+        }
+
+        internal static void Release(Mobile body)
+        {
+            LinkedListNode<HealingPlace> entry;
+            if (Ghosts.TryGetValue(body, out entry))
+            {
+                Waiting.Remove(entry);
+                Ghosts.Remove(body);
+            }
+        }
+
+        internal static void Slice(DateTime now)
+        {
+            if (Waiting.Count == 0 || ResidentRegistry.Paused || World.Saving || World.Loading)
+                return;
+            LinkedListNode<HealingPlace> entry = Waiting.First;
+            Waiting.RemoveFirst();
+            Waiting.AddLast(entry);
+            HealingPlace trip = entry.Value;
+            if (trip.m_Body.Deleted || trip.m_Body.Alive)
+                Release(trip.m_Body);
+            else if (trip.m_Next <= now)
+            {
+                trip.m_Next = now.AddSeconds(0.6);
+                try
+                {
+                    trip.Advance(now);
+                }
+                catch (Exception error)
+                {
+                    ResidentRegistry.Quarantine("Ghost recovery stopped. Check the last matched save. " + error.GetType().Name);
+                }
+            }
+        }
+
+        private static bool Allowed(Mobile body, Point3D point)
         {
             return RoadGraph.PublicFloor(body.Map, point) && RoadGraph.CanVisit(body, body.Map, point) &&
                 !Region.Find(point, body.Map).IsPartOf(typeof(Jail));
         }
 
-        private static bool SameLand(ResidentMobile body, Point3D point)
+        private static bool SameLand(Mobile body, Point3D point)
         {
             Map map = body.Map;
             return Worlds.GetMyWorld(map, point, point.X, point.Y) == Worlds.GetMyWorld(map, body.Location, body.X, body.Y) &&
                 GhostHelper.SameArea(body, point);
         }
 
-        private static bool Serving(ResidentMobile body, BaseVendor healer)
+        private static bool Ready(Mobile body, ResidentRecord profile, DateTime now)
         {
-            long generation;
-            return healer != null && !healer.Deleted && healer.Alive && !healer.Hidden &&
-                !(healer is EvilHealer) && healer.Map == body.Map && healer.AccessLevel == AccessLevel.Player &&
-                (healer is BaseHealer || (healer is NecromancerGuildmaster &&
-                    ((NecromancerGuildmaster)healer).CanAttend(body))) &&
-                (WorldActors.Resolve(healer, out generation) & (Capability.Heal | Capability.Controlled | Capability.Summon))
-                    == Capability.Heal && Allowed(body, healer.Location) && SameLand(body, healer.Location);
-        }
-
-        private static bool Clear(ResidentMobile body, BaseVendor healer, Point3D center, Point3D point, DateTime now)
-        {
-            Map map = body.Map;
-            if (!Allowed(body, point) || !SameLand(body, point) ||
-                !StandingSpots.Available(map, point, body, now))
+            if (body == null || body.Alive || body.Deleted || body.Frozen || body.Paralyzed || body.Hidden ||
+                body.CantWalk || TurnBasedCombatBridge.IsParticipant(body) || Party.Get(body) != null ||
+                !Allowed(body, body.Location))
                 return false;
-
-            if (healer == null)
-                return body.Karma >= 0 && body.Kills == 0 && !body.Criminal && SiteScan.Home(map, point, body) &&
-                    StandingSpots.Near(map, point, center, 8);
-
-            return StandingSpots.Near(map, point, center, 6) && healer.InLOS(point) &&
-                (!(healer is BaseHealer) || ((BaseHealer)healer).AcceptsGhost(body, Region.Find(point, map)));
+            ResidentMobile resident = body as ResidentMobile;
+            if (resident != null)
+                return ResidentLoss.Eligible(resident, profile) && profile.DiedUtc > 0 && profile.Controller == 0 &&
+                    (resident.MemorialSerial == 0 || (resident.Memorial != null && resident.Memorial.Current));
+            CharacterClone copy = body as CharacterClone;
+            return copy != null && copy.Fallen && !copy.Controlled && !copy.Summoned && copy.Memorial != null &&
+                copy.Memorial.Current;
         }
 
-        private static HealingPlace Near(ResidentMobile body, ResidentRecord profile, BaseVendor healer,
-            Point3D center, DateTime now)
+        private static bool Service(Mobile body, IEntity service)
         {
-            Map map = body.Map;
-            int radius = healer == null ? 8 : 6;
-            for (int r = 0; r <= radius; ++r)
-            {
-                for (int x = center.X - r; x <= center.X + r; ++x)
-                {
-                    for (int y = center.Y - r; y <= center.Y + r; ++y)
-                    {
-                        if (x < 0 || y < 0 || x >= map.Width || y >= map.Height ||
-                            (Math.Abs(center.X - x) != r && Math.Abs(center.Y - y) != r))
-                            continue;
-                        foreach (Point3D p in StandingSpots.Levels(map, x, y, center.Z))
-                            if (Clear(body, healer, center, p, now))
-                                return new HealingPlace(body, profile, center, healer, p);
-                    }
-                }
-            }
-            return null;
+            if (service == null || service.Map != body.Map || !GhostHelper.SameArea(body, service) ||
+                !Allowed(body, service.Location) || !SameLand(body, service.Location))
+                return false;
+            Item shrine = service as Item;
+            if (shrine != null)
+                return GhostHelper.Shrine(shrine) && shrine.Visible && !shrine.Movable &&
+                    (!body.Criminal || !Region.Find(shrine.Location, shrine.Map).IsPartOf(typeof(VillageRegion)));
+
+            BaseVendor healer = service as BaseVendor;
+            long generation;
+            return healer != null && healer.Alive && !healer.Hidden && healer.AccessLevel == AccessLevel.Player &&
+                (healer is BaseHealer ? ((BaseHealer)healer).AcceptsGhost(body, healer.Region) :
+                (healer is NecromancerGuildmaster && ((NecromancerGuildmaster)healer).CanAttend(body))) &&
+                (WorldActors.Resolve(healer, out generation) & (Capability.Heal | Capability.Controlled | Capability.Summon))
+                    == Capability.Heal;
         }
 
-        private static bool Ready(ResidentMobile body, ResidentRecord profile, DateTime now)
+        private bool Near(Point3D point, DateTime now)
         {
-            return body != null && ResidentLoss.Eligible(body, profile) && profile.DiedUtc > 0 &&
-                profile.ReturnUtc <= now.Ticks && profile.Controller == 0 && Party.Get(body) == null &&
-                !body.Frozen && !body.Paralyzed && !body.Hidden &&
-                !body.CantWalk && !TurnBasedCombatBridge.IsParticipant(body) && Allowed(body, body.Location);
+            return m_Goal != null && StandingSpots.Near(m_Map, point, m_Target, m_Goal is Item ? Ankhs.ResurrectRange : 6) &&
+                Allowed(m_Body, point) && SameLand(m_Body, point);
         }
 
-        internal static HealingPlace Find(ResidentMobile body, ResidentRecord profile, DateTime now)
+        private bool Find(DateTime now)
         {
-            if (!Ready(body, profile, now))
-                return null;
-
-            Point3D home = new Point3D(profile.X, profile.Y, profile.Z);
-            bool local = profile.MapIndex == body.Map.MapIndex && Allowed(body, home) && SameLand(body, home);
-            Point3D anchor = local ? home : body.Location;
-            List<BaseVendor> options = new List<BaseVendor>();
-            IPooledEnumerable nearby = body.Map.GetMobilesInRange(anchor, 200);
+            List<IEntity> options = new List<IEntity>();
+            IPooledEnumerable people = m_Body.GetMobilesInRange(200);
             try
             {
-                foreach (Mobile m in nearby)
-                    if ((m is BaseHealer || m is NecromancerGuildmaster) && Serving(body, (BaseVendor)m))
-                        options.Add((BaseVendor)m);
+                foreach (Mobile other in people)
+                    if ((other is BaseHealer || other is NecromancerGuildmaster) && Service(m_Body, other))
+                        options.Add(other);
             }
             finally
             {
-                nearby.Free();
+                people.Free();
             }
-
-            options.Sort(delegate(BaseVendor a, BaseVendor b)
+            IPooledEnumerable items = m_Body.GetItemsInRange(200);
+            try
             {
-                int order = RoadGraph.Distance(a.Location, anchor).CompareTo(RoadGraph.Distance(b.Location, anchor));
+                foreach (Item item in items)
+                    if (GhostHelper.Shrine(item) && Service(m_Body, item))
+                        options.Add(item);
+            }
+            finally
+            {
+                items.Free();
+            }
+            if (options.Count == 0)
+            {
+                m_Look = now.AddSeconds(10);
+                return false;
+            }
+            options.Sort(delegate(IEntity a, IEntity b)
+            {
+                int order = RoadGraph.Distance(a.Location, m_Body.Location).CompareTo(RoadGraph.Distance(b.Location, m_Body.Location));
                 return order != 0 ? order : ((int)a.Serial).CompareTo((int)b.Serial);
             });
-            foreach (BaseVendor healer in options)
+            m_Goal = options[m_Alternate % options.Count];
+            m_Map = m_Body.Map;
+            m_Expected = m_Body.Location;
+            m_Target = m_Goal.Location;
+            return true;
+        }
+
+        private void Miss(DateTime now)
+        {
+            m_Goal = null;
+            m_Search = null;
+            ++m_Alternate;
+            m_Look = now.AddSeconds(4);
+        }
+
+        private bool Step(Direction direction, RoadGraph.Link wanted, DateTime now)
+        {
+            Map map = m_Body.Map;
+            RoadGraph graph = RoadGraph.For(map);
+            RoadGraph.Link step = graph == null ? null : graph.Probe(m_Body, m_Body.Location, direction, null);
+            if (step == null || (wanted != null && step.End != wanted.End) || !Allowed(m_Body, step.End) ||
+                !SameLand(m_Body, step.End) || RoadGraph.Occupied(map, step.End, m_Body) ||
+                StandingSpots.Reserved(map, step.End, m_Resident, now))
+                return false;
+            if (step.Door != null)
             {
-                HealingPlace choice = Near(body, profile, healer, healer.Location, now);
-                if (choice != null)
-                    return choice;
+                if (wanted == null || !RoadGraph.PublicDoor(step.Door) || !m_Body.InRange(step.Door, 1) ||
+                    !m_Body.CanSee(step.Door) || !step.Door.IsAccessibleTo(m_Body))
+                    return false;
+                m_Body.Use(step.Door);
+                graph.Invalidate(step.End);
+                return step.Door.Open;
             }
-            return local && options.Count == 0 ? Near(body, profile, null, home, now) : null;
+            m_Body.Direction = step.Heading;
+            if (!m_Body.Move(step.Heading) || m_Body.Location != step.End || m_Body.Map != map)
+                return false;
+            if (wanted != null)
+                m_Search.Path.Dequeue();
+            m_Expected = step.End;
+            return true;
+        }
+
+        private void Wander(DateTime now)
+        {
+            m_Next = now.AddSeconds(2);
+            for (int i = 0; i < 8; ++i)
+            {
+                m_Direction = (m_Direction + 1) & 7;
+                if (Step((Direction)m_Direction, null, now))
+                    break;
+            }
         }
 
         // Ghosts have no living AI binding, job or tile lease. Keep their only
@@ -231,68 +311,99 @@ namespace Server.Custom.Confictura.Shardfolk
             return true;
         }
 
-        internal static bool Recover(ResidentMobile body, ResidentRecord profile, DateTime now)
+        // An arrival and an ordinary shrine movement callback can occur on
+        // the same step. Only the still-bound death can be settled.
+        internal static bool Attend(Mobile body, IEntity source)
         {
-            if (body != null && body.GhostWalk != null)
+            ResidentMobile resident = body as ResidentMobile;
+            ResidentRecord person = resident == null ? null : ResidentRegistry.ActiveProfile(resident);
+            DateTime now = DateTime.UtcNow;
+            if (!Ready(body, person, now) || !Service(body, source) ||
+                !StandingSpots.Near(body.Map, body.Location, source.Location, source is Item ? Ankhs.ResurrectRange : 6) ||
+                !body.InLOS(source) || !ResurrectionTarget.Fits(body, null))
+                return false;
+            BaseHealer healer = source as BaseHealer;
+            if (healer != null && (!healer.InLOS(body) || !healer.AcceptsGhost(body, body.Region)))
+                return false;
+            if (resident == null)
             {
-                if (!WalkOut(body, profile, now))
-                {
-                    ResidentPortal.Release(body);
-                    body.GhostWalk = null;
-                }
-                return false;
+                CharacterClone copy = (CharacterClone)body;
+                bool hardship = copy.Skills.Total > 2000 && Death.HasImmediatePenalty(copy);
+                if (!copy.RaiseAt(copy.Memorial))
+                    return false;
+                if (hardship)
+                    Death.Penalty(copy, true);
+                copy.PlaySound(0x214);
+                copy.FixedEffect(0x376A, 10, 16);
+                return true;
             }
-            HealingPlace place = Find(body, profile, now);
-            if (place == null)
-            {
-                if (body != null && !WalkOut(body, profile, now))
-                    body.GhostWalk = null;
+            RevivalTerms terms = new RevivalTerms(resident, 0);
+            if (!terms.Revive(resident, null))
                 return false;
-            }
-            if (!place.CanEnter(body, profile, now))
-                return false;
-
-            // Movement can notify a healer or another resurrection source. Only
-            // finish our own service if the same ghost still needs it on arrival.
-            body.ReleaseMemorial();
-            body.MoveToWorld(place.Point, place.m_Map);
-            if (!Ready(body, profile, now) || body.Location != place.Point || body.Map != place.m_Map ||
-                place.m_Death != profile.DiedUtc || (place.Healer != null &&
-                (!Serving(body, place.Healer) || place.Healer.Location != place.m_Center)) ||
-                !Clear(body, place.Healer, place.m_Center, place.Point, now))
-                return false;
-
-            RevivalTerms terms = new RevivalTerms(body, 0);
-            if (!terms.Revive(body, null))
-                return false;
-            profile.ReturnFees += terms.Gold;
+            person.ReturnFees += terms.Gold;
             ResidentStats.Add(ResidentEvent.Healers, terms.Gold);
-            profile.ResumeUtc = Math.Max(profile.ResumeUtc, now.AddSeconds(5).Ticks);
-            ActorRoutine.Trace(body, null, place.Healer == null ? "return-home" : "return-healer");
+            person.ResumeUtc = Math.Max(person.ResumeUtc, now.AddSeconds(5).Ticks);
+            ActorRoutine.Trace(resident, null, source is Item ? "return-shrine" : "return-healer");
             return true;
         }
 
-        internal bool CanEnter(ResidentMobile body, ResidentRecord profile, DateTime now)
+        private void Advance(DateTime now)
         {
-            if (body != m_Body || !Ready(body, profile, now) || body.Map != m_Map || body.Location != m_Start ||
-                profile.DiedUtc != m_Death || !body.Region.OnResurrect(body) || !body.CheckResurrect())
-                return false;
-            if (Healer != null)
-            {
-                if (!Serving(body, Healer) || Healer.Location != m_Center)
-                    return false;
-            }
-            else if (profile.MapIndex != m_Map.MapIndex || new Point3D(profile.X, profile.Y, profile.Z) != m_Center ||
-                !Allowed(body, m_Center) || !SameLand(body, m_Center))
-                return false;
+            ResidentRecord profile = m_Resident == null ? null : ResidentRegistry.ActiveProfile(m_Resident);
+            if (!Ready(m_Body, profile, now))
+                return;
+            if (!m_Body.Warmode)
+                m_Body.Warmode = true;
 
-            if (!Clear(body, Healer, m_Center, Point, now))
-                return false;
-            Region destination = Region.Find(Point, m_Map);
-            for (Region r = destination; r != null && r != body.Region; r = r.Parent)
-                if (!r.OnMoveInto(body, body.Direction, Point, m_Start))
-                    return false;
-            return destination == body.Region || destination.OnResurrect(body);
+            if (m_Resident != null && m_Resident.GhostWalk != null)
+            {
+                if (!WalkOut(m_Resident, profile, now))
+                {
+                    ResidentPortal.Release(m_Resident);
+                    m_Resident.GhostWalk = null;
+                }
+                return;
+            }
+            if (m_Goal == null && (now < m_Look || !Find(now)))
+            {
+                if (m_Resident == null || !WalkOut(m_Resident, profile, now))
+                {
+                    if (m_Resident != null)
+                        m_Resident.GhostWalk = null;
+                    Wander(now);
+                }
+                return;
+            }
+
+            if (m_Body.Map != m_Map || m_Body.Location != m_Expected ||
+                m_Goal.Location != m_Target || !Service(m_Body, m_Goal))
+            {
+                Miss(now);
+                return;
+            }
+            if (Near(m_Body.Location, now))
+            {
+                if (!Attend(m_Body, m_Goal))
+                    Miss(now);
+                return;
+            }
+
+            if (m_Search == null)
+                m_Search = RoadGraph.Search.Aid(m_Body, m_Target, Near);
+            if (!m_Search.Finished)
+                m_Search.Advance(28, now);
+            if (!m_Search.Finished)
+                return;
+            if (m_Search.Path == null || m_Search.Path.Count == 0)
+            {
+                Miss(now);
+                return;
+            }
+            RoadGraph.Link next = m_Search.Path.Peek();
+            if (!Step(next.Heading, next, now))
+                Miss(now);
+            else if (!m_Body.Alive && Near(m_Body.Location, now))
+                Attend(m_Body, m_Goal);
         }
     }
 }

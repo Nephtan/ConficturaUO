@@ -14,42 +14,34 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         internal bool Fallen { get { return m_Fallen; } }
         public override bool Alive { get { return !m_Fallen && base.Alive; } }
 
-        public override bool Hidden
-        {
-            get { return m_Fallen || base.Hidden; }
-            set { base.Hidden = m_Fallen || value; }
-        }
-
-        public override bool Move(Direction direction)
-        {
-            return !m_Fallen && base.Move(direction);
-        }
-
         private void Fall()
         {
-            Hidden = true;
             m_Fallen = true;
+            ManifestGhost();
             Memorial = new DoubleTombstone(this);
             Memorial.Place();
         }
 
+        internal void ManifestGhost()
+        {
+            if (!m_Fallen || Deleted)
+                return;
+            BodyMod = 0;
+            Body = Race.GhostBody(this);
+            Hidden = false;
+            Warmode = true;
+            Combatant = null;
+        }
+
         private void RemoveMemorial()
         {
+            HealingPlace.Release(this);
             DoubleTombstone stone = Memorial;
             Memorial = null;
             if (stone != null && !stone.Deleted)
                 stone.Delete();
         }
 
-        internal void Forfeit(DoubleTombstone stone)
-        {
-            if (stone == null || stone != Memorial || Deleted || !m_Fallen)
-                return;
-
-            Lost();
-            Memorial = null;
-            Delete();
-        }
 
         // Only the particular marker whose rescue is settling can raise this body.
         public override bool CheckResurrect()
@@ -70,13 +62,17 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             m_Raising = true;
             try
             {
-                base.Resurrect();
-                return Alive && !Deleted && Memorial == null;
+                return ResurrectionTarget.Return(this, stone, ReturnFromDeath) && Memorial == null;
             }
             finally
             {
                 m_Raising = false;
             }
+        }
+
+        private void ReturnFromDeath()
+        {
+            base.Resurrect();
         }
 
         public override void OnAfterResurrect()
@@ -94,8 +90,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         }
     }
 
-    // An inert patient retains the exact equipment and its own resource debits.
-    // Only this noncontainer item is visible or selectable by another player.
+    // The ghost keeps the same property and wear. Its fixed marker is neither
+    // a container nor another copy of the patient's belongings.
     public sealed class DoubleTombstone : Item
     {
         private static readonly List<DoubleTombstone> Loaded = new List<DoubleTombstone>();
@@ -105,8 +101,8 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         private string m_Owner;
         private Point3D m_Site;
         private Map m_Facet;
+        // v0/v1 stored the deadline here. Read it for compatibility, never expire a ghost.
         private DateTime m_Until;
-        private Timer m_Expiry;
 
         internal DoubleTombstone(CharacterClone body) : base(0x1167)
         {
@@ -116,7 +112,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             m_Owner = CompanionMemory.Stamp(body.Original);
             m_Site = body.Location;
             m_Facet = body.Map;
-            m_Until = DateTime.UtcNow + TimeSpan.FromMinutes(10);
+            m_Until = DateTime.MaxValue;
         }
 
         internal DoubleTombstone(ResidentMobile resident, ResidentRecord profile) : base(0x1167)
@@ -141,7 +137,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         internal void Place()
         {
             MoveToWorld(m_Site, m_Facet);
-            Schedule();
+            HealingPlace.Track(Subject);
         }
 
         private bool Bound
@@ -151,7 +147,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
                 Mobile subject = Subject;
                 if (Deleted || Movable || Parent != null || Map == null || Map == Map.Internal ||
                     Map != m_Facet || Location != m_Site || subject == null || subject.Deleted ||
-                    subject.Location != m_Site || subject.Map != m_Facet)
+                    subject.Map == null || subject.Map == Map.Internal)
                     return false;
 
                 if (m_Resident == null)
@@ -169,7 +165,7 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
         {
             get
             {
-                return Bound && (m_Resident != null || DateTime.UtcNow < m_Until) && ResidentRegistry.Reason == null &&
+                return Bound && ResidentRegistry.Reason == null &&
                     (m_Resident != null ? ResidentLoss.Eligible(m_Resident, ResidentRegistry.ActiveProfile(m_Resident))
                         : CloneOfflinePlayerCharacters.IsPresent(m_Body));
             }
@@ -188,70 +184,27 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             if (!Current || helper == null || helper.Deleted || !helper.Alive ||
                 ResidentRegistry.AsOriginal(helper) == null || helper.NetState == null ||
                 helper.Map != m_Facet || !helper.InRange(m_Site, range) ||
-                !helper.CanSee(this) || !helper.InLOS(this) || !helper.InLOS(Subject) ||
+                !helper.CanSee(this) || !helper.InLOS(this) ||
                 !helper.CanBeBeneficial(Subject, false, true))
                 return null;
 
             return Subject;
         }
 
-        internal Mobile Aim(Mobile helper, int range)
-        {
-            Mobile body = Patient(helper, range);
-            if (body == null || !Fits(body, this))
-            {
-                TurnBasedCombatBridge.InvalidateTargetIntent(helper, this);
-                helper.SendMessage("You cannot revive them here.");
-                return null;
-            }
-            return body;
-        }
-
         internal bool Rescue(Mobile helper, int range)
         {
             Mobile body = Patient(helper, range);
-            if (body == null || !Fits(body, this))
-                return false;
-            if (m_Resident != null)
-            {
-                if (!m_Resident.RaiseAt(this, helper, range))
-                    return false;
-                helper.SendMessage("The resident has been restored.");
-                return true;
-            }
-
-            if (!m_Body.RaiseAt(this))
-                return false;
-            helper.SendMessage("The offline double has been restored.");
-            return true;
+            return body != null && ResidentRescue.Offer(body, helper, range, this);
         }
 
-        private void Schedule()
+        public override void Delete()
         {
-            // For a resident ReturnUtc opens the healer search. Retain the rescue
-            // opportunity while there is no lawful destination or dungeon exit.
-            if (Deleted || m_Resident != null)
+            // Callers retire the binding before deleting its marker. Incidental
+            // item cleanup cannot remove a rescue target or delete its subject.
+            if ((m_Resident != null && !m_Resident.Deleted && m_Resident.Memorial == this) ||
+                (m_Body != null && !m_Body.Deleted && m_Body.Memorial == this))
                 return;
-
-            TimeSpan left = m_Until - DateTime.UtcNow;
-            if (left <= TimeSpan.Zero)
-                Delete();
-            else
-                m_Expiry = Timer.DelayCall(left, Schedule);
-        }
-
-        public override void OnAfterDelete()
-        {
-            if (m_Expiry != null)
-                m_Expiry.Stop();
-            if (m_Resident != null)
-            {
-                if (m_Resident.Memorial == this)
-                    m_Resident.Memorial = null;
-            }
-            else if (m_Body != null)
-                m_Body.Forfeit(this);
-            base.OnAfterDelete();
+            base.Delete();
         }
 
         internal static bool Restore()
@@ -280,7 +233,11 @@ namespace Server.Custom.Confictura.CloneOfflinePlayerCharacters
             }
 
             foreach (DoubleTombstone marker in Loaded)
-                marker.Schedule();
+            {
+                if (marker.m_Body != null)
+                    marker.m_Body.ManifestGhost();
+                HealingPlace.Track(marker.Subject);
+            }
             Loaded.Clear();
             return true;
         }

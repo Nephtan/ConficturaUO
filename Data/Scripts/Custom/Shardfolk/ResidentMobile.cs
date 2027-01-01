@@ -116,8 +116,9 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal bool RaiseAt(DoubleTombstone marker, Mobile helper, int range)
         {
-            if (m_MarkerAid || marker == null || Memorial != marker || marker.Patient(helper, range) != this ||
-                !DoubleTombstone.Fits(this, marker))
+            if (m_MarkerAid || marker == null || Memorial != marker ||
+                (marker.Patient(helper, range) != this && !ResurrectionTarget.CanAid(this, helper, range, null)) ||
+                !ResurrectionTarget.CanReturn(this, marker))
                 return false;
 
             m_MarkerAid = true;
@@ -136,10 +137,10 @@ namespace Server.Custom.Confictura.Shardfolk
             }
         }
 
-        // Moving invalidates aid aimed at the old site. It does not grant early
-        // access to direct resurrection. Only a real handoff clears the serial.
+        // Release the same death once, on completed revival or retirement.
         internal void ReleaseMemorial()
         {
+            HealingPlace.Release(this);
             DoubleTombstone stone = Memorial;
             Memorial = null;
             MemorialSerial = 0;
@@ -242,14 +243,13 @@ namespace Server.Custom.Confictura.Shardfolk
         {
             ResidentRecord profile = ResidentRegistry.ActiveProfile(this);
             if (m_Returning || !ResidentLoss.Eligible(this, profile) ||
-                (MemorialSerial != 0 && !m_StaffAid && (!m_MarkerAid || Memorial == null || !Memorial.Current)))
+                (MemorialSerial != 0 && (Memorial == null || !Memorial.Current)))
                 return;
 
             m_Returning = true;
             try
             {
-                base.Resurrect();
-                if (Alive)
+                if (ResurrectionTarget.Return(this, Memorial, ReturnFromDeath))
                 {
                     ResidentLoss.Returned(this, profile);
                     ResidentStats.Add(ResidentEvent.Revive);
@@ -259,6 +259,11 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 m_Returning = false;
             }
+        }
+
+        private void ReturnFromDeath()
+        {
+            base.Resurrect();
         }
 
         // A delayed hit can land after the controller or consent mode changes.

@@ -11,16 +11,12 @@ namespace Server.Custom.Confictura.Shardfolk
         protected override void OnLocationChange(Point3D oldLocation)
         {
             ResidentEconomy.Leave(this);
-            if (Memorial != null && Location != oldLocation)
-                Memorial.Delete();
             base.OnLocationChange(oldLocation);
         }
 
         protected override void OnMapChange(Map oldMap)
         {
             ResidentEconomy.Leave(this);
-            if (Memorial != null && Map != oldMap)
-                Memorial.Delete();
             base.OnMapChange(oldMap);
         }
 
