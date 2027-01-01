@@ -1,5 +1,7 @@
 """One synthetic town, two terms of office and a resident's bill after removal."""
+import copy
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import secrets
@@ -152,7 +154,15 @@ def summary(meta):
             assert str(b["hearing"]["hz"]) == hz
             for name in ("town","votes","bill","packs","terms"):
                 cut = one(i,name,"end")
-                assert cut == one(i,name,"saved") == one(i+1,name,"opening")
+                assert cut == one(i,name,"saved")
+                opened = one(i+1,name,"opening")
+                if name == "terms":
+                    # CanSetTerms requires the mayor on the keeper's map.
+                    # Mobile.Deserialize internalizes players until login.
+                    assert cut[6:] == (["False","True"] if i else ["True","False"])
+                    assert opened == cut[:6] + ["False","False"]
+                else:
+                    assert opened == cut
         else:
             assert not b.get("client") and not b.get("hearing") and not many(i,"in") and not many(i,"menu")
             assert b["councilImage"] == back["councilImage"] and "pair" not in b and "publication" not in b
@@ -179,8 +189,15 @@ def summary(meta):
     assert [r[3:] for r in many(1,"town","ConfirmLeaveCity")] == [newterm,remaining]
     assert one(2,"town","end") == remaining
     assert not many(0,"bank") and not many(2,"bank")
-    assert [r[2:] for r in many(1,"bank")] == [[str(i)]+["True"]*4 for i in (1,2)]
-    assert all(r[3:14] == opening for r in many(0,"bill"))
+    assert [r[2:] for r in many(1,"bank")] == [[str(i)]+["True"]*5 for i in (1,2)]
+    assert all(r[3:] == opening + ["1"] for r in many(0,"bill"))
+    payment = many(1, "bill")
+    split = next(i for i, r in enumerate(payment) if r[2] == "after1")
+    assert [r[2] for r in payment[split-1:split+1]] == ["before1", "after1"]
+    assert all(r[3:] == opening + ["1"] for r in payment[:split])
+    assert all(r[3:] == paid + ["1"] for r in payment[split:] + many(2,"bill"))
+    assert all(r[7:9] == ["250","2"] for i in (1,2) for r in many(i,"terms"))
+    assert all(r[9:] == ["False","False"] for r in many(2,"terms"))
     assert one(1,"bill","before1") == one(0,"bill","end")
     assert one(1,"bill","after1")[:11] == paid
     assert one(1,"bill","after1") == one(1,"bill","before2") == one(1,"bill","after2") == one(2,"bill","end")
@@ -188,8 +205,38 @@ def summary(meta):
                 visits=2, left=6, treasury=150037, coldFiles=66)
 
 
+def altered(data):
+    # Change one field at a time in memory. Never rewrite the retained evidence.
+    mutations = (
+        (1, "terms", "opening", 9, "True"), (2, "terms", "end", 8, "1"),
+        (1, "bank", "2", 7, "False"), (0, "votes", "VotingStone", 6, "1"),
+        (1, "town", "elected", 3, "1"), (1, "bill", "before1", 6, "36"),
+        (1, "bill", "after2", 11, "150074"), (2, "bill", "end", 13, "0"),
+        (0, "town", "RemoveMember", 6, "15"))
+    for i, key, tag, field, value in mutations:
+        changed = copy.deepcopy(data)
+        lines = changed["boots"][i]["voices"]
+        j = next(n for n, line in enumerate(lines) if line.split("\t")[0:3:2] == [key, tag])
+        row = lines[j].split("\t")
+        assert row[field] != value
+        row[field] = value
+        lines[j] = "\t".join(row)
+        try:
+            summary(changed)
+        except AssertionError:
+            continue
+        raise AssertionError((i, key, tag, field))
+    return len(mutations)
+
+
 if __name__ == "__main__":
     assert __debug__ and sys.argv[1:] == ["--closed"]
-    data = json.loads(gzip.decompress(RECEIPT.read_bytes()))
-    assert data["success"] and summary(data) == data["council"]
-    print(data["council"])
+    raw = gzip.decompress(RECEIPT.read_bytes())
+    assert hashlib.sha256(raw).hexdigest() == "0580d5331bfc674abd9ff5f9a9840cac5326562a6e8b74a604abd5393ac220b6"
+    data = json.loads(raw)
+    assert data["head"] == "e75f1b3aa786d49c7d56bce9c35714784c4c9a08"
+    assert not data["success"] and data["failure"] == "AssertionError" and "council" not in data
+    import check_machine
+    assert not check_machine.check(data)
+    print("Original assertion failed. Reconciled observation", summary(data))
+    print("Rejected mutations", altered(data))

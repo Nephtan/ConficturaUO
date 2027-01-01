@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T06:57:46Z",
-  "resume": "Preserve G35 or later. Keep the M4-220 archive and M4-221 through 223 scoped results. Cover remaining civic payments and office controls, companion combat and movement, event/operator paths and local service failure. No deployment.",
+  "updated": "2027-01-01T07:11:25Z",
+  "resume": "Preserve G35 or newer. Use M4-220 for the remaining roster interactions, dangerous road, event pressure, failure handling and operator closure. Bind the current paths to the checklist with QA and keep independent humans and provider scope separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -703,7 +703,8 @@
         "M4-213",
         "M4-214",
         "M4-215",
-        "M4-216"
+        "M4-216",
+        "M4-224"
       ]
     },
     {
@@ -1027,7 +1028,8 @@
         "M4-219",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-224"
       ]
     },
     {
@@ -1741,7 +1743,8 @@
         "M4-20",
         "M4-21",
         "M4-22",
-        "M4-214"
+        "M4-214",
+        "M4-224"
       ]
     },
     "economyAndHousing": {
@@ -1774,7 +1777,8 @@
         "HE2e",
         "M4-107",
         "M4-208",
-        "M4-214"
+        "M4-214",
+        "M4-224"
       ]
     },
     "economicAgency": {
@@ -2899,7 +2903,8 @@
         "M4-219",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-224"
       ]
     },
     "regressionSuites": {
@@ -2989,7 +2994,8 @@
         "M4-219",
         "M4-221",
         "M4-222",
-        "M4-223"
+        "M4-223",
+        "M4-224"
       ]
     },
     "scaleAndSoak": {
@@ -3658,7 +3664,8 @@
         "M4-217",
         "M4-220",
         "M4-221",
-        "M4-223"
+        "M4-223",
+        "M4-224"
       ]
     },
     "sourceFreeze": {
@@ -16891,6 +16898,16 @@
       "revision": "12e04cf8",
       "raw": "afa22715293aeb6dc03d1973be98e2a578e51459d9124932d1a346f02d08efb3",
       "hostPass": false,
+      "release": false
+    },
+    "M4-224": {
+      "utc": "2027-01-01T07:11:25Z",
+      "summary": "A former citizen paid the same city once",
+      "receipts": [
+        "lw464.json.gz"
+      ],
+      "revision": "e75f1b3aa786d49c7d56bce9c35714784c4c9a08",
+      "raw": "0580d5331bfc674abd9ff5f9a9840cac5326562a6e8b74a604abd5393ac220b6",
       "release": false
     }
   }
