@@ -40,9 +40,14 @@ def program(lab,args,meta):
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
     tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
     titles = args.probe=="Legacy" and args.world=="legacy" and args.label=="lw456"
-    updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455","lw458","lw460"))
-    build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
-    predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
+    updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455","lw458"))
+    if args.probe == "Voices" and args.label == "lw461":
+        build, predecessor = candidate_image.ROSTER, candidate_image.RECOVERY
+        need(meta["dataTree"] == build.tree == lab.git("rev-parse", "HEAD:Data"), "unregistered-roster")
+    elif updated:
+        build, predecessor = candidate_image.RECOVERY, candidate_image.SPEECH
+    else:
+        build, predecessor = candidate_image.SPEECH, candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)
     reference = check_candidate.evidence(432)
     if args.probe == "Voices" and args.label != "lw438":

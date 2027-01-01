@@ -3196,3 +3196,7 @@ The empty party visit stopped in the test setup before a service pulse. Native d
 ## 2027-01-01 06:21 UTC · M4-219 · Leader disconnect interrupted a four-member party
 
 lw460 reached both admissions, the paid lesson, contract extension and two orders. The guard order stopped in CompanionFormation.Approach after leader disconnect. Keep the failed run and filtered stack. No terminal shutdown or save credit. G35 remains separate.
+
+## 2027-01-01 06:32 UTC · M4-220 · Stop party checks safely on disconnect
+
+M4-205 threw on five prepared party scans. f5a2a437 stopped all five exceptions. A further directed disconnect still produced a follow request from a withdrawn seat. 02fa15b4 removed that request and preserved valid follow. Package and stock compile checked. Keep G35 and existing evidence intact. Next test the corrected party in ClassicUO.

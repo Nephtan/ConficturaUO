@@ -1,0 +1,38 @@
+{
+  "Original": {
+    "exit": 0,
+    "lines": [
+      "old 54e43a64122cca4688ecabd6602e40f04fe87c22 8e49f8d053e4ece139dfe5c26d956c33e9562e850dc8392cea9d81251caf8219",
+      "offline Scripts.dll 6770 files 50 warnings 0 errors",
+      "offline Read.exe 1 files 0 warnings 0 errors",
+      "offline Roster.exe 1 files 0 warnings 0 errors",
+      "guard invalidated=True roster before disposal pass=2",
+      "during invalidated=True roster before disposal pass=2",
+      "combat invalidated=True roster before disposal pass=2",
+      "arrival invalidated=True roster before disposal pass=2",
+      "valid follow=1 extra after disconnect=1 roster=0 left=1",
+      "yield invalidated=True roster=2 left=1",
+      "gate Compatibility drift: as expected",
+      "gate The compatibility register still contains Unknown as expected",
+      "gate current as expected"
+    ]
+  },
+  "Fixed": {
+    "exit": 0,
+    "lines": [
+      "fixed 02fa15b47139611cee7b8307c40b00960ac4f925 1205e285f0ebb8b8693f2ca88d33ea32c036a65fb965d11db7804b0e1d80fda8",
+      "offline Scripts.dll 6770 files 50 warnings 0 errors",
+      "offline Read.exe 1 files 0 warnings 0 errors",
+      "offline Roster.exe 1 files 0 warnings 0 errors",
+      "guard invalidated=False roster before disposal pass=4",
+      "during invalidated=False roster before disposal pass=2",
+      "combat invalidated=False roster before disposal pass=2",
+      "arrival invalidated=False roster before disposal pass=2",
+      "valid follow=1 extra after disconnect=0 roster=0 left=1",
+      "yield invalidated=False roster=2 left=1",
+      "gate Compatibility drift: as expected",
+      "gate The compatibility register still contains Unknown as expected",
+      "gate current as expected"
+    ]
+  }
+}

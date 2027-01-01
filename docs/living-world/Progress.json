@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T06:21:42Z",
-  "resume": "Correct the roster change during companion checks and revalidate the night visit. Preserve G35.",
+  "updated": "2027-01-01T06:32:07Z",
+  "resume": "Run the corrected mixed party and return check from a sterile world. Preserve G35. Follow with civic, operator and integrated gaps.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -118,7 +118,8 @@
         "M4-207",
         "M4-209",
         "M4-210",
-        "M4-211"
+        "M4-211",
+        "M4-220"
       ]
     },
     {
@@ -161,7 +162,8 @@
         "M4-197",
         "M4-205",
         "M4-208",
-        "M4-217"
+        "M4-217",
+        "M4-220"
       ]
     },
     {
@@ -851,7 +853,8 @@
         "M4-210",
         "M4-211",
         "M4-218",
-        "M4-219"
+        "M4-219",
+        "M4-220"
       ]
     },
     {
@@ -882,7 +885,8 @@
         "M3-12",
         "M4-103",
         "M4-104",
-        "M4-219"
+        "M4-219",
+        "M4-220"
       ]
     },
     {
@@ -1318,7 +1322,8 @@
         "M4-205",
         "M4-206",
         "M4-207",
-        "M4-211"
+        "M4-211",
+        "M4-220"
       ]
     },
     "projectTruth": {
@@ -1351,7 +1356,8 @@
         "M4-195",
         "M4-197",
         "M4-205",
-        "M4-208"
+        "M4-208",
+        "M4-220"
       ]
     },
     "upstreamParity": {
@@ -2713,7 +2719,8 @@
         "M4-210",
         "M4-211",
         "M4-218",
-        "M4-219"
+        "M4-219",
+        "M4-220"
       ]
     },
     "allHenchmen": {
@@ -2726,7 +2733,8 @@
         "M4-15",
         "M4-16",
         "M4-17",
-        "M4-219"
+        "M4-219",
+        "M4-220"
       ]
     },
     "realParties": {
@@ -2758,7 +2766,8 @@
         "M4-79",
         "M4-103",
         "M4-104",
-        "M4-219"
+        "M4-219",
+        "M4-220"
       ]
     },
     "cloudflareFreeLive": {
@@ -3623,7 +3632,8 @@
         "M4-212",
         "M4-215",
         "M4-216",
-        "M4-217"
+        "M4-217",
+        "M4-220"
       ]
     },
     "sourceFreeze": {
@@ -3635,7 +3645,8 @@
         "M4-185",
         "M4-211",
         "M4-212",
-        "M4-217"
+        "M4-217",
+        "M4-220"
       ]
     }
   },
@@ -16809,6 +16820,20 @@
       "revision": "ee72dab0e21b58013fb9fbcb90ae9ef46da0c772",
       "raw": "1230fdb2fae03e094b3dc5a71f7676da86249d80f64d0a348c2594b5e1e903ce",
       "success": false,
+      "release": false
+    },
+    "M4-220": {
+      "utc": "2027-01-01T06:32:07Z",
+      "summary": "Stop party checks safely on disconnect",
+      "receipts": [
+        "m4-220-x64.json",
+        "m4-220-stock.json",
+        "m4-220-controls.json"
+      ],
+      "revision": "02fa15b47139611cee7b8307c40b00960ac4f925",
+      "archive": "dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203",
+      "data": "4f758c37342e9c32b816fc99336ea14c6004fc9d",
+      "prior": "M4-205",
       "release": false
     }
   }

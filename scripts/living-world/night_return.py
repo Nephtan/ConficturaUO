@@ -13,9 +13,9 @@ import matched
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw460"
-TREE = candidate_image.RECOVERY.tree
-REGISTRY = "7615ed43508d17e402cd202608696cfd0a83062359ef0fe26f757dfe61bdddf0"
+LABEL = "lw461"
+TREE = candidate_image.ROSTER.tree
+REGISTRY = "c13336ed15e9417df7501a62793e7d7028eb0392ef4e0bb91bddefe709cbf41a"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "night_return.py",
@@ -29,7 +29,7 @@ def lock(lab):
 
 
 def prepare(lab, meta, env):
-    lab.require(meta["dataTree"] == TREE and meta["candidate"] == candidate_image.RECOVERY.archive
+    lab.require(meta["dataTree"] == TREE and meta["candidate"] == candidate_image.ROSTER.archive
                 and meta["exe"] == candidate_image.SHA and env["LW_LOCKED"] == env["LW_STERILE"] == "1"
                 and meta["args"]["label"] == LABEL and meta["args"]["cold"] and env["LW_WRITER"] == "1"
                 and not (lab.stage/"Saves").exists() and not (lab.stage/"ShardfolkState").exists()
@@ -231,7 +231,7 @@ def summary(meta):
     import check_machine
     assert __debug__ and meta["args"]["label"] == label and meta["args"]["world"] == "empty"
     assert meta["args"]["arch"] == "x64" and meta["args"]["cold"] and meta["args"]["periods"] == 2
-    assert meta["candidate"] == candidate_image.RECOVERY.archive and meta["exe"] == candidate_image.SHA
+    assert meta["candidate"] == candidate_image.ROSTER.archive and meta["exe"] == candidate_image.SHA
     assert meta["dataTree"] == TREE and meta["registryProof"]["inputs"] == REGISTRY
     assert set(meta["voiceInputs"]) == set(INPUTS) and meta["runner"] == meta["voiceInputs"]["lab.py"]
     assert meta["probes"]["Voices"] == meta["voiceInputs"]["NightReturn.cs.txt"]

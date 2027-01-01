@@ -75,9 +75,9 @@ def run(build=image.SPEECH):
 
 
 if __name__=="__main__":
-    if not __debug__ or sys.argv[1:2] not in (["--inputs"],["--compile"]) or sys.argv[2:] not in ([],["--recovery"]):
-        raise SystemExit("--inputs or --compile followed by optional --recovery")
-    build = image.RECOVERY if sys.argv[2:] else image.SPEECH
+    if not __debug__ or sys.argv[1:2] not in (["--inputs"],["--compile"]) or sys.argv[2:] not in ([],["--recovery"],["--roster"]):
+        raise SystemExit("--inputs or --compile followed by optional --recovery or --roster")
+    build = {"--roster":image.ROSTER, "--recovery":image.RECOVERY}.get(sys.argv[2] if sys.argv[2:] else "",image.SPEECH)
     if sys.argv[1]=="--inputs":
         print("Inputs only",len(inputs(build)))
     else:

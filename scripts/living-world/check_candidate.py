@@ -67,7 +67,7 @@ def catalogue(blob):
     return hashes, uses
 
 
-def analyze(files, data, *, replaced=108):
+def analyze(files, data, *, replaced=108, retired_timer=False):
     rows, uses = catalogue(data)
     previous, formerly = catalogue(git("show", BEFORE+":"+CSV))
     hashes = {path:sha256(canonical(blob).encode("utf-8")).hexdigest().upper()
@@ -77,11 +77,11 @@ def analyze(files, data, *, replaced=108):
     found = {p.relative_to(ROOT).as_posix() for p in (ROOT/"Data/Scripts").rglob("*.cs")
              if not {"bin","obj"}.intersection(part.lower() for part in p.relative_to(ROOT).parts)}
     assert set(rows) == found
-    assert len(uses) == 9869 and len(formerly) == 9857
+    assert len(uses) == (9868 if retired_timer else 9869) and len(formerly) == 9857
     assert not previous.keys()-rows.keys() and len(rows)-len(previous) == 9
     assert sum(hashes[k]!=v for k,v in previous.items()) == replaced
     assert not any(formerly[k]!=uses[k] for k in uses.keys() & formerly.keys())
-    assert len(uses.keys()-formerly.keys()) == 15 and len(formerly.keys()-uses.keys()) == 3
+    assert len(uses.keys()-formerly.keys()) == (14 if retired_timer else 15) and len(formerly.keys()-uses.keys()) == 3
     blocked = lambda x: {k for k,v in x.items() if v == "BlockedInCombat"}
     assert len(blocked(uses))==6 and blocked(uses)==blocked(formerly)
     print("register", len(hashes), "paths", len(uses), "rows", dict(Counter(uses.values())))
@@ -160,7 +160,7 @@ public static class ReadCompatibility
 """
 
 
-def component(files, linked, csv_bytes, *, hearing=False):
+def component(files, linked, csv_bytes, *, hearing=False, roster=None):
     # Build only the stock script library and a reader entry point. No Core.Main, Initialize or world.
     compiler = Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework/v4.0.30319/csc.exe"
     base = ROOT/"output"
@@ -188,8 +188,13 @@ def component(files, linked, csv_bytes, *, hearing=False):
         sources = sorted(name for name in files if name.startswith("Data/Scripts/") and name.endswith(".cs"))
         tasks = [("Scripts.dll", sources, ["/target:library", "/define:Framework_2_0"], refs),
                  ("Read.exe", ["Read.cs"], ["/target:exe"], refs+["Scripts.dll"])]
-        if hearing:
+        if hearing or roster:
             (stage/"Data/System/CFG/body.cfg").write_bytes(git("show","HEAD:Data/System/CFG/body.cfg"))
+        if roster:
+            assert roster in ("old","fixed") and not hearing
+            (stage/"Roster.cs").write_bytes((lab.here/"CheckRoster.cs.txt").read_bytes())
+            tasks.append(("Roster.exe", ["Roster.cs"], ["/target:exe"], refs+["Scripts.dll"]))
+        if hearing:
             (stage/"Hearing.cs").write_bytes((lab.here/"CheckHearing.cs.txt").read_bytes())
             tasks.append(("Hearing.exe", ["Hearing.cs"], ["/target:exe"], refs+["Scripts.dll"]))
         for target, source, options, libraries in tasks:
@@ -204,8 +209,9 @@ def component(files, linked, csv_bytes, *, hearing=False):
                   log.count("error CS"), "errors", flush=True)
             if result.returncode:
                 raise ValueError([x[:150] for x in log.splitlines() if "error CS" in x][:3])
-        if hearing:
-            result = subprocess.run([str(stage/"Hearing.exe")], cwd=stage, env=env,
+        if hearing or roster:
+            command = [str(stage/"Roster.exe"),roster] if roster else [str(stage/"Hearing.exe")]
+            result = subprocess.run(command, cwd=stage, env=env,
                         creationflags=subprocess.CREATE_NO_WINDOW, capture_output=True, timeout=30)
             print(result.stdout.decode("utf-8","replace").strip(),flush=True)
             assert result.returncode == 0, result.stderr.decode("utf-8","replace")[:1200]

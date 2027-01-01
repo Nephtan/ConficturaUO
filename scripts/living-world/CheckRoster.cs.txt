@@ -1,0 +1,371 @@
+// No network traffic or world. A closed socket is waiting for the next native disposal pass.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Net.Sockets;
+using System.Runtime.Serialization;
+using Server;
+using Server.Accounting;
+using Server.Engines.PartySystem;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+
+internal static class CheckRoster
+{
+    private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
+    private static readonly Type Seats = typeof(ResidentRegistry).Assembly.GetType("Server.Custom.Confictura.Shardfolk.CompanionParty", true);
+    private static readonly Type Formation = Seats.Assembly.GetType(Seats.Namespace + ".CompanionFormation", true);
+    private static readonly Map Inn = new Map(1, 1, 1, 256, 256, 0, "Inn", MapRules.None);
+    private static Socket Open;
+    private static int Left;
+    private static int Id;
+
+    // Also exercise the smaller window between the initial owner check and the guide check.
+    private sealed class Delayed : CharacterClone
+    {
+        public Delayed(Serial serial) : base(serial) { }
+        public NetState Closing, Seeing;
+        public override bool CanSee(Mobile m)
+        {
+            if (Seeing != null)
+            {
+                Set<NetState>(Seeing, "m_Socket", null);
+                Seeing = null;
+            }
+            return base.CanSee(m);
+        }
+
+        public override bool Alive
+        {
+            get
+            {
+                if (Closing != null)
+                {
+                    Set<NetState>(Closing, "m_Socket", null);
+                    Closing = null;
+                }
+                return base.Alive;
+            }
+        }
+    }
+
+    private sealed class Client : NetState
+    {
+        public Client() : base(null, null) { }
+        public override void Send(Packet p) { p.OnSend(); }
+    }
+
+    // Keep native NetState cleanup and Party's Disconnected subscriber. These parties
+    // have no world, so stabling and actual logout are left to the connected visit.
+    private sealed class Guest : PlayerMobile
+    {
+        public override void OnDisconnected() { ++Left; }
+        public override TimeSpan GetLogoutDelay() { return TimeSpan.FromHours(1); }
+        public override void OnNetStateChanged() { }
+    }
+
+    private static T Blank<T>() { return (T)FormatterServices.GetUninitializedObject(typeof(T)); }
+
+    private static void Set<T>(T owner, string name, object value)
+    {
+        typeof(T).GetField(name, Fields).SetValue(owner, value);
+    }
+
+    private static T Body<T>() where T : Mobile
+    {
+        T m = Blank<T>();
+        Set<Mobile>(m, "m_Body", (Body)400);
+        Set<Mobile>(m, "m_Serial", (Serial)(++Id));
+        Set<Mobile>(m, "m_Items", new List<Item>());
+        Set<Mobile>(m, "m_Aggressors", new List<AggressorInfo>());
+        Set<Mobile>(m, "m_Aggressed", new List<AggressorInfo>());
+        Set<Mobile>(m, "m_CreationTime", DateTime.UtcNow);
+        if (m is PlayerMobile)
+            Set<PlayerMobile>((PlayerMobile)(Mobile)m, "m_VisList", new List<Mobile>());
+        Set<Mobile>(m, "m_Location", new Point3D(100,100,0));
+        Set<Mobile>(m, "m_Map", Inn);
+        Set<Mobile>(m, "m_Region", Inn.DefaultRegion);
+        Set<Mobile>(m, "m_Name", "Witness");
+        if (m is BaseCreature)
+            ((BaseCreature)(Mobile)m).RangePerception = 12;
+        return m;
+    }
+
+    private static Guest Visitor()
+    {
+        Guest m = Body<Guest>();
+        Set<Mobile>(m, "m_Player", true);
+        m.Account = Blank<Account>();
+        Client c = Blank<Client>();
+        c.Account = m.Account;
+        Set<NetState>(c, "m_Trades", Activator.CreateInstance(typeof(NetState).GetField("m_Trades", Fields).FieldType));
+        Set<NetState>(c, "m_Running", true);
+        Set<NetState>(c, "m_Socket", Open);
+        Set<NetState>(c, "m_Mobile", m);
+        Set<Mobile>(m, "m_NetState", c);
+        ((IDictionary)typeof(ResidentRegistry).GetField("Present", Fields).GetValue(null)).Add(m, c);
+        Require(ResidentRegistry.IsHumanOnline(m), "online");
+        return m;
+    }
+
+    private static void Require(bool ok, string why)
+    {
+        if (!ok)
+            throw new InvalidOperationException(why);
+    }
+
+    private static object Join(Party group, Mobile m, Mobile owner)
+    {
+        m.Party = group;
+        group.Members.Add(new PartyMemberInfo(m));
+        if (owner == null)
+            return null;
+        object seat = FormatterServices.GetUninitializedObject(Seats);
+        Seats.GetField("m_Body", Fields).SetValue(seat, m);
+        Seats.GetField("m_Owner", Fields).SetValue(seat, owner);
+        Seats.GetField("m_Leader", Fields).SetValue(seat, group.Leader);
+        Seats.GetField("m_Group", Fields).SetValue(seat, group);
+        Seats.GetField("m_Joined", Fields).SetValue(seat, true);
+        ((IDictionary)Seats.GetField("Seats", Fields).GetValue(null)).Add(m, seat);
+        Seats.GetField("m_View", Fields).SetValue(null, null);
+        return seat;
+    }
+
+    private static HenchmanFighter Deploy(Guest holder)
+    {
+        HenchmanFighter hire = Body<HenchmanFighter>();
+        Set<BaseCreature>(hire, "m_bControlled", true);
+        Set<BaseCreature>(hire, "m_ControlMaster", holder);
+        Set<BaseCreature>(hire, "m_ControlOrder", OrderType.Guard);
+        holder.AllFollowers.Add(hire);
+        Backpack pack = Blank<Backpack>();
+        Set<Item>(pack, "m_Parent", holder);
+        Set<Item>(pack, "m_Layer", Layer.Backpack);
+        holder.Items.Add(pack);
+        HenchmanFighterItem item = Blank<HenchmanFighterItem>();
+        item.HenchSerial = (int)hire.Serial;
+        Set<Item>(item, "m_Parent", pack);
+        Set<BaseCreature>(hire, "CompanionToken", item);
+        Require((bool)Formation.GetMethod("Traveling", Fields).Invoke(null, new object[] { hire, holder }), "guard");
+        return hire;
+    }
+
+    private static ResidentMobile Host()
+    {
+        ResidentMobile host = Body<ResidentMobile>();
+        string key = Guid.NewGuid().ToString("N");
+        Set<ResidentMobile>(host, "m_Profile", key);
+        ResidentRecord record = new ResidentRecord();
+        record.Id = key;
+        record.Serial = (int)host.Serial;
+        World.AddMobile(host);
+        ((IDictionary)typeof(ResidentRegistry).GetField("Bodies", Fields).GetValue(null)).Add(record.Serial, record);
+        Require(ResidentRegistry.IsResident(host), "host");
+        Seats.Assembly.GetType(Seats.Namespace + ".DailyLife", true).GetField("Awake", Fields).SetValue(null,true);
+        Type locality = Seats.Assembly.GetType(Seats.Namespace + ".Locality", true);
+        object capacity = FormatterServices.GetUninitializedObject(locality);
+        locality.GetField("Decisions", Fields).SetValue(capacity, 1);
+        locality.GetField("Silent", Fields).SetValue(null, capacity);
+        return host;
+    }
+
+    // Disconnect after the inward tile has been chosen but before the other
+    // resident's movement authority is checked. No map files or real movement.
+    private sealed class Walk : Server.Movement.IMovementImpl
+    {
+        public NetState Closing;
+
+        public bool CheckMovement(Mobile m, Direction d, out int z)
+        {
+            throw new InvalidOperationException("unexpected walk");
+        }
+
+        public bool CheckMovement(Mobile m, Map map, Point3D loc, Direction d, out int z)
+        {
+            Require(map == Inn && d == Direction.East && Closing != null, "preview");
+            Set<NetState>(Closing, "m_Socket", null);
+            Closing = null;
+            z = 0;
+            return true;
+        }
+    }
+
+    private static object ResidentSeat(Party group, ResidentMobile actor)
+    {
+        ResidentRecord record = (ResidentRecord)typeof(ResidentRegistry).GetMethod("ActiveProfile", Fields).Invoke(null, new object[] { actor });
+        record.Controller = (int)group.Leader.Serial;
+        record.Intent = "Party";
+        object seat = Join(group, actor, group.Leader);
+        Seats.GetField("m_Profile",Fields).SetValue(seat,record);
+        return seat;
+    }
+
+    private static void Yield(bool old)
+    {
+        int prior = Left;
+        Guest leader = Visitor(), holder = Visitor();
+        Party group = new Party(leader);
+        leader.Party = group;
+        Join(group, holder, null);
+        ResidentMobile behind = Host(), ahead = Host();
+        Set<Mobile>(behind,"m_Location", new Point3D(97, 100, 0));
+        Set<Mobile>(ahead,"m_Location", new Point3D(98, 100, 0));
+        object request = ResidentSeat(group, behind);
+        object recipient = ResidentSeat(group, ahead);
+        TileMatrix map = Blank<TileMatrix>();
+        Set<TileMatrix>(map,"m_InvalidLandBlock",new LandTile[64]);
+        Set<Map>(Inn,"m_Tiles",map);
+        Walk preview = new Walk { Closing = leader.NetState };
+        Server.Movement.Movement.Impl = preview;
+        bool failed = false;
+        try
+        {
+            Seats.GetMethod("AskForRoom", Fields).Invoke(request, new object[] { behind });
+        }
+        catch (TargetInvocationException ex)
+        {
+            Exception e = ex.InnerException;
+            if (!old || !(e is InvalidOperationException) || !e.StackTrace.Contains("MoveNext") ||
+                !e.StackTrace.Contains("CompanionParty.AskForRoom"))
+                throw;
+            failed = true;
+        }
+        Console.WriteLine("yield invalidated={0} roster={1} left={2}",failed,group.Count,Left-prior);
+        Require(old == failed && preview.Closing == null && Left == prior + 1 && group.Count == 2 &&
+            (DateTime)Seats.GetField("m_RoomUntil",Fields).GetValue(recipient)==DateTime.MinValue, "yield");
+    }
+
+    private static void Test(bool old, string action)
+    {
+        Guest leader = Visitor(), holder = Visitor();
+        Party group = new Party(leader);
+        leader.Party = group;
+        Delayed copy = Body<Delayed>();
+        Guest employer = action == "during" ? leader : holder;
+        HenchmanFighter hire = Deploy(employer);
+        object seat = Join(group, copy, leader);
+        Join(group, holder, null);
+        Join(group, hire, employer);
+        int prior = Left;
+        bool attack = action == "combat";
+        if (employer == leader)
+            copy.Closing = leader.NetState;
+        else
+            Set<NetState>(leader.NetState, "m_Socket", null);
+        bool failed = false;
+        try
+        {
+            if (action == "arrival")
+            {
+                Type memory = Seats.Assembly.GetType(Seats.Namespace + ".Acquaintance", true);
+                memory.GetMethod("Arrival", Fields).Invoke(null, new object[] { Host(), holder });
+            }
+            else if (attack)
+            {
+                FieldInfo hits = Seats.GetField("m_PartyHits", Fields);
+                hits.SetValue(seat, Activator.CreateInstance(hits.FieldType));
+                Require(!(bool)Seats.GetMethod("JoinedFight", Fields).Invoke(seat, new object[] { hire }), "stale attack");
+            }
+            else
+            {
+                object[] args = { null, hire, employer, false };
+                bool handled = (bool)Formation.GetMethod("Approach", Fields).Invoke(null, args);
+                Require(handled == (employer == leader) && !(bool)args[3], "stale formation");
+            }
+        }
+        catch (TargetInvocationException ex)
+        {
+            Exception e = ex.InnerException;
+            if (!old || !(e is InvalidOperationException) || !e.StackTrace.Contains("MoveNext") ||
+                !e.StackTrace.Contains(attack ? "CompanionParty.JoinedFight" : action == "arrival" ?
+                    "Acquaintance.Arrival" : "CompanionFormation.Approach"))
+                throw;
+            failed = true;
+        }
+        Require(failed == old, "reproduction");
+        Console.WriteLine("{0} invalidated={1} roster before disposal pass={2}", action, failed, group.Count);
+        Require(group.Count == (action == "guard" && !old ? 4 : 2), "phase");
+        Require(leader.NetState == null && Left == prior + 1 && group.Count == 2 &&
+            group.Contains(leader) && group.Contains(holder) && hire.Party == null && copy.Party == null &&
+            hire.ControlMaster == employer && employer.AllFollowers.Contains(hire), "cleanup");
+    }
+
+    private sealed class Observer : MeleeAI
+    {
+        public Observer() : base(null) { }
+        public int Follow;
+
+        public override bool WalkMobileRange(Mobile m, int steps, bool run, int low, int high)
+        {
+            ++Follow;
+            return false;
+        }
+    }
+
+    private static void Recall(bool before)
+    {
+        int prior = Left;
+        Guest leader = Visitor(), original = Body<Guest>();
+        Set<Mobile>(original, "m_Player", true);
+        Set<Mobile>(original, "m_Map", Map.Internal);
+        original.Account = Blank<Account>();
+        Set<Account>((Account)original.Account, "m_Mobiles", new Mobile[] { original });
+        original.LogoutMap = Inn;
+        original.LogoutLocation = leader.Location;
+        Delayed copy = Body<Delayed>();
+        copy.Original = original;
+        Observer ai = Blank<Observer>();
+        Set<BaseCreature>(copy, "m_AI", ai);
+        Party group = new Party(leader);
+        leader.Party = group;
+        object seat = Join(group, copy, leader);
+        Seats.GetField("m_Original",Fields).SetValue(seat,original);
+        Require((bool)Seats.GetMethod("Bound", Fields).Invoke(seat, null), "active");
+        MethodInfo travel = Seats.GetMethod("TravelTogether", Fields);
+        // Native follow is expected on an ordinary formation refusal.
+        FieldInfo heels = Seats.Assembly.GetType("Server.Misc.MyServerSettings", true).GetField("S_FriendsAvoidHeels", Fields);
+        heels.SetValue(null, true);
+        travel.Invoke(null, new object[] { copy, ai });
+        Require(ai.Follow == 1 && group.Count == 2, "connected follow");
+        heels.SetValue(null, false);
+        copy.Seeing = leader.NetState;
+        travel.Invoke(null, new object[] { copy, ai });
+        Console.WriteLine("valid follow=1 extra after disconnect={0} roster={1} left={2}",ai.Follow-1,group.Count,Left-prior);
+        Require(ai.Follow == (before ? 2 : 1) && copy.Seeing == null && group.Count == 0 &&
+            leader.Party == null && copy.Party == null && Left == prior+1, "stale follow");
+    }
+
+    public static int Main(string[] args)
+    {
+        try
+        {
+            Require(args.Length == 1 && (args[0] == "old" || args[0] == "fixed"), "mode");
+            Core.Assembly = Assembly.GetEntryAssembly();
+            Map.Maps[1] = Inn;
+            Map.Maps[127] = new Map(127, 127, 127, 16, 16, 0, "Internal", MapRules.Internal);
+            typeof(World).GetField("m_Mobiles", Fields).SetValue(null, new Dictionary<Serial, Mobile>());
+            Seats.Assembly.GetType("Server.Misc.MyServerSettings", true).GetField("S_FriendsAvoidHeels", Fields).SetValue(null, false);
+            typeof(ResidentRegistry).GetField("State", Fields).SetValue(null, Blank<ResidentState>());
+            typeof(ResidentRegistry).GetField("m_Bound", Fields).SetValue(null, true);
+            EventSink.Disconnected += (DisconnectedEventHandler)Delegate.CreateDelegate(
+                typeof(DisconnectedEventHandler), typeof(Party).GetMethod("EventSink_Disconnected", Fields));
+            using (Open = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp))
+            {
+                foreach (string action in new string[] { "guard", "during", "combat", "arrival" })
+                    Test(args[0] == "old", action);
+                Recall(args[0] == "old");
+                Yield(args[0] == "old");
+            }
+            return 0;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return 1;
+        }
+    }
+}
