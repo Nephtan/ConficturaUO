@@ -31,6 +31,10 @@ def program(lab,args,meta):
         voice_offer = lab.speech_driver(args)
         need(args.world=="empty" and meta["dataTree"]==voice_offer.TREE and args.label==voice_offer.LABEL,
              "unregistered-visit")
+    elif args.probe == "GraveBridge":
+        import grave_bridge
+        need(args.world=="empty" and meta["dataTree"] in grave_bridge.PINS and args.label==grave_bridge.ARGS[0],
+             "unregistered-upgrade")
     elif meta["dataTree"] == LOCAL_TREE:
         changed = lab.git("diff", "--name-only", candidate_image.SPEECH.commit, "HEAD", "--", "Data").splitlines()
         need(args.probe=="Onward" and args.world=="continuing" and set(changed)==CHANGES,

@@ -334,7 +334,7 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "PageImage":
         import page_image
         page_image.bind(sys.modules[__name__], meta)
-    released = args.probe in ("Onward","Voices") or (args.probe == "EstateBridge" and args.label=="lw436" and not native_control)
+    released = args.probe in ("Onward","Voices","GraveBridge") or (args.probe == "EstateBridge" and args.label=="lw436" and not native_control)
     if released:
         import onward
         onward.program(sys.modules[__name__], args, meta)
@@ -345,8 +345,8 @@ def prepare(meta, args, predecessor=None):
     settings.observe(sys.modules[__name__], meta)
     if args.drain:
         install(meta, "Drain")
-    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("KitBridge", "ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit")))
-    measure = (args.probe in ("PageImage", "KitBridge", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
+    env["LW_LOCKED"] = str(int(args.slots or args.probe in ("KitBridge", "ContractSave", "StableReturn", "EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit")))
+    measure = (args.probe in ("PageImage", "KitBridge", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry", "CounterOrders", "Openings", "Supplies", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge")
                or args.visit_supplies or viewer_once(args) or getattr(args, "visit_hire", False)
                or (args.probe in ("EstateBridge", "QuestBridge") and not native_control)
                or args.trade_audit or "nativeGate" in meta)
@@ -426,6 +426,9 @@ def prepare(meta, args, predecessor=None):
     if args.probe == "RaceBodies":
         import race_bodies
         race_bodies.install(sys.modules[__name__], meta)
+    if args.probe == "GraveBridge":
+        import grave_bridge
+        grave_bridge.install(sys.modules[__name__], meta)
     if args.probe == "GhostRoad":
         import ghost_road
         ghost_road.install(sys.modules[__name__], meta)
@@ -700,6 +703,8 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == return_walk.REGISTRY, "Changed return_walk sources")
     if args.probe == "RaceBodies":
         require(meta["registryProof"]["inputs"] == race_bodies.INPUT, "Changed race inputs")
+    if args.probe == "GraveBridge":
+        require(meta["registryProof"]["inputs"] == grave_bridge.PINS[meta["dataTree"]], "Upgrade inputs")
     if args.probe == "GhostRoad":
         require(meta["registryProof"]["inputs"] == ghost_road.INPUT, "Changed recovery inputs")
     if args.probe == "DoubleStock":
@@ -835,7 +840,7 @@ def viewer_once(args):
 def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
     file = folder / "counts.tsv"
     rows = []
-    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
+    dual_cadence = meta["args"]["probe"] in ("Reservations", "Cadence", "Districts", "Terrain", "CounterSale", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge",
                                           "VendorCensus", "CatalogPair", "Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry") or any(
         meta["args"].get(k) for k in ("ladder", "continuity", "request_gate", "visit_supplies", "visit_tailor",
                                     "visit_display", "visit_plots", "visit_hire", "visit_music", "visit_doubles", "visit_aid", "visit_stations", "visit_saves", "visit_desk", "visit_watch"))
@@ -859,7 +864,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         voices = meta["args"]["probe"] == "Voices"
         linked = meta["args"].get("visit_aid") == "linked"
         fair = linked or meta["args"].get("visit_aid") == "fair"
-        if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit"):
+        if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit"):
             count = int(safe(folder / "locked.tsv").read_text())
             if wave:
                 require(count == 1490, "Unexpected visitor control roster")
@@ -873,7 +878,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
                 require(count == 5, "Unexpected pending contract count")
             if meta["args"]["probe"] == "RaceBodies":
                 require(count == 175, "Expected the synthetic race cohort")
-            if meta["args"]["probe"] == "GhostRoad":
+            if meta["args"]["probe"] in ("GhostRoad","GraveBridge"):
                 require(count == 2, "Unexpected recovery slot count")
             if meta["args"]["probe"] in ("EstateBridge", "QuestBridge", "DoubleStock", "MarkerFit"):
                 require(count == 2, "Unexpected estate slot count")
@@ -919,7 +924,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
         lines = stamped[1] if stamped is not None else queues.read_text().splitlines()
         counters = [list(map(int, x.split("\t"))) for x in lines]
         event["queues"] = counters
-        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge")
+        every = (stamped is not None or "umbra" in meta or meta["args"]["probe"] in ("Openings", "Supplies", "ToolCarry", "ToolReturn", "SmithCarry", "RoleStudy", "RetreatTown", "LootTown", "StableReturn", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge")
                  or meta["args"].get("visit_supplies") or meta["args"].get("visit_tailor")
                  or meta["args"].get("visit_display") or meta["args"].get("visit_plots")
                  or meta["args"].get("visit_hire") or meta["args"].get("visit_music") or meta["args"].get("visit_stations")
@@ -1094,6 +1099,10 @@ def launch(meta, args, env, index, write):
         import write_edge
         require(index in (0, 1, 2, 90, 91) and write == (index < 2) and seconds == 8,
                 "Unexpected fault sequence")
+    if args.probe == "GraveBridge":
+        import grave_bridge
+        require(index in range(3) and write==(index<2) and (meta["source"]==grave_bridge.OLD)==(index==0),
+                "Unexpected recovery boot")
     if args.probe == "KitBridge":
         import kit_bridge
         require(index in range(4) and write == (index < 3) and
@@ -1353,6 +1362,9 @@ def launch(meta, args, env, index, write):
             if args.probe == "GhostRoad":
                 import ghost_road
                 ghost_road.collect(sys.modules[__name__], event, folder)
+            if args.probe == "GraveBridge":
+                import grave_bridge
+                grave_bridge.collect(sys.modules[__name__], event, folder)
             if args.probe == "DoubleStock":
                 double_stock.collect(sys.modules[__name__], event, folder, args.label)
             if args.probe == "MarkerFit":
@@ -2100,7 +2112,7 @@ def main():
                                              "Regeneration", "Visit", "Census", "Leases", "Passing", "Practice", "Reservations",
                                              "Cadence", "Contracts", "ContractSave", "StableReturn", "Districts", "Terrain", "CounterSale",
                                              "VendorCensus", "CatalogCases", "CatalogPair", "IronSave", "PaidCarry", "ToolCarry", "ToolReturn", "SmithCarry",
-                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge"])
+                                             "PriceCases", "PilotCases", "OrderCases", "ServiceCases", "CounterOrders", "Supplies", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge"])
     parser.add_argument("--layout", choices=["paused", "distributed", "town", "control"])
     parser.add_argument("--people", type=int, default=0)
     parser.add_argument("--roster", choices=["timber", "mixed"])
@@ -2563,6 +2575,9 @@ def main():
     elif args.probe == "GhostRoad":
         import ghost_road
         ghost_road.lock(sys.modules[__name__])
+    elif args.probe == "GraveBridge":
+        import grave_bridge
+        grave_bridge.lock(sys.modules[__name__])
     elif args.probe == "DoubleStock":
         import double_stock
         double_stock.lock(sys.modules[__name__])
@@ -2607,7 +2622,7 @@ def main():
                 boots=[], success=False)
     with exclusive(full=args.probe == "Wave") as used:
         meta["otherMiB"] = round(used/MiB, 1)
-        if (args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
+        if (args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or
                 getattr(args, "visit_hire", False) or getattr(args, "visit_music", False) or getattr(args, "visit_stations", False) or
                 getattr(args, "visit_doubles", False) or getattr(args, "visit_aid", False) or
                 getattr(args, "visit_saves", False) or getattr(args, "visit_watch", False) or getattr(args, "visit_desk", False) or
@@ -2623,6 +2638,8 @@ def main():
                 save_town.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "LoopTown":
                 loop_town.series(sys.modules[__name__], args, meta, used)
+            elif args.probe == "GraveBridge":
+                grave_bridge.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "KitBridge":
                 kit_bridge.series(sys.modules[__name__], args, meta, used)
             elif args.probe == "EstateBridge":
@@ -2656,7 +2673,7 @@ def main():
                 require(meta.get("saveSeriesClosed"), "Incomplete save series")
             elif args.probe == "LoopTown":
                 require(meta.get("loopClosed"), "Incomplete loop comparison")
-            elif args.probe in ("KitBridge", "EstateBridge", "QuestBridge"):
+            elif args.probe in ("KitBridge", "GraveBridge", "EstateBridge", "QuestBridge"):
                 require(meta.get("bridgeClosed"), "Incomplete recovery")
             elif "nativeGate" in meta:
                 import native_reservation
