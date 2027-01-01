@@ -40,7 +40,7 @@ def program(lab,args,meta):
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
     tested = args.probe=="Wave" and args.world=="checkpoint" and args.label=="lw454"
     titles = args.probe=="Legacy" and args.world=="legacy" and args.label=="lw456"
-    updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455"))
+    updated = advancing or tested or titles or (args.probe=="Voices" and args.label in ("lw450","lw451","lw455","lw457"))
     build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
     predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)

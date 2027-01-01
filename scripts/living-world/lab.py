@@ -240,7 +240,14 @@ def observe_growth(meta):
     meta["probes"]["UmbraGuard"] = sha(path)
 
 
+def seller_case(args):
+    return args.probe == "Voices" and args.label == "lw457"
+
+
 def speech_driver(args):
+    if seller_case(args):
+        import seller_return
+        return seller_return
     if args.label == "lw455":
         import bow_visit
         return bow_visit
@@ -371,7 +378,7 @@ def prepare(meta, args, predecessor=None):
             meta["armorerCatalog"] = sha(shop_code)
             if args.trade_audit and "role == typeof(Tinker)" in shop_code.read_text("utf-8-sig"):
                 meta["tinkerCatalog"] = meta["armorerCatalog"]
-    measure |= rights
+    measure |= rights or seller_case(args)
     env["LW_WRITER"] = str(int(measure))
     if measure:
         meta["manualWriter"] = 1
@@ -888,6 +895,7 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
     if stamped is not None or file.exists():
         wave = meta["args"]["probe"] == "Wave"
         voices = meta["args"]["probe"] == "Voices"
+        seller = voices and meta["args"]["label"] == "lw457"
         linked = meta["args"].get("visit_aid") == "linked"
         fair = linked or meta["args"].get("visit_aid") == "fair"
         if fair or meta["args"].get("slots") or meta["args"]["probe"] in ("KitBridge","ContractSave","StableReturn","EstateBridge", "QuestBridge", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit"):
@@ -933,12 +941,13 @@ def pressure(meta, event, folder, stamped=None, *, evidence=None, final=False):
             event["rows"] = rows
             visiting = int(meta["args"]["probe"] == "Visit")
             # During a login wave each of three known seats can have one login and one game socket.
-            client_limit = (6 * int(event["index"] == 0) if wave or voices else
+            client_limit = (6 * int(event["index"] in (0, 1)) if seller else
+                            6 * int(event["index"] == 0) if wave or voices else
                             visiting * int(staff_client(meta["args"]["label"], event["index"])
                                            if meta["args"].get("visit_saves") else event["index"] < 2))
             require((meta["addressLimit"] is None or record["virtual"] + 256*MiB < meta["addressLimit"]) and
                     record["clients"] <= client_limit and
-                    record["accounts"] == event.get("locked", 0) + (3 if wave else 4 if voices else visiting) + int(
+                    record["accounts"] == event.get("locked", 0) + (3 if wave or seller else 4 if voices else visiting) + int(
                         meta["args"].get("visit_aid") not in ("resident", "quiet", "bid", "clinic", "fair", "linked") and any(
                             meta["args"].get(k) for k in ("visit_hire", "visit_doubles", "visit_aid"))),
                     "Headroom or connection stop")
@@ -1084,6 +1093,9 @@ def launch(meta, args, env, index, write):
         require(index in range(count) and write == (index == 0), "Unexpected save series boot")
         if not automatic:
             seconds = 8
+    if seller_case(args) and index == 2:
+        require(not write, "Seller cold end")
+        seconds = 8
     if args.probe == "Cadence" and not automatic:
         seconds = 8
     if (args.probe in ("Visit", "CounterSale", "ToolReturn") and index == 2) or (args.probe == "Leases" and index == 1):
@@ -2649,6 +2661,8 @@ def main():
     elif args.probe == "PageImage":
         import page_image
         page_image.lock(sys.modules[__name__])
+    elif seller_case(args):
+        require(not args.people and args.cold and args.periods == 2, "Seller sequence only")
     elif args.probe not in ("Bags", "Dressings", "KitTown", "Legacy", "Progression", "ContractSave", "Openings", "Supplies"):
         require(args.people == 0 and args.periods == 1, "Unused population parameters")
     require(re.fullmatch("[a-z][a-z0-9]{1,7}", args.label) and 4 <= args.seconds <= 43200 and
@@ -2754,6 +2768,9 @@ def main():
                 while index <= final_read:
                     parent = meta["boots"][-1]["pair"]
                     require(verify_pair() == parent, "Child source drift")
+                    if seller_case(args):
+                        require(voice_visit.image(sys.modules[__name__]) == meta["boots"][-1]["sellerImage"],
+                                "Seller predecessor changed")
                     if args.probe == "StableReturn":
                         stable_return.before_read(sys.modules[__name__], meta)
                     if args.probe == "PlotRace":
@@ -2796,6 +2813,8 @@ def main():
                             continuation_room(used)
                             final_read += args.periods
                     index += 1
+            if seller_case(args):
+                meta["seller"] = voice_visit.summary(meta)
             if close_candidate(args):
                 import visit_close
                 visit_close.retain(sys.modules[__name__], meta, out)

@@ -1,0 +1,384 @@
+// Test overlay only. The stall owner is a normal player. All identities are synthetic.
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Server;
+using Server.Accounting;
+using System.Collections.Generic;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static class Voices
+    {
+        private const string FileName = "_lw/voices.tsv";
+        private static readonly string[] Roles = { "player", "player2", "owner" };
+        private static readonly string[] Names = { "Orin", "Hettie", "Corwin" };
+        private static readonly Mobile[] Seats = new Mobile[3];
+        private static ResidentMobile Maker;
+        private static PlayerVendor Stall;
+        private static Blacksmith Outlet;
+        private static IronIngot Parcel;
+        private static int Boot, Entered, Left;
+        private static bool Looked;
+        private static DateTime Departed;
+        private static string Prior;
+        private static Point3D[] Sites;
+
+        private static void Need(bool ok, string phase)
+        {
+            if (ok)
+                return;
+            Row("fail", phase);
+            throw new InvalidOperationException("Visitor " + phase);
+        }
+
+        private static void Row(string key, params object[] fields)
+        {
+            File.AppendAllText(FileName, key + "\t" + Stopwatch.GetTimestamp() + "\t" +
+                String.Join("\t", fields) + Environment.NewLine);
+        }
+
+        private static string Digest(string line)
+        {
+            using (SHA256 hash = SHA256.Create())
+                return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(line))).Replace("-", "");
+        }
+
+        // Listeners one and fifteen tiles from Nola. Five adjacent occupied tiles.
+        private static bool Place(int x, int y, int sign)
+        {
+            Point3D[] sites = { new Point3D(x, y, 0), new Point3D(x + sign, y, 0),
+                new Point3D(x - sign * 15, y, 0), new Point3D(x, y - 1, 0),
+                new Point3D(x + sign, y - 1, 0), new Point3D(x, y + 1, 0) };
+            Map map = Map.Sosaria;
+            for (int i = 0; i < sites.Length; ++i)
+            {
+                Point3D p = sites[i];
+                if (!map.CanFit(p, 16, true, true) || !RoadGraph.PublicFloor(map, p) ||
+                    Region.Find(p, map) != Region.Find(sites[0], map))
+                    return false;
+                for (int j = 0; j < i; ++j)
+                {
+                    Point3D q = sites[j];
+                    if ((!Mobile.NoSpeechLOS || (i != 2 && j != 2)) &&
+                        !map.LineOfSight(new Point3D(p.X, p.Y, 14), new Point3D(q.X, q.Y, 14)))
+                        return false;
+                }
+            }
+            Sites = sites;
+            return true;
+        }
+
+        private static PlayerMobile Make(Account account, string name, Point3D site)
+        {
+            PlayerMobile p = new PlayerMobile();
+            account.Young = false;
+            account[0] = p;
+            using (new Server.Misc.RegenRates.RatePreview(p))
+                p.Player = true;
+            Server.Misc.CharacterCreation.ApplyStartingCaps(p);
+            p.Name = name;
+            p.Race = Race.Human;
+            p.Body = 400;
+            p.Hunger = p.Thirst = 20;
+            p.InitStats(60, 10, 10);
+            p.AddItem(new Shirt());
+            p.AddItem(new LongPants());
+            p.AddItem(new Shoes());
+            Backpack pack = new Backpack();
+            pack.Movable = false;
+            p.AddItem(pack);
+            p.BankBox.DropItem(new Gold(7));
+            p.LogoutMap = Map.Sosaria;
+            p.LogoutLocation = site;
+            Need(p.Map == Map.Internal && p.Account == account && account.Count == 1 &&
+                account.AccessLevel == p.AccessLevel && p.AccessLevel == AccessLevel.Player,
+                "body");
+            return p;
+        }
+
+        [CallPriority(-100000)]
+        public static void Initialize()
+        {
+            Boot = Int32.Parse(Environment.GetEnvironmentVariable("LW_INDEX"));
+            Need(Core.Service && IntPtr.Size == 8 && !File.Exists(FileName) &&
+                Environment.GetEnvironmentVariable("LW_STERILE") == "1" &&
+                Environment.GetEnvironmentVariable("LW_SAVE") == (Boot == 2 ? "0" : "1") &&
+                Environment.GetEnvironmentVariable("LW_LOCKED") == "1" &&
+                NetState.Instances.Count == 0 && Boot >= 0 && Boot <= 2, "scope");
+            Need(Boot == 0 ? (!File.Exists("Saves/Accounts/accounts.xml") && Accounts.Count == 0 &&
+                World.Mobiles.Count == 0 && ResidentRegistry.Count == 0) : Accounts.Count == 3, "initial");
+            for (int i = 0; i < 3; ++i)
+            {
+                string id = Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i]);
+                string field = i == 0 ? "LW_VISIT_SECRET" : "LW_SEAT_" + Roles[i];
+                string key = Environment.GetEnvironmentVariable(field);
+                Need(id != null && id.StartsWith("lw-") && id.Length == 19 && key != null &&
+                    key.Length == 24, "synthetic");
+                if (Boot == 0)
+                {
+                    Need(Accounts.GetAccount(id) == null, "duplicate");
+                    new Account(id, key);
+                }
+                Environment.SetEnvironmentVariable(field, null);
+            }
+            Session.Locked = 3;
+            EventSink.ServerStarted += Prepare;
+        }
+
+        private static void Prepare()
+        {
+            Need(Accounts.Count == 3 && !DialogueProvider.Available && ResidentRegistry.Healthy, "empty");
+            if (Boot == 0)
+            {
+                for (int dx = -4; dx <= 4 && Sites == null; ++dx)
+                    for (int dy = -4; dy <= 4 && Sites == null; ++dy)
+                        if (Place(3002 + dx, 973 + dy, 1) || Place(3002 + dx, 973 + dy, -1))
+                            break;
+                Need(Sites != null, "street");
+            }
+            else
+            {
+                Sites = new Point3D[6];
+                string[] ids = File.ReadAllLines("_lw0/stock");
+                Parcel = World.FindItem(Int32.Parse(ids[0])) as IronIngot;
+                Stall = World.FindMobile(Int32.Parse(ids[1])) as PlayerVendor;
+                Outlet = World.FindMobile(Int32.Parse(ids[2])) as Blacksmith;
+                Maker = World.FindMobile(Int32.Parse(ids[3])) as ResidentMobile;
+                for (int i = 0; i < 6; ++i)
+                    Sites[i] = new Point3D(Int32.Parse(ids[4 + i*2]), Int32.Parse(ids[5 + i*2]), 0);
+            }
+            for (int i = 0; i < 3; ++i)
+            {
+                Account a = Accounts.GetAccount(Environment.GetEnvironmentVariable("SF_NAME_" + Roles[i])) as Account;
+                Need(a != null && a.AccessLevel == AccessLevel.Player && !a.Banned &&
+                    a.Count == (Boot == 0 ? 0 : 1), "account");
+                Seats[i] = Boot == 0 ? Make(a, Names[i], Sites[i]) : a[0];
+                Need(Seats[i] != null && Seats[i].Player && Seats[i].Name == Names[i] &&
+                    Seats[i].AccessLevel == AccessLevel.Player, "player");
+            }
+            if (Boot == 0)
+                Setup();
+            ResidentRegistry.Pause(true);
+            Need(Maker != null && Maker.Alive && Maker.Location == Sites[3] &&
+                ResidentRegistry.Count == 1 && ResidentRegistry.ActiveProfile(Maker).Job == "Merchant" &&
+                Stall != null && Stall.Owner == Seats[0] && Stall.Location == Sites[4] &&
+                Outlet != null && Outlet.Location == Sites[5] && Parcel != null && !Parcel.Deleted, "identity");
+            Row("cast", Seats[0].Serial.Value, Seats[1].Serial.Value, Seats[2].Serial.Value, Maker.Serial.Value,
+                Stall.Serial.Value, Outlet.Serial.Value, Parcel.Serial.Value, Stopwatch.Frequency, Mobile.NoSpeechLOS);
+            for (int i = 0; i < Sites.Length; ++i)
+                Row("site", i, Sites[i].X, Sites[i].Y, Sites[i].Z);
+            Report("opening");
+            Session.Observed += Report;
+            if (Boot == 2)
+                return;
+            EventSink.Login += delegate(LoginEventArgs e) { Connect(e.Mobile); };
+            EventSink.Disconnected += delegate(DisconnectedEventArgs e) { Leave(e.Mobile); };
+            ActorRoutine.Planning += Plan;
+            Core.Slice += Inspect;
+            Session.EarlyFinish = delegate { return Left == 7 && DateTime.UtcNow >= Departed.AddSeconds(6); };
+            File.WriteAllText("_lw/start-voices", "1");
+        }
+
+        private static void Setup()
+        {
+            ResidentRegistry.Pause(false);
+            PlayerMobile staff = new PlayerMobile();
+            try
+            {
+                staff.AccessLevel = AccessLevel.Administrator;
+                staff.MoveToWorld(new Point3D(3003, 973, 0), Map.Sosaria);
+                Need(ResidentRegistry.Named(staff, "Nola", "Merchant", null).StartsWith("Created."), "merchant");
+            }
+            finally
+            {
+                staff.Delete();
+            }
+            foreach (ResidentMobile body in ResidentRegistry.DirectoryBodies())
+                if (body.Name == "Nola")
+                    Maker = body;
+            Need(Maker != null, "resident");
+            Maker.MoveToWorld(Sites[3], Map.Sosaria);
+            Stall = new PlayerVendor(Seats[0], null);
+            Stall.Name = "Lydia";
+            Stall.MoveToWorld(Sites[4], Map.Sosaria);
+            Outlet = new Blacksmith();
+            Outlet.Home = Sites[5];
+            Outlet.RangeHome = 0;
+            Outlet.CantWalk = true;
+            Outlet.MoveToWorld(Sites[5], Map.Sosaria);
+            Parcel = new IronIngot(10);
+            Seats[0].Backpack.AddItem(Parcel);
+            Parcel.Location = new Point3D(55, 65, 0);
+            List<string> ids = new List<string>();
+            foreach (int id in new int[] { Parcel.Serial.Value, Stall.Serial.Value, Outlet.Serial.Value, Maker.Serial.Value })
+                ids.Add(id.ToString());
+            foreach (Point3D site in Sites)
+            {
+                ids.Add(site.X.ToString());
+                ids.Add(site.Y.ToString());
+            }
+            File.WriteAllLines("_lw/stock", ids.ToArray());
+        }
+
+        private static void Connect(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) == 0 && actor.Account[0] == actor &&
+                actor.Account.AccessLevel == AccessLevel.Player &&
+                actor.AccessLevel == actor.Account.AccessLevel && actor.Location == Sites[index] &&
+                actor.Map == Map.Sosaria && actor.NetState != null && actor.NetState.Running &&
+                actor.NetState.Unpack && actor.Player && Accounts.Count == 3, "login");
+            Entered |= 1 << index;
+            Row("in", index, actor.AccessLevel, actor.Hidden, actor.X, actor.Y, actor.Z);
+            if (Entered != 7)
+                return;
+            ResidentRegistry.Pause(false);
+            Need(!ResidentRegistry.Paused && Maker.Alive && !Maker.Hidden, "cast");
+            Report("ready");
+            if (Boot == 1)
+                File.WriteAllText("_lw/ask", "1");
+        }
+
+        private static void Leave(Mobile actor)
+        {
+            int index = Array.IndexOf(Seats, actor);
+            Need(index >= 0 && (Entered & (1 << index)) != 0 && (Left & (1 << index)) == 0, "leave");
+            Left |= 1 << index;
+            Row("out", index, actor.AccessLevel, actor.Account.AccessLevel);
+            Departed = DateTime.UtcNow;
+            if (index == 0 && Boot == 1)
+                File.WriteAllText("_lw/end-voices", "1");
+            if (Left == 7)
+                ResidentRegistry.Pause(true);
+        }
+
+        // Present one opportunity while the seller is offline. Never pick an item or set a price for the resident.
+        private static void Plan(ResidentMobile actor, ResidentRecord profile, DateTime now)
+        {
+            Need(actor == Maker && profile == ResidentRegistry.ActiveProfile(Maker), "planner");
+            Need(ActorRoutine.Offer(actor, ActorRoutine.Activity.Work,
+                delegate(ResidentMobile b, ResidentRecord p, DateTime at)
+                {
+                    if (Boot == 0 && Left == 1 && Seats[0].NetState == null && !Looked && DailyLife.Started(p, at))
+                    {
+                        Looked = true;
+                        Browse(b, p);
+                        File.WriteAllText("_lw/end-voices", "1");
+                    }
+                    return true;
+                }), "offer");
+        }
+
+        private static void Browse(ResidentMobile body, ResidentRecord person)
+        {
+            Need(body == Maker && Stall.Owner == Seats[0] && Stall.IsOwner(Seats[0]), "counter");
+            VendorItem offer = Stall.GetVendorItem(Parcel);
+            Report("before");
+            if (offer == null || !offer.Valid || !offer.IsForSale || Parcel.Parent != Stall.Backpack)
+            {
+                Row("absent", Parcel.Serial.Value);
+                return;
+            }
+            DateTime listed = offer.Created;
+            if (!StallOrder.Mature(offer))
+            {
+                // Only the opening age of the actual listing may be advanced.
+                typeof(VendorItem).GetField("m_Created", BindingFlags.NonPublic | BindingFlags.Instance)
+                    .SetValue(offer, DateTime.Now.AddSeconds(-75));
+            }
+            Waypoint site = Waypoint.For(Stall);
+            List<BaseVendor> buyers = MerchantWork.Buyers(body, person);
+            int tax;
+            bool quoted = StallOrder.Tax(Stall, offer.Price, out tax);
+            ShopShortages.PurchaseOrder order = Outlet.IronOrder;
+            if (order != null && order.Shelf != null)
+                Row("outlet", Outlet.Serial.Value, order.Shelf.Amount, order.Shelf.MaxAmount, order.Remaining, order.Room);
+            Row("market", SeatOnline(), listed.Ticks, offer.Created.Ticks, DateTime.Now.Ticks,
+                offer.Price, StallOrder.Mature(offer), buyers.Count, buyers.Contains(Outlet),
+                TownTrade.Estimate(Outlet, body, Parcel), MerchantWork.Limit(body, person), quoted, tax);
+            Row("offer", MerchantWork.AtCounter(body, site), ResidentEconomy.ReadyAtStall(body, person, site),
+                ResidentEconomy.CanCarry(body, Parcel), MerchantWork.Accepts(body, person, site, Stall, offer),
+                MerchantWork.Choose(body, person, site) == offer, Stall.GetVendorItem(Parcel) == offer);
+            string result = MerchantWork.Visit(body, person, site);
+            Row("checkout", SeatOnline(), result == null ? "-" : Digest(result));
+            Report("after");
+        }
+
+        private static bool SeatOnline()
+        {
+            return Seats[0].NetState != null;
+        }
+
+        public static void Reply(Mobile visitor, Mobile actor, string topic, bool personal, string reply)
+        {
+            if (actor == Maker && topic == "Memory")
+                Row("memory", Array.IndexOf(Seats, visitor), personal,
+                    Acquaintance.Recall(Maker, visitor, DateTime.UtcNow) != null, Digest(reply));
+        }
+
+        public static void Cash(PlayerVendor vendor, Mobile to, int attempted, int paid)
+        {
+            Need(vendor == Stall && vendor.Owner == to && to == Seats[0], "seller");
+            Row("claim", attempted, paid, vendor.HoldGold, Banker.GetBalance(to),
+                to.Backpack.GetAmount(typeof(Gold)), vendor.IsOwner(to), SeatOnline(), to.AccessLevel);
+        }
+
+        private static void Inspect()
+        {
+            if (Entered != 7 || Left != 0)
+                return;
+            Mobile owner = Seats[0];
+            VendorItem item = Stall.GetVendorItem(Parcel);
+            string prompt = owner.Prompt == null ? "-" : owner.Prompt.GetType().Name;
+            string state = prompt + "/" + Stall.HoldGold + "/" + (item == null ? -1 : item.Price);
+            if (state == Prior)
+                return;
+            Prior = state;
+            Row("change", prompt, Stall.HoldGold, item == null ? -1 : item.Price, Parcel.Parent == Stall.Backpack,
+                Banker.GetBalance(owner), owner.Backpack.GetAmount(typeof(Gold)), SeatOnline());
+        }
+
+        private static void Report(string kind)
+        {
+            Need(Accounts.Count == 3 && ResidentRegistry.Healthy && ResidentRegistry.Count == 1 &&
+                !DialogueProvider.Available && Stall.Owner == Seats[0] && !Parcel.Deleted &&
+                Maker.Location == Sites[3] && Stall.Location == Sites[4] && Outlet.Location == Sites[5], "service");
+            if (kind == "pulse")
+                return;
+            ResidentRecord p = ResidentRegistry.ActiveProfile(Maker);
+            Mobile owner = Seats[0];
+            VendorItem item = Stall.GetVendorItem(Parcel);
+            Row("cut", kind, Entered, Left, owner.AccessLevel, SeatOnline(), ResidentRegistry.Paused,
+                Parcel.Serial.Value, Parcel.Amount, Parcel.Parent == Stall.Backpack, Parcel.Parent == Maker.Backpack,
+                Parcel.Parent == owner.Backpack, item == null ? -1 : item.Price, Parcel.GetBounce() == null);
+            Row("funds", kind, TownTrade.Balance(Maker), Stall.HoldGold, Banker.GetBalance(owner),
+                owner.Backpack.GetAmount(typeof(Gold)), p.Transactions.Count, p.Lots.Count, Stall.Owner.Serial.Value,
+                Maker.Backpack.Serial.Value, owner.Backpack.Serial.Value, owner.BankBox.Serial.Value,
+                TradeBook.Funded(p), Maker.Kit == null ? -1 : Maker.Kit.Basis);
+            foreach (SettlementRecord t in p.Transactions)
+                Row("bill", kind, t.Id, t.Kind, t.State, t.Counterparty, t.Item, t.Quantity, t.Gold, t.Tax, t.CreatedUtc);
+            foreach (WorkLot l in p.Lots)
+                Row("lot", kind, l.Serial, l.Source, l.Units, l.Cost, l.MadeUtc, WorkLots.Held(Maker,l));
+            for (int i = 0; i < 3; ++i)
+            {
+                int count = 0;
+                long seen = 0;
+                foreach (ExperienceRecord entry in p.Memories)
+                    if (entry.Subject == Seats[i].Serial && entry.Fact == "spoke")
+                    {
+                        ++count;
+                        seen = entry.SeenUtc;
+                    }
+                Row("met", kind, i, count, seen);
+            }
+        }
+    }
+}
