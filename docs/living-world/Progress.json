@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T02:17:03Z",
-  "resume": "Retain G33 and all six slots. Verify program-only upgrade and next native save against the selected recovery source. Reconcile final discovery and remaining recovery routes without resetting the continuing world. No deployment.",
+  "updated": "2027-01-01T02:26:16Z",
+  "resume": "Use G34 or its successor. Finish exact package inventory and directed city, shrine and own-body choices on a sterile client. Do not revert the continuing world or deploy.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -113,7 +113,8 @@
         "M4-198",
         "M4-199",
         "M4-200",
-        "M4-205"
+        "M4-205",
+        "M4-206"
       ]
     },
     {
@@ -191,7 +192,8 @@
         "M4-170",
         "M4-182",
         "M4-186",
-        "M4-191"
+        "M4-191",
+        "M4-206"
       ]
     },
     {
@@ -308,7 +310,8 @@
         "M4-176",
         "M4-178",
         "M4-180",
-        "M4-192"
+        "M4-192",
+        "M4-206"
       ]
     },
     {
@@ -674,7 +677,8 @@
         "M4-186",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-206"
       ]
     },
     {
@@ -817,7 +821,8 @@
         "M4-201",
         "M4-202",
         "M4-203",
-        "M4-204"
+        "M4-204",
+        "M4-206"
       ]
     },
     {
@@ -1114,7 +1119,8 @@
         "M4-196",
         "M4-197",
         "M4-199",
-        "M4-203"
+        "M4-203",
+        "M4-206"
       ]
     }
   ],
@@ -1143,7 +1149,8 @@
         "M4-173",
         "M4-174",
         "M4-186",
-        "M4-205"
+        "M4-205",
+        "M4-206"
       ]
     },
     "cleanBuild": {
@@ -1260,7 +1267,8 @@
         "M4-198",
         "M4-199",
         "M4-200",
-        "M4-205"
+        "M4-205",
+        "M4-206"
       ]
     },
     "projectTruth": {
@@ -1342,7 +1350,8 @@
         "M4-170",
         "M4-182",
         "M4-186",
-        "M4-191"
+        "M4-191",
+        "M4-206"
       ]
     },
     "baseAndOmniAI": {
@@ -1487,7 +1496,8 @@
         "M2-M24",
         "M2-M25",
         "M4-120",
-        "M4-174"
+        "M4-174",
+        "M4-206"
       ]
     },
     "socialiteActivities": {
@@ -1935,7 +1945,8 @@
         "M4-186",
         "M4-188",
         "M4-189",
-        "M4-190"
+        "M4-190",
+        "M4-206"
       ]
     },
     "professionLivelihoods": {
@@ -2619,7 +2630,8 @@
         "M4-201",
         "M4-202",
         "M4-203",
-        "M4-204"
+        "M4-204",
+        "M4-206"
       ]
     },
     "allHenchmen": {
@@ -3023,7 +3035,8 @@
         "M4-193",
         "M4-194",
         "M4-196",
-        "M4-197"
+        "M4-197",
+        "M4-206"
       ]
     },
     "restoreRollback": {
@@ -3302,7 +3315,8 @@
         "M4-102",
         "M4-131",
         "M4-191",
-        "M4-192"
+        "M4-192",
+        "M4-206"
       ]
     }
   },
@@ -16538,6 +16552,14 @@
         "reg27.json.gz",
         "reg28.json.gz",
         "reg29.json.gz"
+      ]
+    },
+    "M4-206": {
+      "utc": "2027-01-01T02:26:16Z",
+      "summary": "The recovery build continued from G33",
+      "receipts": [
+        "lw449.json.gz",
+        "m4-206-roles.json"
       ]
     }
   }

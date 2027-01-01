@@ -3140,3 +3140,7 @@ The ordinary helper targeted one current player corpse eight ways, then cast Nob
 ## 2027-01-01 02:17 UTC · M4-205 · Seven suites on the recovery candidate
 
 54e43a64, Data 0eea37fb. Matched 611-file x64 overlay, clean 6,770-script compile and seven source-based regressions on preselected inputs. reg29 used the isolated legacy projection retained by G33. Retired the disposable stages. The three latest successful visits share the data tree. Preserve prior adverse cases and move the continuing shard forward without a reset.
+
+## 2027-01-01 02:26 UTC · M4-206 · The recovery build continued from G33
+
+lw449 ran from the installed G33 world. G34, 400 identities and grants, 1,504 links, 227 new receipts and all rotating slots checked. First save 576 ms to return, 1,621 ms to drain. Zero clients. No active unresolved graves to test in the large world. Retain G34.
