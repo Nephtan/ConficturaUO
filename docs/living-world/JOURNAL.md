@@ -3236,3 +3236,7 @@ The disposable Britain observer used HashSet from a library missing from the nat
 ## 2027-01-01 08:22 UTC · M4-229 · Britain reopened with its invasion and three graves
 
 ClassicUO Administrator and two protocol Players, zero then three residents. One customer received both requested catalogues. The 69 invaders, 66 pieces, three markers and tracked holdings returned. Two staff End actions cleared the invasion. No patrol exposure. The fixture left guards on Internal through cleanup. No invader death list, civilian escape or reward claim. Keep lw468 failed. Corrected the wiki room greeting to match LocalTalk.Speak.
+
+## 2027-01-01 08:31 UTC · M4-230 · All three civilians moved away under attack
+
+Two public guards reached the event. All 432 guard aggression events passed the permission, map, region and actor checks. Each resident moved away within 496 ms of first recorded aggression. All three ultimately died. No invader death or contested award. End cleared the 69 attackers and 66 pieces. Two protocol Players and an Administrator in ClassicUO. No world writes.

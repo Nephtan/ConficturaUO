@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T08:22:30Z",
-  "resume": "Check exposed patrol and civilian behavior without another restart. Reconcile release scope against M4-220. Preserve G36 and keep the provider off.",
+  "updated": "2027-01-01T08:31:37Z",
+  "resume": "Reconcile the release obligations against M4-220 and the latest evidence. Prioritize actual missing interactions. Preserve G36 and keep the external service disabled.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -274,7 +274,8 @@
         "M4-153",
         "M4-166",
         "M4-186",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     {
@@ -333,7 +334,8 @@
         "M4-211",
         "M4-212",
         "M4-216",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     {
@@ -780,7 +782,8 @@
         "M4-207",
         "M4-209",
         "M4-226",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     {
@@ -1043,7 +1046,8 @@
         "M4-225",
         "M4-226",
         "M4-228",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     {
@@ -1511,7 +1515,8 @@
         "M4-153",
         "M4-166",
         "M4-186",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "nativeNPCs": {
@@ -1535,7 +1540,8 @@
         "HE2d",
         "M4-114",
         "M4-208",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "inhabitedRegions": {
@@ -1598,7 +1604,8 @@
         "M4-206",
         "M4-211",
         "M4-212",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "socialiteActivities": {
@@ -2643,7 +2650,8 @@
         "M4-207",
         "M4-209",
         "M4-226",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "realHuntParity": {
@@ -2933,7 +2941,8 @@
         "M4-224",
         "M4-225",
         "M4-226",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "regressionSuites": {
@@ -3028,7 +3037,8 @@
         "M4-225",
         "M4-226",
         "M4-228",
-        "M4-229"
+        "M4-229",
+        "M4-230"
       ]
     },
     "scaleAndSoak": {
@@ -16999,6 +17009,16 @@
       ],
       "revision": "d8a179ff",
       "raw": "1869eb79d5b12b645d6d8ca59338b8e5d17b590a30c2526c6b0712caa4cba528",
+      "release": false
+    },
+    "M4-230": {
+      "utc": "2027-01-01T08:31:37Z",
+      "summary": "All three civilians moved away under attack",
+      "receipts": [
+        "lw470.json.gz"
+      ],
+      "revision": "34aed062",
+      "raw": "ee3915e73403b750e60e5b9fc4673068debfb4a680d4e2cff0eb3f6ce93f1773",
       "release": false
     }
   }
