@@ -912,8 +912,6 @@ namespace Server.Custom.Confictura.Shardfolk
                 if (!assisted)
                     reply = Personal(Subject) ? Flavor(actor, visitor, Role, Subject, now, Noun) :
                         CompanionTalk.Reply(actor, visitor, Role, Subject, now, out personal);
-                if (Role == Voice.Double && !String.IsNullOrEmpty(reply))
-                    reply = "[Offline double] " + reply;
                 bool valid = !String.IsNullOrEmpty(reply) && reply.Length <= 120;
                 if (Close(valid) && valid)
                     Deliver(Window, Role, Subject, reply, now, Range, Noun, personal, assisted);

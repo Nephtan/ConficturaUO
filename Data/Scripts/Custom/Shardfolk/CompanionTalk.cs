@@ -92,7 +92,7 @@ namespace Server.Custom.Confictura.Shardfolk
                     if (familiar)
                         return master ? "Welcome back. Shall we be off?" : "Good to see you again.";
                     if (copy != null)
-                        return "I'm an offline double. You can invite me to your party or ask about my work.";
+                        return "Well met. You can invite me to your party or ask about my work.";
                     return master ? "Ready when you are." : "Well met, traveler.";
                 case Topic.Origin:
                     return copy != null ? "The adventurer I stand in for keeps a private hearth." :
