@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using Server;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static Corpse PatientBody;
+        private static Dagger PatientItem;
+        private static Point3D GhostSite;
+        private static string PathName;
+        private static int Callback;
+        private static bool AfterChoice;
+
+        private static bool Patient(Mobile hero, string key)
+        {
+            if (key != "patient")
+                return false;
+            Mobile patient = Seats[1];
+            if (PatientBody != null || hero.AccessLevel != AccessLevel.Owner || !patient.Alive)
+                return true;
+
+            GhostSite = patient.Location;
+            Point3D site = Point3D.Zero;
+            for (int offset = 2; offset <= 9; ++offset)
+            {
+                Point3D point = new Point3D(GhostSite.X + offset, GhostSite.Y, GhostSite.Z);
+                if (patient.Map.CanFit(point, 16, true, true) &&
+                    Server.Custom.Confictura.Shardfolk.RoadGraph.PublicFloor(patient.Map, point) &&
+                    Region.Find(point, patient.Map) == patient.Region)
+                {
+                    site = point;
+                    break;
+                }
+            }
+            Need(site != Point3D.Zero && GhostSite != site, "returnsite");
+            patient.MoveToWorld(site, Map.Sosaria);
+            PatientItem = new Dagger();
+            patient.Backpack.DropItem(PatientItem);
+            patient.Kill();
+            PatientBody = patient.Corpse as Corpse;
+            Need(PatientBody != null && PatientBody.Location == site && PatientBody.AwaitingClaim &&
+                PatientItem.Parent == PatientBody, "death");
+            patient.MoveToWorld(GhostSite, Map.Sosaria);
+            patient.Warmode = true;
+            CutPatient("fallen", 0);
+            hero.SendMessage("Hettie is waiting for an offer.");
+            return true;
+        }
+
+        private static void CutPatient(string step, int value)
+        {
+            Mobile patient = Seats[1];
+            Row(step, PathName ?? "start", value, patient.Serial.Value, PatientBody.Serial.Value,
+                PatientItem.Serial.Value, PatientItem.Parent == PatientBody, PatientBody.Items.Count,
+                PatientBody.AwaitingClaim, patient.Alive, patient.Map == PatientBody.Map && patient.Location == PatientBody.Location,
+                patient.Map == Map.Sosaria && patient.Location == GhostSite, Seats[0].AccessLevel,
+                patient.AccessLevel);
+        }
+
+        internal static void StaffPath(string name, Mobile staff, Mobile patient, int button)
+        {
+            if (staff != Seats[0] || patient != Seats[1] || PatientBody == null)
+                return;
+            PathName = name;
+            CutPatient("staffpath", button);
+        }
+
+        internal static void OfferShown(ResurrectGump menu, Mobile patient)
+        {
+            if (patient != Seats[1] || PatientBody == null || PathName == null)
+                return;
+            Row("question", PathName, menu.Serial, menu.TypeID, menu.Allows(patient, 1), menu.Allows(patient, 3),
+                Seats[0].AccessLevel, patient.Alive);
+            File.WriteAllText("_lw/response" + menu.Serial, String.Join("\t", menu.TypeID, PathName));
+        }
+
+        internal static void Response(Mobile patient, int choice, int serial)
+        {
+            if (patient != Seats[1] || PatientBody == null || PathName == null)
+                return;
+            Callback = serial;
+            Row("reply", PathName, serial, choice, Seats[0].AccessLevel, patient.Alive);
+            AfterChoice = true;
+        }
+
+        internal static void Rejected(Mobile patient, int serial)
+        {
+            if (patient == Seats[1] && PatientBody != null)
+                CutPatient("withdrawn", serial);
+        }
+
+        private static void InspectPatient(Mobile hero)
+        {
+            if (PatientBody == null)
+                return;
+            if (PathName == "client" && hero.AccessLevel == AccessLevel.Player &&
+                !File.Exists("_lw/demoted"))
+            {
+                CutPatient("demoted", 0);
+                File.WriteAllText("_lw/demoted", "1");
+            }
+            if (AfterChoice)
+            {
+                AfterChoice = false;
+                CutPatient("afterchoice", Callback);
+                hero.SendMessage("The patient's answer was processed.");
+            }
+        }
+    }
+}

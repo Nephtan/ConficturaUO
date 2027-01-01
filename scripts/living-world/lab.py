@@ -241,6 +241,9 @@ def observe_growth(meta):
 
 
 def speech_driver(args):
+    if args.label == "lw451":
+        import staff_menus
+        return staff_menus
     if args.label == "lw450":
         import sanctuary
         return sanctuary

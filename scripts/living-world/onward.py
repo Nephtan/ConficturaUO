@@ -38,7 +38,7 @@ def registry(tree):
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     advancing = args.probe=="Onward" and meta["dataTree"]==candidate_image.RECOVERY.tree
-    updated = advancing or (args.probe=="Voices" and args.label=="lw450")
+    updated = advancing or (args.probe=="Voices" and args.label in ("lw450","lw451"))
     build = candidate_image.RECOVERY if updated else candidate_image.SPEECH
     predecessor = candidate_image.SPEECH if updated else candidate_image.REVIEW
     record,exe,configuration = candidate_image.inputs(build)
