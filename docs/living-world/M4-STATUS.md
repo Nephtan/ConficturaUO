@@ -28,7 +28,7 @@ Development owns implementation, lab scheduling and developer checks. Independen
 
 - **Checklist.** `2ae3df7a` corrected the ledger and indexed the three failed receipts [lw180](evidence/lw180.json.gz), [lw353](evidence/lw353.json.gz) and [lw355](evidence/lw355.json.gz). See [M4-184](M4.md#m4-184--reconcile-the-release-ledger-with-the-independent-review) for the limits of the correction.
 - **Candidate.** [M4-205 build receipt](evidence/m4-205-x64.json) pins source `54e43a64122cca4688ecabd6602e40f04fe87c22`, Data tree `0eea37fba9e54043e0c29347d592dd44db2d5479`, x64 executable SHA-256 `ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2` and package SHA-256 `ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28`.
-- **Delta.** [Source register](evidence/m4-205-changes.tsv), [exact compile](evidence/m4-205-stock.json) and [approved regression inputs](evidence/reg23-29-inputs.json). Check cleanBuild, runtimeCompile, projectTruth and regressionSuites against reg23–29. lw446–450 share this Data tree and executable. The controlled upgrade used a separate legacy input. Earlier evidence still needs a matching path or explicit limitation.
+- **Delta.** [Source register](evidence/m4-205-changes.tsv), [exact compile](evidence/m4-205-stock.json) and [approved regression inputs](evidence/reg23-29-inputs.json). Check cleanBuild, runtimeCompile, projectTruth and regressionSuites against reg23–29. lw446–451 share this Data tree and executable. [The three staff menus](M4.md#m4-209--three-staff-menus-and-one-patient) also verify refusal, withdrawn authority and a fresh local revival. The controlled upgrade used a separate legacy input. Earlier evidence still needs a matching path or explicit limitation.
 
 ## Release work in order
 

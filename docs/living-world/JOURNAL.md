@@ -3152,3 +3152,7 @@ I tested immediate loss and manual retrieval, a changed fee, a fee-free city, bo
 ## 2027-01-01 02:53 UTC · M4-208 · Reconcile candidate AI, vendors and entry points
 
 Matched the M4-205 inputs, 4,064 upstream reference entries, all 1,450 AI assignments and 537 vendor-family types. Reproduced 3,775 earlier method records and found 19 changes to the method comparison. The current staff menu entries need separate connected evidence. No launch or release claim.
+
+## 2027-01-01 03:03 UTC · M4-209 · Three staff menus honored player consent
+
+One synthetic death through Global Interface, Client and Admin in ClassicUO. A protocol patient declined, attempted a stale return after rank loss, then accepted a new offer at the ghost. All four items stayed on the same corpse. Isolated, no saves.
