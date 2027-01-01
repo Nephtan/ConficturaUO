@@ -3256,3 +3256,7 @@ In lw471 one Player bought a 9g sewing kit, sold that kit for 1g, bought 11g too
 ## 2027-01-01 09:26 UTC · M4-234 · Source basis for older controls and comparisons
 
 Reconciled 23 retained records, twelve session references in eight directed cases, four source archives and the current package. Staff control, Recall and Moongate matched the examined files. The CompanionPassage change affects the portal height check. The current trade, clone and Noble Sacrifice paths require their later evidence. The writer and close controls match M4-149. Retain the older CPU and planning comparisons in their measured scope. No gameplay, provider, service or world changes.
+
+## 2027-01-01 09:48 UTC · M4-235 · Release evidence on the corrected party build
+
+The corrected package review is fixed at d74f8029. Its 178 files link the existing 56 obligations, 91 actions and 69 source entries. All 598 earlier receipts matched. Twelve negative checks rejected changed records and false credit. The 10% elapsed diagnostic remains failed. The surviving connected stair and old foundry reader questions are separate from the continuing G36 world. QA retains certification. No client, server or save access.

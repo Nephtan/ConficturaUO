@@ -1,0 +1,69 @@
+{
+  "actions": {
+    "Earlier": 50,
+    "Observed": 11,
+    "Partial": 15,
+    "Passed": 15
+  },
+  "actionsFile": "52cec68da43f0f94e870eeb73002044088c2fb51c32f570e7ba2a009bf6beacc",
+  "archive": "dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203",
+  "bundle": "68c9577e8f954951af46dd811f3d9fb737c001b8180b0a113b2f102840cff065",
+  "cited": 127,
+  "counts": {
+    "additional": 16,
+    "checks": 34,
+    "interactions": 91,
+    "phases": 13,
+    "stories": 6,
+    "world": 4
+  },
+  "data": "4f758c37342e9c32b816fc99336ea14c6004fc9d",
+  "eligible": false,
+  "files": 178,
+  "manifest": "6493a9f17e5d7071438fc6501d775472f82c6728c80e5121e0944dc71a3bcda1",
+  "negativeChecks": [
+    "certification",
+    "different package",
+    "missing check",
+    "duplicate",
+    "stale generation",
+    "changed failure",
+    "current client",
+    "external reference",
+    "promoted night.exit",
+    "promoted memory.return",
+    "promoted road.contest",
+    "promoted cloudflareFreeLive"
+  ],
+  "previous": "15ebd3af9794512b26a0d5905e03927995ab5ad7a6b4b3a74c50a15796e924ed",
+  "program": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "receipts": 598,
+  "rows": 216,
+  "snapshot": "d74f80293c4bab9fa9587391c23c3c63d275e988",
+  "source": "02fa15b47139611cee7b8307c40b00960ac4f925",
+  "states": {
+    "Earlier": 50,
+    "Exempt": 4,
+    "Located": 61,
+    "Observed": 16,
+    "Open": 3,
+    "Partial": 67,
+    "Passed": 15
+  },
+  "studies": 654,
+  "totals": {
+    "Sale": 2405,
+    "SaleGold": 19019,
+    "members": 400,
+    "sellers": 83
+  },
+  "world": {
+    "backups": 6,
+    "canonical": 66,
+    "checkpoint": "079619f1d7590bf1ae717486f95400dd974c1964020ac3e1d73548cd43822218",
+    "current": "f9e992ab6446756a10c606407755c71d54da557a66e03e0453aeae2a24ae7f8f",
+    "distinct": 125,
+    "files": 440,
+    "generation": 36
+  }
+}
