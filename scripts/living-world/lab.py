@@ -240,6 +240,14 @@ def observe_growth(meta):
     meta["probes"]["UmbraGuard"] = sha(path)
 
 
+def speech_driver(args):
+    if args.label == "lw438":
+        import voice_visit as historic
+        return historic
+    import voice_offer
+    return voice_offer
+
+
 def prepare(meta, args, predecessor=None):
     global native_control
     require(args.world!="frozen" or args.probe=="Wave" or predecessor is not None,
@@ -613,7 +621,7 @@ def prepare(meta, args, predecessor=None):
         import viewer
         viewer.prepare(sys.modules[__name__], meta, env)
         if args.probe == "Voices":
-            import voice_visit
+            voice_visit = speech_driver(args)
             voice_visit.prepare(sys.modules[__name__], meta, env)
     if args.probe in ("Progression", "Visit", "Census") and not linked_visit(args):
         require(args.world == "empty", "No property records outside a synthetic fixture")
@@ -1264,7 +1272,7 @@ def launch(meta, args, env, index, write):
                             if client and not client.process:
                                 client.start(env, meta)
                                 if args.probe == "Voices":
-                                    import voice_visit
+                                    voice_visit = speech_driver(args)
                                     seats = voice_visit.Hearing(sys.modules[__name__], proc, folder, env, event)
                         else:
                             audit(proc.pid, port, False)
@@ -1402,7 +1410,7 @@ def launch(meta, args, env, index, write):
             if client:
                 client.finish()
             if args.probe == "Voices":
-                import voice_visit
+                voice_visit = speech_driver(args)
                 if seats:
                     seats.finish()
                 voice_visit.collect(sys.modules[__name__], event, folder)
@@ -2437,7 +2445,7 @@ def main():
         import kit_bridge
         kit_bridge.lock(sys.modules[__name__], args)
     if args.probe == "Voices":
-        import voice_visit
+        voice_visit = speech_driver(args)
         voice_visit.lock(sys.modules[__name__])
     if args.probe == "Wave":
         import client_load

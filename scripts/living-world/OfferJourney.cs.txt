@@ -1,0 +1,242 @@
+// Sterile extension of Voices. Setup can change only these invented actors.
+// A real client chooses returns. Seat one uses normal click and target packets.
+using System;
+using System.IO;
+using Server;
+using Server.Commands;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
+using Server.Gumps;
+using Server.Items;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static int Order, Deaths, Replies, LastGump;
+        private static Corpse First, Current;
+        private static Item Block, Stock, Trial;
+        private static Dagger Belonging;
+        private static DoubleTombstone Grave;
+        private static bool PriorLife = true, PriorCopy = true, PriorMaker = true;
+        private static string Phase = "start";
+
+        internal static void Canceled(bool before, bool after)
+        {
+            Row("cancel", before, after, Contacts);
+        }
+
+        internal static void Hint(Mobile m)
+        {
+            Need(m == Seats[0] || m == Seats[1], "recipient");
+            Row("hint", Contacts, m.AccessLevel, Array.IndexOf(Seats, m));
+        }
+
+        internal static void Chose(Mobile m, int choice)
+        {
+            Need(m == Seats[0], "response");
+            Row("choice", Phase, ++Replies, choice, m.Alive, m.X, m.Y, m.Z,
+                ResurrectionTarget.CanReturn(m, m.Corpse), m.Backpack.GetAmount(typeof(Gold)));
+        }
+
+        private static int Count(Mobile m, Type type)
+        {
+            return m.Backpack.GetAmount(type);
+        }
+
+        private static void Call(Mobile hero, IEntity target)
+        {
+            Mobile helper = Seats[1];
+            Need(target != null && helper.Alive && !helper.Hidden && helper.Map == target.Map &&
+                helper.InRange(target.Location, 1) && helper.CanSee(target) && helper.InLOS(target) &&
+                helper.Target == null && (Stock == null || Stock.Deleted), "offer range");
+
+            Stock = new ResurrectPotion();
+            helper.Backpack.DropItem(Stock);
+            Item item = target as Item;
+            int graphic = item == null ? ((Mobile)target).BodyValue : item.ItemID;
+            string cue = "_lw/use-" + (++Order);
+            File.WriteAllText(cue + ".tmp", String.Join("\t", new object[] { Order, Stock.Serial.Value,
+                target.Serial.Value, target.X, target.Y, target.Z, graphic }));
+            Row("request", Phase, Order, Stock.Serial.Value, target.Serial.Value, Count(helper, typeof(Bottle)));
+            File.Move(cue + ".tmp", cue);
+        }
+
+        private static void Fall(PlayerMobile hero)
+        {
+            Need(hero.Alive && hero.AccessLevel == AccessLevel.Player &&
+                hero.Map == Map.Sosaria && hero.InRange(Sites[1], 1), "living");
+            Belonging = new Dagger();
+            hero.Backpack.DropItem(Belonging);
+            hero.Kill();
+            Current = hero.Corpse as Corpse;
+            Need(!hero.Alive && Current != null && Current.AwaitingClaim && Current.Owner == hero &&
+                Belonging.Parent == Current && Stone.IsChildOf(hero.Backpack), "property");
+            ++Deaths;
+            if (Deaths == 1)
+                First = Current;
+            hero.Warmode = true;
+            hero.MoveToWorld(Phase == "hand" ? Sites[4] : Sites[2], Map.Sosaria);
+            Need(hero.Location != Current.Location, "separation");
+            PriorLife = false;
+            Row("death", Phase, Deaths, Current.Serial.Value, Current.X, Current.Y, Current.Z, hero.X, hero.Y,
+                hero.Z, Belonging.Serial.Value, Current.Items.Count, First.AwaitingClaim,
+                ResurrectionTarget.Owns(hero, First));
+        }
+
+        private static void Obstruct()
+        {
+            Block = new Static(0x1167);
+            Block.MoveToWorld(Current.Location, Current.Map);
+            Row("blocked", Current.Serial.Value, ResurrectionTarget.CanReturn(Seats[0], Current));
+        }
+
+        private static void Prompt(CommandEventArgs e)
+        {
+            PlayerMobile hero = e.Mobile as PlayerMobile;
+            if (hero == null || hero != Seats[0] || !Ready || Left != 0 || e.Length != 1)
+                return;
+            string key = e.GetString(0).ToLowerInvariant();
+            if (key == "talk" && !File.Exists("_lw/conversation"))
+            {
+                File.WriteAllText("_lw/conversation", "1");
+                hero.SendMessage("Your neighbor is asking about work and weather.");
+                return;
+            }
+            if (key == "status")
+            {
+                State("check");
+                hero.SendMessage("Journey {0}, offers used {1}, returns answered {2}.", Phase, Order, Replies);
+                return;
+            }
+            if (key == "body" && hero.Alive && First == null)
+            {
+                Phase = key;
+                Fall(hero);
+                Call(hero, Current);
+            }
+            else if (key == "offer" && !hero.Alive && Deaths == 1 && !hero.HasGump(typeof(ResurrectGump)))
+            {
+                if (Block != null && !Block.Deleted)
+                    Block.Delete();
+                Call(hero, Current);
+            }
+            else if (key == "block" && !hero.Alive && Deaths == 1 && Block == null &&
+                hero.HasGump(typeof(ResurrectGump)))
+            {
+                Obstruct();
+                hero.SendMessage("The return tile is now obstructed.");
+            }
+            else if (key == "hand" && hero.Alive && Deaths == 1)
+            {
+                Phase = key;
+                Fall(hero);
+                Call(hero, hero);
+            }
+            else if (key == "copy" && hero.Alive && Grave == null)
+            {
+                Phase = key;
+                Copy.Kill();
+                Grave = Copy.Memorial;
+                Need(Grave != null && Grave.Current, "fallen double");
+                Copy.MoveToWorld(Sites[2], Map.Sosaria);
+                PriorCopy = false;
+                Row("grave", 5, Grave.Serial.Value, Grave.X, Grave.Y, Copy.X, Copy.Y, Copy.Warmode,
+                    hero.CanSee(Copy), hero.CanSee(Grave));
+                Call(hero, Grave);
+            }
+            else if (key == "peer" && hero.Alive && Peer.Alive && Marker == null)
+            {
+                Phase = key;
+                Peer.Kill();
+                Marker = Peer.Memorial;
+                Need(Marker != null && Marker.Current, "fallen resident");
+                Peer.Frozen = true;
+                Peer.MoveToWorld(Sites[2], Map.Sosaria);
+                PriorMaker = false;
+                Row("grave", 4, Marker.Serial.Value, Marker.X, Marker.Y, Peer.X, Peer.Y, Peer.Warmode,
+                    hero.CanSee(Peer), hero.CanSee(Marker));
+                hero.SendMessage("Torin's ghost is away from his grave.");
+            }
+            else if (key == "stone" && Marker != null && Marker.Current)
+            {
+                Phase = key;
+                Call(hero, Marker);
+            }
+            else if ((key == "potion" || key == "soul") && hero.Alive && Deaths >= 2 &&
+                (Trial == null || Trial.Deleted))
+            {
+                Phase = key;
+                if (key == "potion")
+                {
+                    AutoResPotion item = new AutoResPotion();
+                    Trial = item;
+                    item.Delay = TimeSpan.FromMilliseconds(750);
+                    hero.Backpack.DropItem(item);
+                    hero.Use(item);
+                }
+                else
+                {
+                    SoulOrb orb = new SoulOrb();
+                    Trial = orb;
+                    orb.Owner = hero;
+                    orb.Delay = TimeSpan.FromMilliseconds(750);
+                    hero.Backpack.DropItem(orb);
+                    SoulOrb.OnSummoned(hero, orb);
+                }
+                Fall(hero);
+            }
+            else
+                hero.SendMessage("This setup needs the previous step to finish.");
+        }
+
+        private static void State(string kind)
+        {
+            Mobile hero = Seats[0];
+            Row(kind, Phase, hero.Alive, hero.X, hero.Y, hero.Z, hero.AccessLevel,
+                Current == null ? 0 : Current.Serial.Value, Current == null ? 0 : Current.Items.Count,
+                Belonging != null && Belonging.Parent == Current, Belonging != null && Belonging.IsChildOf(hero.Backpack),
+                Stock == null || Stock.Deleted, Count(Seats[1], typeof(Bottle)), Trial == null || Trial.Deleted);
+        }
+
+        private static void ObserveAid(Mobile hero)
+        {
+            if (hero.NetState == null)
+                return;
+            foreach (Gump g in hero.NetState.Gumps)
+            {
+                ResurrectGump window = g as ResurrectGump;
+                if (window != null && window.Serial != LastGump)
+                {
+                    LastGump = window.Serial;
+                    Row("offer", Phase, LastGump, window.Allows(hero, 1), window.Allows(hero, 3),
+                        Current == null ? 0 : Current.Serial.Value, hero.X, hero.Y, hero.Z,
+                        Count(Seats[1], typeof(Bottle)), Trial == null || Trial.Deleted);
+                    if (Phase == "body" && Order == 2 && Block == null)
+                        Obstruct();
+                }
+            }
+            if (!PriorLife && hero.Alive)
+            {
+                State("life");
+                PriorLife = true;
+            }
+            if (!PriorCopy && Copy.Alive)
+            {
+                Row("revive", 5, Copy.X, Copy.Y, Grave.Deleted, Copy.Memorial == null,
+                    Count(Copy, typeof(Bandage)), Count(Original, typeof(Bandage)), Count(Seats[1], typeof(Bottle)));
+                PriorCopy = true;
+            }
+            if (!PriorMaker && Peer.Alive)
+            {
+                Row("revive", 4, Peer.X, Peer.Y, Marker.Deleted, Peer.Memorial == null,
+                    Peer.MemorialSerial, Peer.Kit.Basis, Count(Seats[1], typeof(Bottle)));
+                PriorMaker = true;
+                Peer.Frozen = false;
+                Hold(Peer);
+            }
+        }
+    }
+}

@@ -61,6 +61,12 @@ class Hearing(peer.Wave):
         self.thread = threading.Thread(target=self.run, name="two-listeners", daemon=True)
         self.thread.start()
 
+    def actions(self, players):
+        pass
+
+    def receive(self, player, packet, stamp):
+        pass
+
     def run(self):
         phase = "setup"
         players = []
@@ -92,6 +98,8 @@ class Hearing(peer.Wave):
                     if not self.evidence.get("joined"):
                         self.evidence["joined"] = now
                         print("Both synthetic listeners in the world", flush=True)
+                    if not closing:
+                        self.actions(players)
                     if not closing and now >= next_ping:
                         for p in players:
                             if not p.pending:
@@ -107,6 +115,7 @@ class Hearing(peer.Wave):
                     player = sockets[s]
                     for packet in player.reader.read(data):
                         player.on_packet(packet, stamp)
+                        self.receive(player, packet, stamp)
                         row = fingerprint(packet, actors)
                         if row is not None:
                             self.evidence["heard"].append([stamp, player.seat] + row)

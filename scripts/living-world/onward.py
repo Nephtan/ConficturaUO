@@ -27,7 +27,11 @@ def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     record,exe,configuration = candidate_image.inputs(candidate_image.SPEECH)
     reference = check_candidate.evidence(432)
-    if meta["dataTree"] == LOCAL_TREE:
+    if args.probe == "Voices" and args.label != "lw438":
+        import voice_offer
+        need(args.world=="empty" and meta["dataTree"]==voice_offer.TREE and args.label==voice_offer.LABEL,
+             "unregistered-visit")
+    elif meta["dataTree"] == LOCAL_TREE:
         changed = lab.git("diff", "--name-only", candidate_image.SPEECH.commit, "HEAD", "--", "Data").splitlines()
         need(args.probe=="Onward" and args.world=="continuing" and set(changed)==CHANGES,
              "unexpected-upgrade")
