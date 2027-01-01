@@ -738,6 +738,7 @@ namespace Server
         private Point3D m_Location;
         private Direction m_Direction;
         private Body m_Body;
+        private SpiritForm m_SpiritForm;
         private int m_Hue;
         private Poison m_Poison;
         private Timer m_PoisonTimer;
@@ -3968,6 +3969,34 @@ namespace Server
         /// Overridable. Event invoked after the Mobile is <see cref="Resurrect">resurrected</see>.
         /// <seealso cref="Resurrect" />
         /// </summary>
+        public static event Action<Mobile> WorldPresenceChanged;
+
+        protected void NotifyWorldPresence()
+        {
+            Action<Mobile> changed = WorldPresenceChanged;
+            if (changed != null && !World.Loading)
+                changed(this);
+        }
+
+        protected virtual Item DressGhost()
+        {
+            Item deathShroud = new Item(0x204E);
+
+            deathShroud.Movable = false;
+            deathShroud.Layer = Layer.OuterTorso;
+
+            AddItem(deathShroud);
+
+            m_Items.Remove(deathShroud);
+            m_Items.Insert(0, deathShroud);
+            return deathShroud;
+        }
+
+        protected virtual bool IsDeathShroud(Item item)
+        {
+            return item.ItemID == 0x204E;
+        }
+
         public virtual void OnAfterResurrect() { }
 
         public virtual void Resurrect()
@@ -4007,7 +4036,7 @@ namespace Server
 
                     Item item = m_Items[i];
 
-                    if (item.ItemID == 0x204E)
+                    if (IsDeathShroud(item))
                         item.Delete();
                 }
 
@@ -4015,6 +4044,7 @@ namespace Server
                 this.SendIncomingPacket();
 
                 OnAfterResurrect();
+                NotifyWorldPresence();
 
                 //Send( new DeathStatus( false ) );
             }
@@ -4023,10 +4053,15 @@ namespace Server
         private IAccount m_Account;
 
         [CommandProperty(AccessLevel.Counselor, AccessLevel.Owner)]
+        public virtual bool AcceptsPlayerIdentity
+        {
+            get { return true; }
+        }
+
         public IAccount Account
         {
             get { return m_Account; }
-            set { m_Account = value; }
+            set { if (value == null || AcceptsPlayerIdentity) m_Account = value; }
         }
 
         private bool m_Deleted;
@@ -4078,6 +4113,12 @@ namespace Server
             else if (!World.OnDelete(this))
                 return;
 
+            if (m_SpiritForm != null)
+            {
+                m_SpiritForm.Expiry.Stop();
+                m_SpiritForm = null;
+            }
+
             if (m_NetState != null)
                 m_NetState.CancelAllTrades();
 
@@ -4099,8 +4140,13 @@ namespace Server
                 if (i < m_Items.Count)
                     m_Items[i].OnParentDeleted(this);
 
-            for (int i = 0; i < m_Stabled.Count; i++)
-                m_Stabled[i].Delete();
+            // A pet can unregister itself from the stable during its deletion.
+            if (m_Stabled.Count > 0)
+            {
+                foreach (Mobile pet in m_Stabled.ToArray())
+                    if (pet != null && !pet.Deleted)
+                        pet.Delete();
+            }
 
             SendRemovePacket();
 
@@ -4121,6 +4167,7 @@ namespace Server
             m_MountItem = null;
 
             World.RemoveMobile(this);
+            NotifyWorldPresence();
 
             OnAfterDelete();
 
@@ -4143,9 +4190,14 @@ namespace Server
         /// Overridable. Returns true if the player is alive, false if otherwise. By default, this is computed by: <c>!Deleted &amp;&amp; (!Player || !Body.IsGhost)</c>
         /// </summary>
         [CommandProperty(AccessLevel.Counselor)]
+        protected virtual bool HasPersistentGhost
+        {
+            get { return false; }
+        }
+
         public virtual bool Alive
         {
-            get { return !m_Deleted && (!m_Player || !m_Body.IsGhost); }
+            get { return !m_Deleted && ((!m_Player && !HasPersistentGhost) || !m_Body.IsGhost); }
         }
 
         public virtual bool CheckSpellCast(ISpell spell)
@@ -4424,6 +4476,7 @@ namespace Server
 
             Region.OnDeath(this);
             OnDeath(c);
+            NotifyWorldPresence();
         }
 
         private Container m_Corpse;
@@ -4458,7 +4511,7 @@ namespace Server
             if (sound >= 0)
                 Effects.PlaySound(this, this.Map, sound);
 
-            if (!m_Player)
+            if (!m_Player && !HasPersistentGhost)
             {
                 Delete();
             }
@@ -4472,15 +4525,7 @@ namespace Server
                 //Body = this.Female ? 0x193 : 0x192;
                 Body = this.Race.GhostBody(this);
 
-                Item deathShroud = new Item(0x204E);
-
-                deathShroud.Movable = false;
-                deathShroud.Layer = Layer.OuterTorso;
-
-                AddItem(deathShroud);
-
-                m_Items.Remove(deathShroud);
-                m_Items.Insert(0, deathShroud);
+                DressGhost();
 
                 Poison = null;
                 Combatant = null;
@@ -4489,7 +4534,8 @@ namespace Server
                 Stam = 0;
                 Mana = 0;
 
-                EventSink.InvokePlayerDeath(new PlayerDeathEventArgs(this));
+                if (m_Player)
+                    EventSink.InvokePlayerDeath(new PlayerDeathEventArgs(this));
 
                 ProcessDeltaQueue();
 
@@ -4678,7 +4724,7 @@ namespace Server
                 turnSucceeded = true;
             }
 
-            targetPending = Target != null && Target != originalTarget;
+            targetPending = turnDecision.HoldTarget(originalTarget, Target);
             }
             }
             finally
@@ -4740,7 +4786,7 @@ namespace Server
                 turnSucceeded = true;
             }
 
-            targetPending = Target != null && Target != originalTarget;
+            targetPending = turnDecision.HoldTarget(originalTarget, Target);
             }
             }
             finally
@@ -4760,6 +4806,29 @@ namespace Server
             }
         }
 
+        private static void SendLiftRejection(NetState state, Item item, LRReason reason)
+        {
+            state.Send(new LiftRej(reason));
+
+            if (item == null)
+                return;
+
+            if (item.Parent is Item)
+            {
+                if (state.ContainerGridLines)
+                    state.Send(new ContainerContentUpdate6017(item));
+                else
+                    state.Send(new ContainerContentUpdate(item));
+            }
+            else if (item.Parent is Mobile)
+                state.Send(new EquipUpdate(item));
+            else
+                item.SendInfoTo(state);
+
+            if (ObjectPropertyList.Enabled && item.Parent != null)
+                state.Send(item.OPLPacket);
+        }
+
         public virtual void Lift(Item item, int amount, out bool rejected, out LRReason reject)
         {
             rejected = true;
@@ -4776,7 +4845,13 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                // The client has already moved the picture onto its cursor. This refusal
+                // precedes all normal lift checks, so only refresh known visible possessions.
+                if (m_NetState != null)
+                    SendLiftRejection(m_NetState, item.RootParent == this && CanSee(item) ? item : null, reject);
                 return;
+            }
 
             try
             {
@@ -4946,24 +5021,7 @@ namespace Server
             }
 
             if (rejected && state != null)
-            {
-                state.Send(new LiftRej(reject));
-
-                if (item.Parent is Item)
-                {
-                    if (state.ContainerGridLines)
-                        state.Send(new ContainerContentUpdate6017(item));
-                    else
-                        state.Send(new ContainerContentUpdate(item));
-                }
-                else if (item.Parent is Mobile)
-                    state.Send(new EquipUpdate(item));
-                else
-                    item.SendInfoTo(state);
-
-                if (ObjectPropertyList.Enabled && item.Parent != null)
-                    state.Send(item.OPLPacket);
-            }
+                SendLiftRejection(state, item, reject);
             }
             finally
             {
@@ -5071,6 +5129,28 @@ namespace Server
             }
         }
 
+        private void ReturnRefusedDrop(Item item)
+        {
+            if (item == null || item != Holding || item.Deleted || item.HeldBy != this
+                || item.Map != Map.Internal || item.Parent != null)
+                return;
+
+            Holding = null;
+            BounceInfo origin = item.GetBounce();
+
+            // Restoring the same worn item is a rollback. A fresh equip request would
+            // spend another action or leave a refused shirt on the ground.
+            if (origin != null && origin.m_Parent == this)
+            {
+                if (!Alive || !item.CanEquip(this) || !TryFinishEquip(item))
+                    AddToBackpack(item);
+
+                item.ClearBounce();
+            }
+            else
+                item.Bounce(this);
+        }
+
         public virtual bool Drop(Item to, Point3D loc)
         {
             Mobile from = this;
@@ -5084,7 +5164,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -5144,7 +5227,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -5204,7 +5290,10 @@ namespace Server
                 SendMessage(turnDecision.Message);
 
             if (!turnDecision.Allowed)
+            {
+                ReturnRefusedDrop(item);
                 return false;
+            }
 
             bool turnSucceeded = false;
 
@@ -5423,6 +5512,7 @@ namespace Server
             if (m_Deleted || CommandSystem.Handle(this, text, type))
                 return;
 
+            bool addressed = type == MessageType.Regular || type == MessageType.Whisper;
             int range = 15;
 
             switch (type)
@@ -5614,6 +5704,9 @@ namespace Server
                         item.OnSpeech(regArgs);
                     }
                 }
+
+                if (addressed && mutatedArgs == null && m_NetState != null && Player)
+                    EventSink.InvokeSpeechResolved(regArgs);
             }
         }
 
@@ -6059,7 +6152,10 @@ namespace Server
                 amount = HitsMax - Hits;
             }
 
+            int beforeHealing = Hits;
             Hits += amount;
+            if (Hits > beforeHealing && amount > 0)
+                OnHealingReceived(from, Hits - beforeHealing);
 
             if (message && amount > 0 && m_NetState != null)
                 m_NetState.Send(
@@ -6084,6 +6180,9 @@ namespace Server
         }
 
         public virtual void OnHeal(ref int amount, Mobile from) { }
+
+        // OnHeal can adjust the request. Only this hook observes the health actually restored.
+        protected virtual void OnHealingReceived(Mobile from, int restored) { }
 
         public void UsedStuckMenu()
         {
@@ -6794,7 +6893,10 @@ namespace Server
             writer.Write(m_Hunger);
 
             writer.Write(m_Location);
-            writer.Write((int)m_Body);
+            // v35 retains its original fields. A restart ends temporary spirit
+            // forms without briefly changing the live actor during a world save.
+            SpiritForm spirit = m_SpiritForm;
+            writer.Write((int)(spirit == null ? m_Body : spirit.Body));
             writer.Write(m_Name);
             writer.Write(m_GuildTitle);
             writer.Write(m_Criminal);
@@ -6808,7 +6910,7 @@ namespace Server
             writer.Write(m_Warmode);
             writer.Write(m_Hidden);
             writer.Write((byte)m_Direction);
-            writer.Write(m_Hue);
+            writer.Write(spirit == null ? m_Hue : spirit.Hue);
             writer.Write(m_Str);
             writer.Write(m_Dex);
             writer.Write(m_Int);
@@ -6818,7 +6920,7 @@ namespace Server
 
             writer.Write(m_Map);
 
-            writer.Write(m_Blessed);
+            writer.Write(spirit == null ? m_Blessed : spirit.Blessed);
             writer.Write(m_Fame);
             writer.Write(m_Karma);
             writer.Write((byte)m_AccessLevel);
@@ -6897,7 +6999,7 @@ namespace Server
             get { return m_Player; }
             set
             {
-                m_Player = value;
+                m_Player = value && AcceptsPlayerIdentity;
                 InvalidateProperties();
 
                 if (!m_Player && m_Dex <= 100 && m_CombatTimer != null)
@@ -7863,6 +7965,67 @@ namespace Server
                 Send(new PlaySound(soundID, p));
         }
 
+        // Only a running spell owns this state. Never infer it from the appearance
+        // of a loaded character. BodyMod and HueMod can hide the real save fields.
+        private sealed class SpiritForm
+        {
+            public Type Effect;
+            public Timer Expiry;
+            public Body Body;
+            public Body BodyMod;
+            public int Hue;
+            public int HueMod;
+            public bool Blessed;
+        }
+
+        public bool HasSpiritForm
+        {
+            get { return m_SpiritForm != null; }
+        }
+
+        public bool BeginSpiritForm(Type effect, int body, int hue, Timer expiry)
+        {
+            if (m_Deleted || effect == null || expiry == null || m_SpiritForm != null ||
+                (IsBodyMod && BodyMod != RaceID) || !BeginAction(effect))
+                return false;
+
+            SpiritForm form = new SpiritForm();
+            form.Effect = effect;
+            form.Expiry = expiry;
+            form.Body = m_Body;
+            form.BodyMod = m_BodyMod;
+            form.Hue = m_Hue;
+            form.HueMod = m_HueMod;
+            form.Blessed = m_Blessed;
+            m_SpiritForm = form;
+
+            BodyMod = 0;
+            HueMod = -1;
+            BodyValue = body;
+            Hue = hue;
+            Blessed = true;
+            expiry.Start();
+            return true;
+        }
+
+        public bool EndSpiritForm(Type effect, Timer expected)
+        {
+            SpiritForm form = m_SpiritForm;
+            if (form == null || form.Effect != effect || (expected != null && form.Expiry != expected))
+                return false;
+
+            m_SpiritForm = null;
+            form.Expiry.Stop();
+            EndAction(effect);
+            BodyMod = 0;
+            Body = form.Body;
+            Hue = form.Hue;
+            BodyMod = form.BodyMod;
+            HueMod = form.HueMod;
+            Blessed = form.Blessed;
+            return true;
+        }
+
         public void RaceBody()
         {
             if (RaceID > 0 && BodyMod == 0 && Alive)
@@ -8792,6 +8955,7 @@ namespace Server
                     }
 
                     OnMapChange(oldMap);
+                    NotifyWorldPresence();
                 }
             }
         }
@@ -9834,6 +9998,9 @@ namespace Server
             }
             set
             {
+                if (value != null && !AcceptsPlayerIdentity)
+                    return;
+
                 if (m_NetState != value)
                 {
                     if (m_Map != null)
@@ -10814,6 +10981,7 @@ namespace Server
             }
 
             OnMapChange(oldMap);
+            NotifyWorldPresence();
             OnLocationChange(oldLocation);
 
             if (m_Region != null)
@@ -12120,21 +12288,8 @@ namespace Server
 
             try
             {
-
-            if (CheckEquip(item) && OnEquip(item) && item.OnEquip(this))
-            {
-                if (m_Spell != null && !m_Spell.OnCasterEquiping(item))
-                    return false;
-
-                //if ( m_Spell != null && m_Spell.State == SpellState.Casting )
-                //	m_Spell.Disturb( DisturbType.EquipRequest );
-
-                AddItem(item);
-                turnSucceeded = true;
-                return true;
-            }
-
-            return false;
+                turnSucceeded = TryFinishEquip(item);
+                return turnSucceeded;
             }
             finally
             {
@@ -12148,6 +12303,18 @@ namespace Server
                     )
                 );
             }
+        }
+
+        private bool TryFinishEquip(Item item)
+        {
+            if (!CheckEquip(item) || !OnEquip(item) || !item.OnEquip(this))
+                return false;
+
+            if (m_Spell != null && !m_Spell.OnCasterEquiping(item))
+                return false;
+
+            AddItem(item);
+            return true;
         }
 
         internal int m_TypeRef;

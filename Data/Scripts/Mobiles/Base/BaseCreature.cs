@@ -1,4 +1,5 @@
 using Server.Custom.Confictura.Inventory;
+using Server.Custom.Confictura.Shardfolk;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -285,6 +286,12 @@ namespace Server.Mobiles
 
         private bool m_IsStabled;
 
+        // Runtime only. Rebuilt from the owner's existing stable ledger during reconciliation.
+        internal PlayerMobile StableCustodian;
+
+        // Runtime only. Native contracts already save the deployed mobile serial.
+        internal Item CompanionToken;
+
         private bool m_HasGeneratedLoot; // have we generated our loot yet?
 
         private bool m_Paragon;
@@ -312,6 +319,8 @@ namespace Server.Mobiles
             get { return m_IsStabled; }
             set
             {
+                if (value)
+                    CompanionParty.Dismiss(this);
                 m_IsStabled = value;
                 if (m_IsStabled)
                     StopDeleteTimer();
@@ -386,6 +395,20 @@ namespace Server.Mobiles
                 m_TurnBasedUnsummonTimer = null;
         }
 
+        // A suspended summon ages on combat turns and has no wall-clock countdown.
+        internal TimeSpan? SummonCountdown
+        {
+            get
+            {
+                if (m_TurnBasedUnsummonTimer == null)
+                    return null;
+
+                return m_SummonEnd - DateTime.Now;
+            }
+        }
+
+        protected virtual void OnSummonClockChanged() { }
+
         public TimeSpan SuspendTurnBasedUnsummonTimer()
         {
             if (!Summoned)
@@ -397,6 +420,7 @@ namespace Server.Mobiles
             {
                 m_TurnBasedUnsummonTimer.Stop();
                 m_TurnBasedUnsummonTimer = null;
+                OnSummonClockChanged();
             }
 
             return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
@@ -419,6 +443,7 @@ namespace Server.Mobiles
             m_SummonEnd = DateTime.Now + remaining;
             m_TurnBasedUnsummonTimer = new UnsummonTimer(m_SummonMaster, this, remaining);
             m_TurnBasedUnsummonTimer.Start();
+            OnSummonClockChanged();
         }
 
         public virtual Faction FactionAllegiance
@@ -497,10 +522,23 @@ namespace Server.Mobiles
             }
         }
 
+        // A bonded ghost keeps the same body. An outstanding offer belongs to one death only.
+        internal int PetDeathNumber { get; private set; }
+
         public bool IsDeadPet
         {
             get { return m_IsDeadPet; }
-            set { m_IsDeadPet = value; }
+            set
+            {
+                if (m_IsDeadPet == value)
+                    return;
+
+                if (value)
+                    ++PetDeathNumber;
+
+                m_IsDeadPet = value;
+                NotifyWorldPresence();
+            }
         }
 
         [CommandProperty(AccessLevel.GameMaster)]
@@ -967,17 +1005,13 @@ namespace Server.Mobiles
 
             this.Direction = this.GetDirectionTo(target);
 
-            Timer.DelayCall(
-                TimeSpan.FromSeconds(BreathEffectDelay),
-                new TimerStateCallback(BreathEffect_Callback),
-                target
-            );
+            new CreatureEffect(this, target, CreatureEffect.Kind.Breath, TimeSpan.FromSeconds(BreathEffectDelay));
         }
 
         public virtual void BreathStallMovement()
         {
             if (m_AI != null)
-                m_AI.NextMove = DateTime.Now + TimeSpan.FromSeconds(BreathStallTime);
+                m_AI.NextMove = TurnBasedCombatBridge.GetTime(this) + TimeSpan.FromSeconds(BreathStallTime);
         }
 
         public virtual void BreathPlayAngerSound()
@@ -1003,11 +1037,7 @@ namespace Server.Mobiles
                 BreathPlayEffect(target);
             }
 
-            Timer.DelayCall(
-                TimeSpan.FromSeconds(BreathDamageDelay),
-                new TimerStateCallback(BreathDamage_Callback),
-                target
-            );
+            new CreatureEffect(this, target, CreatureEffect.Kind.Impact, TimeSpan.FromSeconds(BreathDamageDelay));
         }
 
         public virtual void BreathPlayEffectSound()
@@ -2854,6 +2884,14 @@ namespace Server.Mobiles
 
                 return false;
             }
+        }
+
+        public override DamageEntry RegisterDamage(int amount, Mobile from)
+        {
+            DamageEntry entry = base.RegisterDamage(amount, from);
+            if (amount > 0 && (from is ResidentMobile || from is PlayerMobile))
+                CompanionParty.Contribution(this, entry, amount);
+            return entry;
         }
 
         public override void Damage(int amount, Mobile from)
@@ -5910,7 +5948,7 @@ namespace Server.Mobiles
             if (speechType != null && !willKill)
                 speechType.OnDamage(this, amount);
 
-            if (!Summoned && willKill)
+            if (!Summoned && willKill && !IsOfflineDouble)
             {
                 Mobile leveler = from;
 
@@ -6543,7 +6581,7 @@ namespace Server.Mobiles
 
             m_Owners = new List<Mobile>();
 
-            m_NextReacquireTime = DateTime.Now + ReacquireDelay;
+            m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this) + ReacquireDelay;
 
             ChangeAIType(AI);
 
@@ -7018,13 +7056,7 @@ namespace Server.Mobiles
         public virtual bool OnGoldGiven(Mobile from, Gold dropped)
         {
             if (CheckTeachingMatch(from))
-            {
-                if (Teach(TeachingSkillFor(from), from, dropped.Amount, true))
-                {
-                    dropped.Delete();
-                    return true;
-                }
-            }
+                return AcceptLessonGold(from, dropped);
             else if (IsHumanInTown())
             {
                 Direction = GetDirectionTo(from);
@@ -7426,16 +7458,16 @@ namespace Server.Mobiles
 
         public void ChangeAIType(AIType NewAI)
         {
+            CancelControllerWork();
             if (m_AI != null)
                 m_AI.m_Timer.Stop();
 
-            if (ForcedAI != null)
-            {
-                m_AI = ForcedAI;
-                return;
-            }
-
+            // Wander can change speed in the constructor and restart the previous AI.
             m_AI = null;
+            // A forced getter constructs a live timer. Asking twice creates an orphan.
+            m_AI = ForcedAI;
+            if (m_AI != null)
+                return;
 
             switch (NewAI)
             {
@@ -7466,6 +7498,9 @@ namespace Server.Mobiles
                     break;
                 case AIType.AI_Thief:
                     m_AI = new ThiefAI(this);
+                    break;
+                case AIType.AI_Citizen:
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                     break;
             }
         }
@@ -7600,7 +7635,11 @@ namespace Server.Mobiles
                 if (m_bControlled == value)
                     return;
 
+                if (!value)
+                    CompanionParty.Dismiss(this);
                 m_bControlled = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 Delta(MobileDelta.Noto);
 
                 InvalidateProperties();
@@ -7690,17 +7729,32 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool IsOfflineDouble
+        {
+            get
+            {
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone clone =
+                    this as Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+                return clone != null && clone.OfflineDouble;
+            }
+        }
+
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile ControlMaster
         {
             get { return m_ControlMaster; }
             set
             {
-                if (m_ControlMaster == value || this == value)
+                if (m_ControlMaster == value || this == value || (value != null && IsOfflineDouble))
                     return;
 
+                if (m_ControlMaster != null)
+                    CompanionParty.Dismiss(this);
+                CancelControllerWork();
                 RemoveFollowers();
                 m_ControlMaster = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 AddFollowers();
                 if (m_ControlMaster != null)
                     StopDeleteTimer();
@@ -7715,11 +7769,16 @@ namespace Server.Mobiles
             get { return m_SummonMaster; }
             set
             {
-                if (m_SummonMaster == value || this == value)
+                if (m_SummonMaster == value || this == value || (value != null && IsOfflineDouble))
                     return;
 
+                if (value != null)
+                    CompanionParty.Dismiss(this);
+                CancelControllerWork();
                 RemoveFollowers();
                 m_SummonMaster = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 AddFollowers();
 
                 Delta(MobileDelta.Noto);
@@ -7816,9 +7875,13 @@ namespace Server.Mobiles
                 if (m_bSummoned == value)
                     return;
 
-                m_NextReacquireTime = DateTime.Now;
+                m_NextReacquireTime = TurnBasedCombatBridge.GetTime(this);
 
+                if (value)
+                    CompanionParty.Dismiss(this);
                 m_bSummoned = value;
+                if (m_AI == null && AI == AIType.AI_Citizen)
+                    Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
                 Delta(MobileDelta.Noto);
 
                 InvalidateProperties();
@@ -8122,10 +8185,10 @@ namespace Server.Mobiles
 
         public override void OnAfterDelete()
         {
+            CreatureEffect.Cancel(this);
             if (m_AI != null)
             {
-                if (m_AI.m_Timer != null)
-                    m_AI.m_Timer.Stop();
+                m_AI.ReleaseController();
 
                 m_AI = null;
             }
@@ -8142,6 +8205,18 @@ namespace Server.Mobiles
             //	Spells.Necromancy.AnimateDeadSpell.Unregister( m_SummonMaster, this );
 
             base.OnAfterDelete();
+
+            PlayerMobile owner = StableCustodian;
+            StableCustodian = null;
+            if (owner == null || owner.Deleted)
+                return;
+
+            while (owner.Stabled.Remove(this)) { }
+            while (owner.AutoStabled.Remove(this)) { }
+            for (int i = owner.StableAccounts.Count - 1; i >= 0; --i)
+                if (owner.StableAccounts[i].Pet == this)
+                    owner.StableAccounts.RemoveAt(i);
+            IsStabled = false;
         }
 
         public void DebugSay(string text)
@@ -8407,6 +8482,55 @@ namespace Server.Mobiles
             return TeachResult.Success;
         }
 
+        protected bool AcceptLessonGold(Mobile from, Gold dropped)
+        {
+            if (dropped == null || dropped.Deleted || dropped.Amount <= 0 || from == null || from.Deleted
+                || Deleted || !Alive || !from.Alive || !CheckTeachingMatch(from))
+                return false;
+
+            SkillName skill = TeachingSkillFor(from);
+            PlayerMobile pupil = from as PlayerMobile;
+            int limit = dropped.Amount;
+            if (pupil != null && pupil.TrainingQuote != null)
+                limit = Math.Min(limit, pupil.TrainingQuote.Price);
+
+            // A pending lesson can shrink as the pupil gains skill. Reserve space before committing the grant.
+            int price = 0;
+            TeachResult result = CheckTeachSkills(skill, from, limit, ref price, false);
+            if (result != TeachResult.Success)
+                return ReportLesson(skill, from, true, price, result);
+
+            if (price <= 0 || price > limit)
+                return false;
+
+            Gold change = null;
+            if (dropped.Amount > price)
+            {
+                change = new Gold(dropped.Amount - price);
+                if (from.Backpack == null || from.Backpack.Deleted || !from.Backpack.CheckHold(from, change, true))
+                {
+                    change.Delete();
+                    from.SendMessage("Make room for your change or offer the exact lesson price.");
+                    return false;
+                }
+            }
+
+            if (!Teach(skill, from, price, true))
+            {
+                if (change != null)
+                    change.Delete();
+                return false;
+            }
+
+            dropped.Delete();
+            if (change != null)
+            {
+                from.Backpack.DropItem(change);
+                from.SendMessage("You receive {0} gold in change.", change.Amount);
+            }
+            return true;
+        }
+
         protected SkillName TeachingSkillFor(Mobile pupil)
         {
             PlayerMobile player = pupil as PlayerMobile;
@@ -8441,6 +8565,11 @@ namespace Server.Mobiles
                 doTeach
             );
 
+            return ReportLesson(skill, m, doTeach, pointsToLearn, res);
+        }
+
+        private bool ReportLesson(SkillName skill, Mobile m, bool doTeach, int pointsToLearn, TeachResult res)
+        {
             switch (res)
             {
                 case TeachResult.KnowsMoreThanMe:
@@ -8532,6 +8661,10 @@ namespace Server.Mobiles
                 if (NotorietyHandlers.CheckAggressor(this.ControlMaster.Aggressors, aggressor))
                     aggressor.Aggressors.Add(AggressorInfo.Create(this, aggressor, true));
 
+            // Record aggression normally. Party stance decisions use the existing AI pulse.
+            if (Custom.Confictura.Shardfolk.CompanionParty.Watches(this))
+                return;
+
             OrderType ct = m_ControlOrder;
 
             if (m_AI != null)
@@ -8621,6 +8754,8 @@ namespace Server.Mobiles
 
             if (m_AI != null && Commandable)
                 m_AI.GetContextMenuEntries(from, list);
+
+            CompanionParty.Entries(from, this, list);
 
             if (m_bTamable && !m_bControlled && from.Alive)
                 list.Add(new TameEntry(from, this));
@@ -8716,6 +8851,10 @@ namespace Server.Mobiles
 
         public override void DoHarmful(Mobile target, bool indirect)
         {
+            if (NotorietyHandlers.BlocksResidentAttack(this, target) ||
+                Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target))
+                return;
+
             base.DoHarmful(target, indirect);
 
             if (
@@ -8843,6 +8982,29 @@ namespace Server.Mobiles
             return true; // entered idle state
         }
 
+        protected override void OnMapChange(Map oldMap)
+        {
+            base.OnMapChange(oldMap);
+            ResumeAIOnMapEntry();
+        }
+
+        protected void ResumeAIOnMapEntry()
+        {
+            // Dismount sets Location while still on Internal. Assigning Map alone
+            // does not call OnLocationChange, and the original timer has stopped.
+            Map map = Map;
+            if (World.Loading || Deleted || map == null || map == Map.Internal)
+                return;
+
+            if (m_AI != null)
+            {
+                if (!PlayerRangeSensitive || map.GetSector(Location).Active)
+                    m_AI.Activate();
+            }
+            else if (AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
+        }
+
         protected override void OnLocationChange(Point3D oldLocation)
         {
             Map map = this.Map;
@@ -8854,6 +9016,9 @@ namespace Server.Mobiles
                 && map.GetSector(this.Location).Active
             )
                 m_AI.Activate();
+
+            if (m_AI == null && AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.RegisterCitizen(this);
 
             base.OnLocationChange(oldLocation);
         }
@@ -9789,7 +9954,7 @@ namespace Server.Mobiles
                 }
             }
 
-            if (isVortex(this) && from == SummonMaster)
+            if ((isVortex(this) || this is Devil_Pact) && from == SummonMaster)
             {
                 Effects.SendLocationParticles(
                     EffectItem.Create(Location, Map, EffectItem.DefaultDuration),
@@ -10041,7 +10206,10 @@ namespace Server.Mobiles
                 ///////////////////////////////////////////////////////////////////////////////////////
 
                 Server.Misc.IntelligentAction.SaySomethingOnDeath(this, this.LastKiller);
+            }
 
+            if (slayer is PlayerMobile && slayer.Player)
+            {
                 Server.Misc.HoardPile.MakeHoard(this); // SEE IF A HOARD DROPS NEARBY
 
                 Server.Misc.SummonQuests.WellTheyDied(this, this);
@@ -10156,7 +10324,7 @@ namespace Server.Mobiles
                 if (deathknight is BaseCreature)
                     deathknight = ((BaseCreature)deathknight).GetMaster();
 
-                if (deathknight is PlayerMobile)
+                if (deathknight is PlayerMobile && deathknight.Player)
                 {
                     Item lantern = deathknight.FindItemOnLayer(Layer.TwoHanded);
 
@@ -10258,7 +10426,7 @@ namespace Server.Mobiles
                 if (holyman is BaseCreature)
                     holyman = ((BaseCreature)holyman).GetMaster();
 
-                if (holyman is PlayerMobile)
+                if (holyman is PlayerMobile && holyman.Player)
                 {
                     Item symbol = holyman.FindItemOnLayer(Layer.Talisman);
 
@@ -10364,7 +10532,7 @@ namespace Server.Mobiles
                 if (FeatherGetter is BaseCreature)
                     FeatherGetter = ((BaseCreature)FeatherGetter).GetMaster();
 
-                if (FeatherGetter is PlayerMobile)
+                if (FeatherGetter is PlayerMobile && FeatherGetter.Player)
                 {
                     Item RangerBook = FeatherGetter.Backpack.FindItemByType(typeof(GoldenRangers));
                     if (
@@ -10627,6 +10795,7 @@ namespace Server.Mobiles
 
         public override void OnDeath(Container c)
         {
+            CompanionParty.Defeated(this);
             PremiumSpawner.ActivateSpawner(this);
 
             Mobile killer = this.LastKiller;
@@ -10653,12 +10822,12 @@ namespace Server.Mobiles
                 }
             }
 
-            if ((killer is PlayerMobile) && (killer.AccessLevel < AccessLevel.GameMaster))
+            if (killer is PlayerMobile && killer.Player && killer.AccessLevel < AccessLevel.GameMaster)
             {
                 LoggingFunctions.LogBattles(killer, this);
             }
 
-            if (killer is PlayerMobile)
+            if (killer is PlayerMobile && killer.Player)
             {
                 AssassinFunctions.CheckTarget(killer, this);
                 StandardQuestFunctions.CheckTarget(killer, this, null);
@@ -10755,6 +10924,8 @@ namespace Server.Mobiles
                     List<int> fame = new List<int>();
                     List<int> karma = new List<int>();
 
+                    // Shared XML quests can qualify via more than one damage owner in this death.
+                    Dictionary<IXmlQuest, bool> credited = list.Count > 1 ? new Dictionary<IXmlQuest, bool>() : null;
                     bool givenQuestKill = false;
                     bool givenFactionKill = false;
 
@@ -10769,14 +10940,21 @@ namespace Server.Mobiles
 
                         if (party != null)
                         {
-                            int divedFame = totalFame / party.Members.Count;
-                            int divedKarma = totalKarma / party.Members.Count;
+                            int players = 0;
+                            foreach (PartyMemberInfo member in party.Members)
+                            {
+                                if (member != null && member.Mobile != null && member.Mobile.Player)
+                                    ++players;
+                            }
+
+                            int divedFame = totalFame / Math.Max(1, players);
+                            int divedKarma = totalKarma / Math.Max(1, players);
 
                             for (int j = 0; j < party.Members.Count; ++j)
                             {
                                 PartyMemberInfo info = party.Members[j] as PartyMemberInfo;
 
-                                if (info != null && info.Mobile != null)
+                                if (info != null && info.Mobile != null && info.Mobile.Player)
                                 {
                                     int index = titles.IndexOf(info.Mobile);
 
@@ -10785,8 +10963,6 @@ namespace Server.Mobiles
                                         titles.Add(info.Mobile);
                                         fame.Add(divedFame);
                                         karma.Add(divedKarma);
-                                        // modification to support XmlQuest Killtasks
-                                        XmlQuest.RegisterKill(this, ds.m_Mobile);
                                     }
                                     else
                                     {
@@ -10801,10 +10977,9 @@ namespace Server.Mobiles
                             titles.Add(ds.m_Mobile);
                             fame.Add(totalFame);
                             karma.Add(totalKarma);
-                            // modification to support XmlQuest Killtasks
-                            XmlQuest.RegisterKill(this, ds.m_Mobile);
                         }
 
+                        XmlQuest.RegisterKill(this, ds.m_Mobile, credited);
                         OnKilledBy(ds.m_Mobile);
 
                         if (!givenFactionKill)
@@ -10913,6 +11088,9 @@ namespace Server.Mobiles
 
         public override void OnDelete()
         {
+            if (CompanionToken != null)
+                Server.Misc.HenchmanFunctions.ReturnToken(this);
+
             Server.Mobiles.PremiumSpawner.ActivateSpawner(this);
 
             Mobile m = m_ControlMaster;
@@ -11013,6 +11191,17 @@ namespace Server.Mobiles
 
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
         {
+            return !Custom.Confictura.Shardfolk.CompanionParty.BlocksOrder(this, target) &&
+                PartyWorldPermits(target, message, ignoreOurBlessedness);
+        }
+
+        // Evaluate ordinary eligibility before a companion accepts a new order.
+        // Actual attacks still require CanBeHarmful and DoHarmful.
+        internal bool PartyWorldPermits(Mobile target, bool message, bool ignoreOurBlessedness)
+        {
+            if (NotorietyHandlers.BlocksResidentAttack(this, target))
+                return false;
+
             if (target is BaseFactionGuard)
                 return false;
 
@@ -11048,6 +11237,10 @@ namespace Server.Mobiles
 
         public bool SetControlMaster(Mobile m)
         {
+            // Party membership never creates pet authority. Refuse before changing slots or orders.
+            if (m != null && IsOfflineDouble)
+                return false;
+
             if (m == null)
             {
                 ControlMaster = null;
@@ -11354,7 +11547,42 @@ namespace Server.Mobiles
 
         private DateTime m_NextHealTime = DateTime.Now;
         private DateTime m_NextHealOwnerTime = DateTime.Now;
-        private Timer m_HealTimer = null;
+        internal List<CreatureEffect> PendingEffects;
+        private CreatureEffect m_HealTimer;
+
+        private void CancelControllerWork()
+        {
+            LocalTalk.Interrupt(this);
+            CreatureEffect.Cancel(this);
+            Server.Spells.Spell casting = Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.CancelHeldCast();
+            if (m_AI != null)
+                m_AI.TransferControl();
+        }
+
+        internal void ClearTreatment(CreatureEffect treatment)
+        {
+            if (m_HealTimer == treatment)
+                m_HealTimer = null;
+        }
+
+        private static void ShiftClock(ref DateTime deadline, DateTime logical, DateTime wall)
+        {
+            if (deadline != DateTime.MinValue && deadline != DateTime.MaxValue)
+                deadline = TurnBasedCombatManager.ComputeRebasedCooldown(deadline, logical, wall);
+        }
+
+        internal void LeaveActorClock(DateTime logical, DateTime wall)
+        {
+            ShiftClock(ref m_NextHealTime, logical, wall);
+            ShiftClock(ref m_NextHealOwnerTime, logical, wall);
+            HenchmanFunctions.ResumeHealing(this, logical, wall);
+            ShiftClock(ref m_NextRummageTime, logical, wall);
+            ShiftClock(ref m_NextBreathTime, logical, wall);
+            ShiftClock(ref m_timeBardEnd, logical, wall);
+            CreatureEffect.Resume(this, logical, wall);
+        }
 
         public bool IsHealing
         {
@@ -11377,17 +11605,8 @@ namespace Server.Mobiles
 
             double seconds = (onSelf ? HealDelay : HealOwnerDelay) + (patient.Alive ? 0.0 : 5.0);
 
-            m_HealTimer = Timer.DelayCall(
-                TimeSpan.FromSeconds(seconds),
-                new TimerStateCallback(Heal_Callback),
-                patient
-            );
-        }
-
-        private void Heal_Callback(object state)
-        {
-            if (state is Mobile)
-                Heal((Mobile)state);
+            StopHeal();
+            m_HealTimer = new CreatureEffect(this, patient, CreatureEffect.Kind.Treatment, TimeSpan.FromSeconds(seconds));
         }
 
         public virtual void Heal(Mobile patient)
@@ -11570,26 +11789,10 @@ namespace Server.Mobiles
 
         public virtual void OnThink()
         {
-            if (EmoteHue > 10000)
+            if (((Serial)EmoteHue).IsItem && BaseBoat.BeyondLeash(this))
             {
-                bool keepMe = false;
-                IPooledEnumerable eable = GetItemsInRange(20);
-
-                try
-                {
-                    foreach (Item i in eable)
-                    {
-                        if (i is BaseBoat && i.Serial == EmoteHue)
-                            keepMe = true;
-                    }
-                }
-                finally
-                {
-                    eable.Free();
-                }
-
-                if (!keepMe)
-                    this.Delete();
+                Delete();
+                return;
             }
 
             if ((Summoned || Controlled) && SpawnerID > 0)
@@ -11670,12 +11873,13 @@ namespace Server.Mobiles
                 }
             }
 
+            DateTime actorNow = TurnBasedCombatBridge.GetTime(this);
             if (
                 EnableRummaging
                 && CanRummageCorpses
                 && !Summoned
                 && !Controlled
-                && DateTime.Now >= m_NextRummageTime
+                && actorNow >= m_NextRummageTime
             )
             {
                 double min,
@@ -11693,10 +11897,10 @@ namespace Server.Mobiles
                 }
 
                 double delay = min + (Utility.RandomDouble() * (max - min));
-                m_NextRummageTime = DateTime.Now + TimeSpan.FromMinutes(delay);
+                m_NextRummageTime = actorNow + TimeSpan.FromMinutes(delay);
             }
 
-            if (CanBreath && DateTime.Now >= m_NextBreathTime) // tested: controlled dragons do breath fire, what about summoned skeletal dragons?
+            if (CanBreath && actorNow >= m_NextBreathTime) // tested: controlled dragons do breath fire, what about summoned skeletal dragons?
             {
                 Mobile target = this.Combatant;
 
@@ -11712,13 +11916,13 @@ namespace Server.Mobiles
                     && !BardPacified
                 )
                 {
-                    if ((DateTime.Now - m_NextBreathTime) < TimeSpan.FromSeconds(30))
+                    if ((actorNow - m_NextBreathTime) < TimeSpan.FromSeconds(30))
                     {
                         BreathStart(target);
                     }
 
                     m_NextBreathTime =
-                        DateTime.Now
+                        actorNow
                         + TimeSpan.FromSeconds(
                             BreathMinDelay + (Utility.RandomDouble() * BreathMaxDelay)
                         );
@@ -11732,7 +11936,7 @@ namespace Server.Mobiles
                 if (
                     owner != null
                     && CanHealOwner
-                    && DateTime.Now >= m_NextHealOwnerTime
+                    && actorNow >= m_NextHealOwnerTime
                     && CanBeBeneficial(owner, true, true)
                     && owner.Map == this.Map
                     && InRange(owner, HealStartRange)
@@ -11742,18 +11946,18 @@ namespace Server.Mobiles
                 {
                     HealStart(owner);
 
-                    m_NextHealOwnerTime = DateTime.Now + TimeSpan.FromSeconds(HealOwnerInterval);
+                    m_NextHealOwnerTime = actorNow + TimeSpan.FromSeconds(HealOwnerInterval);
                 }
                 else if (
                     CanHeal
-                    && DateTime.Now >= m_NextHealTime
+                    && actorNow >= m_NextHealTime
                     && CanBeBeneficial(this)
                     && (Hits < HealTrigger * HitsMax || Poisoned)
                 )
                 {
                     HealStart(this);
 
-                    m_NextHealTime = DateTime.Now + TimeSpan.FromSeconds(HealInterval);
+                    m_NextHealTime = actorNow + TimeSpan.FromSeconds(HealInterval);
                 }
             }
 
@@ -12018,7 +12222,10 @@ namespace Server.Mobiles
         public void Pacify(Mobile master, DateTime endtime)
         {
             BardPacified = true;
-            BardEndTime = endtime;
+            if (TurnBasedCombatBridge.IsParticipant(this))
+                BardEndTime = TurnBasedCombatManager.ComputeRebasedCooldown(endtime, DateTime.Now, TurnBasedCombatBridge.GetTime(this));
+            else
+                BardEndTime = endtime;
         }
 
         public override Mobile GetDamageMaster(Mobile damagee)
@@ -12049,7 +12256,7 @@ namespace Server.Mobiles
                 BardMaster = master;
                 BardTarget = target;
                 Combatant = target;
-                BardEndTime = DateTime.Now + TimeSpan.FromSeconds(30.0);
+                BardEndTime = TurnBasedCombatBridge.GetTime(this) + TimeSpan.FromSeconds(30.0);
 
                 if (target is BaseCreature)
                 {
@@ -12066,7 +12273,7 @@ namespace Server.Mobiles
                     t.BardMaster = master;
                     t.BardTarget = this;
                     t.Combatant = this;
-                    t.BardEndTime = DateTime.Now + TimeSpan.FromSeconds(30.0);
+                    t.BardEndTime = TurnBasedCombatBridge.GetTime(t) + TimeSpan.FromSeconds(30.0);
                 }
             }
             else
@@ -12247,6 +12454,9 @@ namespace Server.Mobiles
         {
             if (PlayerRangeSensitive && m_AI != null)
                 m_AI.Activate();
+
+            if (m_AI == null && AI == AIType.AI_Citizen)
+                Custom.Confictura.Shardfolk.ActorRoutine.Activating(this);
 
             base.OnSectorActivate();
         }

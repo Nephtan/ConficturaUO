@@ -55,6 +55,13 @@ namespace Server.Items
         /// Has this corpse been animated?
         /// </summary>
         Animated = 0x00000040,
+
+        // The offline double is deleted at death. Its owner reference will be null on reload.
+        CharacterCopy = 0x00000080,
+
+        // Persisted in the existing v11 flag word. An empty new body is still a return site.
+        PlayerRemains = 0x00000100,
+        Reclaimed = 0x00000200,
     }
 
     public class Corpse : Container, ICarvable
@@ -379,6 +386,51 @@ namespace Server.Items
             get { return m_Owner; }
         }
 
+        private int m_Lifts;
+
+        private void IdentifyOwner()
+        {
+            if (m_Owner is PlayerMobile && !(m_Owner is Server.Custom.Confictura.Shardfolk.ResidentMobile))
+                SetFlag(CorpseFlag.PlayerRemains, true);
+        }
+
+        internal bool PlayerRemains { get { return GetFlag(CorpseFlag.PlayerRemains); } }
+        internal bool EmptyAndSettled { get { return m_Lifts == 0 && Items.Count == 0; } }
+        internal bool AwaitingClaim
+        {
+            get { return PlayerRemains && (!GetFlag(CorpseFlag.Reclaimed) || !EmptyAndSettled); }
+        }
+
+        private void ClaimIfEmpty()
+        {
+            if (!Deleted && PlayerRemains && EmptyAndSettled && !GetFlag(CorpseFlag.Reclaimed))
+            {
+                SetFlag(CorpseFlag.Reclaimed, true);
+                BeginDecay(IsBones ? m_BoneDecayTime : m_DefaultDecayTime);
+            }
+        }
+
+        public override void OnItemAdded(Item item)
+        {
+            base.OnItemAdded(item);
+            if (PlayerRemains && GetFlag(CorpseFlag.Reclaimed))
+            {
+                SetFlag(CorpseFlag.Reclaimed, false);
+                StopDecay();
+            }
+        }
+
+        // A lifted item can bounce back. Even a second visitor's last lift must settle first.
+        public override void OnItemBounceCleared(Item item)
+        {
+            base.OnItemBounceCleared(item);
+            if (PlayerRemains && m_Lifts > 0)
+            {
+                --m_Lifts;
+                ClaimIfEmpty();
+            }
+        }
+
         public void TurnToBones()
         {
             if (Deleted)
@@ -414,10 +466,19 @@ namespace Server.Items
         private Timer m_DecayTimer;
         private DateTime m_DecayTime;
 
-        public void BeginDecay(TimeSpan delay)
+        private void StopDecay()
         {
             if (m_DecayTimer != null)
                 m_DecayTimer.Stop();
+
+            m_DecayTimer = null;
+        }
+
+        public void BeginDecay(TimeSpan delay)
+        {
+            StopDecay();
+            if (AwaitingClaim || Deleted)
+                return;
 
             m_DecayTime = DateTime.Now + delay;
 
@@ -427,10 +488,7 @@ namespace Server.Items
 
         public override void OnAfterDelete()
         {
-            if (m_DecayTimer != null)
-                m_DecayTimer.Stop();
-
-            m_DecayTimer = null;
+            StopDecay();
         }
 
         private class InternalTimer : Timer
@@ -446,6 +504,8 @@ namespace Server.Items
 
             protected override void OnTick()
             {
+                if (m_Corpse.m_DecayTimer != this || m_Corpse.Deleted || m_Corpse.AwaitingClaim)
+                    return;
                 if (!m_Corpse.GetFlag(CorpseFlag.NoBones))
                     m_Corpse.TurnToBones();
                 else
@@ -531,6 +591,16 @@ namespace Server.Items
             List<Item> equipItems
         )
         {
+            BaseCreature fallen = owner as BaseCreature;
+            if (fallen != null && fallen.IsOfflineDouble)
+                return null;
+            if (owner is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+            {
+                // Keep the would-be drops in place, after honoring legitimate theft returns.
+                Server.SkillHandlers.StolenItem.ReturnResidentDrops(owner, initialContent);
+                return null;
+            }
+
             bool shouldFillCorpse = true;
 
             //if ( owner is BaseCreature )
@@ -575,6 +645,11 @@ namespace Server.Items
             }
 
             c.MoveToWorld(loc, map);
+            if (owner.LastKiller is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+            {
+                Server.Custom.Confictura.Shardfolk.HuntRound.Died(owner, c);
+                Server.Custom.Confictura.Shardfolk.CompanionParty.ShareRemains(owner, c);
+            }
 
             return c;
         }
@@ -602,6 +677,7 @@ namespace Server.Items
             Name = owner.Name;
 
             m_Owner = owner;
+            IdentifyOwner();
 
             m_CorpseName = GetCorpseName(owner);
 
@@ -617,6 +693,7 @@ namespace Server.Items
 
             // This corpse does not turn to bones if: the owner is not a player
             SetFlag(CorpseFlag.NoBones, !owner.Player);
+            SetFlag(CorpseFlag.CharacterCopy, owner is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone);
 
             m_Looters = new List<Mobile>();
             m_EquipItems = equipItems;
@@ -761,6 +838,8 @@ namespace Server.Items
         {
             base.Deserialize(reader);
 
+            // Older saves place the decay deadline before the owner reference.
+            TimeSpan? delay = null;
             int version = reader.ReadInt();
 
             switch (version)
@@ -785,7 +864,7 @@ namespace Server.Items
                     }
 
                     if (reader.ReadBool())
-                        BeginDecay(reader.ReadDeltaTime() - DateTime.Now);
+                        delay = reader.ReadDeltaTime() - DateTime.Now;
 
                     m_Looters = reader.ReadStrongMobileList();
                     m_Killer = reader.ReadMobile();
@@ -833,7 +912,7 @@ namespace Server.Items
                 case 7:
                 {
                     if (reader.ReadBool())
-                        BeginDecay(reader.ReadDeltaTime() - DateTime.Now);
+                        delay = reader.ReadDeltaTime() - DateTime.Now;
 
                     goto case 6;
                 }
@@ -880,7 +959,7 @@ namespace Server.Items
                         m_TimeOfDeath = DateTime.Now;
 
                     if (version < 7)
-                        BeginDecay(m_DefaultDecayTime);
+                        delay = m_DefaultDecayTime;
 
                     if (version < 6)
                         m_Looters = new List<Mobile>();
@@ -898,6 +977,12 @@ namespace Server.Items
                     break;
                 }
             }
+
+            IdentifyOwner();
+            if (PlayerRemains && !EmptyAndSettled)
+                SetFlag(CorpseFlag.Reclaimed, false);
+            if (delay.HasValue)
+                BeginDecay(delay.Value);
         }
 
         public bool DevourCorpse()
@@ -952,8 +1037,12 @@ namespace Server.Items
             if (!base.CheckItemUse(from, item))
                 return false;
 
-            if (item != this)
-                return CanLoot(from, item);
+            if (item != this && !CanLoot(from, item))
+            {
+                if (IsCharacterCopy && from != null)
+                    from.SendMessage("You cannot use an offline double's belongings.");
+                return false;
+            }
 
             return true;
         }
@@ -986,6 +1075,8 @@ namespace Server.Items
         public override void OnItemLifted(Mobile from, Item item)
         {
             base.OnItemLifted(from, item);
+            if (PlayerRemains && item.Parent == this && item.GetBounce() != null)
+                ++m_Lifts;
 
             if (item != this && from != m_Owner)
                 from.RevealingAction();
@@ -1054,8 +1145,21 @@ namespace Server.Items
                 m_RestoreTable = null;
         }
 
+        internal bool IsCharacterCopy
+        {
+            get
+            {
+                return GetFlag(CorpseFlag.CharacterCopy)
+                    || m_Owner is Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone;
+            }
+        }
+
         public bool CanLoot(Mobile from, Item item)
         {
+            // Keep the body inspectable. Even an immovable tool can be activated through its container.
+            if (item != null && item != this && IsCharacterCopy && (from == null || from.AccessLevel < AccessLevel.Owner))
+                return false;
+
             if (!IsCriminalAction(from))
                 return true;
 
@@ -1107,6 +1211,9 @@ namespace Server.Items
             {
                 #region Self Looting
                 bool selfLoot = (checkSelfLoot && (from == m_Owner));
+                bool hadItems = Items.Count != 0;
+                if (selfLoot && from.Alive && !hadItems)
+                    ClaimIfEmpty();
 
                 if (selfLoot)
                 {
@@ -1171,6 +1278,9 @@ namespace Server.Items
                         }
                     }
 
+                    if (gathered)
+                        ClaimIfEmpty();
+
                     if (gathered && !didntFit)
                     {
                         SetFlag(CorpseFlag.Carved, true);
@@ -1206,6 +1316,8 @@ namespace Server.Items
                 base.OnDoubleClick(from);
                 from.SendSound(0x48, from.Location);
                 Server.Misc.PlayerSettings.LootContainer(from, this);
+                if (hadItems)
+                    ClaimIfEmpty();
             }
             else
             {

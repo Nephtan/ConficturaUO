@@ -65,11 +65,7 @@ namespace Server.Regions
                 {
                     m.SendMessage("You can feel an intense heat!");
                 }
-                else if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                else if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "enter");
                 }
@@ -90,11 +86,7 @@ namespace Server.Regions
             base.OnExit(m);
             if (m is PlayerMobile && this.Name != "the Core of the Moon")
             {
-                if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "exit");
                 }

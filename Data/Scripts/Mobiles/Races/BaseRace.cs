@@ -2337,7 +2337,8 @@ namespace Server.Items
                 if (LevelUp)
                     SetProperties(m);
             }
-            else if (m.RaceID > 0 && !m.Alive)
+            // A temporary spirit still owns the same racial item and its bonuses.
+            else if (m.RaceID > 0 && !m.Alive && !m.HasSpiritForm)
             {
                 if (
                     m.FindItemOnLayer(Layer.Special) != null

@@ -140,30 +140,9 @@ namespace Server.Items
         {
             DracolichSkull skull = (DracolichSkull)dropped;
 
-            int HaveIngredients = 0;
-
-            if (skull.HavePotionB >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (skull.HavePotionC >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (skull.HavePotionD >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (skull.HaveGold >= skull.NeedGold)
-            {
-                HaveIngredients++;
-            }
-            if (skull.HavePotionA >= 0)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 5)
+            // SearchBase records each find as one. Zero is an undiscovered piece.
+            if (skull.HavePotionA < 1 || skull.HavePotionB < 1 || skull.HavePotionC < 1 || skull.HavePotionD < 1
+                || skull.NeedGold <= 0 || skull.HaveGold < skull.NeedGold)
             {
                 return false;
             }

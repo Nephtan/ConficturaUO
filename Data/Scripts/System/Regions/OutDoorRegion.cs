@@ -39,7 +39,7 @@ namespace Server.Regions
         public override void OnEnter(Mobile m)
         {
             base.OnEnter(m);
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 LoggingFunctions.LogRegions(m, this.Name, "enter");
 
@@ -53,7 +53,7 @@ namespace Server.Regions
         public override void OnExit(Mobile m)
         {
             base.OnExit(m);
-            if (m is PlayerMobile)
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(m) != null)
             {
                 LoggingFunctions.LogRegions(m, this.Name, "exit");
             }

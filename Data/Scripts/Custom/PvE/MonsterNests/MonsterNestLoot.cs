@@ -3,6 +3,7 @@ using System.Collections;
 using Server;
 using Server.Items;
 using Server.Mobiles;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Network;
 
 namespace Server.Items
@@ -24,26 +25,33 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            ArrayList alist = new ArrayList();
-            IPooledEnumerable eable = this.Map.GetMobilesInRange(this.Location, 20);
-            foreach (Mobile m in eable)
-                alist.Add(m);
-            eable.Free();
-            if (alist.Count > 0)
+            if (Deleted || Map == null || Map == Map.Internal || Parent != null || !ResidentRegistry.IsHumanOnline(from) ||
+                from.Map != Map || !from.InRange(Location, 20) || !from.CanSee(this))
+                return;
+
+            ArrayList recipients = new ArrayList();
+            IPooledEnumerable nearby = Map.GetMobilesInRange(Location, 20);
+            try
             {
-                for (int i = 0; i < alist.Count; i++)
-                {
-                    Mobile m = (Mobile)alist[i];
-                    if (m is PlayerMobile)
-                        AddLoot(m);
-                }
+                foreach (Mobile m in nearby)
+                    if (m is PlayerMobile && ResidentRegistry.IsHumanOnline(m))
+                        recipients.Add(m);
+            }
+            finally
+            {
+                nearby.Free();
             }
 
-            this.Delete();
+            Delete();
+            foreach (Mobile recipient in recipients)
+                AddLoot(recipient);
         }
 
         public void AddLoot(Mobile m)
         {
+            if (!(m is PlayerMobile) || !ResidentRegistry.IsHumanOnline(m))
+                return;
+
             int chance = Utility.Random(5, 20) * m_LootLevel;
             if (chance < 10)
                 m.AddToBackpack(new Gold(Utility.Random(500, 1000)));

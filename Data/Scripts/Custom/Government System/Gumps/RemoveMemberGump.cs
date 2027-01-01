@@ -94,9 +94,10 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
+            Mobile from = state == null ? null : state.Mobile;
 
-            if (from == null)
+            if (info == null || !CityManagementGump.CanManage(m_Stone, from) ||
+                from.Map != m_Stone.Map || !from.InRange(m_Stone.GetWorldLocation(), 2))
                 return;
 
             if (info.ButtonID == 0) // Close
@@ -122,15 +123,12 @@ namespace Server.Gumps
 
             if (info.ButtonID >= 100) // Remove Member
             {
-                Mobile mob = m_List[info.ButtonID - 100] as Mobile;
-                PlayerMobile pm = (PlayerMobile)mob;
-
-                pm.City = null;
-                pm.CityTitle = null;
-                pm.ShowCityTitle = false;
-
-                from.SendMessage("You have removed them from the city.");
-                m_Stone.Citizens.RemoveAt(info.ButtonID - 100);
+                int index = info.ButtonID - 100;
+                if (index >= m_List.Count || m_Stone == null || m_Stone.Deleted)
+                    return;
+                PlayerMobile pm = m_List[index] as PlayerMobile;
+                if (m_Stone.RemoveCitizen(pm))
+                    from.SendMessage("You have removed them from the city.");
             }
         }
     }

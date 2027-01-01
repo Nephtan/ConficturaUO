@@ -972,7 +972,7 @@ namespace Server.Misc
         public static bool SellChance() // CHANCE A VENDOR SELLS A REGULAR ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_SellChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -982,7 +982,7 @@ namespace Server.Misc
         public static bool SellCommonChance() // CHANCE A VENDOR SELLS A REALLY COMMON ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_SellCommonChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -992,7 +992,7 @@ namespace Server.Misc
         public static bool SellRareChance() // CHANCE A VENDOR SELLS A RARE ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_SellRareChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -1002,7 +1002,7 @@ namespace Server.Misc
         public static bool SellVeryRareChance() // CHANCE A VENDOR SELLS A VERY RARE ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_SellVeryRareChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -1012,7 +1012,7 @@ namespace Server.Misc
         public static bool BuyChance() // CHANCE A VENDOR BUYS A REGULAR ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_BuyChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -1022,7 +1022,7 @@ namespace Server.Misc
         public static bool BuyCommonChance() // CHANCE A VENDOR BUYS A COMMON ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_BuyCommonChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }
@@ -1032,7 +1032,7 @@ namespace Server.Misc
         public static bool BuyRareChance() // CHANCE A VENDOR BUYS A RARE ITEM. SET "chance" HIGHER FOR MORE OFTEN
         {
             int chance = S_BuyRareChance;
-            if (chance >= Utility.RandomMinMax(1, 100))
+            if (chance >= StockRoll.RandomMinMax(1, 100))
             {
                 return true;
             }

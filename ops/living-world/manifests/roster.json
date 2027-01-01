@@ -1,0 +1,121 @@
+{
+  "HomeQuotas": {
+    "stock": "44950fb49cc31dc230ee94a1ce754cce33c57d5c9f2746a782ced12b0b8900ab",
+    "launch": "9fd212405b8e4f6bb6ebb90a6eccc5235a38e5c5de369a51b690bba4e5a1bba0",
+    "edits": [
+      {
+        "row": 0,
+        "stock": "Lodor|10|5",
+        "launch": "Lodor|400|40"
+      },
+      {
+        "row": 1,
+        "stock": "Sosaria|16|6",
+        "launch": "Sosaria|400|40"
+      },
+      {
+        "row": 2,
+        "stock": "Underworld|4|3",
+        "launch": "Underworld|400|40"
+      },
+      {
+        "row": 3,
+        "stock": "SerpentIsland|6|4",
+        "launch": "SerpentIsland|400|40"
+      },
+      {
+        "row": 4,
+        "stock": "IslesDread|5|3",
+        "launch": "IslesDread|400|40"
+      },
+      {
+        "row": 5,
+        "stock": "SavagedEmpire|6|4",
+        "launch": "SavagedEmpire|400|40"
+      }
+    ]
+  },
+  "Places": {
+    "stock": "06853d4ce5b2bf498dbaecbd7551a95f3a5e483d443d5ee37a9b97479f32b907",
+    "launch": "996b758dada264c3216b62afa24852dba2c8184205ab9a6a73a8148fea56607a",
+    "edits": [
+      {
+        "row": 2,
+        "stock": "profile|Capital|6|4|50|0|Bank|Merchant,Crafter,Socialite,Mage,Adventurer,Miner|I get my best leads waiting my turn in town.",
+        "launch": "profile|Capital|40|4|50|0|Bank|Merchant,Crafter,Socialite,Mage,Adventurer,Miner|I get my best leads waiting my turn in town."
+      },
+      {
+        "row": 3,
+        "stock": "profile|Village|5|3|70|7|Citizen|Crafter,Merchant,Socialite,Adventurer,Miner,Mage|I like a place where I know whose door to knock on.",
+        "launch": "profile|Village|40|3|70|7|Citizen|Crafter,Merchant,Socialite,Adventurer,Miner,Mage|I like a place where I know whose door to knock on."
+      },
+      {
+        "row": 4,
+        "stock": "profile|Landing|5|3|65|4|Dock|Merchant,Adventurer,Crafter,Socialite,Miner,Mage|I always ask about the tide before I load a boat.",
+        "launch": "profile|Landing|40|3|65|4|Dock|Merchant,Adventurer,Crafter,Socialite,Miner,Mage|I always ask about the tide before I load a boat."
+      },
+      {
+        "row": 5,
+        "stock": "profile|Highland|4|3|75|6|Forge|Miner,Crafter,Merchant,Adventurer,Mage,Socialite|A good fire and a dry pair of boots go a long way here.",
+        "launch": "profile|Highland|40|3|75|6|Forge|Miner,Crafter,Merchant,Adventurer,Mage,Socialite|A good fire and a dry pair of boots go a long way here."
+      },
+      {
+        "row": 6,
+        "stock": "profile|Grove|4|3|80|8|Tree|Crafter,Adventurer,Merchant,Socialite,Mage,Miner|I look for straight timber and leave the young trees be.",
+        "launch": "profile|Grove|40|3|80|8|Tree|Crafter,Adventurer,Merchant,Socialite,Mage,Miner|I look for straight timber and leave the young trees be."
+      },
+      {
+        "row": 7,
+        "stock": "profile|Study|4|2|85|9|Citizen|Mage,Socialite,Adventurer,Crafter,Merchant,Miner|I carry a bit of charcoal to mark the pages I want to find again.",
+        "launch": "profile|Study|40|2|85|9|Citizen|Mage,Socialite,Adventurer,Crafter,Merchant,Miner|I carry a bit of charcoal to mark the pages I want to find again."
+      },
+      {
+        "row": 8,
+        "stock": "profile|Song|5|3|60|6|Hangout|Socialite,Mage,Merchant,Crafter,Adventurer,Miner|I'm trying to remember the last verse of a ballad.",
+        "launch": "profile|Song|40|3|60|6|Hangout|Socialite,Mage,Merchant,Crafter,Adventurer,Miner|I'm trying to remember the last verse of a ballad."
+      },
+      {
+        "row": 9,
+        "stock": "profile|Camp|3|2|100|12|Tree|Adventurer,Miner,Crafter,Merchant,Mage,Socialite|I like to pick out a campsite while there's still light.",
+        "launch": "profile|Camp|40|2|100|12|Tree|Adventurer,Miner,Crafter,Merchant,Mage,Socialite|I like to pick out a campsite while there's still light."
+      },
+      {
+        "row": 10,
+        "stock": "profile|Frontier|2|2|140|22|Mountain|Adventurer,Mage,Miner,Crafter,Merchant,Socialite|I take a good look behind me at every fork in the trail.",
+        "launch": "profile|Frontier|40|2|140|22|Mountain|Adventurer,Mage,Miner,Crafter,Merchant,Socialite|I take a good look behind me at every fork in the trail."
+      },
+      {
+        "row": 12,
+        "stock": "profile|Mine|2|2|95|9|Anvil|Miner,Crafter,Merchant,Adventurer,Mage,Socialite|A lamp is the first thing I pack for a trip below ground.",
+        "launch": "profile|Mine|40|2|95|9|Anvil|Miner,Crafter,Merchant,Adventurer,Mage,Socialite|A lamp is the first thing I pack for a trip below ground."
+      },
+      {
+        "row": 14,
+        "stock": "profile|Market|4|4|65|2|Shop|Merchant,Crafter,Socialite,Adventurer,Miner,Mage|I like to walk the whole market before I part with my gold.",
+        "launch": "profile|Market|40|4|65|2|Shop|Merchant,Crafter,Socialite,Adventurer,Miner,Mage|I like to walk the whole market before I part with my gold."
+      }
+    ]
+  },
+  "Population": {
+    "stock": "22154f0969aed4ed804cd7dad5c7c1764e9641ce698b82d572cb058546a9c2b5",
+    "launch": "e4df891c484d7abb985dadf539fa1883a646dab6337af5cae4159c587b7050cc",
+    "edits": [
+      {
+        "row": 0,
+        "stock": "32",
+        "launch": "400"
+      }
+    ]
+  },
+  "Settlements": {
+    "stock": "35cc214664ba891c7004934e5fac76f94fce1b372801461c2dc1b64779de1960",
+    "launch": "f14271c7d085c896e333713912879a1345cdc63bf62bad0b6c16ce2fab77eb5a",
+    "edits": [
+      {
+        "row": 3,
+        "stock": "target|0",
+        "launch": "target|400"
+      }
+    ]
+  }
+}

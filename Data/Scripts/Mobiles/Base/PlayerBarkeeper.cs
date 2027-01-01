@@ -298,6 +298,7 @@ namespace Server.Mobiles
                         if (message == null || (message = message.Trim()).Length == 0)
                             continue;
 
+                        e.ClaimResponse();
                         PublicOverheadMessage(MessageType.Regular, 0x3B2, false, message);
                     }
                 }

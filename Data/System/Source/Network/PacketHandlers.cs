@@ -464,6 +464,25 @@ namespace Server.Network
             }
         }
 
+        private static List<SellItemResponse> ReadSale(PacketReader reader, int count)
+        {
+            List<SellItemResponse> lines = new List<SellItemResponse>(count);
+            for (int i = 0; i < count; i++)
+            {
+                Item item = World.FindItem(reader.ReadInt32());
+                int amount = reader.ReadInt16();
+                if (amount == 0)
+                    continue;
+
+                // A stack can disappear in a merge while the window is open.
+                // Never turn that selection into consent to a smaller basket.
+                if (item == null || item.Deleted || amount < 0 || amount > item.Amount)
+                    return null;
+                lines.Add(new SellItemResponse(item, amount));
+            }
+            return lines;
+        }
+
         public static void VendorSellReply(NetState state, PacketReader pvSrc)
         {
             Serial serial = pvSrc.ReadInt32();
@@ -484,15 +503,12 @@ namespace Server.Network
             int count = pvSrc.ReadUInt16();
             if (count < 100 && pvSrc.Size == (1 + 2 + 4 + 2 + (count * 6)))
             {
-                List<SellItemResponse> sellList = new List<SellItemResponse>(count);
-
-                for (int i = 0; i < count; i++)
+                List<SellItemResponse> sellList = ReadSale(pvSrc, count);
+                if (sellList == null)
                 {
-                    Item item = World.FindItem(pvSrc.ReadInt32());
-                    int Amount = pvSrc.ReadInt16();
-
-                    if (item != null && Amount > 0)
-                        sellList.Add(new SellItemResponse(item, Amount));
+                    state.Mobile.SendMessage("The items changed. Nothing sold. Ask the merchant again.");
+                    state.Send(new EndVendorSell(vendor));
+                    return;
                 }
 
                 if (sellList.Count > 0)

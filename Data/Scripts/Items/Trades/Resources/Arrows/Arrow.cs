@@ -5,6 +5,13 @@ namespace Server.Items
 {
     public class Arrow : Item, ICommodity
     {
+        public override bool StackWith(Mobile from, Item dropped, bool playSound)
+        {
+            return !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(dropped) &&
+                !Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(this) &&
+                base.StackWith(from, dropped, playSound);
+        }
+
         int ICommodity.DescriptionNumber
         {
             get { return LabelNumber; }

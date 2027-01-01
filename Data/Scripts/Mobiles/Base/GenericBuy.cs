@@ -33,6 +33,21 @@ namespace Server.Mobiles
                 m_Mobiles = new List<Mobile>();
             }
 
+            // A shop sample and a delivered tool have different use labels.
+            public override void OnItemAdded(Item item)
+            {
+                base.OnItemAdded(item);
+                if (item is BaseTool || item is BaseInstrument)
+                    item.ClearProperties();
+            }
+
+            public override void OnItemRemoved(Item item)
+            {
+                base.OnItemRemoved(item);
+                if (item is BaseTool || item is BaseInstrument)
+                    item.ClearProperties();
+            }
+
             public IEntity Lookup(Type key)
             {
                 IEntity e = null;
@@ -51,6 +66,47 @@ namespace Server.Mobiles
                     m_Mobiles.Add((Mobile)obj);
             }
 
+            // Only internal, unowned examples belong to the shop. A new owner wins.
+            public static bool IsSample(Mobile m)
+            {
+                if (m == null || m.Deleted || m.Map != Map.Internal || m.Player || m.Account != null ||
+                    m.NetState != null || m.Spawner != null)
+                    return false;
+
+                BaseCreature creature = m as BaseCreature;
+                IMount mount = m as IMount;
+                return (creature == null || (!creature.Controlled && creature.ControlMaster == null &&
+                    !creature.Summoned && creature.SummonMaster == null && !creature.IsStabled)) &&
+                    (mount == null || mount.Rider == null);
+            }
+
+            public static void Release(IEntity example)
+            {
+                if (m_Cache == null || m_Cache.Deleted)
+                    return;
+
+                Mobile mobile = example as Mobile;
+                if (mobile != null)
+                {
+                    if (m_Cache.m_Mobiles.Remove(mobile) && IsSample(mobile))
+                        mobile.Delete();
+                    return;
+                }
+
+                Item item = example as Item;
+                if (item != null && !item.Deleted && item.Parent == m_Cache)
+                    item.Delete();
+            }
+
+            private void ClearMobiles()
+            {
+                for (int i = 0; i < m_Mobiles.Count; ++i)
+                    if (IsSample(m_Mobiles[i]))
+                        m_Mobiles[i].Delete();
+
+                m_Mobiles.Clear();
+            }
+
             public DisplayCache(Serial serial)
                 : base(serial) { }
 
@@ -58,10 +114,7 @@ namespace Server.Mobiles
             {
                 base.OnAfterDelete();
 
-                for (int i = 0; i < m_Mobiles.Count; ++i)
-                    m_Mobiles[i].Delete();
-
-                m_Mobiles.Clear();
+                ClearMobiles();
 
                 for (int i = Items.Count - 1; i >= 0; --i)
                     if (i < Items.Count)
@@ -88,10 +141,7 @@ namespace Server.Mobiles
 
                 m_Mobiles = reader.ReadStrongMobileList();
 
-                for (int i = 0; i < m_Mobiles.Count; ++i)
-                    m_Mobiles[i].Delete();
-
-                m_Mobiles.Clear();
+                ClearMobiles();
 
                 for (int i = Items.Count - 1; i >= 0; --i)
                     if (i < Items.Count)
@@ -126,14 +176,13 @@ namespace Server.Mobiles
             get { return false; }
         } //return ( m_Args == null || m_Args.Length == 0 ); }
 
-        private bool IsDeleted(IEntity obj)
+        internal static bool IsDisplay(IEntity obj)
         {
-            if (obj is Item)
-                return ((Item)obj).Deleted;
-            else if (obj is Mobile)
-                return ((Mobile)obj).Deleted;
+            Item item = obj as Item;
+            if (item != null)
+                return !item.Deleted && item.Parent is DisplayCache;
 
-            return false;
+            return DisplayCache.IsSample(obj as Mobile);
         }
 
         public void DeleteDisplayEntity()
@@ -141,21 +190,23 @@ namespace Server.Mobiles
             if (m_DisplayEntity == null)
                 return;
 
-            m_DisplayEntity.Delete();
+            IEntity example = m_DisplayEntity;
             m_DisplayEntity = null;
+            DisplayCache.Release(example);
         }
 
         public IEntity GetDisplayEntity()
         {
-            if (m_DisplayEntity != null && !IsDeleted(m_DisplayEntity))
+            if (IsDisplay(m_DisplayEntity))
                 return m_DisplayEntity;
 
+            DeleteDisplayEntity();
             bool canCache = this.CanCacheDisplay;
 
             if (canCache)
                 m_DisplayEntity = DisplayCache.Cache.Lookup(m_Type);
 
-            if (m_DisplayEntity == null || IsDeleted(m_DisplayEntity))
+            if (!IsDisplay(m_DisplayEntity))
                 m_DisplayEntity = GetEntity();
 
             DisplayCache.Cache.Store(m_Type, m_DisplayEntity, canCache);
@@ -181,6 +232,8 @@ namespace Server.Mobiles
         }
 
         private int m_PriceScalar;
+
+        internal int BasePrice { get { return m_Price; } }
 
         public int PriceScalar
         {
@@ -284,6 +337,32 @@ namespace Server.Mobiles
                 m_Name = name;
         }
 
+        internal virtual void WriteStockVariant(System.IO.BinaryWriter writer)
+        {
+            int count = m_Args == null ? 0 : m_Args.Length;
+            writer.Write(count);
+            for (int i = 0; i < count; ++i)
+            {
+                object value = m_Args[i];
+                if (value == null)
+                {
+                    writer.Write(String.Empty);
+                    continue;
+                }
+
+                Type kind = value.GetType();
+                writer.Write(kind.FullName);
+                if (value is Type)
+                    writer.Write(((Type)value).FullName);
+                else if (kind.IsEnum)
+                    writer.Write(Enum.Format(kind, value, "D"));
+                else if (kind.IsPrimitive || value is string || value is decimal)
+                    writer.Write(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+                else
+                    throw new InvalidOperationException("Define a stable shop variant for " + kind.FullName);
+            }
+        }
+
         //get a new instance of an object (we just bought it)
         public virtual IEntity GetEntity()
         {
@@ -292,6 +371,84 @@ namespace Server.Mobiles
 
             return (IEntity)Activator.CreateInstance(m_Type, m_Args);
             //return (Item)Activator.CreateInstance( m_Type );
+        }
+
+        // New tongs and hammers roll 25..75 uses. Without the original roll,
+        // a tool inside that range cannot be distinguished from a fresh one.
+        internal static bool WornTool(Item item, out int left, out int full)
+        {
+            left = full = 0;
+            Type type = item.GetType();
+            if (type == typeof(Pickaxe) || type == typeof(Shovel))
+                full = 50;
+            else if (type == typeof(Tongs) || type == typeof(SmithHammer))
+                full = 25;
+            else
+                return false;
+
+            left = Math.Max(0, ((IUsesRemaining)item).UsesRemaining);
+            Pickaxe pick = item as Pickaxe;
+            if (pick != null && pick.MaxHitPoints > 0 &&
+                (long)pick.HitPoints * full < (long)left * pick.MaxHitPoints)
+            {
+                left = Math.Max(0, pick.HitPoints);
+                full = pick.MaxHitPoints;
+            }
+            return left < full;
+        }
+
+        // Delivery credits replace catalogue units. Never retain the seller's
+        // object or instantiate a new display entity to identify it.
+        internal virtual bool MatchesDelivery(Item item)
+        {
+            if (GetType() != typeof(GenericBuyInfo) || item.GetType() != m_Type ||
+                ControlSlots != 0)
+                return false;
+
+            int left, full;
+            if (WornTool(item, out left, out full))
+                return false;
+
+            if (m_Args != null && m_Args.Length != 0)
+            {
+                BroadcastCrystal crystal = item as BroadcastCrystal;
+                return crystal != null && m_Args.Length == 1 && m_Args[0] is int &&
+                    crystal.Charges == (int)m_Args[0] && item.ItemID == m_ItemID && item.Hue == m_Hue;
+            }
+
+            BaseBeverage drink = item as BaseBeverage;
+            if (drink != null)
+                return drink.IsEmpty && drink.Poison == null && item.Hue == m_Hue;
+
+            // StoreSalesList can show a pile on the shelf and deliver a single
+            // piece of the same material. Never use the picture to change metals.
+            CraftResource resource = CraftResource.None;
+            if (item is BaseIngot)
+                resource = ((BaseIngot)item).Resource;
+            else if (item is BaseOre)
+            {
+                // The four ore sizes carry different material quantities.
+                if (item.ItemID != 0x19B9)
+                    return false;
+                resource = ((BaseOre)item).Resource;
+            }
+            else if (item is BaseWoodBoard)
+                resource = ((BaseWoodBoard)item).Resource;
+            else if (item is BaseLog)
+                resource = ((BaseLog)item).Resource;
+            else if (item is BaseLeather)
+                resource = ((BaseLeather)item).Resource;
+            else if (item is BaseHides)
+                resource = ((BaseHides)item).Resource;
+            else
+            {
+                // GetEntity calls the parameterless constructor. The shelf's
+                // pictures and dyes are not arguments (bread, scrolls, cloth).
+                return !Server.Misc.Arty.isArtifact(item);
+            }
+
+            return resource != CraftResource.None && resource == CraftResources.GetFromType(m_Type) &&
+                item.Hue == m_Hue;
         }
 
         //Attempt to restock with item, (return true if restock sucessful)

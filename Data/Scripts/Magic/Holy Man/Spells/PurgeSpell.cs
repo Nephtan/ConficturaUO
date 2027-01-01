@@ -21,7 +21,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 15; }
+            get { return 80; }
         }
         public override double RequiredSkill
         {

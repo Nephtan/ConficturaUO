@@ -83,6 +83,26 @@ namespace Server.Mobiles
             public Mobile trigMob;
             public Point3D trigLocation = Point3D.Zero;
 
+            private readonly Map m_Map;
+            private readonly Point3D m_Origin;
+
+            internal MovementInfo(Mobile m, XmlSpawner host)
+                : this(m)
+            {
+                m_Map = host.Map;
+                m_Origin = host.Location;
+            }
+
+            internal bool Eligible(XmlSpawner host)
+            {
+                // Keep a real walk-through even if the walker has passed the tile.
+                // Discard work for another map, moved spawner or ineligible actor.
+                return !host.Deleted && host.Parent == null && host.Map == m_Map &&
+                    m_Map != null && m_Map != Map.Internal && host.Location == m_Origin &&
+                    host.ProximityRange >= 0 && Utility.InRange(trigLocation, m_Origin, host.ProximityRange) &&
+                    host.ValidPlayerTrig(trigMob) && trigMob.Map == m_Map;
+            }
+
             public MovementInfo(Mobile m)
             {
                 trigMob = m;
@@ -3993,30 +4013,28 @@ namespace Server.Mobiles
                 DoMovementTimer(TimeSpan.FromSeconds(1));
             }
 
-            bool add = true;
-
-            foreach (MovementInfo moveinfo in m_MovementList)
+            for (int i = 0; i < m_MovementList.Count; ++i)
             {
-                Mobile mtrig = moveinfo.trigMob;
-                if (mtrig == m)
+                MovementInfo moveinfo = (MovementInfo)m_MovementList[i];
+                if (moveinfo.trigMob == m)
                 {
-                    add = false;
-                    break;
+                    if (!moveinfo.Eligible(this))
+                        m_MovementList[i] = new MovementInfo(m, this);
+                    return;
                 }
             }
 
-            // wasnt on the list so add it
-            if (add)
+            if (MaxMoveCheck > 0)
             {
                 // is the list at max throttling length?
-                if (m_MovementList.Count > MaxMoveCheck)
+                if (m_MovementList.Count >= MaxMoveCheck)
                 {
                     // replace a random entry in the current list with this one
-                    m_MovementList[Utility.Random(m_MovementList.Count)] = new MovementInfo(m);
+                    m_MovementList[Utility.Random(m_MovementList.Count)] = new MovementInfo(m, this);
                 }
                 else
                 {
-                    m_MovementList.Add(new MovementInfo(m));
+                    m_MovementList.Add(new MovementInfo(m, this));
                 }
             }
         }
@@ -4056,28 +4074,29 @@ namespace Server.Mobiles
                         && m_Spawner.CanSpawn
                     )
                     {
+                        // NPCs may trigger by explicit opt-in. Only player movement
+                        // contributes to the current batch's population and speed.
                         int count = 0;
                         int maxspeed = 0;
-                        int speed = 0;
                         foreach (MovementInfo moveinfo in m_Spawner.m_MovementList)
                         {
-                            Mobile m = moveinfo.trigMob;
-                            if (m == null)
+                            if (!moveinfo.Eligible(m_Spawner) || !moveinfo.trigMob.Player)
                                 continue;
 
-                            // additional throttling in here by limiting number of mobs that can be checked in a single ontick
-                            count++;
-                            if (count > MaxMoveCheck)
-                                break;
-
-                            speed = (int)GetDistance(m.Location, moveinfo.trigLocation);
+                            ++count;
+                            int speed = (int)GetDistance(moveinfo.trigMob.Location, moveinfo.trigLocation);
                             if (speed > maxspeed)
                                 maxspeed = speed;
-                            m_Spawner.CheckTriggers(m, null, true);
                         }
 
-                        m_Spawner.MovingPlayerCount = m_Spawner.m_MovementList.Count;
+                        m_Spawner.MovingPlayerCount = count;
                         m_Spawner.FastestPlayerSpeed = maxspeed;
+
+                        foreach (MovementInfo moveinfo in m_Spawner.m_MovementList)
+                        {
+                            if (moveinfo.Eligible(m_Spawner))
+                                m_Spawner.CheckTriggers(moveinfo.trigMob, null, true);
+                        }
                     }
                     m_Spawner.m_MovementList.Clear();
                 }

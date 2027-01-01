@@ -49,7 +49,10 @@ namespace Server
         private static bool m_Loading;
         private static bool m_Loaded;
 
-        private static bool m_Saving;
+        private static volatile bool m_Saving;
+        private static readonly object SaveLock = new object();
+        private static volatile string m_WriteFailure;
+        private static bool m_Announce;
         private static ManualResetEvent m_DiskWriteHandle = new ManualResetEvent(true);
 
         private static Queue<IEntity> _addQueue,
@@ -88,18 +91,103 @@ namespace Server
         public static readonly string GuildIndexPath = Path.Combine("Saves/Guilds/", "Guilds.idx");
         public static readonly string GuildDataPath = Path.Combine("Saves/Guilds/", "Guilds.bin");
 
+        // The event means that the streams have closed. A failure belongs to this
+        // process until recovery. Neither a later signal nor a new save can clear it.
+        internal static void NotifyDiskWriteFailed(Exception error)
+        {
+            m_WriteFailure = error.GetType().Name;
+            m_DiskWriteHandle.Set();
+        }
+
         public static void NotifyDiskWriteComplete()
         {
-            if (m_DiskWriteHandle.Set())
-            {
-                Console.WriteLine("Closing Save Files...");
-                Core.WriteDiagnostic("World.Save disk write complete ({0})", NetState.ConnectionSummary);
-            }
+            m_DiskWriteHandle.Set();
+        }
+
+        public static bool WriteFailed
+        {
+            get { return m_WriteFailure != null; }
+        }
+
+        // Native writers may signal before WorldSave subscribers have finished.
+        // Rotation, a subsequent save and shutdown must also wait for paired snapshots.
+        public static event Action SnapshotStarting;
+        public static event Action SnapshotWritten;
+        public static event Action SnapshotDrain;
+        public static event Func<bool?> SnapshotStatus;
+        public static event Func<bool> CheckSaveAllowed;
+
+        public static void WaitForNativeWrites()
+        {
+            m_DiskWriteHandle.WaitOne();
         }
 
         public static void WaitForWriteCompletion()
         {
-            m_DiskWriteHandle.WaitOne();
+            // A very fast native close can finish before the paired writer is registered.
+            // That writer waits only for the native event and never takes this lock.
+            lock (SaveLock)
+            {
+                WaitForNativeWrites();
+                Action drain = SnapshotDrain;
+                if (drain != null)
+                    drain();
+                if (Thread.CurrentThread == Core.Thread && !Core.Closing)
+                    ReportSave();
+            }
+        }
+
+        // True for a healthy idle world, null while either writer is active.
+        private static bool? WriteStatus()
+        {
+            if (WriteFailed)
+                return false;
+            if (Saving || !m_DiskWriteHandle.WaitOne(0))
+                return null;
+            Func<bool?> status = SnapshotStatus;
+            return status == null ? true : status();
+        }
+
+        public static bool CanRestart
+        {
+            get { return WriteStatus() == true; }
+        }
+
+        private static void ReportSave()
+        {
+            if (!m_Announce)
+                return;
+            bool? result = WriteStatus();
+            if (!result.HasValue)
+                return;
+
+            m_Announce = false;
+            Core.Slice -= ReportSave;
+            Broadcast(0x35, true, result.Value ? "Game save complete." :
+                "World save failed. Changes may be lost. Please notify staff.");
+        }
+
+        public static bool VerifySaveAllowed()
+        {
+            if (WriteStatus() != true)
+            {
+                Console.WriteLine("World save refused ({0}). Check the pending world and profile writes.",
+                    m_WriteFailure ?? "incomplete generation");
+                return false;
+            }
+            Func<bool> check = CheckSaveAllowed;
+            if (check != null)
+            {
+                foreach (Func<bool> callback in check.GetInvocationList())
+                {
+                    if (!callback())
+                    {
+                        Console.WriteLine("World save refused by persistence guard.");
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         private static TimeSpan LogSavePhase(string phase, Stopwatch watch, TimeSpan previous)
@@ -992,9 +1080,33 @@ namespace Server
 
         public static void Save(bool message, bool permitBackgroundWrite)
         {
-            if (m_Saving)
-                return;
+            lock (SaveLock)
+            {
+                if (m_Saving || Core.Closing)
+                    return;
 
+                WaitForWriteCompletion();
+                if (!VerifySaveAllowed())
+                    return;
+
+                m_Saving = true;
+                try
+                {
+                    SaveSnapshot(message, permitBackgroundWrite);
+                }
+                catch (Exception error)
+                {
+                    // A failed capture cannot be published. A later decay or
+                    // notification failure does not undo a submitted snapshot.
+                    if (m_Saving)
+                        m_WriteFailure = error.GetType().Name;
+                    throw;
+                }
+            }
+        }
+
+        private static void SaveSnapshot(bool message, bool permitBackgroundWrite)
+        {
             Stopwatch totalWatch = Stopwatch.StartNew();
             TimeSpan lastPhase = TimeSpan.Zero;
 
@@ -1005,6 +1117,10 @@ namespace Server
                 NetState.ConnectionSummary
             );
 
+            Action starting = SnapshotStarting;
+            if (starting != null)
+                starting();
+
             ++m_Saves;
 
             NetState.FlushAll();
@@ -1013,12 +1129,8 @@ namespace Server
             NetState.Pause();
             lastPhase = LogSavePhase("network pause", totalWatch, lastPhase);
 
-            World.WaitForWriteCompletion(); //Blocks Save until current disk flush is done.
+            // Previous generation drained before freezing the current snapshot.
             lastPhase = LogSavePhase("wait for previous disk write", totalWatch, lastPhase);
-
-            m_Saving = true;
-
-            m_DiskWriteHandle.Reset();
 
             if (message)
             {
@@ -1042,9 +1154,18 @@ namespace Server
                 Directory.CreateDirectory("Saves/Guilds/");
             lastPhase = LogSavePhase("save directory setup", totalWatch, lastPhase);
 
-            /*using ( SaveMetrics metrics = new SaveMetrics() ) {*/
-            strategy.Save(null, permitBackgroundWrite);
-            /*}*/
+            m_DiskWriteHandle.Reset();
+            try
+            {
+                strategy.Save(null, permitBackgroundWrite);
+            }
+            catch (Exception error)
+            {
+                NotifyDiskWriteFailed(error);
+                throw;
+            }
+            if (!permitBackgroundWrite)
+                NotifyDiskWriteComplete();
             lastPhase = LogSavePhase("save strategy run", totalWatch, lastPhase);
 
             try
@@ -1059,37 +1180,37 @@ namespace Server
 
             watch.Stop();
 
-            m_Saving = false;
-
-            if (!permitBackgroundWrite)
-                World.NotifyDiskWriteComplete(); //Sets the DiskWriteHandle.  If we allow background writes, we leave this upto the individual save strategies.
             lastPhase = LogSavePhase("disk write notification", totalWatch, lastPhase);
+            Action written = SnapshotWritten;
+            if (written != null)
+                written();
 
+            m_Saving = false;
             ProcessSafetyQueues();
             lastPhase = LogSavePhase("safety queues", totalWatch, lastPhase);
 
             strategy.ProcessDecay();
             lastPhase = LogSavePhase("decay processing", totalWatch, lastPhase);
 
-            Console.WriteLine("Save done in {0:F2} seconds.", watch.Elapsed.TotalSeconds);
-
-            if (message)
-            {
-                Broadcast(
-                    0x35,
-                    true,
-                    "Game save complete. The entire process took {0:F1} seconds.",
-                    watch.Elapsed.TotalSeconds
-                );
-                lastPhase = LogSavePhase("save complete broadcast", totalWatch, lastPhase);
-            }
+            Console.WriteLine("World snapshot captured in {0:F2} seconds.", watch.Elapsed.TotalSeconds);
 
             NetState.Resume();
             lastPhase = LogSavePhase("network resume", totalWatch, lastPhase);
 
+            if (message)
+            {
+                // Report on the shard thread. A following save drains and reports
+                // this one before it can replace the current generation.
+                m_Announce = true;
+                Core.Slice += ReportSave;
+                ReportSave();
+                if (m_Announce)
+                    Broadcast(0x35, true, "Finishing the world save.");
+            }
+
             totalWatch.Stop();
             Core.WriteDiagnostic(
-                "World.Save complete in {0:F2}s (reported save={1:F2}s, {2})",
+                "World.Save returned in {0:F2}s (snapshot={1:F2}s, {2})",
                 totalWatch.Elapsed.TotalSeconds,
                 watch.Elapsed.TotalSeconds,
                 NetState.ConnectionSummary

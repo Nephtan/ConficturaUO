@@ -123,10 +123,22 @@ namespace Server.Spells
                 m_Contexts.Add(m, t);
             }
 
+            public bool Current(Mobile target, Timer timer)
+            {
+                Timer active;
+                return m_Contexts.TryGetValue(target, out active) && active == timer;
+            }
+
             public void Remove(Mobile m)
             {
                 m_Contexts.Remove(m);
             }
+        }
+
+        internal bool CurrentDamage(Mobile target, Timer timer)
+        {
+            DelayedDamageContextWrapper contexts;
+            return m_ContextTable.TryGetValue(GetType(), out contexts) && contexts.Current(target, timer);
         }
 
         public void StartDelayedDamageContext(Mobile m, Timer t)
@@ -317,7 +329,9 @@ namespace Server.Spells
 
         public virtual bool ConsumeReagents()
         {
-            if (m_Scroll != null || !m_Caster.Player)
+            if (m_Scroll != null || (!m_Caster.Player &&
+                !(m_Caster is BaseCreature && ((BaseCreature)m_Caster).IsOfflineDouble) &&
+                !Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsResident(m_Caster)))
                 return true;
 
             if (AosAttributes.GetValue(m_Caster, AosAttribute.LowerRegCost) > Utility.Random(100))
@@ -639,6 +653,14 @@ namespace Server.Spells
 
         public bool Cast()
         {
+            if (m_Caster is BaseCreature && ((BaseCreature)m_Caster).IsOfflineDouble && m_Scroll == null)
+            {
+                int id = SpellRegistry.GetRegistryNumber(this);
+                if (id < 0 || Spellbook.FindSpellbookInList(Spellbook.FindAllSpellbooks(m_Caster),
+                    m_Caster, id, Spellbook.GetTypeForSpell(id)) == null)
+                    return false;
+            }
+
             m_StartCastTime = TurnBasedCombatBridge.GetTime(m_Caster);
 
             if (
@@ -798,9 +820,9 @@ namespace Server.Spells
                         {
                             using (TurnBasedCombatBridge.BeginActionScope(turnDecision.Lease))
                             {
-                            CompleteCast();
-                            turnSucceeded = true;
-                            targetPending = m_Caster.Target != null && m_Caster.Target != originalTarget;
+                                CompleteCast();
+                                turnSucceeded = true;
+                                targetPending = turnDecision.HoldTarget(originalTarget, m_Caster.Target);
                             }
                         }
                         finally
@@ -995,7 +1017,8 @@ namespace Server.Spells
             double delay =
                 1.0
                 - Math.Sqrt(
-                    (DateTime.Now - m_StartCastTime).TotalSeconds / GetCastDelay().TotalSeconds
+                    Math.Max(0, (TurnBasedCombatBridge.GetTime(m_Caster) - m_StartCastTime).TotalSeconds)
+                        / Math.Max(0.001, GetCastDelay().TotalSeconds)
                 );
 
             if (delay < 0.2)
@@ -1279,10 +1302,25 @@ namespace Server.Spells
 
         public bool CheckBSequence(Mobile target, bool allowDead)
         {
+            return CheckBSequence(target, allowDead, null);
+        }
+
+        // Beneficial legality and turn interaction still apply to the patient.
+        // Failure must invalidate the object selected by the actual cursor.
+        protected bool CheckBSequence(Mobile target, bool allowDead, Item selected)
+        {
+            BaseMagicStaff staff = m_Scroll as BaseMagicStaff;
+            if (selected != null && staff != null && (staff.Deleted || staff.Parent != Caster || staff.Charges < 1))
+            {
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, selected);
+                Caster.SendMessage("You must still be holding the charged staff.");
+                return false;
+            }
+
             if (!target.Alive && !allowDead)
             {
                 m_Caster.SendLocalizedMessage(501857); // This spell won't work on that!
-                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                 return false;
             }
             else if (Caster.CanBeBeneficial(target, true, allowDead))
@@ -1293,7 +1331,7 @@ namespace Server.Spells
 
                 if (!turnDecision.Allowed)
                 {
-                    TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                    TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                     return false;
                 }
 
@@ -1305,7 +1343,7 @@ namespace Server.Spells
             }
             else
             {
-                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, target);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, (object)selected ?? target);
                 return false;
             }
         }
@@ -1375,6 +1413,58 @@ namespace Server.Spells
             }
         }
 
+        private DateTime m_HeldUntil;
+
+        internal void HoldCast(DateTime logical)
+        {
+            if (m_State != SpellState.Casting || m_CastTimer == null || m_Caster.Spell != this)
+                return;
+
+            DateTime due = m_CastTimer.Next;
+            if (due <= DateTime.MinValue.AddDays(1))
+                due = m_StartCastTime + m_CastTimer.Delay;
+            m_HeldUntil = due > logical ? due : logical;
+            m_CastTimer.Stop();
+            m_CastTimer = null;
+            if (m_AnimTimer != null)
+                m_AnimTimer.Stop();
+        }
+
+        internal void AdvanceCast(DateTime logical)
+        {
+            if (m_HeldUntil != DateTime.MinValue && m_HeldUntil <= logical)
+            {
+                m_HeldUntil = DateTime.MinValue;
+                CompleteCast();
+            }
+        }
+
+        internal void ReleaseCast(DateTime logical, DateTime wall)
+        {
+            if (m_HeldUntil == DateTime.MinValue || m_Caster.Spell != this || m_State != SpellState.Casting)
+                return;
+
+            TimeSpan remaining = m_HeldUntil - logical;
+            m_HeldUntil = DateTime.MinValue;
+            if (m_Caster.Deleted || !m_Caster.Alive)
+            {
+                FinishSequence();
+                return;
+            }
+            if (m_StartCastTime <= logical)
+                m_StartCastTime = wall - (logical - m_StartCastTime);
+            m_CastTimer = new CastTimer(this, remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+            m_CastTimer.Start();
+        }
+
+        internal void CancelHeldCast()
+        {
+            if (m_HeldUntil == DateTime.MinValue)
+                return;
+            m_HeldUntil = DateTime.MinValue;
+            FinishSequence();
+        }
+
         private void CompleteCast()
         {
             if (m_State != SpellState.Casting || m_Caster.Spell != this)
@@ -1422,7 +1512,8 @@ namespace Server.Spells
 
             protected override void OnTick()
             {
-                m_Spell.CompleteCast();
+                if (m_Spell.m_CastTimer == this)
+                    m_Spell.CompleteCast();
             }
         }
     }

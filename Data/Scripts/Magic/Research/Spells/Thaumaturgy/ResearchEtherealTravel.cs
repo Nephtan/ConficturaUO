@@ -129,6 +129,8 @@ namespace Server.Spells.Research
             }
             else if (CheckSequence())
             {
+                Map origin = Caster.Map;
+                Point3D departure = Caster.Location;
                 BaseCreature.TeleportPets(Caster, loc, map, false);
 
                 if (m_Book != null)
@@ -138,6 +140,7 @@ namespace Server.Spells.Research
                 Effects.SendLocationEffect(Caster.Location, Caster.Map, 0x373A, 60, 10, 0xB65, 0);
 
                 Caster.MoveToWorld(loc, map);
+                Server.Custom.Confictura.Shardfolk.CompanionParty.Recalled(Caster, origin, departure, map, loc);
 
                 Caster.Hidden = true;
                 Server.Misc.Research.ConsumeScroll(Caster, true, spellIndex, alwaysConsume, Scroll);

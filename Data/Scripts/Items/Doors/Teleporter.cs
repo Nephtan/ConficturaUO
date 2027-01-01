@@ -1,6 +1,7 @@
 using System;
 using Server;
 using Server.Network;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Spells;
 
 namespace Server.Items
@@ -58,6 +59,7 @@ namespace Server.Items
             {
                 m_Delay = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -69,6 +71,7 @@ namespace Server.Items
             {
                 m_Active = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -80,6 +83,7 @@ namespace Server.Items
             {
                 m_PointDest = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -91,6 +95,7 @@ namespace Server.Items
             {
                 m_MapDest = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -113,6 +118,7 @@ namespace Server.Items
             {
                 m_CombatCheck = value;
                 InvalidateProperties();
+                PassageIndex.Changed(this);
             }
         }
 
@@ -181,6 +187,24 @@ namespace Server.Items
             }
         }
 
+        public override void OnMapChange()
+        {
+            base.OnMapChange();
+            PassageIndex.Changed(this);
+        }
+
+        public override void OnLocationChange(Point3D oldLocation)
+        {
+            base.OnLocationChange(oldLocation);
+            PassageIndex.Changed(this);
+        }
+
+        public override void OnAfterDelete()
+        {
+            base.OnAfterDelete();
+            PassageIndex.Changed(this);
+        }
+
         public virtual void StartTeleport(Mobile m)
         {
             if (m_Delay == TimeSpan.Zero)
@@ -213,7 +237,10 @@ namespace Server.Items
             if (m_SourceEffect && sendEffect)
                 Effects.SendLocationEffect(m.Location, m.Map, 0x3728, 10, 10);
 
+            Map origin = m.Map;
+            Point3D departure = m.Location;
             m.MoveToWorld(p, map);
+            CompanionParty.Crossed(this, m, origin, departure);
 
             if (m_DestEffect && sendEffect)
                 Effects.SendLocationEffect(m.Location, m.Map, 0x3728, 10, 10);
@@ -226,6 +253,12 @@ namespace Server.Items
         {
             if (m_Active)
             {
+                if (m is ResidentMobile && GetType() == typeof(Teleporter))
+                {
+                    ResidentPortal.Enter(this, (ResidentMobile)m);
+                    return false;
+                }
+
                 if (!m_Creatures && !m.Player)
                     return true;
                 else if (m_CombatCheck && SpellHelper.CheckCombat(m))

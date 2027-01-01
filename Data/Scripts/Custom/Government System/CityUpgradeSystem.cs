@@ -40,6 +40,13 @@ namespace Server
             }
             else
             {
+                World.WaitForWriteCompletion();
+                if (!World.VerifySaveAllowed())
+                {
+                    from.SendMessage("City upgrade canceled. A world save is unavailable.");
+                    return;
+                }
+
                 for (int q = 0; q < Versions.Length; q++)
                 {
                     double current = Convert.ToDouble(Versions[q]);
@@ -146,7 +153,13 @@ namespace Server
                         }
                     }
                 }
-                World.Save();
+                string notice;
+                if (!Misc.AutoSave.ConfirmSave(World.Save, false, out notice))
+                {
+                    from.SendMessage("City changes are unconfirmed. Version unchanged. " + notice);
+                    Console.WriteLine("City upgrade unconfirmed. Version unchanged. {0}", notice);
+                    return;
+                }
 
                 using (
                     StreamWriter sw = new StreamWriter(
@@ -165,6 +178,7 @@ namespace Server
                     xml.Close();
                 }
 
+                PlayerGovernmentSystem.FileVersion = PlayerGovernmentSystem.SystemVersion;
                 from.SendMessage(
                     "City System successfully upgraded to {0}",
                     PlayerGovernmentSystem.SystemVersion

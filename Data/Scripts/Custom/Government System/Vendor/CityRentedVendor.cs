@@ -212,13 +212,21 @@ namespace Server.Mobiles
                 {
                     list.Add(new ContractOptionsEntry(this));
                 }
-                if (from == m_Stone.Mayor)
+                if (CanEndRenewal(from))
                 {
                     list.Add(new RejectContract(this));
                 }
             }
 
             base.GetContextMenuEntries(from, list);
+        }
+
+        private bool CanEndRenewal(Mobile from)
+        {
+            PlayerMobile mayor = from as PlayerMobile;
+            return !Deleted && mayor != null && !mayor.Deleted && mayor.Alive && mayor.Map == Map
+                && m_Stone != null && !m_Stone.Deleted && City == m_Stone && mayor.City == m_Stone
+                && m_Stone.Mayor == mayor && Owner != null && !Owner.Deleted;
         }
 
         private class RejectContract : ContextMenuEntry
@@ -233,8 +241,10 @@ namespace Server.Mobiles
 
             public override void OnClick()
             {
-                Mobile owner = m_Vendor.Owner;
+                if (Owner == null || !m_Vendor.CanEndRenewal(Owner.From))
+                    return;
 
+                Mobile owner = m_Vendor.Owner;
                 m_Vendor.LandlordRenew = false;
                 owner.SendMessage(
                     "Your vendor contract has been cancelled, you have until the end of the contract to clean them off!"

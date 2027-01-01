@@ -90,9 +90,26 @@ namespace Server.Mobiles
             base.OnSpeech(e);
         }
 
+        protected bool DeliverMarketToken(Mobile from, Gold payment, VendorMallToken token)
+        {
+            // A successful drop leaves the lifted stack on Internal until the recipient consumes it.
+            if (!from.PlaceInBackpack(token))
+            {
+                token.Delete();
+                from.SendMessage("Make room in your backpack for the market token first.");
+                return false;
+            }
+
+            payment.Delete();
+            return true;
+        }
+
         public override bool OnGoldGiven(Mobile from, Gold dropped)
         {
-            if (m_Godhouse == null)
+            if (Deleted || from == null || from.Deleted || !from.Alive || dropped == null || dropped.Deleted)
+                return false;
+
+            if (m_Godhouse == null || m_Godhouse.Deleted)
             {
                 from.SendMessage("No house has been assigned yet.");
                 return false;
@@ -101,7 +118,9 @@ namespace Server.Mobiles
             if (dropped.Amount == RentCost)
             {
                 VendorMallToken token = new VendorMallToken(m_Godhouse, m_duration, RentCost, from);
-                from.AddToBackpack(token);
+                if (!DeliverMarketToken(from, dropped, token))
+                    return false;
+
                 SayTo(
                     from,
                     "You have purchased a spot for your vendor.  Stand in the place you wish to place them and doubleclick the token."

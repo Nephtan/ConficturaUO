@@ -27,7 +27,7 @@ namespace Server
     public class QuestArrow
     {
         private Mobile m_Mobile;
-        private Mobile m_Target;
+        private IEntity m_Target;
         private bool m_Running;
 
         public Mobile Mobile
@@ -36,6 +36,12 @@ namespace Server
         }
 
         public Mobile Target
+        {
+            get { return m_Target as Mobile; }
+        }
+
+        // Item destinations use their real serial for both High Seas packets.
+        public IEntity Destination
         {
             get { return m_Target; }
         }
@@ -97,6 +103,9 @@ namespace Server
         public virtual void OnClick(bool rightClick) { }
 
         public QuestArrow(Mobile m, Mobile t)
+            : this(m, (IEntity)t) { }
+
+        protected QuestArrow(Mobile m, IEntity t)
         {
             m_Running = true;
             m_Mobile = m;

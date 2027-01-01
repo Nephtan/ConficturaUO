@@ -68,6 +68,14 @@ namespace Server.Mobiles
 
         public override void OnThink()
         {
+            if (Deleted)
+                return;
+            if (ship == null || ship.Deleted)
+            {
+                Delete();
+                return;
+            }
+
             if (!boatspawn)
             {
                 if (this is SailorOrkGuards || this is SailorElfGuards || this is SailorGuards)
@@ -82,24 +90,17 @@ namespace Server.Mobiles
 
                 Server.Multis.BaseBoat.BuildShip(ship, this);
                 boatspawn = true;
-                if (Server.Multis.BaseBoat.IsNearOtherShip(this))
+                if (Server.Multis.BaseBoat.IsNearOtherShip(this) || Worlds.TestShore(Map, X, Y, 15))
                 {
-                    this.Delete();
-                }
-                else if (Worlds.TestShore(Map, X, Y, 15))
-                {
-                    this.Delete();
+                    Delete();
+                    return;
                 }
             }
 
+            // Deletion sinks the ship. Creating crew afterwards strands them on Internal.
             base.OnThink();
-
-            if (ship == null)
-            {
-                this.Delete();
-            }
-
-            base.OnThink();
+            if (Deleted || ship.Deleted)
+                return;
 
             if (!crewspawn)
             {
@@ -700,7 +701,13 @@ namespace Server.Mobiles
 
         public void GrappleEnemy(Mobile enemy, Mobile me)
         {
-            if (me != null && me.Hits > 0 && Utility.RandomBool() && me.Z < 0)
+            if (me != this || Deleted || !Alive || Hits <= 0 || Z >= 0 || ship == null || ship.Deleted ||
+                ship.Map != Map || Map == null || Map == Map.Internal || !ship.Contains(X, Y) ||
+                enemy == null || enemy == this || enemy.Deleted || !enemy.Alive || enemy.Map != Map ||
+                !InRange(enemy, 20) || !InLOS(enemy) || !CanBeHarmful(enemy, false))
+                return;
+
+            if (Utility.RandomBool())
             {
                 Effects.SendLocationParticles(
                     EffectItem.Create(enemy.Location, enemy.Map, EffectItem.DefaultDuration),
@@ -1370,6 +1377,8 @@ namespace Server.Mobiles
 
             bc.Title = null;
             bc.EmoteHue = link;
+            if (ship != null)
+                ship.AddShipmate(captain as BaseCreature, bc);
 
             if (toss == "stones")
             {
@@ -1501,7 +1510,7 @@ namespace Server.Mobiles
             {
                 foreach (Mobile m in eable1)
                 {
-                    if (m is BaseCreature && m.EmoteHue == this.EmoteHue && m != this && m.Alive)
+                    if (ship != null && ship.Defends(this, m as BaseCreature))
                     {
                         return false;
                     }
@@ -1541,46 +1550,36 @@ namespace Server.Mobiles
 
         public static BaseBoat HauntedShip()
         {
-            BaseBoat boat = new GalleonWreckedBarbarian();
             switch (Utility.RandomMinMax(1, 7))
             {
                 case 1:
-                    boat = new GalleonWreckedRoyal();
-                    break;
+                    return new GalleonWreckedRoyal();
                 case 2:
-                    boat = new GalleonWreckedExotic();
-                    break;
+                    return new GalleonWreckedExotic();
                 case 3:
-                    boat = new GalleonWreckedLarge();
-                    break;
+                    return new GalleonWreckedLarge();
                 case 4:
-                    boat = new GalleonRuinedBarbarian();
-                    break;
+                    return new GalleonRuinedBarbarian();
                 case 5:
-                    boat = new GalleonRuinedRoyal();
-                    break;
+                    return new GalleonRuinedRoyal();
                 case 6:
-                    boat = new GalleonRuinedExotic();
-                    break;
+                    return new GalleonRuinedExotic();
+                default:
+                    return new GalleonWreckedBarbarian();
             }
-
-            return boat;
         }
 
         public static BaseBoat AverageShip()
         {
-            BaseBoat boat = new GalleonLarge();
             switch (Utility.RandomMinMax(1, 3))
             {
                 case 1:
-                    boat = new GalleonRoyal();
-                    break;
+                    return new GalleonRoyal();
                 case 2:
-                    boat = new GalleonExotic();
-                    break;
+                    return new GalleonExotic();
+                default:
+                    return new GalleonLarge();
             }
-
-            return boat;
         }
 
         public static bool IsSailor(Mobile m)

@@ -157,7 +157,7 @@ namespace Server.Mobiles
             }
         }
 
-        public static void MakeSlime(
+        public static bool MakeSlime(
             Mobile from,
             Point3D p,
             int magery,
@@ -173,6 +173,10 @@ namespace Server.Mobiles
             int hate
         )
         {
+            Point3D loc;
+            if (!FindLanding(from, p, out loc))
+                return false;
+
             Map map = from.Map;
 
             int TotalTime = Server.Items.BaseMixture.Buff(from, "time");
@@ -206,21 +210,6 @@ namespace Server.Mobiles
                 TotalPoison,
                 glow
             );
-
-            bool validLocation = false;
-            Point3D loc = p;
-
-            for (int j = 0; !validLocation && j < 10; ++j)
-            {
-                int x = p.X + Utility.Random(3) - 1;
-                int y = p.Y + Utility.Random(3) - 1;
-                int z = map.GetAverageZ(x, y);
-
-                if (validLocation = map.CanFit(x, y, p.Z, 16, false, false))
-                    loc = new Point3D(x, y, p.Z);
-                else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                    loc = new Point3D(x, y, z);
-            }
 
             slime.Name = name;
             slime.Hue = hue;
@@ -262,6 +251,48 @@ namespace Server.Mobiles
             slime.ControlOrder = OrderType.Guard;
 
             slime.MoveToWorld(loc, map);
+            return true;
+        }
+
+        // A thrown mixture must land near its target, on an open tile on the targeted floor.
+        private static bool FindLanding(Mobile from, Point3D p, out Point3D loc)
+        {
+            loc = Point3D.Zero;
+            if (from == null || from.Deleted || !from.Alive || from.Followers >= from.FollowersMax)
+                return false;
+
+            Map map = from.Map;
+            if (map == null || map == Map.Internal)
+                return false;
+
+            Region region = Region.Find(p, map);
+            if (!region.AllowSpawn())
+                return false;
+
+            int first = Utility.Random(9);
+            for (int i = 0; i < 9; ++i)
+            {
+                int offset = (first + i) % 9;
+                int x = p.X + offset % 3 - 1;
+                int y = p.Y + offset / 3 - 1;
+                if (x < 0 || y < 0 || x >= map.Width || y >= map.Height)
+                    continue;
+
+                Point3D site = new Point3D(x, y, p.Z);
+                if (!map.CanFit(site, 16, true, true))
+                {
+                    // Limit a terrain adjustment to one MovementImpl step.
+                    site.Z = map.GetAverageZ(x, y);
+                    if (Math.Abs(site.Z - p.Z) > 2 || !map.CanFit(site, 16, true, true))
+                        continue;
+                }
+                if (Region.Find(site, map) == region && from.InLOS(site))
+                {
+                    loc = site;
+                    return true;
+                }
+            }
+            return false;
         }
 
         public AlchemicSlime(Serial serial)

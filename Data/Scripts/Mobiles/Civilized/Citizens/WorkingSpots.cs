@@ -57,6 +57,7 @@ namespace Server.Items
                 {
                     if (
                         mobile.Location == spot.Location
+                        && Citizens.CanRefresh(mobile)
                         && mobile.Map == spot.Map
                         && (
                             mobile is SpellCritter
@@ -101,7 +102,7 @@ namespace Server.Items
         private static bool IsGeneratedProp(Item spot, Item item)
         {
             if (item.Weight != -2.0 || item.IsLockedDown || item.IsSecure
-                || item.Map != spot.Map || item.X != spot.X || item.Y != spot.Y)
+                || item.Spawner != null || item.Map != spot.Map || item.X != spot.X || item.Y != spot.Y)
                 return false;
 
             if (spot.Name == "potion" && item is CauldronHit)

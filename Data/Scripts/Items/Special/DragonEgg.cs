@@ -163,39 +163,18 @@ namespace Server.Items
                 GoldReturn = (int)(egg.NeedGold * (vetSkill * 0.005));
             }
 
-            int HaveIngredients = 0;
-
-            if (egg.HavePotionB >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HavePotionC >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HavePotionD >= 0)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HaveGold >= egg.NeedGold)
-            {
-                HaveIngredients++;
-            }
-            if (egg.HavePotionA >= 0)
-            {
-                HaveIngredients++;
-            }
-
-            if (HaveIngredients < 5)
+            // SearchBase records each find as one. Zero is an undiscovered piece.
+            if (egg.HavePotionA < 1 || egg.HavePotionB < 1 || egg.HavePotionC < 1 || egg.HavePotionD < 1
+                || egg.NeedGold <= 0 || egg.HaveGold < egg.NeedGold)
             {
                 return false;
             }
 
-            int followers = 3;
-            if ((dropped.Name).Contains(" dragon"))
-            {
-                followers = 2;
-            }
+            // RidingDragon.CreateDragon prices the body, independent of the egg label.
+            if (egg.DragonBody != 59 && egg.DragonBody != 61)
+                return false;
+
+            int followers = egg.DragonBody == 59 ? 3 : 2;
 
             if ((m.Followers + followers) > m.FollowersMax)
             {

@@ -36,7 +36,12 @@ namespace Server.Misc
             if (SaveBackup)
                 Backup();
 
-            if (Core.Service)
+            if (!World.CanRestart)
+            {
+                Console.WriteLine("Crash: Restart canceled. Inspect the incomplete save before restarting.");
+                e.Close = true;
+            }
+            else if (Core.Service)
                 e.Close = true;
             else if (RestartServer)
                 Restart(e);

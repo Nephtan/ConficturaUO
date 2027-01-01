@@ -80,7 +80,7 @@ namespace Server.Spells.Syth
             {
                 Caster.SendMessage("You cannot create a projection while you look like that.");
             }
-            else if (CheckSequence() && CheckFizzle())
+            else if (CheckSequence())
             {
                 new SythProjection(Caster).MoveToWorld(Caster.Location, Caster.Map);
                 Caster.Hidden = true;
@@ -134,6 +134,7 @@ namespace Server.Mobiles
             Warmode = true;
 
             Summoned = true;
+            ControlSlots = 3;
             SummonMaster = caster;
 
             int min = 60;
@@ -160,22 +161,20 @@ namespace Server.Mobiles
 
             VirtualArmor = 1;
 
-            ControlSlots = 3;
-
             TimeSpan duration = TimeSpan.FromSeconds(
                 Server.Spells.Syth.SythSpell.GetSythDamage(m_Caster) / 2
             );
 
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
-            BuffInfo.AddBuff(
-                m_Caster,
-                new BuffInfo(BuffIcon.Projection, 1063506, duration, m_Caster)
-            );
-
             new UnsummonTimer(caster, this, duration).Start();
             SummonEnd = DateTime.Now + duration;
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
 
             MirrorImage.AddClone(m_Caster);
+        }
+
+        protected override void OnSummonClockChanged()
+        {
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, null);
         }
 
         public override bool IsHumanInTown()
@@ -210,7 +209,7 @@ namespace Server.Mobiles
         {
             PlaySound(0x3EA);
             this.FixedParticles(0x3709, 10, 30, 5052, 0xB00, 0, EffectLayer.LeftFoot);
-            BuffInfo.RemoveBuff(m_Caster, BuffIcon.Projection);
+            MirrorImage.RefreshImageBuff(m_Caster, BuffIcon.Projection, this);
             base.OnDelete();
         }
 

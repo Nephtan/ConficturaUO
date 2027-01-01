@@ -1516,7 +1516,7 @@ namespace Server.Misc
                     {
                         AlreadyDid = true;
                     }
-                    else if (nEntry == 20 && found == "1" && who == "TitanStatos")
+                    else if (nEntry == 20 && found == "1" && (who == "TitanStratos" || who == "TitanStatos"))
                     {
                         AlreadyDid = true;
                     }
@@ -1630,7 +1630,7 @@ namespace Server.Misc
                     {
                         entry = entry + "1#";
                     }
-                    else if (nEntry == 20 && who == "TitanStatos")
+                    else if (nEntry == 20 && (who == "TitanStratos" || who == "TitanStatos"))
                     {
                         entry = entry + "1#";
                     }

@@ -14,6 +14,7 @@ namespace Server.Mobiles
     public class BaseSailor : BaseCreature
     {
         private BaseBoat boat;
+        internal BaseBoat Vessel { get { return boat; } }
         private bool boatspawn;
         private DateTime m_NextPickup;
         public int level;
@@ -126,6 +127,7 @@ namespace Server.Mobiles
                 loc = new Point3D(this.X, this.Y - 1, this.Z);
                 this.Z = 0;
                 boat.MoveToWorld(loc, map);
+                boat.AssignSkipper(this);
                 boatspawn = true;
                 if (Server.Multis.BaseBoat.IsNearOtherShip(this))
                 {
@@ -137,10 +139,8 @@ namespace Server.Mobiles
                 }
             }
 
-            if (boat == null)
-            {
+            if (Deleted || boat == null || boat.Deleted)
                 return;
-            }
 
             if (
                 DateTime.Now >= m_NextPickup

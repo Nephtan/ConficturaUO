@@ -49,10 +49,18 @@ namespace Server.Items
             Hue = 0;
             m_PointDest = new Point3D(0, 0, 0);
             m_MapDest = Map.Sosaria;
+            Server.Custom.Confictura.Shardfolk.BankVisit.Track(this);
         }
 
         public void DoPublicDoor(Mobile m)
         {
+            Server.Custom.Confictura.Shardfolk.ResidentMobile visitor = m as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (visitor != null)
+            {
+                Server.Custom.Confictura.Shardfolk.BankVisit.Cross(visitor, this);
+                return;
+            }
+
             string sPublicDoor = "";
             int mX = 0;
             int mY = 0;
@@ -309,7 +317,16 @@ namespace Server.Items
         }
 
         public PublicDoor(Serial serial)
-            : base(serial) { }
+            : base(serial)
+        {
+            Server.Custom.Confictura.Shardfolk.BankVisit.Track(this);
+        }
+
+        public override void OnAfterDelete()
+        {
+            Server.Custom.Confictura.Shardfolk.BankVisit.Forget(this);
+            base.OnAfterDelete();
+        }
 
         public override void Serialize(GenericWriter writer)
         {

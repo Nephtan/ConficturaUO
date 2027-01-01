@@ -10,6 +10,26 @@ namespace Server.Misc
 {
     public class RegenRates
     {
+        // Clock handoffs and due-time calculations read the native rates without a recovery tick.
+        [ThreadStatic]
+        private static Mobile m_PreviewOwner;
+
+        internal struct RatePreview : IDisposable
+        {
+            private readonly Mobile m_Previous;
+
+            internal RatePreview(Mobile owner)
+            {
+                m_Previous = m_PreviewOwner;
+                m_PreviewOwner = owner;
+            }
+
+            public void Dispose()
+            {
+                m_PreviewOwner = m_Previous;
+            }
+        }
+
         [CallPriority(10)]
         public static void Configure()
         {
@@ -28,7 +48,7 @@ namespace Server.Misc
 
         private static void CheckBonusSkill(Mobile m, int cur, int max, SkillName skill)
         {
-            if (!m.Alive)
+            if (!m.Alive || m == m_PreviewOwner)
                 return;
 
             double n = (double)cur / max;

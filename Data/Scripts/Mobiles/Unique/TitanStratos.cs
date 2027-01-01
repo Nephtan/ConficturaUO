@@ -130,7 +130,7 @@ namespace Server.Mobiles
             {
                 foreach (Mobile m in eable1)
                 {
-                    if (m is PlayerMobile && m.Map == this.Map && !m.Blessed)
+                    if (m is PlayerMobile && m.Player && m.Map == this.Map && !m.Blessed)
                     {
                         Item obelisk = m.Backpack.FindItemByType(typeof(ObeliskTip));
                         if (obelisk != null)
@@ -161,11 +161,11 @@ namespace Server.Mobiles
                 {
                     foreach (Mobile m in eable2)
                     {
-                        if (m is PlayerMobile && m.Map == this.Map && !m.Blessed && m.StatCap >= 300) // TITANS OF ETHER CAN KILL IT
+                        if (m is PlayerMobile && m.Player && m.Map == this.Map && !m.Blessed && m.StatCap >= 300) // TITANS OF ETHER CAN KILL IT
                         {
                             CanKillIt = 1;
                         }
-                        if (m is PlayerMobile && m.Map == this.Map && !m.Blessed) // ANYONE WITH THE BLACKROCK CAN KILL IT
+                        if (m is PlayerMobile && m.Player && m.Map == this.Map && !m.Blessed) // ANYONE WITH THE BLACKROCK CAN KILL IT
                         {
                             Item obelisk = m.Backpack.FindItemByType(typeof(ObeliskTip));
                             if (obelisk != null)
@@ -198,7 +198,7 @@ namespace Server.Mobiles
                 this.Body = 13;
                 string Iam = "the Titan of Air";
                 Server.Misc.LoggingFunctions.LogSlayingLord(this.LastKiller, Iam);
-                if (winner is PlayerMobile)
+                if (winner is PlayerMobile && winner.Player)
                 {
                     LoggingFunctions.LogGenericQuest(
                         winner,
@@ -211,7 +211,7 @@ namespace Server.Mobiles
                     if (winner is BaseCreature)
                         winner = ((BaseCreature)winner).GetMaster();
 
-                    if (winner is PlayerMobile && !winner.Blessed)
+                    if (winner is PlayerMobile && winner.Player && !winner.Blessed)
                     {
                         Party p = Engines.PartySystem.Party.Get(winner);
                         if (p != null)
@@ -219,7 +219,7 @@ namespace Server.Mobiles
                             foreach (PartyMemberInfo pmi in p.Members)
                             {
                                 if (
-                                    pmi.Mobile is PlayerMobile
+                                    pmi.Mobile is PlayerMobile && pmi.Mobile.Player
                                     && pmi.Mobile.InRange(this.Location, 20)
                                     && pmi.Mobile.Map == this.Map
                                     && !pmi.Mobile.Blessed

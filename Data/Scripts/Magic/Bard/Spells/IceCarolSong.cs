@@ -40,23 +40,8 @@ namespace Server.Spells.Song
 
         public override void OnCast()
         {
-            //get songbook instrument
-            Spellbook book = Spellbook.Find(Caster, -1, SpellbookType.Song);
-            if (book == null)
-            {
+            if (!TryBeginPerformance(out m_Book))
                 return;
-            }
-            m_Book = (SongBook)book;
-            if (
-                m_Book.Instrument == null
-                || !(Caster.InRange(m_Book.Instrument.GetWorldLocation(), 1))
-            )
-            {
-                Caster.SendMessage(
-                    "Your instrument is missing! You can select another from your song book."
-                );
-                return;
-            }
 
             bool sings = false;
 

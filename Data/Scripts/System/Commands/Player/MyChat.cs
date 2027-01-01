@@ -5,6 +5,8 @@ using System.Globalization;
 using Server;
 using Server.Accounting;
 using Server.Commands;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Engines.XmlSpawner2;
 using Server.Gumps;
 using Server.Items;
 using Server.Menus;
@@ -27,19 +29,11 @@ namespace Server.Gumps
             this.Dragable = true;
             this.Resizable = false;
 
-            Mobile person = new Mage();
             from.SendSound(0x4A);
 
-            string text = Server.Gumps.GypsyTarotGump.GypsySpeech(from);
-
-            if (source > 0)
-                text = Server.Misc.SpeechFunctions.SpeechText(
-                    person,
-                    from,
-                    MyChat.talkInfo(source, 2)
-                );
-
-            person.Delete();
+            string text = source == 0
+                ? GypsyTarotGump.GypsySpeech(from)
+                : SpeechFunctions.Recall(from, MyChat.talkInfo(source, 2), MyChat.Speaker(from, source));
 
             string color = "#ddbc4b";
 
@@ -173,10 +167,15 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState sender, RelayInfo info)
         {
-            Mobile from = sender.Mobile;
+            Mobile from = sender == null ? null : sender.Mobile;
+            if (from == null || from.Deleted || sender != from.NetState || info == null)
+                return;
 
             from.CloseGump(typeof(MyChat));
             int button = info.ButtonID;
+
+            if (button != 0 && button != 400 && (button < 1 || button > TopicCount || !PlayerSettings.GetChatConfig(from, button)))
+                return;
 
             if (button > 0)
             {
@@ -412,7 +411,79 @@ namespace Server.Gumps
             return txt;
         }
 
+        private const int TopicCount = 47;
+        private const string SpeakerKey = "Confictura.ConversationSpeakers.1";
+
+        // Keep the existing unlock flags intact. A legacy conversation has no recorded speaker.
+        private static string SafeName(string name)
+        {
+            if (String.IsNullOrEmpty(name) || name.Length > 64 || name.IndexOf('|') >= 0)
+                return null;
+
+            foreach (char c in name)
+                if (Char.IsControl(c))
+                    return null;
+
+            name = name.Trim();
+            return name.Length == 0 ? null : Utility.FixHtml(name);
+        }
+
+        private static string[] Names(XmlData record)
+        {
+            if (record != null && record.Data != null && record.Data.Length <= TopicCount * 65)
+            {
+                string[] entries = record.Data.Split('|');
+                if (entries.Length == TopicCount)
+                    return entries;
+            }
+
+            return new string[TopicCount];
+        }
+
+        internal static string Speaker(Mobile reader, int topic)
+        {
+            if (reader == null || reader.Deleted || topic < 1 || topic > TopicCount || !PlayerSettings.GetChatConfig(reader, topic))
+                return null;
+
+            XmlData record = XmlAttach.FindAttachment(reader, typeof(XmlData), SpeakerKey) as XmlData;
+            return SafeName(Names(record)[topic - 1]);
+        }
+
+        private static void Remember(Mobile reader, Mobile source, int topic, bool learned)
+        {
+            BaseCreature npc = source as BaseCreature;
+            if (!(reader is PlayerMobile) || !reader.Player || reader.Deleted || topic < 1 || topic > TopicCount
+                || npc == null || npc.Deleted || npc.Player || npc.Account != null || npc.NetState != null
+                || npc is CharacterClone || npc.Controlled || npc.Summoned)
+                return;
+
+            string name = SafeName(npc.Name);
+            if (name == null)
+                return;
+
+            XmlData record = XmlAttach.FindAttachment(reader, typeof(XmlData), SpeakerKey) as XmlData;
+            string[] names = Names(record);
+            if (!learned && SafeName(names[topic - 1]) != null)
+                return;
+
+            names[topic - 1] = name;
+            string data = String.Join("|", names);
+            if (record != null)
+                record.Data = data;
+            else
+            {
+                record = new XmlData(SpeakerKey, data);
+                if (!XmlAttach.AttachTo(reader, record))
+                    record.Delete();
+            }
+        }
+
         public static void speechText(string chat, Mobile m)
+        {
+            speechText(chat, m, null);
+        }
+
+        internal static void speechText(string chat, Mobile m, Mobile speaker)
         {
             bool effect = false;
             int num = 0;
@@ -613,6 +684,9 @@ namespace Server.Gumps
                     PlayerSettings.SetChatConfig(m, num);
                     effect = true;
                 }
+
+                if (PlayerSettings.GetChatConfig(m, num))
+                    Remember(m, speaker, num, effect);
             }
 
             if (effect)

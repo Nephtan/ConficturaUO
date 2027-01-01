@@ -61,13 +61,14 @@ namespace Server.Spells.Herbalist
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            Point3D place;
+            if (SpellHelper.TrySummonLocation(Caster, 2, out place) && CheckSequence())
             {
                 TimeSpan duration = TimeSpan.FromSeconds(
                     (Caster.Skills[CastSkill].Value + Caster.Skills[DamageSkill].Value) * 9
                 );
 
-                SpellHelper.Summon(new DruidFairy(), Caster, 0x217, duration, false, false);
+                BaseCreature.Summon(new DruidFairy(), Caster, place, 0x217, duration);
             }
 
             FinishSequence();

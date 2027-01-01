@@ -18,6 +18,13 @@ namespace Server.Gumps
 
     public class ResurrectGump : Gump
     {
+        private readonly RevivalChoice m_Choice;
+        private readonly int m_Range;
+        private readonly Corpse m_Selected;
+        private readonly Func<bool> m_Eligible;
+        private readonly Action m_Completed;
+        private readonly string m_Invitation;
+        private bool m_Replied;
         private Mobile m_Healer;
         private int m_Price;
         private bool m_FromSacrifice;
@@ -53,17 +60,44 @@ namespace Server.Gumps
             bool fromSacrifice,
             double hitsScalar
         )
+            : this(owner, healer, 0, null)
+        {
+            m_FromSacrifice = fromSacrifice;
+            m_HitsScalar = hitsScalar;
+        }
+
+        // Staff, movement and personal protection have different success effects.
+        // They share the player's one-death choice and never take a price up front.
+        internal static bool Offer(Mobile owner, string invitation, Func<bool> eligible, Action completed,
+            Corpse selected = null)
+        {
+            if (!(owner is PlayerMobile) || !owner.Player || owner.Alive || owner.Deleted ||
+                owner.NetState == null || !owner.NetState.Running || eligible == null || completed == null ||
+                !eligible() || (selected == null && !ResurrectionTarget.Here(owner) &&
+                !ResurrectionTarget.CanReturn(owner, owner.Corpse)) ||
+                (selected != null && !ResurrectionTarget.CanReturn(owner, selected)))
+                return false;
+
+            owner.SendGump(new ResurrectGump(owner, owner, 0, selected, invitation, eligible, completed));
+            return true;
+        }
+
+        internal ResurrectGump(Mobile owner, Mobile healer, int range, Corpse selected,
+            string invitation = null, Func<bool> eligible = null, Action completed = null)
             : base(50, 50)
         {
+            owner.CloseGump(typeof(ResurrectGump));
             AutoRessurection.BeginHealerOffer(owner);
+            m_Choice = new RevivalChoice(owner, range > 0 ? healer : null, range, selected);
+            m_Range = range;
+            m_Selected = selected;
+            m_Invitation = invitation;
+            m_Eligible = eligible;
+            m_Completed = completed;
             owner.SendSound(0x0F8);
             string color = "#b7cbda";
 
             m_Healer = healer;
-            m_FromSacrifice = fromSacrifice;
-            m_HitsScalar = hitsScalar;
-            m_Bank = Banker.GetBalance(owner);
-            m_Tithe = owner.TithingPoints;
 
             this.Closable = true;
             this.Disposable = true;
@@ -97,19 +131,23 @@ namespace Server.Gumps
                 141,
                 @"<BODY><BASEFONT Color="
                     + color
-                    + ">It is possible for you to be resurrected here by this healer. Do you want to return to the land of the living? If not, you can remain in the spirit realm.</BASEFONT></BODY>",
+                    + (invitation != null ? ">" + invitation : selected != null
+                        ? ">Someone has offered aid at your body. You can rise there or stay a ghost."
+                        : ">Someone has offered to restore you to life. Choose where to rise or stay a ghost.")
+                    + "<br><br>Your belongings stay on your corpse until you collect them.</BASEFONT></BODY>",
                 (bool)false,
                 (bool)false
             );
 
-            AddButton(10, 225, 4023, 4023, 1, GumpButtonType.Reply, 0);
-            AddButton(367, 225, 4020, 4020, 0, GumpButtonType.Reply, 0);
+            m_Choice.AddOptions(this);
         }
 
         public ResurrectGump(Mobile owner, Mobile healer, int price)
             : base(25, 25)
         {
+            owner.CloseGump(typeof(ResurrectGump));
             AutoRessurection.BeginHealerOffer(owner);
+            m_Choice = new RevivalChoice(owner);
             m_Healer = healer;
             m_Price = price;
             m_Bank = Banker.GetBalance(owner);
@@ -153,7 +191,7 @@ namespace Server.Gumps
             AddLabel(90, 70, 1645, price.ToString());
             AddHtmlLocalized(140, 70, 100, 25, 1023823, 0x7FFF, false, false); // gold coins
 
-            AddButton(290, 175, 247, 248, 2, GumpButtonType.Reply, 0);
+            m_Choice.AddOptions(this);
 
             AddImageTiled(15, 14, 365, 1, 9107);
             AddImageTiled(380, 14, 1, 190, 9105);
@@ -167,61 +205,69 @@ namespace Server.Gumps
 
         public override void OnResponse(NetState state, RelayInfo info)
         {
-            Mobile from = state.Mobile;
-
+            Mobile from = state == null ? null : state.Mobile;
+            if (m_Replied || info == null || !m_Choice.Current(from))
+                return;
+            m_Replied = true;
             from.CloseGump(typeof(ResurrectGump));
+            int choice = info.ButtonID;
+            if (choice != RevivalChoice.Here && choice != RevivalChoice.Body)
+                return;
 
-            if (info.ButtonID == 1 || info.ButtonID == 2)
+            if (m_Eligible != null && !m_Eligible())
             {
-                if (from.Map == null || !from.Map.CanFit(from.Location, 16, false, false))
+                from.SendMessage("This aid is no longer available.");
+                return;
+            }
+
+            bool bank = m_Price > 0 && m_Bank >= m_Price;
+            if (m_Price > 0)
+            {
+                if (!info.IsSwitched(1))
                 {
-                    from.SendLocalizedMessage(502391); // Thou can not be resurrected there!
+                    from.SendLocalizedMessage(1060019);
                     return;
                 }
-
-                if (m_Price > 0)
+                if (bank ? Banker.GetBalance(from) < m_Price :
+                    (m_Tithe < m_Price || from.TithingPoints < m_Price))
                 {
-                    if (info.IsSwitched(1))
-                    {
-                        if (m_Bank >= m_Price)
-                        {
-                            Banker.Withdraw(from, m_Price);
-                            from.SendLocalizedMessage(1060398, m_Price.ToString()); // ~1_AMOUNT~ gold has been withdrawn from your bank box.
-                            from.SendLocalizedMessage(1060022, Banker.GetBalance(from).ToString()); // You have ~1_AMOUNT~ gold in cash remaining in your bank box.
-                            Server.Misc.Death.Penalty(from, false);
-                        }
-                        else if (m_Tithe >= m_Price)
-                        {
-                            from.TithingPoints = from.TithingPoints - m_Price;
-                            from.SendMessage(
-                                "" + m_Price.ToString() + " tithing has been offered to the gods."
-                            );
-                            from.SendMessage(
-                                "" + (from.TithingPoints).ToString() + " tithing remains."
-                            );
-                            Server.Misc.Death.Penalty(from, false);
-                            Server.Misc.Death.Penalty(from, false);
-                        }
-                        else
-                        {
-                            from.SendMessage(
-                                "You do not have enough gold or tithing tribute to be resurrected by a healer."
-                            );
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        from.SendLocalizedMessage(1060019); // You decide against paying the healer, and thus remain dead.
-                        return;
-                    }
+                    from.SendMessage("You cannot cover the quoted tribute.");
+                    return;
                 }
-
-                from.PlaySound(0x214);
-                from.FixedEffect(0x376A, 10, 16);
-
-                from.Resurrect();
             }
+
+            if (!m_Choice.Revive(from, choice))
+            {
+                from.SendMessage("The offer or return site is no longer available.");
+                if (m_Choice.Current(from) && m_Selected == null && m_Price == 0 &&
+                    (m_Choice.Available(from, RevivalChoice.Here) || m_Choice.Available(from, RevivalChoice.Body)))
+                    from.SendGump(new ResurrectGump(from, m_Healer, m_Range, null, m_Invitation, m_Eligible, m_Completed));
+                return;
+            }
+            if (m_Completed != null)
+            {
+                m_Completed();
+                return;
+            }
+            if (bank)
+            {
+                if (!Banker.Withdraw(from, m_Price))
+                {
+                    Console.WriteLine("Resurrection balance changed during return. Check the ledger.");
+                    return;
+                }
+                from.SendLocalizedMessage(1060398, m_Price.ToString());
+                from.SendLocalizedMessage(1060022, Banker.GetBalance(from).ToString());
+            }
+            else if (m_Price > 0)
+            {
+                from.TithingPoints -= m_Price;
+                from.SendMessage("You offered {0} tithing points and have {1} left.", m_Price, from.TithingPoints);
+            }
+            if (m_Price > 0)
+                Server.Misc.Death.Penalty(from, false);
+            from.PlaySound(0x214);
+            from.FixedEffect(0x376A, 10, 16);
         }
     }
 }

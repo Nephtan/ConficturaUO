@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Server;
 using Server.Engines.CannedEvil;
+using Server.Custom.Confictura;
 using Server.Items;
 
 namespace Server.Mobiles
@@ -185,54 +186,17 @@ namespace Server.Mobiles
 
         public override void OnDeath(Container c)
         {
-            if (this is LordOrcalis)
-            {
-                CoveInvasionStone covefel = new CoveInvasionStone();
-                covefel.StopCoveLodor();
-                /*if (covefel.Region.IsPartOf("Covetous"))
-                    {
-                        covefel.RToxicEffect = false;
-                    }*/
-                World.Broadcast(
-                    33,
-                    true,
-                    "Cove's invasion was successfully beaten back. No more invaders are left in the city."
-                );
-            }
-            if (this is TheSavageGeneral)
-            {
-                MinocInvasionStone minocfel = new MinocInvasionStone();
-                minocfel.StopMinocLodor();
-                World.Broadcast(
-                    33,
-                    true,
-                    "Minoc's invasion was successfully beaten back. No more invaders are left in the city."
-                );
-            }
-            if (this is LordBlackThornBot)
-            {
-                BritInvasionStone brittram = new BritInvasionStone();
-                brittram.StopBritSosaria();
-                World.Broadcast(
-                    33,
-                    true,
-                    "Britain's invasion was successfully beaten back. No more invaders are left in the city."
-                );
-            }
-            if (this is OrcKing)
-            {
-                MaginciaInvasionStone maginciafel = new MaginciaInvasionStone();
-                maginciafel.StopMaginciaLodor();
-                World.Broadcast(
-                    33,
-                    true,
-                    "Magnecia's invasion was successfully beaten back. No more invaders are left in the city."
-                );
-            }
+            // Native death deletes the mobile and clears its spawner. Resolve before that happens.
+            InvasionSite site;
+            InvasionWave wave = InvasionWave.Owner(this, out site);
             if (Map == Map.Lodor)
                 c.DropItem(new ChampionSkull(SkullType));
 
             base.OnDeath(c);
+
+            if (wave != null && (this is LordOrcalis || this is TheSavageGeneral ||
+                this is LordBlackThornBot || this is OrcKing))
+                wave.Defeated(site);
         }
 
         private class GoodiesTimer : Timer

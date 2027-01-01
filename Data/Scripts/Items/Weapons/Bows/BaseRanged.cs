@@ -74,19 +74,18 @@ namespace Server.Items
         public BaseRanged(Serial serial)
             : base(serial) { }
 
+        internal static bool ReadyAfterMoving(Mobile attacker)
+        {
+            double delay = Core.SE ? 0.25 : (Core.AOS ? 0.5 : 1.0);
+            return DateTime.Now > attacker.LastMoveTime + TimeSpan.FromSeconds(delay) ||
+                (Core.AOS && WeaponAbility.GetCurrentAbility(attacker) is MovingShot);
+        }
+
         public override TimeSpan OnSwing(Mobile attacker, Mobile defender)
         {
             WeaponAbility a = WeaponAbility.GetCurrentAbility(attacker);
 
-            // Make sure we've been standing still for .25/.5/1 second depending on Era
-            if (
-                DateTime.Now
-                    > (
-                        attacker.LastMoveTime
-                        + TimeSpan.FromSeconds(Core.SE ? 0.25 : (Core.AOS ? 0.5 : 1.0))
-                    )
-                || (Core.AOS && WeaponAbility.GetCurrentAbility(attacker) is MovingShot)
-            )
+            if (BaseRanged.ReadyAfterMoving(attacker))
             {
                 bool canSwing = true;
 
@@ -130,13 +129,20 @@ namespace Server.Items
             }
         }
 
+        // Ammo creates a registered world item. Only request it for an actual recovery.
+        private static bool OrdinaryAmmunition(Type type)
+        {
+            return type != null && !typeof(Krystal).IsAssignableFrom(type)
+                && !typeof(HarpoonRope).IsAssignableFrom(type)
+                && !typeof(MageEye).IsAssignableFrom(type)
+                && !typeof(ThrowingWeapon).IsAssignableFrom(type);
+        }
+
         public override void OnHit(Mobile attacker, Mobile defender, double damageBonus)
         {
+            Type ammoType = AmmoType;
             if (
-                !(Ammo is Krystal)
-                && !(Ammo is HarpoonRope)
-                && !(Ammo is MageEye)
-                && !(Ammo is ThrowingWeapon)
+                OrdinaryAmmunition(ammoType)
                 && attacker.Player
                 && !defender.Player
                 && (defender.Body.IsAnimal || defender.Body.IsMonster)
@@ -144,7 +150,7 @@ namespace Server.Items
             )
                 defender.AddToBackpack(Ammo);
 
-            if (defender is BaseCreature && Ammo is ThrowingWeapon && attacker.Player)
+            if (defender is BaseCreature && typeof(ThrowingWeapon).IsAssignableFrom(ammoType) && attacker.Player)
             {
                 BaseCreature bc = (BaseCreature)defender;
 
@@ -234,19 +240,13 @@ namespace Server.Items
         {
             if (attacker.Player && 0.4 >= Utility.RandomDouble())
             {
-                if (
-                    !(Ammo is ThrowingWeapon)
-                    && !(Ammo is MageEye)
-                    && !(Ammo is HarpoonRope)
-                    && !(Ammo is Krystal)
-                )
+                Type ammo = AmmoType;
+                if (OrdinaryAmmunition(ammo))
                 {
                     PlayerMobile p = attacker as PlayerMobile;
 
                     if (p != null)
                     {
-                        Type ammo = AmmoType;
-
                         if (p.RecoverableAmmo.ContainsKey(ammo))
                             p.RecoverableAmmo[ammo]++;
                         else
@@ -270,8 +270,22 @@ namespace Server.Items
             base.OnMiss(attacker, defender);
         }
 
+        // A nonplayer double must have real ammunition, even when the quiver
+        // saves a shot. Never enter either of the player-only recovery paths.
+        internal static bool HasDoubleAmmo(Mobile attacker, Type ammo)
+        {
+            BaseQuiver quiver = attacker.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
+            return ammo != null && ((quiver != null && quiver.FindItemByType(ammo) != null) ||
+                (attacker.Backpack != null && attacker.Backpack.FindItemByType(ammo) != null));
+        }
+
         public virtual bool OnFired(Mobile attacker, Mobile defender)
         {
+            Server.Custom.Confictura.Shardfolk.ResidentMobile resident =
+                attacker as Server.Custom.Confictura.Shardfolk.ResidentMobile;
+            if (resident != null && !Server.Custom.Confictura.Shardfolk.ExpeditionKit.Spend(resident, this, defender))
+                return false;
+
             if (this is ThrowingGloves && attacker.Player)
             {
                 string ammoType = "Throwing Stones";
@@ -358,11 +372,17 @@ namespace Server.Items
                 }
             }
 
-            attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
+            bool copy = attacker is BaseCreature && ((BaseCreature)attacker).IsOfflineDouble;
+            if (copy && !HasDoubleAmmo(attacker, AmmoType))
+                return false;
 
-            Server.Gumps.QuickBar.RefreshQuickBar(attacker);
+            if (!copy)
+            {
+                attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
+                Server.Gumps.QuickBar.RefreshQuickBar(attacker);
+            }
 
-            if (attacker.Player)
+            if (attacker.Player || copy)
             {
                 BaseQuiver quiver = attacker.FindItemOnLayer(Layer.Cloak) as BaseQuiver;
                 Container pack = attacker.Backpack;
@@ -385,6 +405,8 @@ namespace Server.Items
                 }
             }
 
+            if (copy)
+                attacker.MovingEffect(defender, EffectID, 18, 1, false, false);
             return true;
         }
 

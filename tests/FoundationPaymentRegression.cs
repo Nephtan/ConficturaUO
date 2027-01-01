@@ -127,9 +127,45 @@ internal static class FoundationPaymentRegression
             Check(success && pack.GetAmount(typeof(Gold)) == 8 && pack.GetAmount(typeof(Arrow)) == ((kind == 0 || kind == 3) ? 10 : 6), "positive overload " + kind);
         }
     }
+    private static Vendor Counter(PlayerMobile buyer)
+    {
+        Vendor vendor = new Vendor();
+        if (!historical)
+        {
+            vendor.MoveToWorld(new Point3D(80, 80, 0), Map.Sosaria);
+            buyer.MoveToWorld(new Point3D(81, 80, 0), Map.Sosaria);
+            Check(vendor.Alive && buyer.Alive && buyer.Map == vendor.Map && buyer.InRange(vendor, 1),
+                "both parties at an ordinary vendor counter");
+        }
+        return vendor;
+    }
+    private static void CounterBoundaries()
+    {
+        PlayerMobile buyer = Player();
+        Vendor vendor = new Vendor();
+        vendor.Stock = new GenericBuyInfo(typeof(Arrow), 10, 10, 0xF3F, 0);
+        List<BuyItemResponse> request = new List<BuyItemResponse> {
+            new BuyItemResponse(vendor.Stock.GetDisplayEntity().Serial, 3) };
+        for (int sample = 0; sample < 4; ++sample)
+        {
+            // First retain the old unplaced pair as a negative control.
+            if (sample == 1)
+                vendor.MoveToWorld(new Point3D(80, 80, 0), Map.Sosaria);
+            if (sample > 0)
+                buyer.MoveToWorld(new Point3D(sample == 2 ? 91 : 90, 80, 0),
+                    sample == 1 ? Map.Lodor : Map.Sosaria);
+            bool allowed = sample == 3;
+            Check(vendor.OnBuyItems(buyer, request) == allowed, "map and ten-tile counter boundary " + sample);
+            Check(buyer.Backpack.GetAmount(typeof(Gold)) == (allowed ? 970 : 1000)
+                && buyer.Backpack.GetAmount(typeof(Arrow)) == (allowed ? 3 : 0)
+                && vendor.Stock.Amount == (allowed ? 7 : 10), "counter settlement and stock " + sample);
+        }
+        vendor.Delete();
+        buyer.Delete();
+    }
     private static void Purchase(int price, int amount, bool duplicate, bool accepted, int paid, int delivered)
     {
-        PlayerMobile buyer = Player(); Vendor vendor = new Vendor();
+        PlayerMobile buyer = Player(); Vendor vendor = Counter(buyer);
         vendor.Stock = new GenericBuyInfo(typeof(Arrow), price, 10, 0xF3F, 0);
         Serial serial = vendor.Stock.GetDisplayEntity().Serial;
         List<BuyItemResponse> request = new List<BuyItemResponse>();
@@ -143,6 +179,7 @@ internal static class FoundationPaymentRegression
     }
     private static void Purchases()
     {
+        if (!historical) CounterBoundaries();
         Purchase(10, 8, true, historical, historical ? 160 : 0, historical ? 10 : 0);
         Purchase(int.MaxValue, 2, false, historical, historical ? -2 : 0, historical ? 2 : 0);
         if (historical) return;
@@ -151,7 +188,7 @@ internal static class FoundationPaymentRegression
         Purchase(10, 20, false, true, 100, 10);
         Purchase(0, 3, false, true, 0, 3);
         Purchase(1000, 2, false, false, 0, 0);
-        PlayerMobile buyer = Player(); Vendor vendor = new Vendor(); vendor.Stock = new SlotStock();
+        PlayerMobile buyer = Player(); Vendor vendor = Counter(buyer); vendor.Stock = new SlotStock();
         Check(!vendor.OnBuyItems(buyer, new List<BuyItemResponse> { new BuyItemResponse(vendor.Stock.GetDisplayEntity().Serial, 2) }), "wide control slot product");
         Check(buyer.Backpack.GetAmount(typeof(Gold)) == 1000 && vendor.Stock.Amount == 10, "slot refusal unchanged resources");
         vendor.Stock = new GenericBuyInfo(typeof(Arrow), int.MaxValue, 10, 0xF3F, 0);
@@ -161,7 +198,7 @@ internal static class FoundationPaymentRegression
         buyer.AccessLevel = AccessLevel.GameMaster;
         Check(!vendor.OnBuyItems(buyer, sum) && vendor.Stock.Amount == 10, "staff invalid quote rejected");
         Check(vendor.OnBuyItems(buyer, new List<BuyItemResponse> { sum[0] }) && vendor.Stock.Amount == 9 && buyer.Backpack.GetAmount(typeof(Gold)) == 1000, "staff valid int-max quote preserves free purchase");
-        buyer = Player(); vendor = new Vendor();
+        buyer = Player(); vendor = Counter(buyer);
         vendor.Stock = new GenericBuyInfo(typeof(Arrow), 2000, 10, 0xF3F, 0);
         buyer.BankBox.DropItem(new Gold(5000));
         BuyItemResponse bankLine = new BuyItemResponse(vendor.Stock.GetDisplayEntity().Serial, 2);
@@ -171,7 +208,7 @@ internal static class FoundationPaymentRegression
         foreach (int price in new int[] { int.MaxValue, -1, 10 })
         foreach (bool duplicate in new bool[] { false, true })
         {
-            buyer = Player(); vendor = new Vendor(); vendor.Sell = new Resale { Price = price };
+            buyer = Player(); vendor = Counter(buyer); vendor.Sell = new Resale { Price = price };
             Arrow stock = new Arrow(10); vendor.BuyPack.DropItem(stock);
             List<BuyItemResponse> request = new List<BuyItemResponse> { new BuyItemResponse(stock.Serial, 2) };
             if (duplicate) request.Add(request[0]);

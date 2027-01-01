@@ -61,6 +61,21 @@ namespace Server.Spells.Necromancy
             {
                 Caster.SendLocalizedMessage(1061832); // You cannot exact vengeance on yourself.
             }
+            else if (m == null || m.Deleted || !m.Alive || m.Map != Caster.Map)
+            {
+                Caster.SendLocalizedMessage(501857);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, m);
+            }
+            else if (!SpellHelper.CheckSummonSlots(Caster, 3) || !HasSummonMana())
+            {
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, m);
+            }
+            else if (!m.Map.CanFit(m.Location, 16, true, false))
+            {
+                // The revenant shares the target's tile, but cannot be placed inside a blocker.
+                Caster.SendLocalizedMessage(501942);
+                TurnBasedCombatBridge.InvalidateTargetIntent(Caster, m);
+            }
             else if (CheckHSequence(m))
             {
                 SpellHelper.Turn(Caster, m);

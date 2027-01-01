@@ -33,6 +33,14 @@ namespace Server.Items
             int version = reader.ReadInt();
         }
 
+        // Match the property used by CheckIfVendorInTownhouse, even for owners of several homes.
+        internal static bool CanCheckProperty(CityManagementStone city, BaseHouse house)
+        {
+            return city != null && !city.Deleted && city.PCRegion != null && city.PCRegion.Registered
+                && house != null && !house.Deleted && house.Sign != null && !house.Sign.Deleted
+                && house.Sign.Map == house.Map && house.Map != null && house.Map != Map.Internal;
+        }
+
         public override void OnDoubleClick(Mobile from)
         {
             if (!IsChildOf(from.Backpack))
@@ -48,63 +56,37 @@ namespace Server.Items
                     from.SendMessage("You must be a citizen of a city to use this!");
                 else
                 {
-                    Region r = stone.PCRegion;
-
-                    if (PlayerGovernmentSystem.CheckIfHouseInCity(from, r))
-                        ;
+                    BaseHouse house = BaseHouse.FindHouseAt(from);
+                    HouseRegion home = from.Region as HouseRegion;
+                    CityMarketRegion market = from.Region as CityMarketRegion;
+                    if (house != null || home != null)
                     {
-                        if (from.Region is HouseRegion)
+                        if (house == null || home == null || home.House != house || house.Owner != from)
                         {
-                            BaseHouse house = BaseHouse.FindHouseAt(from);
-                            if (house.Owner != from)
-                                from.SendMessage(
-                                    "You may not place vendors in a house you do not own!"
-                                );
-                            else
-                            {
-                                Mobile v = new CityPlayerVendor(from, stone);
-                                stone.Vendors.Add(v);
-                                CityPlayerVendor vend = (CityPlayerVendor)v;
-                                vend.TaxRate = stone.IncomeTax;
-                                vend.OriginalStone = stone;
-                                v.Direction = from.Direction & Direction.Mask;
-                                v.MoveToWorld(from.Location, from.Map);
-
-                                v.SayTo(from, 503246); // Ah! it feels good to be working again.
-
-                                this.Delete();
-                            }
+                            from.SendMessage("You may not place vendors in a house you do not own!");
+                            return;
                         }
-                        else
+
+                        if (!CanCheckProperty(stone, house)
+                            || !PlayerGovernmentSystem.CheckIfSpecificHouseInCity(house, stone.PCRegion))
                         {
-                            bool market = false;
-                            if (from.Region is CityMarketRegion)
-                            {
-                                CityMarketRegion cr = (CityMarketRegion)from.Region;
-                                if (cr.Stone == stone)
-                                    market = true;
-                            }
-
-                            if (PlayerGovernmentSystem.IsAtCity(from) || market)
-                            {
-                                Mobile v = new CityPlayerVendor(from, stone);
-                                stone.Vendors.Add(v);
-                                CityPlayerVendor vend = (CityPlayerVendor)v;
-                                vend.OriginalStone = stone;
-                                vend.TaxRate = stone.IncomeTax;
-                                v.Direction = from.Direction & Direction.Mask;
-                                v.MoveToWorld(from.Location, from.Map);
-
-                                v.SayTo(from, 503246); // Ah! it feels good to be working again.
-
-                                this.Delete();
-                            }
-                            else
-                                from.SendMessage(
-                                    "You may only do this in a city you are a member of!"
-                                );
+                            from.SendMessage("This house is not a townhouse in your city. Keep this contract for a city vendor.");
+                            return;
                         }
                     }
+                    else if (!PlayerGovernmentSystem.IsAtCity(from) && (market == null || market.Stone != stone))
+                    {
+                        from.SendMessage("You may only do this in a city you are a member of!");
+                        return;
+                    }
+
+                    CityPlayerVendor vendor = new CityPlayerVendor(from, stone);
+                    stone.Vendors.Add(vendor);
+                    vendor.TaxRate = stone.IncomeTax;
+                    vendor.Direction = from.Direction & Direction.Mask;
+                    vendor.MoveToWorld(from.Location, from.Map);
+                    vendor.SayTo(from, 503246); // Ah! it feels good to be working again.
+                    Delete();
                 }
             }
         }

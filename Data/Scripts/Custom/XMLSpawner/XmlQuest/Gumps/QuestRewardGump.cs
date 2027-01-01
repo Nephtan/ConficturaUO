@@ -274,6 +274,11 @@ namespace Server.Gumps
                     || !Eligible(from, current, selection, quest))
                     return;
 
+                // Reserve follower slots before spending credits. Failed delivery releases them in finally.
+                BaseCreature creature = reward as BaseCreature;
+                if (creature != null && !creature.SetControlMaster(from))
+                    return;
+
                 charged = TakeCredits(from, m_Cost, quest);
                 if (!charged)
                     return;
@@ -290,12 +295,6 @@ namespace Server.Gumps
                 }
                 else if (mobile != null)
                 {
-                    BaseCreature creature = mobile as BaseCreature;
-                    if (creature != null)
-                    {
-                        creature.Controlled = true;
-                        creature.ControlMaster = from;
-                    }
                     mobile.MoveToWorld(from.Location, from.Map);
                     received = !mobile.Deleted;
                 }

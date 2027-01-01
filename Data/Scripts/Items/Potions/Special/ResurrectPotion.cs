@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System.Collections;
 using Server;
 using Server.Gumps;
@@ -56,7 +57,12 @@ namespace Server.Items
 
         public void Target(Mobile m, Mobile from, ResurrectPotion potion)
         {
-            if (!from.CanSee(m))
+            Target(m, from, potion, null);
+        }
+
+        private void Target(Mobile m, Mobile from, ResurrectPotion potion, Item marker)
+        {
+            if (marker == null && !from.CanSee(m))
             {
                 from.SendLocalizedMessage(500237); // Target can not be seen.
             }
@@ -64,46 +70,53 @@ namespace Server.Items
             {
                 from.SendLocalizedMessage(501040); // The resurrecter must be alive.
             }
-            else if (m.Alive)
+            else if (m.Alive && !m.IsDeadBondedPet)
             {
                 from.SendLocalizedMessage(501041); // Target is not dead.
             }
-            else if (!from.InRange(m, 2))
+            else if (!ResurrectionTarget.InRange(from, m, 2, marker))
             {
                 from.SendLocalizedMessage(501042); // Target is not close enough.
             }
-            else if (m.Map == null || !m.Map.CanFit(m.Location, 16, false, false))
+            else if (!ResurrectionTarget.Fits(m, marker))
             {
                 from.SendLocalizedMessage(501042); // Target can not be resurrected at that location.
                 m.SendLocalizedMessage(502391); // Thou can not be resurrected there!
             }
-            else if (m is PlayerMobile)
+            else if (ResurrectionTarget.Subject(m))
             {
+                if (potion != this || !Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion))
+                {
+                    if (marker != null)
+                        TurnBasedCombatBridge.InvalidateTargetIntent(from, marker);
+                    return;
+                }
+
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                m.CloseGump(typeof(ResurrectGump));
-                m.SendGump(new ResurrectGump(m, from));
-
-                ConsumeCharge(potion, from);
+                if (Server.Custom.Confictura.Shardfolk.ResidentRescue.Offer(m, from, 2, marker))
+                    ConsumeCharge(potion, from);
             }
-            else if (m is BaseCreature)
+            else if (m is BaseCreature && potion == this && Server.Custom.Confictura.Shardfolk.ResidentRescue.HasPotion(from, potion))
             {
                 BaseCreature pet = (BaseCreature)m;
-                Mobile master = pet.GetMaster();
+                if (!PetResurrectGump.CanOffer(from, pet))
+                    return;
 
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
 
-                master.CloseGump(typeof(PetResurrectGump));
-                master.SendGump(new PetResurrectGump(master, pet));
-
-                ConsumeCharge(potion, from);
+                if (PetResurrectGump.Offer(from, pet))
+                    ConsumeCharge(potion, from);
             }
         }
 
         public void ItemTarget(Item hench, Mobile from, ResurrectPotion potion)
         {
+            if (hench is HenchmanItem && (potion != this || !Server.Misc.HenchmanFunctions.CheckRemedy(from, this, hench)))
+                return;
+
             if (hench is HenchmanFighterItem)
             {
                 HenchmanFighterItem friend = (HenchmanFighterItem)hench;
@@ -192,7 +205,14 @@ namespace Server.Items
 
             protected override void OnTarget(Mobile from, object o)
             {
-                if (o is Mobile)
+                Item marker = ResurrectionTarget.Site(o);
+                if (marker != null)
+                {
+                    Mobile patient = ResurrectionTarget.Aim(from, 1, marker);
+                    if (patient != null)
+                        m_Potion.Target(patient, from, m_Potion, marker);
+                }
+                else if (o is Mobile)
                 {
                     m_Potion.Target((Mobile)o, from, m_Potion);
                 }

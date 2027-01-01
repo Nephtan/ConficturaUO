@@ -13,60 +13,35 @@ This README is the repository hub for contributors, staff, and returning maintai
 - Staff, player, and technical documentation under [docs](docs), including the wiki index and system audit.
 - Spawn, XML, and shard data folders such as [Spawns](Spawns), [DioXMLSpawn](DioXMLSpawn), and [Info](Info).
 
-## Quick Start
+## Run the Living World release
 
-1. Use Windows with Visual Studio Community 2022 or another Visual Studio 2022 edition with .NET Framework build tools.
-2. Open [ConficturaUO.sln](ConficturaUO.sln).
-3. Build the solution using `Debug|x86` or `Release|x86`.
-4. For script work, keep in mind that `Scripts.csproj` references `Server.csproj`; building scripts also builds the server dependency.
-5. Review [AGENTS.md](AGENTS.md) before changing code. It records repository conventions, serialization rules, and current build expectations.
+- **Existing world** — Follow the [Windows upgrade and recovery guide](docs/living-world/README.md). Keep your own world, settings and matching cold backup. The release uses the checked-in **x64** `ConficturaServer.exe`, its config, four base libraries, scripts and [required combat register](docs/turn-based-combat/compatibility-register.csv). Use 64-bit Windows with .NET Framework 4.8. No build is needed to run the distributed server.
+- **New local world** — Use the [fresh world bootstrap guide](docs/world-bootstrap.md) only in a separate empty installation.
+- **Players** — See the [expansion notes](docs/living-world/release/Expansion-notes.md), [conversation guide](docs/wiki/Talking_to_Shardfolk_and_Offline_Doubles.md) and [death and resurrection](docs/wiki/Death_and_Resurrection.md). External dialogue is off by default.
 
-For an empty shard, follow the [fresh world bootstrap guide](docs/world-bootstrap.md).
+## Build and check
 
-## Build Workflows
-
-The preferred build entry point is the solution:
+Review [AGENTS.md](AGENTS.md) before editing. The operating project is [Server.csproj](Data/System/Source/Server.csproj). Use VS 2022 Build Tools with the .NET Framework 4.8 targeting pack for an isolated x64 comparison build. The first command below checks distributed files without building or starting a server.
 
 ```powershell
-msbuild ConficturaUO.sln /p:Configuration=Debug /p:Platform=x86
-msbuild ConficturaUO.sln /p:Configuration=Release /p:Platform=x86
+powershell.exe -NoProfile -File .\ops\living-world\Verify.ps1
+powershell.exe -NoProfile -File .\ops\living-world\Build-X64.ps1
 ```
 
-Narrow server build:
+The build goes under `output/living-world` and leaves the tracked executable intact. Keep legacy solution builds in a separate development checkout. The solution still maps the server to x86, and `Debug|x86` can overwrite the root program.
 
-```powershell
-msbuild Data/System/Source/Server.csproj /p:Configuration=Debug /p:Platform=x86
-msbuild Data/System/Source/Server.csproj /p:Configuration=Release /p:Platform=x86
-```
-
-Narrow scripts build:
-
-```powershell
-msbuild Data/Scripts/Scripts.csproj /p:Configuration=Debug /p:Platform=AnyCPU
-msbuild Data/Scripts/Scripts.csproj /p:Configuration=Release /p:Platform=AnyCPU
-```
-
-Output expectations:
-
-- `Server.csproj` targets .NET Framework 4.8 and emits `ConficturaServer.exe`.
-- `Debug|x86` server builds output `ConficturaServer.exe`, `ConficturaServer.exe.config`, and `ConficturaServer.pdb` at the repository root.
-- `Release|x86` server builds output under `Data/System/Source/bin/Release/`.
-- `Scripts.csproj` targets .NET Framework 4.8 and emits `ClassLibrary.dll`.
-- `Debug|AnyCPU` script builds output under `Data/Scripts/`.
-- `Release|AnyCPU` script builds output under `Data/Scripts/bin/Release/`.
-
-There is no dedicated test command. For C# changes, run the narrowest relevant MSBuild command when Visual Studio 2022 MSBuild is available.
+At startup the server recursively compiles `Data/Scripts/**/*.cs` through `ScriptCompiler`. The optional [Scripts.csproj](Data/Scripts/Scripts.csproj) produces `ClassLibrary.dll` for IDE verification. See [release verification](docs/living-world/Verification.md) for the runtime compiler check, component tests and package comparison.
 
 ## Repository Map
 
 | Path | Purpose |
 | --- | --- |
 | [Data/System/Source](Data/System/Source) | RunUO server engine source and `ConficturaServer` project. |
-| [Data/Scripts](Data/Scripts) | Active shard scripts compiled into `ClassLibrary.dll`. |
+| [Data/Scripts](Data/Scripts) | Runtime scripts plus the optional IDE project. |
 | [Data/Scripts/Custom](Data/Scripts/Custom) | Confictura-specific systems and imported custom packages. |
 | [docs/wiki](docs/wiki) | Player, staff, and technical guide pages grouped by system. |
-| [docs/SystemAudit.md](docs/SystemAudit.md) | Broad system inventory with documentation status and known rework notes. |
-| [docs/AI_OVERHAUL_AUDIT.md](docs/AI_OVERHAUL_AUDIT.md) | AI overhaul audit and notes for creature AI work. |
+| [docs/codebase-audit](docs/codebase-audit/README.md) | Historical system inventories, source checks and risk records. |
+| [docs/living-world](docs/living-world/README.md) | Current Windows operator guide, integration record and expansion notes. |
 | [Spawns](Spawns) | Spawn data used by the shard. |
 | [DioXMLSpawn](DioXMLSpawn) | XML spawn-related data and support files. |
 | [Info](Info) | Additional shard information and data files. |
@@ -77,7 +52,7 @@ Start here:
 
 - [Confictura Introduction](docs/wiki/Confictura_Introduction.md) for the shard identity and major gameplay concepts.
 - [ConficturaUO Game Systems](docs/wiki/INDEX.md) for the wiki index.
-- [System Audit](docs/SystemAudit.md) for the broadest system inventory and current rework notes.
+- [Codebase audit outputs](docs/codebase-audit/outputs/README.md) for recorded system inventories and review findings.
 
 High-signal technical and gameplay references:
 

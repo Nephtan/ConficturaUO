@@ -1603,6 +1603,16 @@ namespace Server.Items
 
         public virtual bool OnStackAttempt(Mobile from, Item stack, Item dropped)
         {
+            if (stack.Stackable && dropped.Stackable && stack.GetType() == dropped.GetType())
+            {
+                IIndividualListings seller = RootParent as IIndividualListings;
+                if (seller != null && seller.HasListing(stack))
+                {
+                    // This is a second listing. Check the extra slot as well as weight.
+                    return TryDropItem(from, dropped, true);
+                }
+            }
+
             if (!CheckHold(from, dropped, true, false))
                 return false;
 

@@ -3,6 +3,7 @@
 Guides are grouped by primary audience and use case.
 
 ## Start Here
+- [Living World expansion notes](../living-world/release/Expansion-notes.md) · Resident life, companions, trading and recovery
 - [Confictura Introduction](Confictura_Introduction.md)
 - [Guide To Adventure Book](Guide_To_Adventure_Book.md)
 - [World Basics And Commands](World_Basics_Commands.md)
@@ -38,6 +39,7 @@ Guides are grouped by primary audience and use case.
 - [Begging](Begging.md)
 - [Bushido](Bushido.md)
 - [Character Stats And Caps](Character_Stats_And_Caps.md)
+- [Death and resurrection](Death_and_Resurrection.md) · Getting help, choosing where to rise and reclaiming belongings
 - [Death Knight Magic](Death_Knight_Magic.md)
 - [Druidism](Druidism.md)
 - [Elementalism](Elementalism.md)
@@ -106,6 +108,7 @@ Guides are grouped by primary audience and use case.
 - [Random Encounter Engine](Random_Encounter_Engine.md)
 - [Ranger Survival Training](Ranger_Survival_Training.md)
 - [Region System](Region_System.md)
+- [Talking to Shardfolk and offline doubles](Talking_to_Shardfolk_and_Offline_Doubles.md) · Named questions, pause between replies, whisper range and party orders
 - [Town Guards](Town_Guards.md)
 - [NPC Shipwright Sailing Guide](NPC_Shipwright_Sailing_Guide.md)
 - [Shipwright Sailing Tutorial](Shipwright_Sailing_Tutorial.md)

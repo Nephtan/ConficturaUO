@@ -199,7 +199,10 @@ namespace Server.Items
             bool isBolt = (ammoType == typeof(Bolt));
             bool isKnown = (isArrow || isBolt);
 
-            if (from is PlayerMobile && (pack == null || !pack.ConsumeTotal(ammoType, 1)))
+            // Check before Consume can retire the last unit's personal binding.
+            bool personal = false;
+            if (from is PlayerMobile && (pack == null || !pack.ConsumeTotal(ammoType, 1, true,
+                delegate(Item item, int amount) { personal = Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item); })))
             {
                 if (isArrow)
                     from.LocalOverheadMessage(MessageType.Regular, 0x3B2, 500594); // You do not have any arrows with which to practice.
@@ -305,9 +308,9 @@ namespace Server.Items
                 {
                     PublicOverheadMessage(MessageType.Regular, 0x3B2, 1010035 + area, from.Name);
 
-                    if (isArrow)
+                    if (isArrow && !personal)
                         ++m_Arrows;
-                    else if (isBolt)
+                    else if (isBolt && !personal)
                         ++m_Bolts;
                 }
 

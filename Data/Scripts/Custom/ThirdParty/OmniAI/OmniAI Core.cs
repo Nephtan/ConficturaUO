@@ -3,6 +3,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Server;
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
+using Server.Custom.Confictura.Shardfolk;
 using Server.Engines.PartySystem;
 using Server.Guilds;
 using Server.Items;
@@ -47,6 +49,31 @@ namespace Server.Mobiles
         private DateTime m_NextHealTime;
         private DateTime m_NextFieldCheck;
         private DateTime m_NextCheckArmed;
+
+        private BandageContext m_Treatment;
+
+        internal override void TransferControl()
+        {
+            if (m_Treatment != null)
+            {
+                m_Treatment.StopHeal();
+                m_Treatment = null;
+            }
+            base.TransferControl();
+        }
+
+        internal override void ReturnToWallTime(DateTime logical, DateTime wall)
+        {
+            base.ReturnToWallTime(logical, wall);
+            Rebase(ref m_NextCastTime, logical, wall);
+            Rebase(ref m_NextHealTime, logical, wall);
+            Rebase(ref m_NextFieldCheck, logical, wall);
+            Rebase(ref m_NextCheckArmed, logical, wall);
+            Rebase(ref m_NextWeaponSwap, logical, wall);
+            Rebase(ref m_NextShurikenThrow, logical, wall);
+            Rebase(ref m_LastExplosion, logical, wall);
+            Rebase(ref m_NextShiftTime, logical, wall);
+        }
 
         #region canuse
         public virtual bool m_IsSmart
@@ -108,22 +135,87 @@ namespace Server.Mobiles
         public OmniAI(BaseCreature m)
             : base(m) { }
 
+        // A double has no pet orders. Use its own AI pulse and the live party
+        // seat, never a controller timer or a remembered target from a prior seat.
+        private bool ThinkDouble(CharacterClone body)
+        {
+            if (!CurrentController || !body.Available || World.Loading || World.Saving ||
+                ResidentRegistry.Paused || !ActorRoutine.OwnsClock(body))
+                return true;
+
+            Mobile foe = CompanionParty.DoubleOpponent(body);
+            if (foe != null || body.Target != null || body.Spell != null ||
+                body.Aggressors.Count != 0 || body.Aggressed.Count != 0)
+                body.Outing = null;
+            if (foe != null)
+            {
+                if (Action != ActionType.Combat)
+                    Action = ActionType.Combat;
+                if (body.Combatant != foe)
+                    body.Combatant = foe;
+            }
+            else if (Action != ActionType.Wander || body.Combatant != null)
+                Action = ActionType.Wander;
+
+            if (body.Target != null)
+            {
+                if (foe == null)
+                    body.FinishIdleCast();
+                else
+                    ProcessTarget();
+                return true;
+            }
+            if (body.Spell != null || BandageContext.GetClockContext(body) != null ||
+                CompanionParty.AidHire(body) || TryToHeal())
+            {
+                body.Outing = null;
+                return true;
+            }
+
+            // Outside a joined fight move clear of an attacker instead of killing
+            // unattended. No conjured allies, pets, corpse harvesting or generated ammo.
+            foreach (AggressorInfo attack in body.Aggressors)
+            {
+                Mobile threat = attack.Attacker;
+                if (!attack.Expired && (foe == null || body.Hits * 5 < body.HitsMax) &&
+                    threat != null && threat.Alive && ActorRoutine.Perceives(body, threat, 6))
+                {
+                    WalkMobileRange(threat, 1, true, 7, 9);
+                    return true;
+                }
+            }
+
+            if (foe != null)
+            {
+                if (body.CanBeHarmful(foe, false))
+                    DoActionCombat();
+            }
+            else if (CompanionParty.HasSeat(body))
+                CompanionParty.TravelTogether(body, this);
+            else if (CheckMove())
+                CompanionLife.Wander(body, this);
+            return true;
+        }
+
         #region getoutofmyway
         public override bool Think()
         {
             if (m_Mobile.Deleted)
                 return false;
+            if (m_Mobile.IsOfflineDouble)
+                return ThinkDouble((CharacterClone)m_Mobile);
 
-            if (DateTime.Now > m_NextFieldCheck)
+            if (ActorTime > m_NextFieldCheck)
             {
                 CheckForFieldSpells();
-                m_NextFieldCheck = DateTime.Now + TimeSpan.FromSeconds(2);
+                m_NextFieldCheck = ActorTime + TimeSpan.FromSeconds(2);
             }
 
-            if (DateTime.Now > m_NextCheckArmed)
+            if (ActorTime > m_NextCheckArmed)
             {
-                CheckArmed(m_SwapWeapons);
-                m_NextCheckArmed = DateTime.Now + TimeSpan.FromSeconds(3);
+                m_NextCheckArmed = ActorTime + TimeSpan.FromSeconds(3);
+                if (TryEquipmentChange(m_Mobile.Combatant != null))
+                    return true;
             }
 
             if (ProcessTarget())
@@ -287,16 +379,27 @@ namespace Server.Mobiles
                 return true;
             else if (
                 m_Mobile.Spell == null
-                && DateTime.Now > m_NextCastTime
+                && ActorTime > m_NextCastTime
                 && m_Mobile.InRange(combatant, 12)
             )
             {
-                m_NextCastTime = DateTime.Now + TimeSpan.FromSeconds(1);
+                m_NextCastTime = ActorTime + TimeSpan.FromSeconds(1);
+
+                if (m_Mobile.IsOfflineDouble)
+                {
+                    // The common AI also summons allies and raises other people's
+                    // corpses. A temporary double draws only on its own combat kit.
+                    Spell choice = m_CanUseMagery && (!m_CanUseNecromancy ||
+                        m_Mobile.Skills.Magery.Value >= m_Mobile.Skills.Necromancy.Value) ?
+                        GetRandomMageryDamageSpell() : (m_CanUseNecromancy ? GetNecromancerCurseSpell() : null);
+                    if (choice != null && choice.Cast())
+                        m_NextCastTime = ActorTime + choice.GetCastDelay() + choice.GetCastRecovery();
+                    return true;
+                }
 
                 List<int> skill = new List<int>();
 
-                if (m_CanUseBard)
-                    skill.Add(0);
+                // BardPower has no implementation. A silent slot must not displace a usable discipline.
                 if (m_CanUseBushido)
                     skill.Add(1);
                 if (m_CanUseKnightship)
@@ -320,7 +423,6 @@ namespace Server.Mobiles
 
                 switch (whichone)
                 {
-                    // case 0: BardPower(); break;
                     case 1:
                         BushidoPower();
                         break;
@@ -381,25 +483,52 @@ namespace Server.Mobiles
                 && m_Mobile.Hidden == false
             )
             {
-                if (m_Mobile.Debug)
-                    m_Mobile.DebugSay("I am using a smoke bomb. ");
-
-                --m_SmokeBombs;
-
-                if (m_Mobile.Debug)
-                    m_Mobile.DebugSay("I have {0} smoke bombs left.", m_SmokeBombs.ToString());
-
-                m_Mobile.Mana -= 10;
-                m_Mobile.Hidden = true;
-                Server.SkillHandlers.Stealth.OnUse(m_Mobile);
-                m_Mobile.FixedParticles(0x3709, 1, 30, 9904, 1108, 6, EffectLayer.RightFoot);
-                m_Mobile.PlaySound(0x22F);
+                if (TryConcealment())
+                    return true;
             }
 
             m_Mobile.FocusMob = m_Mobile.Combatant;
             base.DoActionFlee();
 
             return true;
+        }
+
+        private bool TryConcealment()
+        {
+            if (!CurrentController || !Custom.Confictura.Shardfolk.ActorRoutine.OwnsClock(m_Mobile)
+                || m_Mobile.Paralyzed || m_Mobile.Frozen || m_Mobile.Spell != null ||
+                m_Mobile.Target != null || m_Mobile.NextSkillTime > ActorTime)
+                return false;
+
+            TurnActionDecision decision = TurnBasedCombatBridge.BeginAction(new TurnActionRequest(
+                m_Mobile, null, SkillInfo.Table[(int)SkillName.Stealth], TurnActionKind.Skill, -1, false, false));
+            if (!decision.Allowed)
+                return false;
+
+            bool applied = false;
+            try
+            {
+                using (TurnBasedCombatBridge.BeginActionScope(decision.Lease))
+                {
+                    int before = m_Mobile.Mana;
+                    m_Mobile.Mana = before - 10;
+                    if (m_Mobile.Mana != before - 10)
+                        return false;
+
+                    --m_SmokeBombs;
+                    applied = true;
+                    m_Mobile.Hidden = true;
+                    m_Mobile.NextSkillTime = ActorTime + Server.SkillHandlers.Stealth.OnUse(m_Mobile);
+                    m_Mobile.FixedParticles(0x3709, 1, 30, 9904, 1108, 6, EffectLayer.RightFoot);
+                    m_Mobile.PlaySound(0x22F);
+                    return true;
+                }
+            }
+            finally
+            {
+                TurnBasedCombatBridge.CompleteAction(decision.Lease, new TurnActionResult(
+                    m_Mobile, null, applied ? TurnActionPhase.Commit : TurnActionPhase.Refund, applied));
+            }
         }
 
         public override bool MoveTo(Mobile m, bool run, int range)
@@ -579,18 +708,19 @@ namespace Server.Mobiles
                     eable.Free();
                 }
 
-                if (targets.Count >= 0)
-                {
-                    int whichone = Utility.RandomMinMax(0, targets.Count);
-
-                    if (targets[whichone] != null)
-                        targ.Invoke(m_Mobile, targets[whichone]);
-                }
+                if (targets.Count == 0)
+                    targ.Cancel(m_Mobile, TargetCancelType.Canceled);
+                else
+                    targ.Invoke(m_Mobile, targets[Utility.Random(targets.Count)]);
             }
             else if (targ is TeleportSpell.InternalTarget || targ is Shadowjump.InternalTarget)
             {
                 if (targ is Shadowjump.InternalTarget && !m_Mobile.Hidden)
-                    return false;
+                {
+                    // Losing stealth ends this jump. Hiding later starts a new attempt.
+                    targ.Cancel(m_Mobile, TargetCancelType.Canceled);
+                    return true;
+                }
 
                 Map map = m_Mobile.Map;
 
@@ -677,58 +807,36 @@ namespace Server.Mobiles
             }
             else if (targ is AnimateDeadSpell.InternalTarget)
             {
-                Type type = null;
-
-                List<Item> itemtargets = new List<Item>();
-
-                IPooledEnumerable eable = m_Mobile.GetItemsInRange(5);
+                AnimateDeadSpell.InternalTarget animation = (AnimateDeadSpell.InternalTarget)targ;
+                Corpse selected = null;
+                IPooledEnumerable nearby = m_Mobile.GetItemsInRange(5);
 
                 try
                 {
-                    foreach (Item itemstofind in eable)
+                    foreach (Item item in nearby)
                     {
-                        if (itemstofind is Corpse)
-                        {
-                            itemtargets.Add(itemstofind);
-                        }
+                        Corpse corpse = item as Corpse;
+                        BaseCreature owner = corpse == null ? null : corpse.Owner as BaseCreature;
+                        if (
+                            owner == null || corpse.Channeled || owner.Fame < 100
+                            || owner.Summoned || owner.IsBonded
+                            || !m_Mobile.CanSee(corpse) || !m_Mobile.InLOS(corpse)
+                            || !animation.CanSelect(corpse)
+                        )
+                            continue;
+
+                        selected = corpse;
+                        break;
                     }
                 }
                 finally
                 {
-                    eable.Free();
+                    nearby.Free();
                 }
 
-                for (int i = 0; i < itemtargets.Count; ++i)
-                {
-                    Corpse items = (Corpse)itemtargets[i];
-
-                    if (items.Owner != null)
-                        type = items.Owner.GetType();
-
-                    if (
-                        items.ItemID != 0x2006
-                        || items.Channeled
-                        || type == typeof(PlayerMobile)
-                        || type == null
-                        || (items.Owner != null && items.Owner.Fame < 100)
-                        || (
-                            (items.Owner != null)
-                            && (items.Owner is BaseCreature)
-                            && (
-                                ((BaseCreature)items.Owner).Summoned
-                                || ((BaseCreature)items.Owner).IsBonded
-                            )
-                        )
-                    )
-                        continue;
-                    else
-                    {
-                        targ.Invoke(m_Mobile, items);
-                        break;
-                    }
-                }
-
-                if (targ != null)
+                if (selected != null)
+                    targ.Invoke(m_Mobile, selected);
+                else
                     targ.Cancel(m_Mobile, TargetCancelType.Canceled);
             }
             else if ((targ.Flags & TargetFlags.Harmful) != 0 && toTarget != null)

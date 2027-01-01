@@ -64,6 +64,23 @@ namespace Server.Spells.Jester
             return true;
         }
 
+        // A follower can arrive while the trick is being cast. Check again before spending points.
+        protected bool FindTrickSite(int slots, out Point3D site)
+        {
+            site = Point3D.Zero;
+            if (Caster.Followers + slots > Caster.FollowersMax)
+            {
+                Caster.SendLocalizedMessage(1049645);
+                return false;
+            }
+
+            if (Server.Custom.Confictura.Shardfolk.WorldActors.TryAdjacentRelease(Caster, out site))
+                return true;
+
+            Caster.SendLocalizedMessage(501942);
+            return false;
+        }
+
         public override bool CheckFizzle()
         {
             int requiredTithing = this.RequiredTithing;

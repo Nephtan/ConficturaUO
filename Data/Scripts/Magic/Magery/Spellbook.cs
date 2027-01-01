@@ -196,7 +196,13 @@ namespace Server.Items
             Spellbook book = e.Spellbook as Spellbook;
             int spellID = e.SpellID;
 
-            if (book == null || !book.HasSpell(spellID))
+            // High IDs also include item and enchantment effects with no player spellbook.
+            if (spellID >= 700)
+            {
+                SpellbookType school = GetTypeForSpell(spellID);
+                book = school == SpellbookType.Invalid ? null : Find(from, spellID, school);
+            }
+            else if (book == null || !book.HasSpell(spellID))
                 book = Find(from, spellID);
 
             if (book != null && book.HasSpell(spellID))
@@ -379,8 +385,10 @@ namespace Server.Items
                 Spellbook book = list[i];
 
                 if (
-                    ElementalSpell.CanUseBook(book, from, false)
-                    && !book.Deleted
+                    !book.Deleted
+                    && (!(book is DeathKnightSpellbook) || ((DeathKnightSpellbook)book).Owner == from)
+                    && (!(book is HolyManSpellbook) || ((HolyManSpellbook)book).Owner == from)
+                    && ElementalSpell.CanUseBook(book, from, false)
                     && (book.Parent == from || (pack != null && book.Parent == pack))
                     && ValidateSpellbook(book, spellID, type)
                 )

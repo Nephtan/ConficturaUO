@@ -841,7 +841,7 @@ namespace Server.Mobiles
         {
             foreach (Mobile mobile in new List<Mobile>(World.Mobiles.Values))
             {
-                PlayerMobile owner = mobile as PlayerMobile;
+                PlayerMobile owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(mobile);
                 if (owner == null || owner.Deleted || owner.NetState != null)
                     continue;
                 StableService.Reconcile(owner);
@@ -1514,6 +1514,15 @@ namespace Server.Mobiles
             Server.Gumps.QuickBar.RefreshQuickBar(this);
             Server.Gumps.RegBar.RefreshRegBar(this);
             Server.Gumps.SkillListingGump.RefreshSkillList(this);
+        }
+
+        public override void Attack(Mobile target)
+        {
+            base.Attack(target);
+            if (target != null && Party != null && NetState != null && Combatant == target &&
+                !TurnBasedCombatBridge.IsParticipant(this) && !TurnBasedCombatBridge.IsParticipant(target) &&
+                CheckAttack(target))
+                Server.Custom.Confictura.Shardfolk.CompanionParty.OrderedAttack(this, target);
         }
 
         public override bool CanBeHarmful(Mobile target, bool message, bool ignoreOurBlessedness)
@@ -2613,6 +2622,8 @@ namespace Server.Mobiles
 
         protected override void OnLocationChange(Point3D oldLocation)
         {
+            if (NetState != null)
+                Server.Custom.Confictura.Shardfolk.UnseenHunt.Arrival(this);
             BaseRace.SyncRace(this, false);
 
             if (
@@ -2814,6 +2825,8 @@ namespace Server.Mobiles
 
         protected override void OnMapChange(Map oldMap)
         {
+            if (NetState != null)
+                Server.Custom.Confictura.Shardfolk.UnseenHunt.Arrival(this);
             if (
                 oldMap != this.Map
                 && Server.Misc.Worlds.IsMainRegion(
@@ -2898,6 +2911,17 @@ namespace Server.Mobiles
 
             base.Resurrect();
 
+            bool resident = Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this);
+            // A region can leave the patient a ghost. Do not run the success effects on a refusal.
+            if (!Alive || (resident && wasAlive))
+                return;
+
+            if (!wasAlive && Player)
+            {
+                AutoRessurection.EndOffers(this);
+                Server.Items.AutoResPotion.OnRevived(this);
+            }
+
             this.Hunger = 20;
             this.Thirst = 20;
             this.Hits = this.HitsMax;
@@ -2943,7 +2967,7 @@ namespace Server.Mobiles
                 this.QuestArrow.Stop();
             }
 
-            if (Alive && !wasAlive && RaceID < 1)
+            if (!resident && Alive && !wasAlive && RaceID < 1)
             {
                 Item deathRobe = new DeathRobe();
 
@@ -3158,7 +3182,8 @@ namespace Server.Mobiles
 
             m_NonAutoreinsuredItems = 0;
             m_InsuranceCost = 0;
-            m_InsuranceAward = base.FindMostRecentDamager(false);
+            bool residentDeath = Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this);
+            m_InsuranceAward = residentDeath ? null : base.FindMostRecentDamager(false);
 
             if (m_InsuranceAward is BaseCreature)
             {
@@ -3175,7 +3200,12 @@ namespace Server.Mobiles
                 ((PlayerMobile)m_InsuranceAward).m_InsuranceBonus = 0;
 
             if (m_ReceivedHonorContext != null)
-                m_ReceivedHonorContext.OnTargetKilled();
+            {
+                if (residentDeath)
+                    m_ReceivedHonorContext.Cancel();
+                else
+                    m_ReceivedHonorContext.OnTargetKilled();
+            }
             if (m_SentHonorContext != null)
                 m_SentHonorContext.OnSourceKilled();
 
@@ -3257,8 +3287,12 @@ namespace Server.Mobiles
             return res;
         }
 
+        // Session-local identity for deferred aid, including deaths with no corpse.
+        internal int DeathSequence { get; private set; }
+
         public override void OnDeath(Container c)
         {
+            ++DeathSequence;
             if (m_NonAutoreinsuredItems > 0)
             {
                 SendLocalizedMessage(1061115);
@@ -3323,10 +3357,13 @@ namespace Server.Mobiles
             }
 
             // block faction skill loss during challenge games
-            if (!XmlPoints.AreChallengers(this, killer))
-                Faction.HandleDeath(this, killer);
+            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(this))
+            {
+                if (!XmlPoints.AreChallengers(this, killer))
+                    Faction.HandleDeath(this, killer);
 
-            Server.Guilds.Guild.HandleDeath(this, killer);
+                Server.Guilds.Guild.HandleDeath(this, killer);
+            }
 
             if (m_BuffTable != null)
             {
@@ -3445,11 +3482,25 @@ namespace Server.Mobiles
 
         public PlayerMobile()
         {
-            m_AutoStabled = new List<Mobile>();
-
             m_VisList = new List<Mobile>();
-            m_PermaFlags = new List<Mobile>();
             m_AntiMacroTable = new Hashtable();
+            InitializePlayerDefaults();
+            InvalidateMyRunUO();
+        }
+
+        // Conversion keeps the previous serial but never runs Deserialize.
+        internal static PlayerMobile ForConversion(Serial serial)
+        {
+            PlayerMobile player = new PlayerMobile(serial);
+            player.DefaultMobileInit();
+            player.InitializePlayerDefaults();
+            return player;
+        }
+
+        private void InitializePlayerDefaults()
+        {
+            m_AutoStabled = new List<Mobile>();
+            m_PermaFlags = new List<Mobile>();
             m_RecentlyReported = new List<Mobile>();
 
             m_BOBFilter = new Engines.BulkOrders.BOBFilter();
@@ -3462,8 +3513,6 @@ namespace Server.Mobiles
             m_GuildRank = Guilds.RankDefinition.Lowest;
 
             m_ChampionTitles = new ChampionTitleInfo();
-
-            InvalidateMyRunUO();
         }
 
         public override bool MutateSpeech(List<Mobile> hears, ref string text, ref object context)
@@ -5287,6 +5336,7 @@ namespace Server.Mobiles
 
         public override bool CanSee(Mobile m)
         {
+
             if (m is CharacterStatue)
                 ((CharacterStatue)m).OnRequestedAnimation(this);
 
@@ -5307,6 +5357,8 @@ namespace Server.Mobiles
         public override void OnAfterDelete()
         {
             base.OnAfterDelete();
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CharacterClone.Returned(this);
+            Server.Custom.Confictura.CloneOfflinePlayerCharacters.CloneOfflinePlayerCharacters.DeleteClonesOf(this);
 
             Faction faction = Faction.Find(this);
 

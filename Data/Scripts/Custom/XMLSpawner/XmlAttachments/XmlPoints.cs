@@ -2380,32 +2380,62 @@ namespace Server.Engines.XmlSpawner2
             }
         }
 
+        internal sealed class ChallengeRevival
+        {
+            internal readonly Mobile Participant;
+            internal readonly Corpse Body;
+            internal readonly bool Refresh;
+            internal readonly bool Duel;
+
+            internal ChallengeRevival(Mobile participant, bool refresh, bool duel)
+            {
+                Participant = participant;
+                Body = participant.Corpse as Corpse;
+                Refresh = refresh;
+                Duel = duel;
+            }
+        }
+
         public static void AutoRes_Callback(object state)
         {
-            object[] args = (object[])state;
+            ChallengeRevival pending = state as ChallengeRevival;
+            if (pending == null)
+                return;
 
-            Mobile m = (Mobile)args[0];
-            bool refresh = (bool)args[1];
+            Mobile m = pending.Participant;
+            Corpse corpse = pending.Body;
 
-            if (m != null)
+            if (m == null || corpse == null || corpse.Deleted || corpse.Owner != m)
+                return;
+
+            try
             {
-                // auto tele ghosts to the corpse
+                // An earlier rescue or a subsequent death ends this particular offer.
+                if (m.Deleted || !m.Player || m.Alive || m.Corpse != corpse
+                    || corpse.Map == null || corpse.Map == Map.Internal)
+                    return;
+
+                m.Resurrect();
+                if (m.Deleted || !m.Alive || m.Corpse != corpse || corpse.Deleted)
+                    return;
+
                 m.PlaySound(0x214);
                 m.FixedEffect(0x376A, 10, 16);
-                m.Resurrect();
-                if (m.Corpse != null)
-                {
-                    m.MoveToWorld(m.Corpse.Location, m.Corpse.Map);
-                    m.Corpse.OnDoubleClick(m);
-                    m.Corpse.LootType = LootType.Regular;
-                }
+                m.MoveToWorld(corpse.Location, corpse.Map);
+                corpse.OnDoubleClick(m);
 
-                if (refresh)
+                if (pending.Refresh)
                 {
                     m.Hits = m.HitsMax;
                     m.Mana = int.MaxValue;
                     m.Stam = int.MaxValue;
                 }
+            }
+            finally
+            {
+                // The duel temporarily protected the original corpse only.
+                if (pending.Duel && !corpse.Deleted && corpse.LootType == LootType.Blessed)
+                    corpse.LootType = LootType.Regular;
             }
         }
 
@@ -2682,7 +2712,7 @@ namespace Server.Engines.XmlSpawner2
                     Timer.DelayCall(
                         TimeSpan.FromSeconds(6),
                         new TimerStateCallback(AutoRes_Callback),
-                        new object[] { killed, false }
+                        new ChallengeRevival(killed, false, true)
                     );
                 }
 

@@ -53,22 +53,28 @@ namespace Server.Searches
 
                 if (randomStart && firstpass)
                 {
-                    startpos = Utility.RandomMinMax(0, entries.Count);
+                    startpos = Utility.Random(entries.Count);
                 }
                 else
                 {
                     startpos = (direction == SearchDirection.Outwards ? 0 : entries.Count - 1);
                 }
 
-                for (int pos = startpos; ; pos += incr)
+                // Rotate the first ring without skipping cells before the random start.
+                int pos = startpos;
+                for (int visited = 0; visited < entries.Count; ++visited)
                 {
-                    if (pos < 0 || pos > entries.Count - 1)
-                        break;
 
                     SpiralEntry entry = entries[pos];
 
                     if (tour(map, entry.X, entry.Y))
                         return true;
+
+                    pos += incr;
+                    if (pos == entries.Count)
+                        pos = 0;
+                    else if (pos < 0)
+                        pos = entries.Count - 1;
                 }
 
                 firstpass = false;

@@ -1,0 +1,11 @@
+{
+  "compile": "59cf5ccf063789e65a2d35c30567e372322e4bc0385f527df062bfc44f7e0c7b",
+  "members": {
+    "Data/Scripts/Custom/Shardfolk/DialogueProvider.cs": "1c54d35d6bfcdc51d95b3f871c7cf5f23ea6a0a76d3719065ea5411c09272bf5",
+    "docs/turn-based-combat/compatibility-register.csv": "8be790a3f2860555e549c6108edcefe37513ed8c41dc35476fcfc2aa69b3191a",
+    "ops/living-world/WorkersAI.py": "1146453638c02899df81b66f78eea99e3f2fc08506ea0ca095dca877d6dca835"
+  },
+  "payload": "e8c0d52aff766e05deeed2e57c898491e483d2805de4f49da362d083abb06cea",
+  "scripts": "e87a62eb0e9c2b147d98aed07f90e5a600288d791090570d728ce2429d15b9c2",
+  "zip": "a4070d84b7bc213d65b9431c89d4848172a664d42a475fd46d92f466b3cb7e64"
+}

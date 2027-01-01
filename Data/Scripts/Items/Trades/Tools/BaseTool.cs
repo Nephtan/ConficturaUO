@@ -18,6 +18,7 @@ namespace Server.Items
         private Mobile m_Crafter;
         private ToolQuality m_Quality;
         private int m_UsesRemaining;
+        private bool m_RolledUses;
 
         [CommandProperty(AccessLevel.GameMaster)]
         public Mobile Crafter
@@ -49,6 +50,7 @@ namespace Server.Items
             get { return m_UsesRemaining; }
             set
             {
+                m_RolledUses = false;
                 m_UsesRemaining = value;
                 InvalidateProperties();
             }
@@ -82,7 +84,10 @@ namespace Server.Items
         public abstract CraftSystem CraftSystem { get; }
 
         public BaseTool(int itemID)
-            : this(Utility.RandomMinMax(25, 75), itemID) { }
+            : this(Utility.RandomMinMax(25, 75), itemID)
+        {
+            m_RolledUses = true;
+        }
 
         public BaseTool(int uses, int itemID)
             : base(itemID)
@@ -93,6 +98,17 @@ namespace Server.Items
 
         public BaseTool(Serial serial)
             : base(serial) { }
+
+        internal string UsesLabel
+        {
+            get
+            {
+                if (m_RolledUses && Server.Mobiles.GenericBuyInfo.IsDisplay(this))
+                    return "25-75";
+
+                return m_UsesRemaining.ToString();
+            }
+        }
 
         public override void GetProperties(ObjectPropertyList list)
         {
@@ -105,12 +121,12 @@ namespace Server.Items
             if (m_Quality == ToolQuality.Exceptional)
                 list.Add(1060636); // exceptional
 
-            list.Add(1060584, m_UsesRemaining.ToString()); // uses remaining: ~1_val~
+            list.Add(1060584, UsesLabel); // uses remaining: ~1_val~
         }
 
         public virtual void DisplayDurabilityTo(Mobile m)
         {
-            LabelToAffix(m, 1017323, AffixType.Append, ": " + m_UsesRemaining.ToString()); // Durability
+            LabelToAffix(m, 1017323, AffixType.Append, ": " + UsesLabel); // Durability
         }
 
         public static bool CheckAccessible(Item tool, Mobile m)

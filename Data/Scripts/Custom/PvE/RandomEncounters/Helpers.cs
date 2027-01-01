@@ -91,6 +91,11 @@ namespace Server.Misc
         //  DetermineLandTypeForMobile -- determines what time of day it is for
         //     the player
         //----------------------------------------------------------------------
+        internal static bool IsRoad(int landId)
+        {
+            return m_RoadTileHash != null && m_RoadTileHash.ContainsKey(landId);
+        }
+
         public static LandType DetermineLandTypeForMobile(Mobile m)
         {
             LandTile landTile = m.Map.Tiles.GetLandTile(m.X, m.Y);
@@ -100,7 +105,7 @@ namespace Server.Misc
             if ((TileData.LandTable[landTile.ID & 0x3FFF].Flags & TileFlag.Wet) == TileFlag.Wet)
                 return LandType.Water;
 
-            if (m_RoadTileHash.ContainsKey(landId))
+            if (IsRoad(landId))
                 return LandType.OnRoad;
 
             return LandType.OffRoad;

@@ -21,12 +21,13 @@ namespace Server.Items
         {
             Name = "Serpent of Order";
             Weight = 1.0;
+            Movable = false;
             Hue = 0x4AB;
         }
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || from.Deleted || Deleted)
+            if (from == null || from.Deleted || Deleted || Parent != null || Map == null || Map == Map.Internal)
                 return;
 
             Container pack = from.Backpack;
@@ -75,12 +76,13 @@ namespace Server.Items
         {
             Name = "Serpent of Chaos";
             Weight = 1.0;
+            Movable = false;
             Hue = 0x4AA;
         }
 
         public override void OnDoubleClick(Mobile from)
         {
-            if (from == null || from.Deleted || Deleted)
+            if (from == null || from.Deleted || Deleted || Parent != null || Map == null || Map == Map.Internal)
                 return;
 
             Container pack = from.Backpack;

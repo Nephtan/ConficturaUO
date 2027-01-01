@@ -489,7 +489,8 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)0); // version
+            writer.Write((int)1); // version
+            writer.Write(IronOrder == null ? 0 : IronOrder.Remaining);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -497,6 +498,22 @@ namespace Server.Mobiles
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
+            ReadIron(reader, version);
+        }
+
+        private void ReadIron(GenericReader reader, int version)
+        {
+            if (version < 0 || version > 1)
+                throw new System.IO.InvalidDataException("Unknown blacksmith version.");
+
+            // v0 had no saved allowance. BaseVendor initialized that period once.
+            if (version == 0)
+                return;
+            int remaining = reader.ReadInt();
+            if (IronOrder != null)
+                IronOrder.Restore(remaining);
+            else if (remaining != 0)
+                throw new System.IO.InvalidDataException("Iron remainder without a matching market.");
         }
     }
 }

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -121,7 +122,7 @@ namespace Server.Mobiles
                         ArrayList targets = new ArrayList();
                         foreach (Item item in World.Items.Values)
                         {
-                            if (item is SearchBook)
+                            if (item is SearchBook && !CloneThings.IsReplica(item))
                             {
                                 SearchBook searchbook = (SearchBook)item;
                                 if (searchbook.owner == from)
@@ -129,7 +130,7 @@ namespace Server.Mobiles
                                     targets.Add(item);
                                 }
                             }
-                            else if (item is SearchPage)
+                            else if (item is SearchPage && !CloneThings.IsReplica(item))
                             {
                                 SearchPage searchpage = (SearchPage)item;
                                 if (searchpage.owner == from)

@@ -54,12 +54,12 @@ namespace Server.Spells.Necromancy
                 return false;
             }
 
-            return base.CheckCast();
+            return base.CheckCast() && SpellHelper.CheckSummonSlots(Caster, 1);
         }
 
         public override void OnCast()
         {
-            if (CheckSequence())
+            if (CheckCast() && HasSummonMana() && CheckSequence())
             {
                 Caster.CloseGump(typeof(SummonFamiliarGump));
                 Caster.SendGump(new SummonFamiliarGump(Caster, m_Entries, this));
@@ -202,10 +202,23 @@ namespace Server.Spells.Necromancy
             }
         }
 
-        private static Hashtable m_Table = new Hashtable();
+        private void Reopen()
+        {
+            m_From.CloseGump(typeof(SummonFamiliarGump));
+            m_From.SendGump(new SummonFamiliarGump(m_From, m_Entries, m_Spell));
+        }
+
+        private bool m_Answered;
 
         public override void OnResponse(NetState sender, RelayInfo info)
         {
+            if (m_Answered || sender == null || info == null || m_From == null || sender.Mobile != m_From
+                || m_From.NetState != sender || m_From.Deleted || !m_From.Alive
+                || m_From.Map == null || m_From.Map == Map.Internal
+                || m_Spell == null || m_Spell.Caster != m_From || m_Entries != SummonFamiliarSpell.Entries)
+                return;
+
+            m_Answered = true;
             int index = info.ButtonID - 1;
 
             if (index >= 0 && index < m_Entries.Length)
@@ -221,6 +234,11 @@ namespace Server.Spells.Necromancy
                 {
                     m_From.SendLocalizedMessage(1061605); // You already have a familiar.
                 }
+                else if (!SpellHelper.CheckSummonSlots(m_From, 1))
+                {
+                    // The choice was paid for when the menu opened.
+                    Reopen();
+                }
                 else if (necro < entry.ReqNecromancy || spirit < entry.ReqSpiritualism)
                 {
                     // That familiar requires ~1_NECROMANCY~ Necromancy and ~2_SPIRIT~ Spiritualism.
@@ -229,25 +247,20 @@ namespace Server.Spells.Necromancy
                         String.Format("{0:F1}\t{1:F1}", entry.ReqNecromancy, entry.ReqSpiritualism)
                     );
 
-                    m_From.CloseGump(typeof(SummonFamiliarGump));
-                    m_From.SendGump(
-                        new SummonFamiliarGump(m_From, SummonFamiliarSpell.Entries, m_Spell)
-                    );
+                    Reopen();
                 }
                 else if (entry.Type == null)
                 {
                     m_From.SendMessage("That familiar has not yet been defined.");
 
-                    m_From.CloseGump(typeof(SummonFamiliarGump));
-                    m_From.SendGump(
-                        new SummonFamiliarGump(m_From, SummonFamiliarSpell.Entries, m_Spell)
-                    );
+                    Reopen();
                 }
                 else
                 {
+                    BaseFamiliar bc = null;
                     try
                     {
-                        BaseCreature bc = (BaseCreature)Activator.CreateInstance(entry.Type);
+                        bc = (BaseFamiliar)Activator.CreateInstance(entry.Type);
 
                         bc.Skills.MagicResist = m_From.Skills.MagicResist;
 
@@ -273,7 +286,15 @@ namespace Server.Spells.Necromancy
                             SummonFamiliarSpell.Table[m_From] = bc;
                         }
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        if (bc != null && !bc.Deleted)
+                            bc.Delete();
+
+                        Console.WriteLine("Familiar {0} failed ({1}).", entry.Type.Name, ex.GetType().Name);
+                        m_From.SendMessage("That familiar could not be summoned.");
+                        Reopen();
+                    }
                 }
             }
             else

@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -300,7 +301,8 @@ namespace Server.Mobiles
 
         protected override void OnMapChange(Map oldMap)
         {
-            // DO NOTHING
+            // Keep the courier's exemption from BasePerson's map morph.
+            ResumeAIOnMapEntry();
         }
 
         ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -381,7 +383,7 @@ namespace Server.Mobiles
             {
                 ArrayList targets = new ArrayList();
                 foreach (Item item in World.Items.Values)
-                    if (item is CourierMail)
+                    if (item is CourierMail && !CloneThings.IsReplica(item))
                     {
                         if (((CourierMail)item).owner == m)
                         {

@@ -6,7 +6,7 @@ namespace Server.Custom.Confictura.Mobiles
 {
     public class RatRentSpawner : PremiumSpawner
     {
-        private const string RequiredQuest = "The Rat's Rent,questholder";
+        private const string RequiredQuest = "The Rat's Rent";
         private const int TriggerRange = 8;
         private const int TriggerSound = 500;
 
@@ -33,16 +33,30 @@ namespace Server.Custom.Confictura.Mobiles
             get { return Running; }
         }
 
-        public override void OnMovement(Mobile m, Point3D oldLocation)
+        private bool NeedsEncounter(Mobile player)
         {
-            if (!Running || Deleted || Parent != null || m == null || m.Deleted || m.Map != Map
-                || !m.Player || m.AccessLevel != AccessLevel.Player || !m.Alive
-                || !Utility.InRange(m.Location, Location, TriggerRange) || m_TriggerPending)
-                return;
+            if (!Running || Deleted || Parent != null || Map == null || Map == Map.Internal
+                || player == null || player.Deleted || player.Map != Map || !player.Alive
+                || !player.Player || player.AccessLevel != AccessLevel.Player
+                || !Utility.InRange(player.Location, Location, TriggerRange))
+                return false;
 
             Defrag();
+            if (IsFull)
+                return false;
 
-            if (IsFull || !BaseXmlSpawner.CheckForCarried(m, RequiredQuest))
+            QuestHolder quest = BaseXmlSpawner.SearchMobileForItem(player, RequiredQuest, "questholder", false) as QuestHolder;
+            if (quest == null || quest.Owner != player || !quest.IsValid)
+                return false;
+
+            // A lost tooth still needs a replacement. Returning with proof only needs Silas.
+            return !quest.Completed1 || (!quest.Completed2
+                && BaseXmlSpawner.SearchMobileForItem(player, "Pete's Brass Tooth", "goldring", false) == null);
+        }
+
+        public override void OnMovement(Mobile m, Point3D oldLocation)
+        {
+            if (m_TriggerPending || !NeedsEncounter(m))
                 return;
 
             m_TriggerPending = true;
@@ -53,13 +67,7 @@ namespace Server.Custom.Confictura.Mobiles
         {
             m_TriggerPending = false;
 
-            if (!Running || Deleted || Parent != null || player.Deleted || player.Map != Map
-                || !player.Alive || !BaseXmlSpawner.CheckForCarried(player, RequiredQuest))
-                return;
-
-            Defrag();
-
-            if (IsFull)
+            if (!NeedsEncounter(player))
                 return;
 
             player.PlaySound(TriggerSound);

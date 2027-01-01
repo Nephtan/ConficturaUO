@@ -32,11 +32,7 @@ namespace Server.Regions
             base.OnEnter(m);
             if (m is PlayerMobile)
             {
-                if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "enter");
                 }
@@ -57,11 +53,7 @@ namespace Server.Regions
             base.OnExit(m);
             if (m is PlayerMobile)
             {
-                if (
-                    m.Skills[SkillName.Elementalism].Base >= 80.0
-                    || m.Skills[SkillName.Magery].Base >= 80.0
-                    || m.Skills[SkillName.Necromancy].Base >= 80.0
-                )
+                if (LunaRegion.Qualified(m))
                 {
                     LoggingFunctions.LogRegions(m, this.Name, "exit");
                 }

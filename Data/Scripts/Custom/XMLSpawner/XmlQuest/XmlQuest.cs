@@ -1373,7 +1373,23 @@ namespace Server.Items
 
         public static void CheckKilled(Mobile m_killed, Mobile m_killer, Mobile member)
         {
-            if (!(member is PlayerMobile))
+            CheckKilled(m_killed, m_killer, member, null);
+        }
+
+        private static bool FirstCredit(Dictionary<IXmlQuest, bool> credited, IXmlQuest quest)
+        {
+            if (credited == null)
+                return true;
+            if (credited.ContainsKey(quest))
+                return false;
+
+            credited.Add(quest, true);
+            return true;
+        }
+
+        private static void CheckKilled(Mobile m_killed, Mobile m_killer, Mobile member, Dictionary<IXmlQuest, bool> credited)
+        {
+            if (!(member is PlayerMobile) || !member.Player)
                 return;
 
             // search the player for IXmlQuest objects
@@ -1401,7 +1417,11 @@ namespace Server.Items
                                     quest.PartyRange
                                 )
                             )
-                                ApplyKilled(m_killed, member, quest);
+                            {
+                                // Only reserve an eligible quest. A closer contributor can still qualify.
+                                if (FirstCredit(credited, quest))
+                                    ApplyKilled(m_killed, member, quest);
+                            }
                         }
                     }
                     else if (
@@ -1412,13 +1432,19 @@ namespace Server.Items
                         && !quest.Deleted
                     )
                     {
-                        ApplyKilled(m_killed, m_killer, quest);
+                        if (FirstCredit(credited, quest))
+                            ApplyKilled(m_killed, m_killer, quest);
                     }
                 }
             }
         }
 
         public static void RegisterKill(Mobile m_killed, Mobile m_killer)
+        {
+            RegisterKill(m_killed, m_killer, null);
+        }
+
+        internal static void RegisterKill(Mobile m_killed, Mobile m_killer, Dictionary<IXmlQuest, bool> credited)
         {
             // check for any attachments that might support the OnBeforeKill method
             XmlAttach.CheckOnBeforeKill(m_killed, m_killer);
@@ -1439,7 +1465,7 @@ namespace Server.Items
                         && ((PlayerMobile)member).GetFlag(CarriedXmlQuestFlag)
                     )
                     {
-                        CheckKilled(m_killed, m_killer, member);
+                        CheckKilled(m_killed, m_killer, member, credited);
                     }
                 }
             }
@@ -1451,7 +1477,7 @@ namespace Server.Items
                     && ((PlayerMobile)m_killer).GetFlag(CarriedXmlQuestFlag)
                 )
                 {
-                    CheckKilled(m_killed, m_killer, m_killer);
+                    CheckKilled(m_killed, m_killer, m_killer, credited);
                 }
             }
         }

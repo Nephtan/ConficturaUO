@@ -78,6 +78,29 @@ namespace Server.Spells.Song
         public Song(Mobile caster, Item scroll, SpellInfo info)
             : base(caster, scroll, info) { }
 
+        // Non-targeted songs have no target callback to release a failed sequence.
+        protected bool TryBeginPerformance(out SongBook book)
+        {
+            book = Spellbook.Find(Caster, -1, SpellbookType.Song) as SongBook;
+            if (book == null || book.Deleted)
+            {
+                FinishSequence();
+                return false;
+            }
+
+            Item instrument = book.Instrument;
+            if (instrument == null || instrument.Deleted || !Caster.InRange(instrument.GetWorldLocation(), 1))
+            {
+                Caster.SendMessage(
+                    "Your instrument is missing! You can select another from your song book."
+                );
+                FinishSequence();
+                return false;
+            }
+
+            return true;
+        }
+
         public static int MusicSkill(Mobile m)
         {
             return (int)(

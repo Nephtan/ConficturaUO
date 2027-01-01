@@ -1,16 +1,17 @@
 # Build a fresh local world
 
+For an existing world, follow the [Living World upgrade guide](living-world/README.md) instead. Never run `[buildworld` as an upgrade step.
+
 Use a separate checkout or server directory for a new local world. Keep its
 generated saves and backups outside version control. The public inputs are
 the map assets, decoration and spawn definitions, and runtime scripts in
 this repository.
 
-1. Use the checked-in Release x86 `ConficturaServer.exe` with the
-   checked-in `Data`, `Info`, and `Spawns` directories. If you build the
-   [server project](../Data/System/Source/Server.csproj) yourself, enable
-   the large-address-aware flag on the resulting x86 executable, for example
-   with `editbin /LARGEADDRESSAWARE ConficturaServer.exe` from a Visual Studio
-   developer prompt. Keep the root
+1. Use 64-bit Windows, .NET Framework 4.8 and the checked-in Release x64
+   `ConficturaServer.exe` with `Data`, `Info`, `Spawns` and the
+   [combat register](turn-based-combat/compatibility-register.csv).
+   Check the files with [Verify.ps1](../ops/living-world/Verify.ps1)
+   before changing local settings. Keep the root
    `ConficturaServer.exe.config`, `OrbServerSDK.dll`,
    `UOArchitectInterface.dll`, `zlib32.dll`, and `zlib64.dll` alongside it.
    The [runtime compiler assembly list](../Data/System/CFG/Assemblies.cfg)

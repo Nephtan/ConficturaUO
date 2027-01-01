@@ -347,22 +347,6 @@ namespace Server.Items
 
         public override void OnDoubleClick(Mobile from)
         {
-            ArrayList pets = new ArrayList();
-            foreach (Mobile m in World.Mobiles.Values)
-            {
-                if (
-                    m is HenchmanMonster
-                    || m is HenchmanArcher
-                    || m is HenchmanFighter
-                    || m is HenchmanWizard
-                )
-                {
-                    BaseCreature bc = (BaseCreature)m;
-                    if (bc.Controlled && bc.ControlMaster == from)
-                        pets.Add(bc);
-                }
-            }
-
             int nFollowers = from.FollowersMax - from.Followers;
 
             if (!IsChildOf(from.Backpack))
@@ -371,9 +355,10 @@ namespace Server.Items
             }
             else if (HenchDead > 0)
             {
-                from.SendMessage("They are dead and you must hire a healer to resurrect them.");
+                from.SendMessage("This henchman is dead. Visit a healer or target this contract with a resurrection spell, potion or rod.");
+                from.SendMessage("You can also use a bandage with 80 Healing and 80 Anatomy.");
             }
-            else if (pets.Count > 1)
+            else if (!HenchmanFunctions.HasRoomForHenchman(from, null))
             {
                 from.SendMessage("You already have enough henchman in your group.");
             }
@@ -383,6 +368,10 @@ namespace Server.Items
             }
             else if (HenchmanFunctions.IsInRestRegion(from) == true)
             {
+                Point3D loc;
+                if (!Server.Custom.Confictura.Shardfolk.WorldActors.TryCompanionSite(from, this, HenchSerial, out loc))
+                    return;
+
                 Map map = from.Map;
 
                 int nMounted = 0;
@@ -402,11 +391,10 @@ namespace Server.Items
                     nTotal = nCap * 100;
                 }
 
-                int nSkills = nTotal / nCap;
+                int nSkills = nCap > 0 ? nTotal / nCap : 0;
                 int nStats = from.RawStr + from.RawDex + from.RawInt;
 
-                BaseCreature friend = new HenchmanWizard(HenchBody, nMounted, nSkills, nStats);
-                friend.Delete();
+                BaseCreature friend;
 
                 if (this is HenchmanMonsterItem)
                 {
@@ -431,20 +419,10 @@ namespace Server.Items
                 {
                     friend = new HenchmanArcher(HenchBody, nMounted, nSkills, nStats);
                 }
-
-                bool validLocation = false;
-                Point3D loc = from.Location;
-
-                for (int j = 0; !validLocation && j < 10; ++j)
+                else
                 {
-                    int x = from.X + Utility.Random(3) - 1;
-                    int y = from.Y + Utility.Random(3) - 1;
-                    int z = map.GetAverageZ(x, y);
-
-                    if (validLocation = map.CanFit(x, y, this.Z, 16, false, false))
-                        loc = new Point3D(x, y, Z);
-                    else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                        loc = new Point3D(x, y, z);
+                    from.SendMessage("This contract has no assigned henchman.");
+                    return;
                 }
 
                 friend.ControlMaster = from;
@@ -481,6 +459,7 @@ namespace Server.Items
                 this.LootType = LootType.Blessed;
                 this.Visible = false;
                 this.HenchSerial = friend.Serial;
+                friend.CompanionToken = this;
 
                 if (!(this is HenchmanMonsterItem))
                 {
@@ -527,9 +506,13 @@ namespace Server.Items
             if (HenchDead > 0)
             {
                 string sLive = HenchDead.ToString();
-                list.Add(1049644, "Resurrect For " + sLive + " Gold"); // PARENTHESIS
+                list.Add(1049644, "Standard Healer Fee " + sLive + " Gold"); // PARENTHESIS
             }
         }
+
+        internal const string RevivalAdvice =
+            "For a fallen henchman, hire a healer or target the contract with a resurrection spell, potion or rod. "
+            + "A bandage works with 80 Healing and 80 Anatomy.";
 
         public static void ResurrectHenchman(Mobile from)
         {
@@ -641,8 +624,12 @@ namespace Server.Items
             HenchName = reader.ReadString();
             HenchTitle = reader.ReadString();
             HenchBandages = reader.ReadInt();
-            LootType = LootType.Regular;
-            Visible = true;
+            if (!Server.Misc.HenchmanFunctions.RestoreToken(this, HenchSerial))
+            {
+                HenchSerial = 0;
+                LootType = LootType.Regular;
+                Visible = true;
+            }
         }
     }
 }

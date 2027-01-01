@@ -27,14 +27,9 @@ namespace Server.Mobiles
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            bool GoAway = HenchmanFunctions.OnMoving(m, oldLocation, this, m_NextMorale);
-            if (GoAway == true)
+            if (HenchmanFunctions.OnMoving(m, oldLocation, this, ref m_NextMorale))
             {
                 Timer.DelayCall(TimeSpan.FromSeconds(2.0), new TimerCallback(Delete));
-            }
-            else
-            {
-                m_NextMorale = (DateTime.Now + TimeSpan.FromSeconds(60));
             }
         }
 
@@ -191,8 +186,7 @@ namespace Server.Mobiles
 
         public override bool OnDragDrop(Mobile from, Item dropped)
         {
-            HenchmanFunctions.OnGive(from, dropped, this);
-            return base.OnDragDrop(from, dropped);
+            return HenchmanFunctions.OnGive(from, dropped, this) || base.OnDragDrop(from, dropped);
         }
 
         public HenchmanWizard(Serial serial)
@@ -209,7 +203,7 @@ namespace Server.Mobiles
         {
             base.Deserialize(reader);
             int version = reader.ReadInt();
-            Timer.DelayCall(TimeSpan.FromSeconds(5.0), new TimerCallback(Delete));
+            HenchmanFunctions.ReturnAfterLoad(this);
         }
     }
 }

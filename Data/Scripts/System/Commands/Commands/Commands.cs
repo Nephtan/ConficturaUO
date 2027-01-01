@@ -896,6 +896,9 @@ namespace Server.Commands.Generic
 
             if (okay)
             {
+                if (Server.Custom.Confictura.Shardfolk.RemovalReview.NativeSelection(from, list))
+                    return;
+
                 AddResponse("Delete command confirmed.");
 
                 if (list.Count > 20)
@@ -923,6 +926,9 @@ namespace Server.Commands.Generic
 
         public override void ExecuteList(CommandEventArgs e, ArrayList list)
         {
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.NativeSelection(e.Mobile, list))
+                return;
+
             if (list.Count > 1)
             {
                 e.Mobile.SendGump(
@@ -950,6 +956,9 @@ namespace Server.Commands.Generic
 
         public override void Execute(CommandEventArgs e, object obj)
         {
+            if (Server.Custom.Confictura.Shardfolk.RemovalReview.Native(e.Mobile, obj))
+                return;
+
             if (obj is Item)
             {
                 CommandLogging.WriteLine(
@@ -1002,14 +1011,36 @@ namespace Server.Commands.Generic
             else
             {
                 Usage = "Resurrect";
-                Description = "Resurrects a targeted ghost.";
+                Description = "Offer aid to a ghost or target a current corpse or tombstone.";
             }
+        }
+
+        // Only explicit selections may include remains. Bulk scans stay mobile-only.
+        internal static bool AcceptsSite(BaseCommand command, object selected)
+        {
+            KillCommand action = command as KillCommand;
+            return action != null && !action.m_Value && ResurrectionTarget.Site(selected) != null;
         }
 
         public override void Execute(CommandEventArgs e, object obj)
         {
-            Mobile mob = (Mobile)obj;
             Mobile from = e.Mobile;
+            Mobile mob = obj as Mobile;
+            Corpse corpse = obj as Corpse;
+            if (mob == null && AcceptsSite(this, obj))
+            {
+                Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone stone =
+                    obj as Server.Custom.Confictura.CloneOfflinePlayerCharacters.DoubleTombstone;
+                if (stone != null && stone.Current)
+                    mob = stone.Subject;
+                else if (corpse != null && ResurrectionTarget.Owns(corpse.Owner, corpse))
+                    mob = corpse.Owner;
+            }
+            if (mob == null || mob.Deleted || (!m_Value && !IsAccessible(from, mob)))
+            {
+                LogFailure("That target is unavailable.");
+                return;
+            }
 
             if (m_Value)
             {
@@ -1070,13 +1101,12 @@ namespace Server.Commands.Generic
                         CommandLogging.Format(mob)
                     );
 
-                    mob.PlaySound(0x214);
-                    mob.FixedEffect(0x376A, 10, 16);
-
-                    mob.Resurrect();
-                    Server.Misc.Death.Penalty(mob, false);
-
-                    AddResponse("They have been resurrected.");
+                    if (!Server.Misc.Death.TryStaffResurrect(mob, true, from, corpse))
+                    {
+                        LogFailure("They could not be resurrected.");
+                        return;
+                    }
+                    AddResponse(mob.Alive ? "They have been resurrected." : "Resurrection offered.");
                 }
                 else
                 {

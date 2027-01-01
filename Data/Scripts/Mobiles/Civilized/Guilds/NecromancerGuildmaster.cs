@@ -72,7 +72,11 @@ namespace Server.Mobiles
             m.FixedEffect(0x376A, 10, 16);
 
             m.CloseGump(typeof(ResurrectCostGump));
-            m.SendGump(new ResurrectCostGump(m, 1));
+            m.SendGump(new ResurrectCostGump(m, 1, null, delegate(Mobile ghost)
+            {
+                return !Deleted && Alive && !ghost.Frozen && Map == ghost.Map && InRange(ghost, 6) &&
+                    InLOS(ghost) && CanAttend(ghost);
+            }));
         }
 
         public virtual void OfferHeal(PlayerMobile m)
@@ -94,15 +98,23 @@ namespace Server.Mobiles
             }
         }
 
+        internal bool CanAttend(Mobile m)
+        {
+            return (m.Criminal || m.Kills > 0 || m.Karma < 0) && CanSee(m);
+        }
+
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
+            // A resident ghost cannot answer the paid player prompt.
+            if (!m.Alive && m is Server.Custom.Confictura.Shardfolk.ResidentMobile)
+                return;
+
             if (
                 !m.Frozen
                 && m is PlayerMobile
                 && DateTime.Now >= m_NextResurrect
                 && InRange(m, 6)
-                && (m.Criminal || m.Kills > 0 || m.Karma < 0)
-                && this.CanSee(m)
+                && CanAttend(m)
                 && this.InLOS(m)
             )
             {

@@ -1,4 +1,5 @@
 using System;
+using Server.Custom.Confictura.Shardfolk;
 using Server;
 using Server.Items;
 
@@ -55,6 +56,12 @@ namespace Server.Multis
         public PirateShip_Boat()
         {
             Name = "A Pirate Ship";
+        }
+
+        public override void OnAfterDelete()
+        {
+            ShipCompany.Release(this);
+            base.OnAfterDelete();
         }
 
         public PirateShip_Boat(Serial serial)

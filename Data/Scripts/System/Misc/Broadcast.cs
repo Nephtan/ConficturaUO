@@ -60,7 +60,7 @@ namespace Server
                 ArrayList process = new ArrayList();
                 foreach (Mobile v in World.Mobiles.Values)
                 {
-                    if (!v.Deleted && v is PlayerMobile)
+                    if (!v.Deleted && Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(v) != null)
                     {
                         process.Add(v);
                     }

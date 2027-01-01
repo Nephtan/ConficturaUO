@@ -49,6 +49,19 @@ namespace Server.Mobiles
         private ArrayList m_ArmorSellInfo = new ArrayList();
 
         private DateTime m_LastRestock;
+        private Dictionary<string, ShopShortages.Shelf> m_AbsentStock;
+        private bool m_NewShop;
+        private ShopShortages.Orders m_Purchases;
+
+        internal ShopShortages.PurchaseOrder OrderFor(Type product)
+        {
+            return m_Purchases == null ? null : m_Purchases.Find(product);
+        }
+
+        internal ShopShortages.PurchaseOrder IronOrder
+        {
+            get { return OrderFor(typeof(IronIngot)); }
+        }
 
         public override bool CanTeach
         {
@@ -204,6 +217,7 @@ namespace Server.Mobiles
         public BaseVendor(string title)
             : base(AIType.AI_Melee, FightMode.Closest, 15, 1, 0.1, 0.2)
         {
+            m_NewShop = true;
             LoadSBInfo();
 
             this.Title = title;
@@ -320,10 +334,8 @@ namespace Server.Mobiles
 
         public abstract void InitSBInfo();
 
-        protected void LoadSBInfo()
+        private void ReleaseDisplays()
         {
-            m_LastRestock = DateTime.Now;
-
             for (int i = 0; i < m_ArmorBuyInfo.Count; ++i)
             {
                 GenericBuyInfo buy = m_ArmorBuyInfo[i] as GenericBuyInfo;
@@ -331,10 +343,41 @@ namespace Server.Mobiles
                 if (buy != null)
                     buy.DeleteDisplayEntity();
             }
+        }
 
+        public override void OnAfterDelete()
+        {
+            ReleaseDisplays();
+            base.OnAfterDelete();
+        }
+
+        protected void LoadSBInfo()
+        {
+            BuildSBInfo(null, 0);
+        }
+
+        private void BuildSBInfo(GenericReader reader, int version)
+        {
+            m_LastRestock = DateTime.Now;
+            ReleaseDisplays();
+            m_AbsentStock = null;
             SBInfos.Clear();
 
-            InitSBInfo();
+            bool restore = reader != null && ShopCatalog.Applies(this);
+            if (restore)
+                m_AbsentStock = ShopCatalog.Load(this, SBInfos, reader, version, ref m_LastRestock);
+            else
+            {
+                InitSBInfo();
+                if (reader != null && version == 3 && GetType() == typeof(Tailor))
+                {
+                    m_AbsentStock = ShopShortages.ReadTailor(reader, SBInfos, ref m_LastRestock, Serial);
+                    restore = true;
+                }
+                if (reader == null && Map != null && Map != Map.Internal && ShopCatalog.Applies(this) &&
+                    !MyServerSettings.SoldResource())
+                    CommonStock.Complete(SBInfos, ShelfLimit);
+            }
 
             m_ArmorBuyInfo.Clear();
             m_ArmorSellInfo.Clear();
@@ -343,7 +386,27 @@ namespace Server.Mobiles
             {
                 SBInfo sbInfo = (SBInfo)SBInfos[i];
                 m_ArmorBuyInfo.AddRange(sbInfo.BuyInfo);
-                m_ArmorSellInfo.Add(sbInfo.SellInfo);
+                IShopSellInfo purchases = sbInfo.SellInfo;
+                GenericSellInfo terms = purchases as GenericSellInfo;
+                if (terms != null)
+                    terms.Counter = this;
+                m_ArmorSellInfo.Add(purchases);
+                Server.Custom.Confictura.Shardfolk.MerchantWork.Observe(sbInfo.BuyInfo);
+            }
+
+            if (reader != null && !restore)
+                m_AbsentStock = ShopShortages.Read(reader, version, SBInfos, ref m_LastRestock);
+            if (ShopCatalog.Applies(this))
+            {
+                m_Purchases = new ShopShortages.Orders(this, SBInfos, m_Purchases);
+                if (restore)
+                {
+                    m_NewShop = false;
+                    if (version >= 5)
+                        m_Purchases.Read(reader);
+                    else
+                        m_Purchases.Renew(); // First bounded import. Blacksmith.ReadIron then restores its v1 field.
+                }
             }
         }
 
@@ -870,6 +933,12 @@ namespace Server.Mobiles
             }
 
             LoadSBInfo();
+            if (m_NewShop && Map != null && Map != Map.Internal)
+            {
+                m_NewShop = false;
+                if (m_Purchases != null)
+                    m_Purchases.Renew();
+            }
         }
 
         public virtual int GetHairHue()
@@ -1004,6 +1073,44 @@ namespace Server.Mobiles
 
         private static TimeSpan InventoryDecayTime = TimeSpan.FromHours(2.0);
 
+        protected virtual bool ExpiredStock(Item item)
+        {
+            return item.LastMoved + InventoryDecayTime <= DateTime.Now;
+        }
+
+        internal int ShelfLimit { get { return this is Sage ? 500 : 250; } }
+
+        internal bool AtCounter(Mobile customer)
+        {
+            return customer is PlayerMobile && !customer.Deleted && customer.Alive && !Deleted && Alive &&
+                Map != null && Map != Map.Internal && customer.Map == Map && customer.InRange(Location, 10);
+        }
+
+        internal void RefreshShop(Mobile from)
+        {
+            if (m_Purchases != null && !AtCounter(from))
+                return;
+            if (
+                DateTime.Now - m_LastRestock > RestockDelay
+                || (
+                    from.Region.IsPartOf(typeof(PublicRegion))
+                    && DateTime.Now - m_LastRestock > RestockDelayFull
+                )
+                || (this is BaseGuildmaster && DateTime.Now - m_LastRestock > RestockDelay)
+            )
+            {
+                List<SBInfo> previous = m_Purchases != null && !MyServerSettings.SoldResource()
+                    ? new List<SBInfo>(SBInfos) : null;
+                Dictionary<string, ShopShortages.Shelf> absent = m_AbsentStock;
+                Restock();
+                if (previous != null)
+                    ShopShortages.Replenish(previous, absent, SBInfos);
+                // A catalog rebuild alone (including staff restock or relocation) is not a new period.
+                if (m_Purchases != null && AtCounter(from))
+                    m_Purchases.Renew();
+            }
+        }
+
         public virtual void VendorBuy(Mobile from)
         {
             if (!IsActiveSeller)
@@ -1019,15 +1126,7 @@ namespace Server.Mobiles
                 return;
             }
 
-            if (
-                DateTime.Now - m_LastRestock > RestockDelay
-                || (
-                    from.Region.IsPartOf(typeof(PublicRegion))
-                    && DateTime.Now - m_LastRestock > RestockDelayFull
-                )
-                || (this is BaseGuildmaster && DateTime.Now - m_LastRestock > RestockDelay)
-            )
-                Restock();
+            RefreshShop(from);
 
             UpdateBuyInfo();
 
@@ -1045,13 +1144,7 @@ namespace Server.Mobiles
             {
                 IBuyItemInfo buyItem = (IBuyItemInfo)buyInfo[idx];
 
-                int sales = 250;
-                if (this is Sage)
-                {
-                    sales = 500;
-                }
-
-                if (buyItem.Amount <= 0 || list.Count >= sales)
+                if (buyItem.Amount <= 0 || list.Count >= ShelfLimit)
                     continue;
 
                 // NOTE: Only GBI supported; if you use another implementation of IBuyItemInfo, this will crash
@@ -1095,7 +1188,7 @@ namespace Server.Mobiles
 
                 Item item = playerItems[i];
 
-                if ((item.LastMoved + InventoryDecayTime) <= DateTime.Now)
+                if (ExpiredStock(item))
                     item.Delete();
             }
 
@@ -1182,6 +1275,10 @@ namespace Server.Mobiles
                 else
                     SayTo(from, 500186); // Greetings.  Have a look around.
             }
+            else if (from.NetState != null && AtCounter(from))
+            {
+                SayTo(from, "I have no goods for sale right now.");
+            }
         }
 
         public virtual void SendPacksTo(Mobile from)
@@ -1249,21 +1346,13 @@ namespace Server.Mobiles
                 return;
             }
 
-            if (
-                DateTime.Now - m_LastRestock > RestockDelay
-                || (
-                    from.Region.IsPartOf(typeof(PublicRegion))
-                    && DateTime.Now - m_LastRestock > RestockDelayFull
-                )
-                || (this is BaseGuildmaster && DateTime.Now - m_LastRestock > RestockDelay)
-            )
-                Restock();
+            RefreshShop(from);
 
             Container pack = from.Backpack;
 
             if (pack != null)
             {
-                IShopSellInfo[] info = GetSellInfo();
+                IShopSellInfo[] info = GetSaleOffers();
 
                 Hashtable table = new Hashtable();
 
@@ -1281,7 +1370,7 @@ namespace Server.Mobiles
                         if (parentcon != null && parentcon.Locked == true)
                             continue;
 
-                        if (item.IsStandardLoot() && item.Movable && ssi.IsSellable(item))
+                        if (item.IsStandardLoot() && item.Movable && SaleLine(ssi, item))
                         {
                             bool begging;
                             int barter = SaleBarter(from, out begging);
@@ -1300,6 +1389,7 @@ namespace Server.Mobiles
                     }
                 }
 
+                LimitSaleList(table, from);
                 if (table.Count > 0)
                 {
                     SendPacksTo(from);
@@ -1365,11 +1455,11 @@ namespace Server.Mobiles
                 {
                     if (dropped is DrakkhenEggRed)
                     {
-                        Server.Items.DrakkhenEggRed.ProcessDrakkhenEgg(from, this, dropped);
+                        return Server.Items.DrakkhenEggRed.ProcessDrakkhenEgg(from, this, dropped);
                     }
                     else if (dropped is DrakkhenEggBlack)
                     {
-                        Server.Items.DrakkhenEggBlack.ProcessDrakkhenEgg(from, this, dropped);
+                        return Server.Items.DrakkhenEggBlack.ProcessDrakkhenEgg(from, this, dropped);
                     }
                 }
                 else if (dropped is GolemManual && (this is Tinker || this is TinkerGuildmaster))
@@ -1389,15 +1479,15 @@ namespace Server.Mobiles
                 }
                 else if (dropped is AlienEgg && (this is AnimalTrainer || this is Veterinarian))
                 {
-                    Server.Items.AlienEgg.ProcessAlienEgg(from, this, dropped);
+                    return Server.Items.AlienEgg.ProcessAlienEgg(from, this, dropped);
                 }
                 else if (dropped is DragonEgg && (this is AnimalTrainer || this is Veterinarian))
                 {
-                    Server.Items.DragonEgg.ProcessDragonEgg(from, this, dropped);
+                    return Server.Items.DragonEgg.ProcessDragonEgg(from, this, dropped);
                 }
                 else if (dropped is DracolichSkull && (this is NecromancerGuildmaster))
                 {
-                    Server.Items.DracolichSkull.ProcessDracolichSkull(from, this, dropped);
+                    return Server.Items.DracolichSkull.ProcessDracolichSkull(from, this, dropped);
                 }
                 else if (
                     dropped is DemonPrison
@@ -1411,7 +1501,7 @@ namespace Server.Mobiles
                     )
                 )
                 {
-                    Server.Items.DemonPrison.ProcessDemonPrison(from, this, dropped);
+                    return Server.Items.DemonPrison.ProcessDemonPrison(from, this, dropped);
                 }
 
                 if (RelicValue > 0)
@@ -2531,17 +2621,6 @@ namespace Server.Mobiles
             return null;
         }
 
-        private static bool TryAddPurchaseCost(int price, int amount, ref int totalCost)
-        {
-            long cost = (long)price * amount + totalCost;
-
-            if (price < 0 || amount < 0 || totalCost < 0 || cost > int.MaxValue)
-                return false;
-
-            totalCost = (int)cost;
-            return true;
-        }
-
         private bool ProcessSinglePurchase(
             BuyItemResponse buy,
             IBuyItemInfo bii,
@@ -2560,7 +2639,7 @@ namespace Server.Mobiles
                 return true;
 
             int cost = totalCost;
-            if (!TryAddPurchaseCost(bii.Price, amount, ref cost))
+            if (!ShopOrder.AddCost(bii.Price, amount, ref cost))
                 return false;
 
             long slots = (long)bii.ControlSlots * amount;
@@ -2583,75 +2662,21 @@ namespace Server.Mobiles
             return true;
         }
 
-        private void ProcessValidPurchase(
-            int amount,
-            IBuyItemInfo bii,
-            Mobile buyer,
-            Container cont
-        )
+        private void DeliverAnimals(int amount, GenericBuyInfo stock, Mobile buyer)
         {
-            if (amount > bii.Amount)
-                amount = bii.Amount;
-
             if (amount < 1)
                 return;
 
-            bii.Amount -= amount;
-
-            IEntity o = bii.GetEntity();
-
-            if (o is Item)
+            stock.Amount -= amount;
+            for (int i = 0; i < amount; ++i)
             {
-                Item item = (Item)o;
-
-                if (item.Stackable)
-                {
-                    item.Amount = amount;
-
-                    if (cont == null || !cont.TryDropItem(buyer, item, false))
-                        item.MoveToWorld(buyer.Location, buyer.Map);
-                }
-                else
-                {
-                    item.Amount = 1;
-
-                    if (cont == null || !cont.TryDropItem(buyer, item, false))
-                        item.MoveToWorld(buyer.Location, buyer.Map);
-
-                    for (int i = 1; i < amount; i++)
-                    {
-                        item = bii.GetEntity() as Item;
-
-                        if (item is Spear)
-                        {
-                            item.ItemID = 0xF62;
-                        }
-                        else if (item is Club)
-                        {
-                            item.ItemID = 0x13B4;
-                        }
-                        else if (item is Cleaver)
-                        {
-                            item.ItemID = 0xEC3;
-                        }
-
-                        if (item != null)
-                        {
-                            item.Amount = 1;
-
-                            if (cont == null || !cont.TryDropItem(buyer, item, false))
-                                item.MoveToWorld(buyer.Location, buyer.Map);
-                        }
-                    }
-                }
-            }
-            else if (o is Mobile)
-            {
-                Mobile m = (Mobile)o;
-
+                Mobile m = stock.GetEntity() as Mobile;
+                if (m == null)
+                    continue;
                 m.Direction = (Direction)Utility.Random(8);
                 m.MoveToWorld(buyer.Location, buyer.Map);
-                m.PlaySound(m.GetIdleSound());
+                if (i == 0)
+                    m.PlaySound(m.GetIdleSound());
 
                 if (m is BaseCreature)
                 {
@@ -2659,30 +2684,12 @@ namespace Server.Mobiles
                     ((BaseCreature)m).Tamable = true;
                     ((BaseCreature)m).MinTameSkill = 29.1;
                 }
-
-                for (int i = 1; i < amount; ++i)
-                {
-                    m = bii.GetEntity() as Mobile;
-
-                    if (m != null)
-                    {
-                        m.Direction = (Direction)Utility.Random(8);
-                        m.MoveToWorld(buyer.Location, buyer.Map);
-
-                        if (m is BaseCreature)
-                        {
-                            ((BaseCreature)m).SetControlMaster(buyer);
-                            ((BaseCreature)m).Tamable = true;
-                            ((BaseCreature)m).MinTameSkill = 29.1;
-                        }
-                    }
-                }
             }
         }
 
         public virtual bool OnBuyItems(Mobile buyer, List<BuyItemResponse> list)
         {
-            if (buyer == null || list == null)
+            if (!AtCounter(buyer) || list == null)
                 return false;
 
             // Quote each stock entry once, before either payment or delivery changes it.
@@ -2715,8 +2722,7 @@ namespace Server.Mobiles
             int totalCost = 0;
             List<BuyItemResponse> validBuy = new List<BuyItemResponse>(list.Count);
             Container cont;
-            bool bought = false;
-            bool fromBank = false;
+            bool fromBank;
             bool fullPurchase = true;
             int controlSlots = buyer.FollowersMax - buyer.Followers;
             bool tryGettingArty = false;
@@ -2767,7 +2773,7 @@ namespace Server.Mobiles
                             {
                                 if (ssi.IsResellable(item))
                                 {
-                                    if (!TryAddPurchaseCost(ssi.GetBuyPriceFor(item), amount, ref totalCost))
+                                    if (!ShopOrder.AddCost(ssi.GetBuyPriceFor(item), amount, ref totalCost))
                                         return false;
                                     validBuy.Add(buy);
                                     break;
@@ -2811,35 +2817,25 @@ namespace Server.Mobiles
             if (validBuy.Count == 0 || tryGettingArty)
                 return false;
 
-            bought = (buyer.AccessLevel >= AccessLevel.GameMaster);
-
-            cont = buyer.Backpack;
-            if (!bought && cont != null)
+            using (ShopOrder order = new ShopOrder(this, buyer, false))
             {
-                if (cont.ConsumeTotal(typeof(Gold), totalCost))
-                    bought = true;
-                else if (totalCost < 2000)
-                    SayTo(buyer, 500192); //Begging thy pardon, but thou casnt afford that.
-            }
-
-            if (!bought && totalCost >= 2000)
-            {
-                cont = buyer.FindBankNoCreate();
-                if (cont != null && cont.ConsumeTotal(typeof(Gold), totalCost))
+                foreach (BuyItemResponse buy in validBuy)
                 {
-                    bought = true;
-                    fromBank = true;
+                    if (!buy.Serial.IsItem)
+                        continue;
+                    Item item = World.FindItem(buy.Serial);
+                    if (item == null || item.Deleted)
+                        return false;
+                    GenericBuyInfo stock = LookupDisplayObject(item);
+                    if (stock != null && !order.Add(stock, Math.Min(buy.Amount, stock.Amount)))
+                        return false;
                 }
-                else
-                {
-                    SayTo(buyer, 500191); //Begging thy pardon, but thy bank account lacks these funds.
-                }
-            }
 
-            if (!bought)
-                return false;
-            else
-                buyer.PlaySound(0x32);
+                if (!order.Prepare(totalCost) || !order.Complete())
+                    return false;
+                fromBank = order.FromBank;
+            }
+            buyer.PlaySound(0x32);
 
             cont = buyer.Backpack;
             if (cont == null)
@@ -2862,11 +2858,7 @@ namespace Server.Mobiles
 
                     GenericBuyInfo gbi = LookupDisplayObject(item);
 
-                    if (gbi != null)
-                    {
-                        ProcessValidPurchase(amount, gbi, buyer, cont);
-                    }
-                    else
+                    if (gbi == null)
                     {
                         if (amount > item.Amount)
                             amount = item.Amount;
@@ -2922,7 +2914,7 @@ namespace Server.Mobiles
                     GenericBuyInfo gbi = LookupDisplayObject(mob);
 
                     if (gbi != null)
-                        ProcessValidPurchase(amount, gbi, buyer, cont);
+                        DeliverAnimals(Math.Min(amount, gbi.Amount), gbi, buyer);
                 }
             } //foreach
 
@@ -3010,9 +3002,48 @@ namespace Server.Mobiles
             seller.SendMessage("You sold {0:N0} {1} for {2:N0} gold.", quantity, quantity == 1 ? "item" : "items", payout);
         }
 
+        private static bool SelectedCommon(SellItemResponse line)
+        {
+            return line != null && line.Item != null && CommonStock.Retail(line.Item.GetType()) > 0;
+        }
+
+        private static bool ReleasesSlot(Item item, Container pack)
+        {
+            // A carried housing crate reports zero contents and absorbs their removal.
+            // Only count a slot when every ancestor passes its item count to the pack.
+            if (item.IsVirtualItem)
+                return false;
+            for (Container bag = item.Parent as Container; bag != pack; bag = bag.Parent as Container)
+            {
+                if (bag == null || bag.IsVirtualItem || bag.TotalItems <= 0)
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool PaymentFits(Mobile seller, long gold, int freed, int lighter)
+        {
+            if (seller.Backpack == null || gold <= 0 || gold > Int32.MaxValue)
+                return false;
+
+            // CheckHold runs before stacking. Allow for every pile PayForSale creates,
+            // including the final one, and only space actually released by this sale.
+            int prior = (int)((gold - 1) / 60000);
+            Gold coins = new Gold((int)gold - prior * 60000);
+            try
+            {
+                int weight = prior * (int)Math.Ceiling(coins.Weight * 60000);
+                return seller.Backpack.CheckHold(seller, coins, false, true, prior - freed, weight - lighter);
+            }
+            finally
+            {
+                coins.Delete();
+            }
+        }
+
         public virtual bool OnSellItems(Mobile seller, List<SellItemResponse> list)
         {
-            if (!IsActiveBuyer)
+            if (!AtCounter(seller) || !IsActiveBuyer || list == null)
                 return false;
 
             if (!seller.CheckAlive())
@@ -3027,17 +3058,33 @@ namespace Server.Mobiles
 
             seller.PlaySound(0x32);
 
-            IShopSellInfo[] info = GetSellInfo();
+            IShopSellInfo[] info = GetSaleOffers();
             IBuyItemInfo[] buyInfo = this.GetBuyInfo();
             long payout = 0;
             long soldQuantity = 0;
+            ShopShortages.Basket basket = null;
+            Dictionary<Serial, int> selection = null;
+            int released = 0, lighter = 0, rate = 0;
+            long projected = 0;
+            if (m_Purchases != null && list.Exists(SelectedCommon))
+            {
+                selection = new Dictionary<Serial, int>();
+                basket = new ShopShortages.Basket();
+                bool begging;
+                rate = SaleBarter(seller, out begging);
+                if (begging)
+                    rate = 100; // The native sale can train Begging before pricing a line.
+            }
+            List<KeyValuePair<Item, int>> deliveries = null;
+            bool refill = IsActiveSeller && Server.Custom.Confictura.Shardfolk.TownTrade.Regular(this);
             int Sold = 0;
             Container cont;
 
             foreach (SellItemResponse resp in list)
             {
                 if (
-                    resp.Item.RootParent != seller
+                    resp == null || resp.Item == null || resp.Item.Deleted
+                    || resp.Item.RootParent != seller
                     || resp.Amount <= 0
                     || !resp.Item.IsStandardLoot()
                     || !resp.Item.Movable
@@ -3047,14 +3094,37 @@ namespace Server.Mobiles
 
                 foreach (IShopSellInfo ssi in info)
                 {
-                    if (ssi.IsSellable(resp.Item))
+                    if (SaleLine(ssi, resp.Item))
                     {
+                        if (selection != null)
+                        {
+                            Item item = resp.Item;
+                            if (!refill || resp.Amount > item.Amount || selection.ContainsKey(item.Serial) ||
+                                seller.Backpack == null || !item.IsChildOf(seller.Backpack) || !item.Visible ||
+                                !item.IsAccessibleTo(seller) || item.Nontransferable || item.InSecureTrade ||
+                                !(ssi is GenericSellInfo) || ssi.IsResellable(item))
+                                break;
+                            if (basket.Allocate(OrderFor(item.GetType()), item, resp.Amount) != resp.Amount)
+                                break;
+                            selection.Add(item.Serial, resp.Amount);
+                            projected += (long)ssi.GetSellPriceFor(item, rate) * resp.Amount;
+                            if (resp.Amount == item.Amount && ReleasesSlot(item, seller.Backpack))
+                                ++released;
+                            // Weight-reducing containers need not pass the full delta up to the pack.
+                            if (item.Parent == seller.Backpack && !item.IsVirtualItem)
+                                lighter += item.PileWeight - (int)Math.Ceiling(item.Weight * (item.Amount - resp.Amount));
+                        }
                         Sold++;
                         break;
                     }
                 }
             }
 
+            if (selection != null && Sold != list.Count)
+            {
+                seller.SendMessage("Check the selected items and the merchant's current offer. Nothing sold.");
+                return false;
+            }
             if (Sold > MaxSell)
             {
                 SayTo(seller, true, "You may only sell {0} items at a time!", MaxSell);
@@ -3065,10 +3135,17 @@ namespace Server.Mobiles
                 return true;
             }
 
+            if (selection != null && !PaymentFits(seller, projected, released, lighter))
+            {
+                seller.SendMessage("Make room for the gold in your backpack. Nothing sold.");
+                return false;
+            }
+
             foreach (SellItemResponse resp in list)
             {
                 if (
-                    resp.Item.RootParent != seller
+                    resp == null || resp.Item == null || resp.Item.Deleted
+                    || resp.Item.RootParent != seller
                     || resp.Amount <= 0
                     || !resp.Item.IsStandardLoot()
                     || !resp.Item.Movable
@@ -3083,9 +3160,17 @@ namespace Server.Mobiles
 
                 foreach (IShopSellInfo ssi in info)
                 {
-                    if (ssi.IsSellable(resp.Item))
+                    if (SaleLine(ssi, resp.Item))
                     {
                         int amount = resp.Amount;
+                        if (selection != null)
+                        {
+                            int accepted;
+                            if (!selection.TryGetValue(resp.Item.Serial, out accepted) ||
+                                accepted != amount || amount > resp.Item.Amount)
+                                break;
+                            selection.Remove(resp.Item.Serial);
+                        }
 
                         if (amount > resp.Item.Amount)
                             amount = resp.Item.Amount;
@@ -3133,10 +3218,28 @@ namespace Server.Mobiles
                         }
                         else
                         {
-                            if (amount < resp.Item.Amount)
+                            int before = resp.Item.Amount;
+                            bool ordinary = refill && ssi is GenericSellInfo && resp.Item.Visible &&
+                                !resp.Item.Nontransferable && !(resp.Item is Gold) && !(resp.Item is BankCheck);
+                            if (amount < before)
+                            {
                                 resp.Item.Amount -= amount;
+                                if (resp.Item.Deleted || resp.Item.Amount != before - amount)
+                                    break;
+                            }
                             else
+                            {
                                 resp.Item.Delete();
+                                if (!resp.Item.Deleted)
+                                    break;
+                            }
+
+                            if (ordinary)
+                            {
+                                if (deliveries == null)
+                                    deliveries = new List<KeyValuePair<Item, int>>();
+                                deliveries.Add(new KeyValuePair<Item, int>(resp.Item, amount));
+                            }
                         }
 
                         bool begging;
@@ -3148,20 +3251,31 @@ namespace Server.Mobiles
                         }
 
                         soldQuantity += amount;
-                        payout += (long)ssi.GetSellPriceFor(resp.Item, barter) * amount;
+                        int price = ssi.GetSellPriceFor(resp.Item, barter);
+                        payout += (long)price * amount;
+                        if (basket != null && price > 0)
+                            basket.Paid(OrderFor(resp.Item.GetType()), amount);
                         break;
                     }
                 }
             }
 
             if (soldQuantity > 0)
+            {
                 PayForSale(seller, soldQuantity, payout);
+                if (payout > 0)
+                {
+                    ShopShortages.Deliver(buyInfo, deliveries);
+                    if (basket != null)
+                        basket.Reconcile();
+                }
+            }
 
             if (payout > 0)
             {
                 seller.PlaySound(0x0037); //Gold dropping sound
 
-                if (SupportsBulkOrders(seller))
+                if (!(seller is Server.Custom.Confictura.Shardfolk.ResidentMobile) && SupportsBulkOrders(seller))
                 {
                     Item bulkOrder = CreateBulkOrder(seller, false);
 
@@ -3190,39 +3304,14 @@ namespace Server.Mobiles
         {
             base.Serialize(writer);
 
-            writer.Write((int)1); // version
-
-            List<SBInfo> sbInfos = SBInfos;
-
-            if (sbInfos != null)
+            bool catalog = ShopCatalog.Applies(this);
+            writer.Write(catalog ? 5 : 3); // version
+            ShopShortages.Write(writer, SBInfos, m_AbsentStock, m_LastRestock);
+            if (catalog)
             {
-                int infoCount = sbInfos.Count;
-
-                for (int i = 0; i < infoCount; ++i)
-                {
-                    SBInfo sbInfo = sbInfos[i];
-                    List<GenericBuyInfo> buyInfo = sbInfo.BuyInfo;
-
-                    if (buyInfo == null)
-                        continue;
-
-                    for (int j = 0; j < buyInfo.Count; ++j)
-                    {
-                        GenericBuyInfo gbi = (GenericBuyInfo)buyInfo[j];
-
-                        int maxAmount = gbi.MaxAmount;
-                        int doubled = maxAmount - gbi.Amount;
-
-                        if (doubled > 0)
-                        {
-                            writer.WriteEncodedInt(1 + ((j * infoCount) + i));
-                            writer.WriteEncodedInt(doubled);
-                        }
-                    }
-                }
+                ShopCatalog.Write(writer, SBInfos);
+                m_Purchases.Write(writer);
             }
-
-            writer.WriteEncodedInt(0);
         }
 
         public override void Deserialize(GenericReader reader)
@@ -3230,54 +3319,7 @@ namespace Server.Mobiles
             base.Deserialize(reader);
 
             int version = reader.ReadInt();
-
-            LoadSBInfo();
-
-            List<SBInfo> sbInfos = this.SBInfos;
-
-            switch (version)
-            {
-                case 1:
-                {
-                    int index;
-
-                    while ((index = reader.ReadEncodedInt()) > 0)
-                    {
-                        int doubled = reader.ReadEncodedInt();
-
-                        if (sbInfos != null)
-                        {
-                            index -= 1;
-                            int sbInfoIndex = index % sbInfos.Count;
-                            int buyInfoIndex = index / sbInfos.Count;
-
-                            if (sbInfoIndex >= 0 && sbInfoIndex < sbInfos.Count)
-                            {
-                                SBInfo sbInfo = sbInfos[sbInfoIndex];
-                                List<GenericBuyInfo> buyInfo = sbInfo.BuyInfo;
-
-                                if (
-                                    buyInfo != null
-                                    && buyInfoIndex >= 0
-                                    && buyInfoIndex < buyInfo.Count
-                                )
-                                {
-                                    GenericBuyInfo gbi = (GenericBuyInfo)buyInfo[buyInfoIndex];
-
-                                    int amount = gbi.MaxAmount - doubled;
-
-                                    if (amount < 0)
-                                        amount = 0;
-
-                                    gbi.Amount = amount;
-                                }
-                            }
-                        }
-                    }
-
-                    break;
-                }
-            }
+            BuildSBInfo(reader, version);
 
             if (IsParagon)
                 IsParagon = false;
@@ -3372,6 +3414,88 @@ namespace Server.Mobiles
         public virtual IShopSellInfo[] GetSellInfo()
         {
             return (IShopSellInfo[])m_ArmorSellInfo.ToArray(typeof(IShopSellInfo));
+        }
+
+        internal bool SaleLine(IShopSellInfo line, Item item)
+        {
+            if (Server.Custom.Confictura.Shardfolk.PersonalKit.Personal(item))
+                return false;
+            ShopShortages.PurchaseOrder order = OrderFor(item.GetType());
+            if (order != null)
+                return IsActiveSeller && IsActiveBuyer && line == order.Line && order.Accepts(item);
+            return line.IsSellable(item);
+        }
+
+        internal bool TakesLot(Item item, int count)
+        {
+            ShopShortages.PurchaseOrder order = OrderFor(item.GetType());
+            return order == null || (count == item.Amount && count <= order.Available(item));
+        }
+
+        // Stack quantities share one preview. Separately priced equipment can
+        // compete for the same place. Only the selected basket can spend it.
+        internal void LimitSaleList(Hashtable table, Mobile from = null)
+        {
+            if (m_Purchases == null)
+                return;
+
+            List<SellItemState> lots = new List<SellItemState>();
+            foreach (SellItemState state in table.Values)
+            {
+                if (OrderFor(state.Item.GetType()) != null)
+                    lots.Add(state);
+            }
+            if (lots.Count == 0)
+                return;
+            lots.Sort(delegate(SellItemState a, SellItemState b)
+            {
+                return a.Item.Serial.Value.CompareTo(b.Item.Serial.Value);
+            });
+
+            Dictionary<int, ShopShortages.Basket> choices = new Dictionary<int, ShopShortages.Basket>();
+            ShopShortages.Basket combined = new ShopShortages.Basket();
+            Dictionary<Type, bool> warned = new Dictionary<Type, bool>();
+            foreach (SellItemState state in lots)
+            {
+                Item item = state.Item;
+                Type product = item.GetType();
+                ShopShortages.PurchaseOrder order = OrderFor(product);
+                int price = item.Stackable ? 0 : state.Price;
+                ShopShortages.Basket basket;
+                if (!choices.TryGetValue(price, out basket))
+                    choices.Add(price, basket = new ShopShortages.Basket());
+                int units = basket.Allocate(order, item, state.Amount);
+                if (units == 0)
+                {
+                    table.Remove(item);
+                    continue;
+                }
+                if (units < state.Amount)
+                    table[item] = new SellItemState(item, state.Price, state.Name, units);
+                if (from != null && combined.Allocate(order, item, units) < units && !warned.ContainsKey(product))
+                {
+                    warned.Add(product, true);
+                    string shared = String.Format("All {0} offers share a limit of {1}.",
+                        VendorBagSale.ProductName(product), order.Room);
+                    if (item is IUsesRemaining && order.Remaining < order.Room)
+                        shared += String.Format(" This includes at most {0} worn.", order.Remaining);
+                    from.SendMessage(shared + " Choose which to sell.");
+                }
+            }
+        }
+
+        // Occupation surveys and recipe estimates use standing terms. A delivery
+        // quote and its actual settlement must also see today's unfilled quantity.
+        internal IShopSellInfo[] GetSaleOffers()
+        {
+            GenericSellInfo refill = IronOrder == null || IronOrder.Standing ? null : IronOrder.Line;
+            if (refill == null || refill.Room == 0 || !IsActiveSeller || !IsActiveBuyer)
+                return GetSellInfo();
+
+            IShopSellInfo[] lines = new IShopSellInfo[m_ArmorSellInfo.Count + 1];
+            m_ArmorSellInfo.CopyTo(lines);
+            lines[lines.Length - 1] = refill;
+            return lines;
         }
 
         public virtual IBuyItemInfo[] GetBuyInfo()

@@ -83,6 +83,11 @@ namespace Server.Mobiles
             int move
         )
         {
+            if (from == null || from.Deleted || !from.Alive || from.Followers + 3 > from.FollowersMax ||
+                !Server.Custom.Confictura.Shardfolk.WorldActors.Playable(from.Map) || !from.InRange(p, 1) ||
+                !Server.Custom.Confictura.Shardfolk.WorldActors.ReleaseSite(from, p))
+                return;
+
             Map map = from.Map;
 
             int TotalTime = Server.Spells.Jester.JesterSpell.Buff(from, "time");
@@ -90,21 +95,6 @@ namespace Server.Mobiles
             int TotalRange = Server.Spells.Jester.JesterSpell.Buff(from, "range");
 
             BaseCreature prank = new SummonedPrank(from, TotalTime, TotalBuff, TotalRange, move);
-
-            bool validLocation = false;
-            Point3D loc = p;
-
-            for (int j = 0; !validLocation && j < 10; ++j)
-            {
-                int x = p.X + Utility.Random(3) - 1;
-                int y = p.Y + Utility.Random(3) - 1;
-                int z = map.GetAverageZ(x, y);
-
-                if (validLocation = map.CanFit(x, y, p.Z, 16, false, false))
-                    loc = new Point3D(x, y, p.Z);
-                else if (validLocation = map.CanFit(x, y, z, 16, false, false))
-                    loc = new Point3D(x, y, z);
-            }
 
             prank.Name = name;
             prank.Hue = hue;
@@ -118,7 +108,7 @@ namespace Server.Mobiles
             prank.Controlled = true;
             prank.ControlOrder = OrderType.Guard;
 
-            prank.MoveToWorld(loc, map);
+            prank.MoveToWorld(p, map);
         }
 
         public override void OnGaveMeleeAttack(Mobile defender)

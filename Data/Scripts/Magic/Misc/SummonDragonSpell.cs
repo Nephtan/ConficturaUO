@@ -60,20 +60,25 @@ namespace Server.Spells.Magical
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence())
+            else if (
+                SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, 3)
+                && CheckSequence()
+            )
             {
                 TimeSpan duration;
                 duration = TimeSpan.FromSeconds(120);
-                BaseCreature.Summon(
+                if (BaseCreature.Summon(
                     new SummonDragon(),
                     false,
                     Caster,
                     new Point3D(p),
                     0x212,
                     duration
-                );
-
-                Caster.SendMessage("You can double click the summoned to dispel them.");
+                ))
+                {
+                    Caster.SendMessage("You can double click the summoned to dispel them.");
+                }
             }
             FinishSequence();
         }

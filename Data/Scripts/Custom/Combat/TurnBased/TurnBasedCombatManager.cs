@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Server.Items;
+using Server.Misc;
 using Server.Mobiles;
 using Server.Targeting;
 
@@ -12,6 +13,11 @@ namespace Server.Custom.Confictura
         public TurnActionLease Lease;
         public TurnActionRequest Request;
         public int Cost;
+
+        // An executing swing or selection can end the fight before its finally
+        // block settles the action. Keep its original participant for that callback.
+        internal TurnParticipant SettlingOwner;
+        internal Target PreviousCursor;
     }
 
     public sealed class TurnHostilityEdge
@@ -138,6 +144,9 @@ namespace Server.Custom.Confictura
         private SchedulerTimer m_Scheduler;
         private bool m_RuntimeEnabled;
         private bool m_ProcessingAI;
+        private TurnParticipant m_AIDecision;
+        private bool m_AICommitted;
+        private bool m_WaitingForShot;
         private TurnMutationRequest m_ActorEffectRequest;
         private long m_NextGroupID;
         private long m_NextLeaseID;
@@ -542,6 +551,12 @@ namespace Server.Custom.Confictura
             }
         }
 
+        internal bool OwnsAIPulse(Mobile mobile)
+        {
+            return m_ProcessingAI && m_AIDecision != null && m_AIDecision.Mobile == mobile &&
+                m_AIDecision.Group.Current == m_AIDecision && IsCurrentActor(mobile);
+        }
+
         public bool IsCurrentActor(Mobile mobile)
         {
             TurnParticipant participant = GetParticipant(mobile);
@@ -555,6 +570,9 @@ namespace Server.Custom.Confictura
 
             if (request.Actor == null || request.Actor.Deleted)
                 return TurnActionDecision.Block("That actor is no longer available.");
+
+            if (m_AICommitted && m_AIDecision != null && m_AIDecision.Mobile == request.Actor)
+                return TurnActionDecision.Block("The current AI decision already took an action.");
 
             if (request.Kind == TurnActionKind.Attack)
                 return BeginAttack(request);
@@ -782,6 +800,9 @@ namespace Server.Custom.Confictura
 
         private TurnActionDecision ReserveAction(TurnParticipant participant, TurnActionRequest request)
         {
+            if (m_AICommitted && m_AIDecision == participant)
+                return TurnActionDecision.Block("The current AI decision already took an action.");
+
             if (participant.Pending != null)
                 return TurnActionDecision.Block("Finish or cancel your current target first.");
 
@@ -811,6 +832,7 @@ namespace Server.Custom.Confictura
             pending.Lease = lease;
             pending.Request = request;
             pending.Cost = cost;
+            pending.PreviousCursor = request.Actor.Target;
 
             participant.ActionPoints -= cost;
             participant.Pending = pending;
@@ -833,7 +855,8 @@ namespace Server.Custom.Confictura
             if (!m_PendingActions.TryGetValue(lease.ID, out pending))
                 return;
 
-            TurnParticipant participant = GetParticipant(result.Actor);
+            TurnParticipant current = GetParticipant(result.Actor);
+            TurnParticipant participant = pending.SettlingOwner ?? current;
             m_PendingActions.Remove(lease.ID);
 
             if (participant == null || participant.Pending != pending)
@@ -843,6 +866,8 @@ namespace Server.Custom.Confictura
 
             if (refund)
                 participant.ActionPoints += pending.Cost;
+            else if (participant == m_AIDecision)
+                m_AICommitted = true;
 
             participant.Pending = null;
 
@@ -852,6 +877,9 @@ namespace Server.Custom.Confictura
                 participant.Mobile,
                 pending.Request.Kind + " AP=" + pending.Cost
             );
+
+            if (participant != current || !m_Groups.Contains(participant.Group))
+                return;
 
             if (participant.ActionPoints <= 0 && participant.Group.Current == participant)
                 EndTurn(participant.Mobile, false);
@@ -995,8 +1023,14 @@ namespace Server.Custom.Confictura
             if (participant == null || participant.Pending == null)
                 return;
 
+            // Assigning a new cursor cancels the old one synchronously.
+            // Its callback must not settle the new action.
+            TurnPendingAction pending = participant.Pending;
+            if (target == pending.PreviousCursor || (pending.Lease.Cursor != null && target != pending.Lease.Cursor))
+                return;
+
             CompleteAction(
-                participant.Pending.Lease,
+                pending.Lease,
                 new TurnActionResult(
                     mobile,
                     target,
@@ -1053,7 +1087,7 @@ namespace Server.Custom.Confictura
                 TurnEffectRule bandageRule = timer == null
                     ? null
                     : m_Configuration.ResolveEffect(kind, timer);
-                BandageContext context = BandageContext.GetContext(mobile);
+                BandageContext context = BandageContext.GetClockContext(mobile);
 
                 if (
                     timer == null
@@ -1227,6 +1261,8 @@ namespace Server.Custom.Confictura
                     "EndOfTurn"
                 );
                 participant.PendingEndEffectElapsed = TimeSpan.Zero;
+                if (GetParticipant(mobile) != participant || participant.Group.Current != participant)
+                    return true;
             }
 
             participant.ActionPoints = 0;
@@ -1344,6 +1380,13 @@ namespace Server.Custom.Confictura
             group.Participants.Sort(new InitiativeComparer());
             m_Participants[mobile] = participant;
             mobile.SuspendTurnBasedStatusTimers();
+            Shardfolk.CreatureEffect.Capture(mobile as BaseCreature);
+            Shardfolk.ResidentMobile resident = mobile as Shardfolk.ResidentMobile;
+            if (resident != null && resident.Impact != null)
+                resident.Impact.Capture();
+            Server.Spells.Spell casting = mobile.Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.HoldCast(participant.LogicalTime);
 
             Log(
                 "initiative",
@@ -1556,6 +1599,11 @@ namespace Server.Custom.Confictura
                 next.PendingEndEffectElapsed = elapsed;
                 ProcessActorEffects(next, elapsed, "StartOfTurn");
 
+                // A delayed effect may remove the last hostile, or move the
+                // turn to another participant, while its caster remains alive.
+                if (group.Current != next || next.Group != group || GetParticipant(next.Mobile) != next)
+                    return;
+
                 if (!IsActive(next.Mobile))
                 {
                     if (GetParticipant(next.Mobile) != null)
@@ -1636,7 +1684,7 @@ namespace Server.Custom.Confictura
                     if (DateTime.Now >= group.TurnDeadline)
                     {
                         if (current.Mobile.Target != null)
-                            current.Mobile.Target.Cancel(current.Mobile, TargetCancelType.Timeout);
+                            current.Mobile.Target.Timeout(current.Mobile);
 
                         EndTurn(current.Mobile, false);
                         current.Mobile.SendMessage("Your combat turn timed out.");
@@ -1666,7 +1714,8 @@ namespace Server.Custom.Confictura
 
             BaseCreature creature = participant.Mobile as BaseCreature;
 
-            if (creature == null || creature.AIObject == null)
+            bool routine = Shardfolk.ActorRoutine.OwnsRoutine(participant.Mobile);
+            if (!routine && (creature == null || creature.AIObject == null))
             {
                 EndTurn(participant.Mobile, false);
                 return;
@@ -1674,7 +1723,7 @@ namespace Server.Custom.Confictura
 
             TurnAIRule aiRule = m_Configuration.ResolveAI(creature);
 
-            if (aiRule == null || aiRule.Strategy == "Blocked")
+            if (!routine && (aiRule == null || aiRule.Strategy == "Blocked"))
             {
                 Log(
                     "unknown_ai_blocked",
@@ -1701,14 +1750,19 @@ namespace Server.Custom.Confictura
                     && DateTime.Now <= sliceEnd
                 )
                 {
+                    m_AIDecision = participant;
+                    m_AICommitted = false;
+                    m_WaitingForShot = false;
                     ++participant.AIDecisionsThisTurn;
-                    double pulseSeconds = Math.Max(0.05, creature.CurrentSpeed);
+                    BaseAI shell = creature == null ? null : creature.AIObject;
+                    double pulseSeconds = routine ? 0.5 : Math.Max(0.05, creature.CurrentSpeed);
                     participant.AISimulatedSecondsThisTurn += pulseSeconds;
                     int oldAP = participant.ActionPoints;
                     Point3D oldLocation = participant.Mobile.Location;
                     Mobile oldCombatant = participant.Mobile.Combatant;
 
-                    if (!creature.AIObject.ProcessTurnBasedPulse())
+                    if (routine ? !Shardfolk.ActorRoutine.Turn(participant.Mobile)
+                        : shell == null || !shell.ProcessTurnBasedPulse() || creature.AIObject != shell)
                     {
                         EndTurn(participant.Mobile, false);
                         return;
@@ -1719,14 +1773,24 @@ namespace Server.Custom.Confictura
 
                     Mobile combatant = participant.Mobile.Combatant;
 
-                    if (combatant != null && IsParticipant(combatant))
+                    if (!m_AICommitted && combatant != null && IsParticipant(combatant) && participant.Pending == null &&
+                        oldAP == participant.ActionPoints && oldLocation == participant.Mobile.Location &&
+                        !participant.Mobile.Frozen && !participant.Mobile.Paralyzed &&
+                        participant.Mobile.Spell == null && participant.Mobile.Target == null &&
+                        (routine ? Shardfolk.ActorRoutine.MayDefend(participant.Mobile, combatant) :
+                            !creature.BardPacified && shell.Action != ActionType.Flee && shell.Action != ActionType.Backoff))
                     {
                         string failure;
                         ExecuteWeaponAttack(participant, combatant, out failure);
                     }
 
+                    // A burst of AI decisions can finish before the native standstill
+                    // interval. Yield to the next scheduler tick with the same AP.
+                    if (m_WaitingForShot && !m_AICommitted)
+                        break;
+
                     if (
-                        oldAP == participant.ActionPoints
+                        !m_AICommitted && oldAP == participant.ActionPoints
                         && oldLocation == participant.Mobile.Location
                         && oldCombatant == participant.Mobile.Combatant
                     )
@@ -1753,6 +1817,9 @@ namespace Server.Custom.Confictura
             }
             finally
             {
+                m_AIDecision = null;
+                m_AICommitted = false;
+                m_WaitingForShot = false;
                 m_ProcessingAI = false;
             }
         }
@@ -1826,6 +1893,22 @@ namespace Server.Custom.Confictura
                 actor.Combatant = target;
                 weapon.OnBeforeSwing(actor, target);
                 actor.RevealingAction();
+                if (participant.Pending == null || participant.Pending.Lease != decision.Lease)
+                    return false;
+
+                // OnBeforeSwing can clear an invalid Moving Shot. In that case the
+                // weapon would only request a retry. Refund through the same lease.
+                if ((weapon is BaseRanged || weapon is BaseWizardStaff || weapon is BaseKilrathi) &&
+                    !BaseRanged.ReadyAfterMoving(actor))
+                {
+                    if (m_AIDecision == participant)
+                        m_WaitingForShot = true;
+                    failure = "Stand still for a moment before firing.";
+                    return false;
+                }
+
+                participant.Pending.SettlingOwner = participant;
+                Server.Custom.Confictura.Shardfolk.CompanionParty.OrderedAttack(actor, target);
                 weapon.OnSwing(actor, target);
                 succeeded = true;
                 return true;
@@ -1850,11 +1933,14 @@ namespace Server.Custom.Confictura
         private TurnEffectState CaptureEffects(Mobile mobile)
         {
             TurnEffectState effects = new TurnEffectState();
-            mobile.SuspendTurnBasedRegeneration(
-                out effects.HitsRegenRemaining,
-                out effects.StamRegenRemaining,
-                out effects.ManaRegenRemaining
-            );
+            using (new RegenRates.RatePreview(mobile))
+            {
+                mobile.SuspendTurnBasedRegeneration(
+                    out effects.HitsRegenRemaining,
+                    out effects.StamRegenRemaining,
+                    out effects.ManaRegenRemaining
+                );
+            }
             effects.ParalyzeRemaining = mobile.GetTurnBasedParalyzeRemaining();
             effects.FreezeRemaining = mobile.GetTurnBasedFreezeRemaining();
 
@@ -1874,7 +1960,7 @@ namespace Server.Custom.Confictura
                 poison.Stop();
             }
 
-            BandageContext bandage = BandageContext.GetContext(mobile);
+            BandageContext bandage = BandageContext.GetClockContext(mobile);
 
             if (bandage != null)
             {
@@ -1900,6 +1986,23 @@ namespace Server.Custom.Confictura
             participant.Effects.PoisonInterval = NormalizeRate(poison.Interval);
             poison.Stop();
             Log("poison_captured", participant.Group, participant.Mobile, null);
+        }
+
+        internal IDisposable BeginResidentImpact(TurnParticipant participant, Mobile target)
+        {
+            TurnParticipant patient = GetParticipant(target);
+            if (patient == null || patient.Group != participant.Group ||
+                !Shardfolk.ResidentRegistry.IsResident(participant.Mobile))
+                return null;
+            return BeginActorEffectMutation(participant, target);
+        }
+
+        internal IDisposable BeginCreatureEffect(TurnParticipant participant, Mobile target)
+        {
+            TurnParticipant patient = GetParticipant(target);
+            if (patient == null || patient.Group != participant.Group || !(participant.Mobile is BaseCreature))
+                return null;
+            return BeginActorEffectMutation(participant, target);
         }
 
         private IDisposable BeginActorEffectMutation(TurnParticipant participant, Mobile target)
@@ -1945,6 +2048,21 @@ namespace Server.Custom.Confictura
 
             try
             {
+                if (tickPhase == "StartOfTurn")
+                {
+                    Shardfolk.BattleMagic.Advance(participant);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
+                    Shardfolk.CreatureEffect.Advance(participant);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
+                    Server.Spells.Spell casting = mobile.Spell as Server.Spells.Spell;
+                    if (casting != null)
+                        casting.AdvanceCast(participant.LogicalTime);
+                    if (participant.Group.Current != participant || !IsActive(mobile))
+                        return;
+                }
+
                 bool regenerationEnabled = IsEffectEnabled(
                     participant,
                     TurnMutationKind.Regeneration,
@@ -1961,20 +2079,16 @@ namespace Server.Custom.Confictura
                         Mobile.GetHitsRegenRate(mobile),
                         TurnMutationKind.Hits
                     );
-                    ProcessRegeneration(
-                        participant,
-                        elapsed,
-                        ref effects.StamRegenRemaining,
-                        Mobile.GetStamRegenRate(mobile),
-                        TurnMutationKind.Stamina
-                    );
-                    ProcessRegeneration(
-                        participant,
-                        elapsed,
-                        ref effects.ManaRegenRemaining,
-                        Mobile.GetManaRegenRate(mobile),
-                        TurnMutationKind.Mana
-                    );
+                    TimeSpan rate;
+                    using (new RegenRates.RatePreview(mobile))
+                        rate = Mobile.GetStamRegenRate(mobile);
+
+                    ProcessRegeneration(participant, elapsed, ref effects.StamRegenRemaining, rate, TurnMutationKind.Stamina);
+
+                    using (new RegenRates.RatePreview(mobile))
+                        rate = Mobile.GetManaRegenRate(mobile);
+
+                    ProcessRegeneration(participant, elapsed, ref effects.ManaRegenRemaining, rate, TurnMutationKind.Mana);
                 }
 
                 if (
@@ -2002,14 +2116,14 @@ namespace Server.Custom.Confictura
                 }
 
                 if (
-                    IsEffectEnabled(
+                    mobile.Poisoned
+                    && IsEffectEnabled(
                         participant,
                         TurnMutationKind.Poison,
                         effects.PoisonTimer,
                         tickPhase
                     )
                     && effects.PoisonTimer != null
-                    && mobile.Poisoned
                 )
                 {
                     effects.PoisonRemaining -= elapsed;
@@ -2157,12 +2271,19 @@ namespace Server.Custom.Confictura
                     oldValue = mobile.Stam;
                     ++mobile.Stam;
                     newValue = mobile.Stam;
+
+                    // As in the wall timers, practice belongs to the post-increment rate callback.
+                    if (newValue > oldValue)
+                        Mobile.GetStamRegenRate(mobile);
                 }
                 else if (kind == TurnMutationKind.Mana && mobile.CanRegenMana && mobile.Mana < mobile.ManaMax)
                 {
                     oldValue = mobile.Mana;
                     ++mobile.Mana;
                     newValue = mobile.Mana;
+
+                    if (newValue > oldValue)
+                        Mobile.GetManaRegenRate(mobile);
                 }
                 else
                 {
@@ -2467,7 +2588,7 @@ namespace Server.Custom.Confictura
 
             if (group.Participants.Count == 0 || !HasHostility(group))
             {
-                DissolveGroup(group, reason, false);
+                DissolveGroup(group, reason, false, participant.Mobile);
             }
             else if (wasCurrent && advance)
             {
@@ -2528,11 +2649,14 @@ namespace Server.Custom.Confictura
                 if (effects.BandageContext != null)
                     effects.BandageContext.ResumeFromTurnBased();
 
-                mobile.ResumeTurnBasedRegeneration(
-                    effects.HitsRegenRemaining,
-                    effects.StamRegenRemaining,
-                    effects.ManaRegenRemaining
-                );
+                using (new RegenRates.RatePreview(mobile))
+                {
+                    mobile.ResumeTurnBasedRegeneration(
+                        effects.HitsRegenRemaining,
+                        effects.StamRegenRemaining,
+                        effects.ManaRegenRemaining
+                    );
+                }
             }
             finally
             {
@@ -2543,6 +2667,17 @@ namespace Server.Custom.Confictura
         private void RebaseCooldowns(TurnParticipant participant)
         {
             DateTime wallTime = DateTime.Now;
+            BaseCreature creature = participant.Mobile as BaseCreature;
+            if (creature != null)
+            {
+                creature.LeaveActorClock(participant.LogicalTime, wallTime);
+                if (creature.AIObject != null)
+                    creature.AIObject.ReturnToWallTime(participant.LogicalTime, wallTime);
+            }
+            Server.Spells.Spell casting = participant.Mobile.Spell as Server.Spells.Spell;
+            if (casting != null)
+                casting.ReleaseCast(participant.LogicalTime, wallTime);
+            Shardfolk.ActorRoutine.ReturnToWallTime(participant.Mobile, participant.LogicalTime, wallTime);
             participant.Mobile.NextSkillTime = ComputeRebasedCooldown(
                 participant.Mobile.NextSkillTime,
                 participant.LogicalTime,
@@ -2567,19 +2702,64 @@ namespace Server.Custom.Confictura
 
         private void RefundPending(TurnParticipant participant, TurnActionPhase phase)
         {
-            if (participant.Pending == null)
+            TurnPendingAction pending = participant.Pending;
+            if (pending == null || pending.SettlingOwner != null)
                 return;
 
+            Mobile actor = participant.Mobile;
+            Target cursor = pending.Lease.Cursor;
+            if (cursor != null && actor.Target == cursor &&
+                !TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease))
+            {
+                // Cancel runs the normal target cleanup and may itself refund
+                // this lease. Leave any replacement target and action alone.
+                cursor.Cancel(actor, TargetCancelType.Canceled);
+                if (actor.Target == null && actor.NetState != null)
+                    Target.Cancel(actor);
+                if (participant.Pending != pending)
+                    return;
+            }
+
             CompleteAction(
-                participant.Pending.Lease,
-                new TurnActionResult(participant.Mobile, null, phase, false)
+                pending.Lease,
+                new TurnActionResult(actor, null, phase, false)
             );
+        }
+
+        // A synchronous hit can remove the last opponent inside Target.Invoke.
+        // An open cursor by itself is not a completed action.
+        private static bool FinishedByAction(TurnParticipant actor, Mobile departed)
+        {
+            TurnPendingAction pending = actor.Pending;
+            return departed != null && departed != actor.Mobile && pending != null
+                && actor.Group.Current == actor
+                && (pending.Request.Kind == TurnActionKind.Spell || pending.Lease.Cursor != null)
+                && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease)
+                && TurnBasedCombatBridge.IsTargetIntentValid(actor.Mobile)
+                && departed.Hits == 0 && (departed.Deleted || !departed.Alive)
+                && departed.LastKiller == actor.Mobile;
+        }
+
+        private static bool ResolvingDispel(TurnParticipant actor, TurnPendingAction pending)
+        {
+            // These two area effects remove summons directly in OnCast. Neither
+            // opens a cursor, so the spell or its enclosing item always settles on return.
+            Server.Spells.Spell spell = actor.Mobile.Spell as Server.Spells.Spell;
+            if (!(spell is Server.Spells.Chivalry.DispelEvilSpell || spell is Server.Spells.Song.MagicFinaleSong)
+                || spell.Caster != actor.Mobile || spell.State != Server.Spells.SpellState.Sequencing
+                || pending.Lease.Cursor != null)
+                return false;
+
+            return (pending.Request.Kind == TurnActionKind.Spell && pending.Request.Context == spell)
+                || (pending.Request.Kind == TurnActionKind.ItemUse && spell.Scroll != null
+                    && pending.Request.Context == spell.Scroll);
         }
 
         private void DissolveGroup(
             TurnCombatGroup group,
             string reason,
-            bool resumeNativeCombat
+            bool resumeNativeCombat,
+            Mobile departed = null
         )
         {
             if (group == null || !m_Groups.Contains(group))
@@ -2592,7 +2772,22 @@ namespace Server.Custom.Confictura
             {
                 TurnParticipant participant = participants[i];
 
-                if (participant.Pending != null)
+                TurnPendingAction pending = participant.Pending;
+                if (departed != null && group.Current == participant && pending != null
+                    && TurnBasedCombatBridge.IsActionLeaseActive(pending.Lease)
+                    && (pending.Lease.ResolvingTarget || ResolvingDispel(participant, pending)))
+                {
+                    // The executing selection or instant cast will report its own result.
+                    pending.SettlingOwner = participant;
+                }
+                else if (FinishedByAction(participant, departed))
+                {
+                    CompleteAction(
+                        participant.Pending.Lease,
+                        new TurnActionResult(participant.Mobile, departed, TurnActionPhase.Commit, true)
+                    );
+                }
+                else if (participant.Pending != null)
                     RefundPending(participant, TurnActionPhase.Cancel);
 
                 m_Participants.Remove(participant.Mobile);

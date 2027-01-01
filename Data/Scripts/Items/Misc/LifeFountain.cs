@@ -28,24 +28,25 @@ namespace Server.Items
 
         public override void OnMovement(Mobile m, Point3D oldLocation)
         {
-            if (m == null || m.Deleted)
+            if (!ResurrectionTarget.Subject(m) || m.Alive || m.Deleted || m.Map != Map ||
+                !Utility.InRange(Location, m.Location, 15))
                 return;
 
-            if (Utility.InRange(Location, m.Location, 15) && m is PlayerMobile && !m.Alive)
+            Server.Misc.Death.MovementAid(m, delegate
             {
-                m.PlaySound(0x214);
-                m.FixedEffect(0x376A, 10, 16);
-                m.Resurrect();
-                Server.Misc.Death.Penalty(m, false);
-                m.Hidden = true;
-                m.SendMessage("The magic of the fountain has returned your life to you.");
-            }
+                return !Deleted && Parent == null && Map != null && Map != Map.Internal && m.Map == Map &&
+                    Utility.InRange(Location, m.Location, 15) && ResurrectionTarget.Fits(m, null);
+            }, "The magic of the fountain has returned your life to you.");
         }
 
         public override void OnDoubleClickDead(Mobile m)
         {
+            // An accountless visitor cannot accept a player's shrine dialog.
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(m))
+                return;
+
+            // The shrine only offers a choice. Its response owns the cost.
             Ankhs.Resurrect(m, this);
-            Server.Misc.Death.Penalty(m, false);
         }
 
         public override void Serialize(GenericWriter writer)

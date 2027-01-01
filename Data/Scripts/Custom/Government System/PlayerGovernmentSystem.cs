@@ -204,6 +204,8 @@ namespace Server
 
         public static bool CheckIfCanBeMayor(Mobile from)
         {
+            if (!Server.Custom.Confictura.Shardfolk.CityHomes.PlayerOffice(from))
+                return false;
             if (NeedsForensics)
                 if (from.Skills[SkillName.Forensics].Base >= 35.0)
                     return true;

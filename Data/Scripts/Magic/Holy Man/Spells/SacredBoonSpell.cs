@@ -60,8 +60,7 @@ namespace Server.Spells.HolyMan
             {
                 Caster.SendLocalizedMessage(500237); // Target can not be seen.
             }
-
-            if (m_Table.Contains(m))
+            else if (m_Table.Contains(m))
             {
                 Caster.LocalOverheadMessage(
                     MessageType.Regular,

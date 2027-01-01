@@ -61,6 +61,16 @@ namespace Server.Misc
         // This method determines if one mobile can perform a beneficial action towards another mobile.
         public static bool Mobile_AllowBeneficial(Mobile from, Mobile target) // Line 62
         {
+            return AllowBeneficial(from, target, false);
+        }
+
+        internal static bool AllowsPaidSupport(Server.Custom.Confictura.Shardfolk.ResidentMobile singer, PlayerMobile customer)
+        {
+            return AllowBeneficial(singer, customer, true);
+        }
+
+        private static bool AllowBeneficial(Mobile from, Mobile target, bool paidSupport)
+        {
             // If either from or target are null return false
             if (from == null || target == null)
                 return false;
@@ -89,8 +99,8 @@ namespace Server.Misc
             if (target.AccessLevel > AccessLevel.Player)
                 return false;
 
-            // NPCs can perform beneficial actions towards any target
-            if (!from.Player)
+            // Paid support also observes the player consent, event, guild and city checks below.
+            if (!from.Player && !paidSupport)
                 return true;
 
             if (fromPlayer != null && targetPlayer != null)
@@ -131,6 +141,61 @@ namespace Server.Misc
                 return true;
 
             return true;
+        }
+
+        // Follow current custody, including a hired clone's own summons. An offline
+        // original and an NPC's team are not controlling players.
+        private static bool TryCombatOwner(Mobile body, out PlayerMobile owner)
+        {
+            owner = null;
+            Mobile slow = body;
+            bool advance = false;
+
+            while (body is BaseCreature)
+            {
+                body = ((BaseCreature)body).GetMaster();
+
+                if (advance)
+                    slow = ((BaseCreature)slow).GetMaster();
+
+                advance = !advance;
+                if (body != null && body == slow)
+                    return false;
+            }
+
+            owner = Server.Custom.Confictura.Shardfolk.ResidentRegistry.AsOriginal(body);
+            return true;
+        }
+
+        // Recheck custody at selection and impact. A resident is never a human
+        // principal, and a hired clone's original does not give it orders.
+        internal static bool BlocksResidentAttack(Mobile attacker, Mobile target)
+        {
+            if (!Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(target) || !(attacker is BaseCreature))
+                return false;
+
+            PlayerMobile owner;
+            return !TryCombatOwner(attacker, out owner) ||
+                (owner != null && owner.AccessLevel == AccessLevel.Player && owner.NONPK == NONPK.NONPK);
+        }
+
+        internal static bool BlocksFollowerHarm(Mobile attacker, Mobile target)
+        {
+            if (!(attacker is BaseCreature) && !(target is BaseCreature))
+                return false;
+
+            if (Server.Custom.Confictura.Shardfolk.ResidentRegistry.IsBody(target))
+                return BlocksResidentAttack(attacker, target);
+
+            PlayerMobile from, to;
+            if (!TryCombatOwner(attacker, out from) || !TryCombatOwner(target, out to))
+                return true;
+
+            if (from == null || to == null || from == to ||
+                from.AccessLevel > AccessLevel.Player || to.AccessLevel > AccessLevel.Player)
+                return false;
+
+            return from.NONPK == NONPK.NONPK || to.NONPK == NONPK.NONPK;
         }
 
         public static bool Mobile_AllowHarmful(Mobile attacker, Mobile target)
@@ -206,6 +271,9 @@ namespace Server.Misc
             // Ensure that if attacker and target are opponents in an Xml Event they may harm each other
             if (XmlPoints.AreChallengers(attacker, target))
                 return true;
+
+            if (BlocksFollowerHarm(attacker, target))
+                return false;
 
             // Ensure bard provoked creatures can harm their targets but not if a player is provoking them onto a NONPK target
             if (bcAttacker != null && bcAttacker.BardProvoked && bcAttacker.BardTarget == target)
@@ -378,6 +446,9 @@ namespace Server.Misc
                     )
                         return actual;
                 }
+
+                if (Server.Custom.Confictura.Shardfolk.HuntRound.Lifting(source, target))
+                    return actual;
 
                 if (PlayerGovernmentSystem.CheckBanLootable(source, target.Owner))
                     return Notoriety.Enemy;

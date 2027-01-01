@@ -71,7 +71,7 @@ namespace Server.Mobiles
                 spell.Cast();
 
             if (
-                DateTime.Now > m_NextShurikenThrow
+                ActorTime > m_NextShurikenThrow
                 && m_Mobile.Combatant != null
                 && m_Mobile.InRange(m_Mobile.Combatant, 12)
             )
@@ -87,10 +87,11 @@ namespace Server.Mobiles
                 m_Mobile.PlaySound(0x23A);
                 m_Mobile.MovingEffect(m_Mobile.Combatant, 0x27AC, 1, 0, false, false);
 
-                Timer.DelayCall(TimeSpan.FromSeconds(1), new TimerCallback(ShurikenDamage));
+                new Custom.Confictura.Shardfolk.CreatureEffect(m_Mobile, m_Mobile.Combatant,
+                    Custom.Confictura.Shardfolk.CreatureEffect.Kind.Throw, TimeSpan.FromSeconds(1));
 
                 m_NextShurikenThrow =
-                    DateTime.Now + TimeSpan.FromSeconds(Utility.RandomMinMax(5, 15));
+                    ActorTime + TimeSpan.FromSeconds(Utility.RandomMinMax(5, 15));
             }
         }
 

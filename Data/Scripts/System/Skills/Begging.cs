@@ -5,6 +5,7 @@ using Server.Misc;
 using Server.Mobiles;
 using Server.Network;
 using Server.Targeting;
+using Server.Custom.Confictura.Shardfolk;
 
 namespace Server.SkillHandlers
 {
@@ -435,16 +436,32 @@ namespace Server.SkillHandlers
                 private Mobile m_From,
                     m_Target;
 
+                private readonly long m_Intent;
+
                 public InternalTimer(Mobile from, Mobile target)
                     : base(TimeSpan.FromSeconds(2.0))
                 {
                     m_From = from;
                     m_Target = target;
+                    ResidentMobile resident = from as ResidentMobile;
+                    if (resident != null)
+                    {
+                        ResidentRecord person = ResidentRegistry.ActiveProfile(resident);
+                        m_Intent = person == null ? -1 : person.IntentEpoch;
+                    }
                     Priority = TimerPriority.TwoFiftyMS;
                 }
 
                 protected override void OnTick()
                 {
+                    ResidentMobile resident = m_From as ResidentMobile;
+                    if (resident != null && !Neighborhood.FinishAlms(resident, m_Target, m_Intent))
+                    {
+                        if (!resident.Deleted)
+                            resident.NextSkillTime = TurnBasedCombatBridge.GetTime(resident) + TimeSpan.FromSeconds(10.0);
+                        return;
+                    }
+
                     Container theirPack = m_Target.Backpack;
 
                     double badKarmaChance = 0.5 - ((double)m_From.Karma / 8570);
@@ -489,6 +506,8 @@ namespace Server.SkillHandlers
                                 Gold gold = new Gold(consumed);
 
                                 m_From.AddToBackpack(gold);
+                                if (resident != null)
+                                    Neighborhood.AlmsReceived(resident, consumed);
                                 m_From.SendSound(gold.GetDropSound());
 
                                 if (m_From.Karma > -2459)

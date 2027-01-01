@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -75,22 +76,20 @@ namespace Server.Items
             }
             else if (from is PlayerMobile)
             {
-                PlayerMobile pm = (PlayerMobile)from;
+                if (from.Backpack == null)
+                    return;
 
                 bool HasBox = false;
                 int goal = 0;
                 int nextVirtue = 0;
 
                 RuneBox box = null;
-                if (from.Backpack.FindItemByType(typeof(RuneBox)) != null)
+                foreach (RuneBox candidate in from.Backpack.FindItemsByType(typeof(RuneBox)))
                 {
-                    Item boxx = from.Backpack.FindItemByType(typeof(RuneBox));
-                    RuneBox boxxx = (RuneBox)boxx;
-
-                    if (boxxx.RuneBoxOwner == from)
+                    if (candidate.RuneBoxOwner == from && !CloneThings.IsReplica(candidate))
                     {
                         HasBox = true;
-                        box = boxxx;
+                        box = candidate;
                         goal =
                             box.HasCompassion
                             + box.HasHonesty
@@ -132,6 +131,7 @@ namespace Server.Items
                         {
                             nextVirtue = 8;
                         }
+                        break;
                     }
                 }
 
@@ -150,6 +150,7 @@ namespace Server.Items
                     RuneGuardian sentinel = new RuneGuardian();
                     sentinel.gVirtue = nextVirtue;
                     sentinel.gSummoner = from;
+                    sentinel.SummoningBox = box;
                     sentinel.MoveToWorld(Location, Map);
                     sentinel.Combatant = from;
                     Effects.SendLocationParticles(
@@ -179,7 +180,7 @@ namespace Server.Items
                     ArrayList targets = new ArrayList();
                     foreach (Item item in World.Items.Values)
                     {
-                        if (item is RuneBox)
+                        if (item is RuneBox && !CloneThings.IsReplica(item))
                         {
                             if (((RuneBox)item).RuneBoxOwner == from)
                             {

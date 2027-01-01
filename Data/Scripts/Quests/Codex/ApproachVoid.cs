@@ -1,3 +1,4 @@
+using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using System;
 using System.Collections;
 using Server;
@@ -51,7 +52,7 @@ namespace Server.Items
 
                             ArrayList targets = new ArrayList();
                             foreach (Item item in World.Items.Values)
-                                if (item is VortexCube)
+                                if (item is VortexCube && !CloneThings.IsReplica(item))
                                 {
                                     if (((VortexCube)item).CubeOwner == m)
                                         targets.Add(item);

@@ -18,7 +18,7 @@ namespace Server.Spells.HolyMan
         }
         public override int RequiredTithing
         {
-            get { return 30; }
+            get { return 120; }
         }
         public override double RequiredSkill
         {
@@ -52,7 +52,7 @@ namespace Server.Spells.HolyMan
             {
                 Caster.SendMessage("Your prayers cannot banish that!");
             }
-            else if (!undead.Slays(m) && !exorcism.Slays(m))
+            else if (bc == null || (!undead.Slays(m) && !exorcism.Slays(m)))
             {
                 Caster.SendMessage("Your prayers cannot banish such a creature!");
             }

@@ -90,7 +90,7 @@ internal static class ChampionRewardRegression
         return container.FindItemsByType(type, true);
     }
 
-    private static Dictionary<int, string> TooltipProperties(Item item)
+    private static List<KeyValuePair<int, string>> TooltipProperties(Item item)
     {
         ObjectPropertyList list = new ObjectPropertyList(item);
         item.GetProperties(list);
@@ -104,13 +104,20 @@ internal static class ChampionRewardRegression
             PacketReader reader = new PacketReader(packet, length, false);
             // Property entries follow the 15-byte serial/hash header in a 0xD6 packet.
             reader.Seek(15, SeekOrigin.Begin);
-            Dictionary<int, string> properties = new Dictionary<int, string>();
+            // ObjectPropertyList rotates two localization numbers for arbitrary strings.
+            // The shrine can reuse the cap number. Preserve every pair in packet order.
+            List<KeyValuePair<int, string>> properties = new List<KeyValuePair<int, string>>();
             int number;
             while ((number = reader.ReadInt32()) != 0)
             {
                 int byteCount = reader.ReadUInt16();
-                properties.Add(number, reader.ReadUnicodeStringLESafe(byteCount / 2));
+                Check((byteCount & 1) == 0 && reader.Seek(0, SeekOrigin.Current) + byteCount <= length - 4,
+                    "the property contains complete UTF-16 units and leaves room for a terminator");
+                Check(number == 1070722 || !properties.Exists(delegate(KeyValuePair<int, string> p) { return p.Key == number; }),
+                    "only the skill cap number repeats in this fixture");
+                properties.Add(new KeyValuePair<int, string>(number, reader.ReadUnicodeStringLESafe(byteCount / 2)));
             }
+            Check(reader.Seek(0, SeekOrigin.Current) == length, "the terminator ends the tooltip packet");
             return properties;
         }
         finally
@@ -122,14 +129,22 @@ internal static class ChampionRewardRegression
     private static void CheckPowerScrollDisplay(PowerScroll scroll, PlayerMobile viewer, string skillName, int cap, string tier)
     {
         string description = scroll.GetType().Name + " " + cap;
-        Dictionary<int, string> properties = TooltipProperties(scroll);
-        string argument;
-        Check(properties.TryGetValue(1042971, out argument) && argument == skillName,
+        List<KeyValuePair<int, string>> properties = TooltipProperties(scroll);
+        string shrine = skillName == "Magery" ? "Intelligence" : skillName == "Swords" ? "Strength" : null;
+        Check(shrine != null, description + " has an explicit shrine expectation");
+        int name = properties.IndexOf(new KeyValuePair<int, string>(1042971, skillName));
+        int stored = properties.IndexOf(new KeyValuePair<int, string>(1070722, cap + " Skill"));
+        int label = properties.IndexOf(new KeyValuePair<int, string>(1049644, tier));
+        int required = properties.IndexOf(new KeyValuePair<int, string>(1070722, "Required shrine: Shrine of " + shrine));
+        Check(name >= 0,
             description + " tooltip shows the skill name");
-        Check(properties.TryGetValue(1070722, out argument) && argument == cap + " Skill",
+        Check(stored > name,
             description + " tooltip shows the stored cap");
-        Check(properties.TryGetValue(1049644, out argument) && argument == tier,
+        Check(label > stored,
             description + " tooltip shows the matching tier");
+        Check(required > label, description + " tooltip shows the matching shrine after the tier");
+        Check(properties.FindAll(delegate(KeyValuePair<int, string> p) { return p.Key == 1070722; }).Count == 2,
+            description + " tooltip contains just the cap and shrine for this number");
 
         string title = skillName + " (" + cap + " Skill Cap)";
         SpecialScroll.InternalGump gump = new SpecialScroll.InternalGump(viewer, scroll);

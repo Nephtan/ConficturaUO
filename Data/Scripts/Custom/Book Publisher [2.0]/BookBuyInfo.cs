@@ -29,6 +29,12 @@ namespace Server.Mobiles
             this.MaxAmount = 20;
         }
 
+        internal override void WriteStockVariant(System.IO.BinaryWriter writer)
+        {
+            writer.Write(m_ID);
+            writer.Write(m_PageCount);
+        }
+
         public override IEntity GetEntity()
         {
             return (IEntity)Activator.CreateInstance(Type, new object[] { m_ID, m_PageCount });

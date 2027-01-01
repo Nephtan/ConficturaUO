@@ -57,7 +57,11 @@ namespace Server.Spells.Enchantments
             {
                 Caster.SendLocalizedMessage(501942); // That location is blocked.
             }
-            else if (SpellHelper.CheckTown(p, Caster) && CheckSequence() && CheckFizzle())
+            else if (
+                SpellHelper.CheckTown(p, Caster)
+                && SpellHelper.CheckSummonSlots(Caster, 4)
+                && CheckSequence()
+            )
             {
                 TimeSpan duration;
 
@@ -72,16 +76,17 @@ namespace Server.Spells.Enchantments
                 else
                     duration = TimeSpan.FromSeconds(Utility.Random(80, 40) + nBenefit);
 
-                BaseCreature.Summon(
+                if (BaseCreature.Summon(
                     new Devil_Pact(),
                     false,
                     Caster,
                     new Point3D(p),
                     0x212,
                     duration
-                );
-
-                Caster.SendMessage("You can double click the summoned to dispel them.");
+                ))
+                {
+                    Caster.SendMessage("You can double click the summoned to dispel them.");
+                }
             }
 
             FinishSequence();

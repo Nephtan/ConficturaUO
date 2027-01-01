@@ -80,6 +80,12 @@ namespace Server.Multis
                 }
             }
 
+            PackSeparate(dropped);
+        }
+
+        // A resident vendor returns tracked lots under their existing serials.
+        internal void PackSeparate(Item dropped)
+        {
             // 2. Try to drop the item into an existing container
             foreach (Item item in this.Items)
             {

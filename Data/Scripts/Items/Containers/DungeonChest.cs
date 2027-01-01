@@ -599,7 +599,7 @@ namespace Server.Items
 
                         from.RevealingAction();
 
-                        BaseCreature spawned = new Zombie();
+                        BaseCreature spawned;
 
                         switch (Utility.Random(level))
                         {
@@ -607,6 +607,7 @@ namespace Server.Items
                                 spawned = new Skeleton();
                                 break;
                             case 1:
+                            default:
                                 spawned = new Zombie();
                                 break;
                             case 2:
