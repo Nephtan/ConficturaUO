@@ -2,7 +2,7 @@
 Only reduced, non-identifying observations go to the receipt. No live input path."""
 import argparse
 import ast
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import ctypes as c
 from datetime import datetime, timezone
 import hashlib
@@ -249,6 +249,9 @@ def paired_visit(args):
 
 
 def speech_driver(args):
+    if args.label == "lw474":
+        import free_visit
+        return free_visit
     if args.label == "lw472":
         import stair_visit
         return stair_visit
@@ -738,6 +741,10 @@ def prepare(meta, args, predecessor=None):
         supply_terms.install(sys.modules[__name__], meta)
     observe_growth(meta)
     import register as compatibility
+    if hasattr(args, "check_free_inputs"):
+        require(args.label == "lw474" and args.probe == "Voices" and args.world == "empty", "Wrong preflight")
+        voice_visit.compile_only(sys.modules[__name__], meta, env, compatibility.proof(sys.modules[__name__]))
+        return
     compatibility.install(sys.modules[__name__], args, meta, env)
     if rights:
         legacy_rights.register(sys.modules[__name__], meta)
@@ -808,6 +815,8 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == visit_stations.REGISTRY, "Changed stations inputs")
     if args.probe == "Voices":
         require(meta["registryProof"]["inputs"] == voice_visit.REGISTRY, "Changed speech visit inputs")
+        if args.label == "lw474":
+            voice_visit.arm(sys.modules[__name__], meta, env)
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
     if predecessor is not None:
@@ -2227,7 +2236,22 @@ def main():
     parser.add_argument("--cycle", action="store_true")
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
+    parser.add_argument("--workers-free", nargs=3, metavar=("UTC_DAY","NEURONS_USED","SETUP_CALLS"),
+                        default=argparse.SUPPRESS, help="Verified Workers Free dashboard values for lw474 only")
+    parser.add_argument("--check-free-inputs", action="store_true", default=argparse.SUPPRESS,
+                        help="Compile the isolated dialogue fixture without a provider or launch")
     args = parser.parse_args()
+    if hasattr(args, "check_free_inputs"):
+        import free_visit as preflight_driver
+        require(__debug__ and sys.argv[1:] == preflight_driver.ARGS + ["--check-free-inputs"], "Preflight only")
+        preflight()
+        with exclusive():
+            return prepare(dict(args=vars(args)), args)
+    free_visit = args.label == "lw474"
+    require(hasattr(args, "workers_free") == free_visit and
+            (not free_visit or (args.probe == "Voices" and args.world == "empty")), "Free visit scope")
+    if free_visit:
+        del args.workers_free  # The visit reads the review form directly. Keep it out of the public receipt.
     if args.world == "checkpoint":
         import qualify
         return qualify.run(sys.modules[__name__], args)
@@ -2704,7 +2728,8 @@ def main():
     require(not out.exists() and not out.with_suffix(".json.gz").exists(), "New run ID required")
     meta = dict(args=vars(args), helperPins=pins, runner=sha(Path(__file__)), start=utc(),
                 boots=[], success=False)
-    with exclusive(full=args.probe == "Wave") as used:
+    with exclusive(full=args.probe == "Wave") as used, (
+            voice_visit.slot(sys.modules[__name__]) if free_visit else nullcontext()):
         meta["otherMiB"] = round(used/MiB, 1)
         if ((args.probe == "Legacy" and args.label == "lw456") or
                 args.probe in ("Wave", "Voices", "PageImage", "SmithCarry", "KitTown", "KitBridge", "StreetMemory", "LoopTown", "SaveTown", "SavePhase", "ToolReturn", "RoleStudy", "RetreatTown", "LootTown", "PlotRace", "Resale", "ReturnWalk", "RaceBodies", "GhostRoad", "GraveBridge", "DoubleStock", "MarkerFit", "PairRestore", "WriteEdge", "EstateBridge", "QuestBridge") or

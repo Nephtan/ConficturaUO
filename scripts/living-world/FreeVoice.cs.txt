@@ -1,0 +1,81 @@
+        // The real adapter raises this event synchronously before queuing its worker.
+        private static void Result(string outcome, int elapsed)
+        {
+            Row("result", outcome, elapsed, DialogueProvider.BackoffSeconds);
+            if (outcome != "topic" && outcome != "detail")
+                return;
+
+            DialogueProvider.Request work = (DialogueProvider.Request)Field(typeof(DialogueProvider), "Active");
+            bool market = work.Frame == "workers-free|synthetic|Blacksmith|Joy|Market|-";
+            bool clean = outcome == "topic" && (market || work.Frame == "workers-free|synthetic|Blacksmith|Joy|Quiet|-") &&
+                !DialogueProvider.Details && DialogueProvider.Revision == 2 && Entered == 7 && Left == 0 &&
+                Answers == 1 && Count == 0 && !work.Cancelled && work.Epoch == 2 &&
+                LocalTalk.FreeOpted(Seats[0]) && LocalTalk.Pending(Seats[0]) && LocalTalk.Pending(Peer) &&
+                Seats[0].AccessLevel == AccessLevel.Player && Seats[0].Account.AccessLevel == AccessLevel.Player;
+            if (!clean)
+            {
+                DialogueProvider.Cancel(work);
+                Need(false, "scope");
+            }
+            Row("frame", ++Count, "Blacksmith", "Joy", market ? "Market" : "Quiet", "noWord");
+        }
+
+        private static object Field(Type type, string name)
+        {
+            return type.GetField(name, System.Reflection.BindingFlags.Static |
+                System.Reflection.BindingFlags.NonPublic).GetValue(null);
+        }
+
+        private static void Answer(Mobile visitor, Mobile actor, string role)
+        {
+            ResidentStats.Window totals = (ResidentStats.Window)Field(typeof(ResidentStats), "Counts");
+            Row("answer", ++Answers, Array.IndexOf(Seats, visitor), actor.Serial.Value, role,
+                Listeners(actor, 15), visitor.AccessLevel, DialogueProvider.Available, DialogueProvider.Revision,
+                LocalTalk.FreeOpted(visitor), totals.Total((int)ResidentEvent.Assisted),
+                totals.Total((int)ResidentEvent.Authored));
+            Report("reply");
+            if (Answers == 1)
+                Flag("first");
+            else if (Answers == 2)
+                Flag("second");
+        }
+
+        private static void Command(CommandEventArgs e)
+        {
+            int who = Array.IndexOf(Seats, e.Mobile);
+            string key = e.Command.ToLowerInvariant();
+            if (who < 0 || (key != "botllm" && key != "folktalk"))
+                return;
+            Row("cmd", who, e.Mobile.AccessLevel, key, DialogueProvider.Available, DialogueProvider.Revision,
+                LocalTalk.FreeOpted(Seats[0]), (int)Field(typeof(DialogueProvider), "Attempts"));
+            if (key == "botllm")
+                Seats[0].SendMessage(DialogueProvider.Available ? "Test operator enabled assistance." :
+                    "Test operator selected local conversation.");
+        }
+
+        private static void Report(string kind)
+        {
+            Mobile person = Seats[0];
+            Need(Accounts.Count == 4 && ResidentRegistry.Healthy && ResidentRegistry.Count == 2 &&
+                person.Account.AccessLevel == AccessLevel.Player && Shop.Alive, "service");
+            Row("cut", kind, Entered, Left, person.AccessLevel, person.Backpack.GetAmount(typeof(Gold)),
+                Banker.GetBalance(person), person.Backpack.GetAmount(typeof(SmithHammer)), Stock.Amount,
+                Stock.Price, Peer.Location == Sites[4], Peer.Alive, person.Alive);
+            Row("state", kind, DialogueProvider.Revision, DialogueProvider.Available,
+                Field(typeof(DialogueProvider), "Attempts"), Field(typeof(DialogueProvider), "Accepted"),
+                Field(typeof(DialogueProvider), "Fallback"), Field(typeof(DialogueProvider), "Discarded"),
+                Field(typeof(DialogueProvider), "Active") != null);
+        }
+    }
+}
+
+namespace Server.Custom.Confictura.Shardfolk
+{
+    internal static partial class LocalTalk
+    {
+        internal static bool FreeOpted(Mobile visitor)
+        {
+            return Opted(visitor);
+        }
+    }
+}
