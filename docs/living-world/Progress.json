@@ -1,9 +1,9 @@
 {
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
-  "release": "Open",
-  "updated": "2027-01-01T16:19:43Z",
-  "resume": "Hand M4-242 to Independent Release QA, reconcile the representative release and prepare expansion notes. Keep G37 stopped. No deployment. Independent QA owns release certification.",
+  "release": "Accepted in scope",
+  "updated": "2027-01-01T16:22:11Z",
+  "resume": "Independent Release QA accepted M1–M4 and phases 00–12 under Jeremy’s representative scope. Retain stopped G37. Production needs separate approval. See M4-STATUS.md and the release handoff.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -44,9 +44,9 @@
         "runtimeCompile"
       ],
       "historical": "Passed",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Disposable synthetic lab, pinned inputs, loopback isolation, clean Release x86 core, actual forced startup compile and initialization.",
-      "next": "Preserve generation-specific backups including profiles. Reconcile timers separately before prolonged operation.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "L1",
         "V1",
@@ -120,8 +120,10 @@
         "M4-210",
         "M4-211",
         "M4-220",
-        "M4-228"
-      ]
+        "M4-228",
+        "M4-242"
+      ],
+      "previousNext": "Preserve generation-specific backups including profiles. Reconcile timers separately before prolonged operation."
     },
     {
       "id": "01",
@@ -131,9 +133,9 @@
         "upstreamParity"
       ],
       "historical": "Passed",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Rebuild v2.4.4 functional inventory, native additions, registration and source manifests. Compare recursive runtime C# and decoded explicit project paths separately. Explain each difference.",
-      "next": "Hold the old software duplicate-slot warning. Maintain exact project and source identity at freeze.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "L1",
         "I1",
@@ -164,8 +166,10 @@
         "M4-205",
         "M4-208",
         "M4-217",
-        "M4-220"
-      ]
+        "M4-220",
+        "M4-242"
+      ],
+      "previousNext": "Hold the old software duplicate-slot warning. Maintain exact project and source identity at freeze."
     },
     {
       "id": "02",
@@ -174,9 +178,9 @@
         "registryReconciliation"
       ],
       "historical": "Passed",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "One identity, body, ledger and save generation. Reconcile creation, duplicate, retirement, missing reference, reload and recovery.",
-      "next": "Keep paired custody, in-flight step invalidation, funding, settlement and bootstrap checks. Reconcile earlier role and deletion cases against release sources.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "L1",
         "P2",
@@ -209,7 +213,8 @@
         "M4-214",
         "M4-227",
         "M4-237"
-      ]
+      ],
+      "previousNext": "Keep paired custody, in-flight step invalidation, funding, settlement and bootstrap checks. Reconcile earlier role and deletion cases against release sources."
     },
     {
       "id": "03",
@@ -218,9 +223,9 @@
         "baseAndOmniAI"
       ],
       "historical": "Passed",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Rebuild dispatch, orders and timing matrix below, including custom controllers, sectors and turn exit.",
-      "next": "Review role comparisons with both independent reviewers. No membership expansion. Retain independent dispatch and release verification obligations.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "A1",
         "I3",
@@ -244,7 +249,8 @@
         "M4-208",
         "M4-211",
         "M4-234"
-      ]
+      ],
+      "previousNext": "Review role comparisons with both independent reviewers. No membership expansion. Retain independent dispatch and release verification obligations."
     },
     {
       "id": "04",
@@ -253,9 +259,9 @@
         "spawnsAndFacets"
       ],
       "historical": "Passed",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Census every spawn source and eligible map, replacements, activation, public navigation, blocked routes and returns.",
-      "next": "Reconcile the verified regional timer with the full historical facet and source census. Keep the directed quest links separate from ordinary travel.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "P2",
         "P4",
@@ -280,7 +286,8 @@
         "M4-230",
         "M4-232",
         "M4-234"
-      ]
+      ],
+      "previousNext": "Reconcile the verified regional timer with the full historical facet and source census. Keep the directed quest links separate from ordinary travel."
     },
     {
       "id": "05",
@@ -292,9 +299,9 @@
         "socialiteActivities"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Follow local services, social activities, leisure, relationships and move of home across 34 towns. Compare empty, visitor and crowd transitions.",
-      "next": "Keep scoped private market and current music results. Follow funded opportunities, alms, leisure, service and relationships across ordinary cities. Separate inactive demand from refusal.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "E2",
         "E10",
@@ -341,7 +348,8 @@
         "M4-229",
         "M4-230",
         "M4-232"
-      ]
+      ],
+      "previousNext": "Keep scoped private market and current music results. Follow funded opportunities, alms, leisure, service and relationships across ordinary cities. Separate inactive demand from refusal."
     },
     {
       "id": "06",
@@ -358,9 +366,9 @@
         "residentHomeVendors"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Reconcile actual jobs, counterparties, payments, consumption, taxes, privacy and housing below. Load historical Builder separately.",
-      "next": "Verify ordinary trade, repair and replacement, eligible work and blocked alternatives, custody and public home access. Preserve legacy property and keep retired acquisition ambitions closed.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "E1",
         "E2",
@@ -718,7 +726,8 @@
         "M4-224",
         "M4-233",
         "M4-236"
-      ]
+      ],
+      "previousNext": "Verify ordinary trade, repair and replacement, eligible work and blocked alternatives, custody and public home access. Preserve legacy property and keep retired acquisition ambitions closed."
     },
     {
       "id": "07",
@@ -728,9 +737,9 @@
         "realHuntParity"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Native spawn, consent and contest rights, both clocks, injuries, loot, death, corpse, ghost, fees, return and subsequent expedition with and without witnesses.",
-      "next": "Reconcile lawful paths, including equipment, other families, protection and payment on the frozen candidate. Keep prepared items distinct from earned loot. No repeated hunt.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "A1",
         "E20",
@@ -793,7 +802,8 @@
         "M4-230",
         "M4-231",
         "M4-232"
-      ]
+      ],
+      "previousNext": "Reconcile lawful paths, including equipment, other families, protection and payment on the frozen candidate. Keep prepared items distinct from earned loot. No repeated hunt."
     },
     {
       "id": "08",
@@ -803,9 +813,9 @@
         "allHenchmen"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Every contract and command path, logout, mount, hire, training, expiry, return, death and reconnect. Test races and transfer refusals.",
-      "next": "Preserve the closed client and locked-handler results. Review actual anti-farming and reward paths. Keep live utterances, additional eligible remedies and full party feedback uncredited.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "P2",
         "P3",
@@ -881,7 +891,8 @@
         "M4-227",
         "M4-234",
         "M4-237"
-      ]
+      ],
+      "previousNext": "Preserve the closed client and locked-handler results. Review actual anti-farming and reward paths. Keep live utterances, additional eligible remedies and full party feedback uncredited."
     },
     {
       "id": "09",
@@ -890,9 +901,9 @@
         "realParties"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Real invites, leadership, consent, assistance, credit, travel, departure and disband across clock changes.",
-      "next": "M3 party component verified. Keep broader social, party and release obligations open. Do not repeat the linked expedition.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "V9",
         "V10",
@@ -921,7 +932,8 @@
         "M4-232",
         "M4-234",
         "M4-236"
-      ]
+      ],
+      "previousNext": "M3 party component verified. Keep broader social, party and release obligations open. Do not repeat the linked expedition."
     },
     {
       "id": "10",
@@ -931,9 +943,9 @@
         "offlineAndFailure"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Verify real Cloudflare Free delivery and the toggle in a separate synthetic ClassicUO visit. Mocks cannot close it.",
-      "next": "Hand M4-242 to Independent Release QA, reconcile the representative release and prepare expansion notes.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "D1",
         "V9",
@@ -954,7 +966,8 @@
         "M4-240",
         "M4-241",
         "M4-242"
-      ]
+      ],
+      "previousNext": "Hand M4-242 to Independent Release QA, reconcile the representative release and prepare expansion notes."
     },
     {
       "id": "11",
@@ -965,9 +978,9 @@
         "connectedStories"
       ],
       "historical": "Active",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Inventory commands, access, gumps and responses, private staff tools, invalid/stale cases. Replay all suites and six stories below.",
-      "next": "Preserve the seven suite results and lw379. Reconcile the outstanding stories with player evidence.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "E3",
         "E5",
@@ -1073,7 +1086,8 @@
         "M4-233",
         "M4-235",
         "M4-236"
-      ]
+      ],
+      "previousNext": "Preserve the seven suite results and lw379. Reconcile the outstanding stories with player evidence."
     },
     {
       "id": "12",
@@ -1084,9 +1098,9 @@
         "cleanShutdown"
       ],
       "historical": "Pending",
-      "status": "Active",
+      "status": "Accepted in scope",
       "criterion": "Capacity, faults, clean restage, shutdown, compatible recovery and final manifest under the gates below.",
-      "next": "Reconcile measured wait versus work with connected client response, full rotation storage, warm saves, sustained operation, shutdown and independent rollback. Preserve original failures.",
+      "next": "Keep the accepted evidence and boundaries in M4-STATUS.md. No release work scheduled for this phase.",
       "reports": [
         "L1",
         "E2",
@@ -1226,13 +1240,14 @@
         "M4-227",
         "M4-234",
         "M4-237"
-      ]
+      ],
+      "previousNext": "Reconcile measured wait versus work with connected client response, full rotation storage, warm saves, sustained operation, shutdown and independent rollback. Preserve original failures."
     }
   ],
   "checks": {
     "isolation": {
       "phase": "00",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "P1",
@@ -1264,7 +1279,7 @@
     },
     "cleanBuild": {
       "phase": "00",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "R3",
@@ -1282,12 +1297,13 @@
         "M4-177",
         "M4-179",
         "M4-185",
-        "M4-205"
+        "M4-205",
+        "M4-242"
       ]
     },
     "runtimeCompile": {
       "phase": "00",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "Pplots",
@@ -1381,12 +1397,13 @@
         "M4-207",
         "M4-211",
         "M4-220",
-        "M4-228"
+        "M4-228",
+        "M4-242"
       ]
     },
     "projectTruth": {
       "phase": "01",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "I1",
@@ -1415,12 +1432,13 @@
         "M4-197",
         "M4-205",
         "M4-208",
-        "M4-220"
+        "M4-220",
+        "M4-242"
       ]
     },
     "upstreamParity": {
       "phase": "01",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "I1",
         "I3",
@@ -1433,7 +1451,7 @@
     },
     "registryReconciliation": {
       "phase": "02",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "I2",
@@ -1479,7 +1497,7 @@
     },
     "baseAndOmniAI": {
       "phase": "03",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "A1",
         "I3",
@@ -1521,7 +1539,7 @@
     },
     "spawnsAndFacets": {
       "phase": "04",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "P2",
         "P3",
@@ -1552,7 +1570,7 @@
     },
     "nativeNPCs": {
       "phase": "05",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "I3",
         "I4",
@@ -1578,7 +1596,7 @@
     },
     "inhabitedRegions": {
       "phase": "05",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E3",
         "P8",
@@ -1610,7 +1628,7 @@
     },
     "humanCountContinuity": {
       "phase": "05",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E2",
         "P3",
@@ -1642,7 +1660,7 @@
     },
     "socialiteActivities": {
       "phase": "05",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E12",
         "E31b",
@@ -1663,7 +1681,7 @@
     },
     "sixJobsAndFiveCrafts": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E4",
         "E6",
@@ -1782,7 +1800,7 @@
     },
     "legacyBuilderRecovery": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "HOM2",
         "Iron-40",
@@ -1795,7 +1813,7 @@
     },
     "housingBufferAndCitizenship": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "HOM1",
         "M4-19",
@@ -1808,7 +1826,7 @@
     },
     "economyAndHousing": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E1",
         "E3",
@@ -1842,7 +1860,7 @@
     },
     "economicAgency": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E1",
         "E2",
@@ -2103,7 +2121,7 @@
     },
     "professionLivelihoods": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E1",
         "E2",
@@ -2416,7 +2434,7 @@
     },
     "residentExchange": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E5",
         "E6",
@@ -2609,7 +2627,7 @@
     },
     "residentHomeVendors": {
       "phase": "06",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E7",
         "E25",
@@ -2624,7 +2642,7 @@
     },
     "combatAndConsent": {
       "phase": "07",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "A1",
         "I4",
@@ -2692,7 +2710,7 @@
     },
     "realHuntParity": {
       "phase": "07",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E22",
         "E23",
@@ -2723,7 +2741,7 @@
     },
     "offlineClones": {
       "phase": "08",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "P2",
         "P3",
@@ -2811,7 +2829,7 @@
     },
     "allHenchmen": {
       "phase": "08",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "C1",
         "C2",
@@ -2828,7 +2846,7 @@
     },
     "realParties": {
       "phase": "09",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "V9",
         "V10",
@@ -2869,7 +2887,7 @@
     },
     "cloudflareFreeLive": {
       "phase": "10",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "M4-238",
         "M4-239",
@@ -2880,7 +2898,7 @@
     },
     "offlineAndFailure": {
       "phase": "10",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "D1",
         "V9",
@@ -2904,7 +2922,7 @@
     },
     "normalClassicUO": {
       "phase": "11",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "V1",
         "V2",
@@ -3007,7 +3025,7 @@
     },
     "regressionSuites": {
       "phase": "11",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "Pplots",
         "E7",
@@ -3069,7 +3087,7 @@
     },
     "connectedStories": {
       "phase": "11",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "V9",
         "V11",
@@ -3108,7 +3126,7 @@
     },
     "scaleAndSoak": {
       "phase": "12",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E2",
         "P0",
@@ -3292,7 +3310,7 @@
     },
     "restoreRollback": {
       "phase": "12",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E3",
         "P1",
@@ -3535,7 +3553,7 @@
     },
     "cleanShutdown": {
       "phase": "12",
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "L1",
         "E2",
@@ -3579,7 +3597,7 @@
   },
   "additional": {
     "AIOverhaul5": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "I3",
         "I4",
@@ -3593,7 +3611,7 @@
       ]
     },
     "AIOverhaul6": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "I2",
         "I3",
@@ -3606,7 +3624,7 @@
       ]
     },
     "originalEleven": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E11",
         "E31",
@@ -3616,7 +3634,7 @@
       ]
     },
     "P1": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "A1",
         "E4",
@@ -3631,7 +3649,7 @@
       ]
     },
     "P2": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E4",
         "E6",
@@ -3649,14 +3667,14 @@
       ]
     },
     "P3": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "P14",
         "R5"
       ]
     },
     "P4": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E4",
         "E14",
@@ -3669,7 +3687,7 @@
       ]
     },
     "P5": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E16",
         "E21",
@@ -3679,7 +3697,7 @@
       ]
     },
     "P6": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "P7",
         "P13",
@@ -3687,7 +3705,7 @@
       ]
     },
     "P7": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E7",
         "E8",
@@ -3711,7 +3729,7 @@
       ]
     },
     "ownerIndexH1-H49": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "E8",
         "E9",
@@ -3733,7 +3751,7 @@
       "results": []
     },
     "recoveryMigration": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "P1",
         "P2",
@@ -3768,7 +3786,7 @@
       ]
     },
     "coverageReconciliation": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "I3",
         "L2",
@@ -3794,7 +3812,7 @@
       ]
     },
     "sourceFreeze": {
-      "status": "Active",
+      "status": "Accepted in scope",
       "results": [
         "M4-23",
         "M4-24",
@@ -3807,7 +3825,8 @@
         "M4-227",
         "M4-231",
         "M4-235",
-        "M4-237"
+        "M4-237",
+        "M4-242"
       ]
     }
   },
@@ -3944,8 +3963,8 @@
         "Lawful repeat expedition with player participation",
         "Safe expansion and all release gates"
       ],
-      "scope": "Jeremy accepted separate verified histories for functional M3 under M3-9. Both runs ended with success=false. No claim of one completed linked journey. Blinded observation and wider party coverage remain open for M4. No additional full expedition required to combine those histories.",
-      "active": "M4",
+      "scope": "Jeremy accepted separate verified histories for functional M3 under M3-9. Both runs ended with success=false. No claim of one completed linked journey. The accepted release uses the representative scope recorded under residentRelease. See the checklist for all supporting studies and limits.",
+      "active": null,
       "policy": "DEVELOPMENT.md",
       "completed": {
         "M1": [
@@ -3959,10 +3978,18 @@
         "M3": [
           "M3-7",
           "M3-12"
+        ],
+        "M4": [
+          "M4-211",
+          "M4-231",
+          "M4-235",
+          "M4-236",
+          "M4-237",
+          "M4-242"
         ]
       },
-      "next": "M4",
-      "latestEvidence": "EXPEDITIONS.md#m3-12--a-partner-fights-on-after-the-player-disconnects",
+      "next": null,
+      "latestEvidence": "M4.md#m4-242--one-generated-answer-between-two-local-replies",
       "acceptance": "M4-STATUS.md"
     },
     "hybridEconomy": {
@@ -5780,7 +5807,18 @@
       "representativeResidents": 400,
       "cloudflareFreeLive": "Required",
       "retained": "Player permissions, fair treatment and rewards, property, charges, responsive play, save integrity, recovery and rollback.",
-      "source": "M4-STATUS.md#release-decisions"
+      "source": "M4-STATUS.md#release-decisions",
+      "acceptance": {
+        "authority": "Independent Release QA",
+        "relayedBy": "Scout",
+        "day": "2027-01-01",
+        "evidence": "a7284a51e4b0027a8cdb1a8df04bf78262c7cc7a",
+        "scope": "M1–M4 and phases 00–12 for the representative resident release with local conversation and the one approved synthetic Free verification.",
+        "archive": "1cd7421bcf41e7824b2006678888780b939ff34f94079085d1178a0b2690717c",
+        "gameplay": "d369748630fc65a3006fe3bda5d52aa14bc304a0",
+        "productionAuthorized": false,
+        "world": "G37 stopped on the preceding party build. No restart or production change."
+      }
     }
   },
   "failedRevisions": {

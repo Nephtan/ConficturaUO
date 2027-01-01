@@ -1,6 +1,8 @@
 # Development contract · LivingWorld
 
-**January 1 release scope.** [Jeremy’s three decisions](M4-STATUS.md#release-decisions) govern the earlier requirements below. Independent blinded play, voluntary return and the exhaustive comparison matrix are owner-deferred without passing credit. Keep the representative resident scope and all player protections. Verify the optional provider and its toggle in a separate synthetic ClassicUO visit using the reviewed Free allowance only. Do not start the continuing shard for this visit.
+**Technical acceptance.** Independent Release QA accepted the representative scope for phases 00–12 and M1–M4 on January 1, 2027. The [current checklist](M4-STATUS.md) governs any earlier open items and comparison targets below. No production deployment was authorized.
+
+**January 1 release scope.** [Jeremy’s three decisions](M4-STATUS.md#release-decisions) govern the earlier requirements below. Independent blinded play, voluntary return and the exhaustive comparison matrix are owner-deferred without passing credit. Keep the representative resident scope and all player protections. [M4-242](M4.md#m4-242--one-generated-answer-between-two-local-replies) verified the optional provider and switch in a disposable synthetic ClassicUO visit.
 
 **Continuing test world, December 31.** Jeremy directed us to keep progress across visits and studies. Resume the newest successful save of the isolated world, with its identities, assets, settings and rotating backups intact. [World continuity](CONTINUITY.md) supersedes earlier instructions to start over from a frozen save or to replay an older backup as a routine check. Keep historical evidence, the original source and production separate.
 

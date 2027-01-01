@@ -1,6 +1,6 @@
 # Running and recovering the local release candidate
 
-This guide covers the isolated Living World test installation. The [release checklist](M4-STATUS.md) tracks the remaining evidence. Production stays separate and needs Jeremy’s explicit approval. Keep passwords, player records, saves, chat, settings and private recovery material out of Git and shared output.
+This guide covers the isolated Living World test installation. The [release checklist](M4-STATUS.md) records the accepted scope and its limits. Production stays separate and needs Jeremy’s explicit approval. Keep passwords, player records, saves, chat, settings and private recovery material out of Git and shared output.
 
 ## Check the build
 

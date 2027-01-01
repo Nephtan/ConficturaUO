@@ -1,6 +1,6 @@
 # Confictura · The Living World
 
-**Milestone 4 is in progress.** Start with [the release checklist](M4-STATUS.md) for the player experience, current test build and open questions. The [study log](M4.md) links to each result. Follow [world continuity](CONTINUITY.md) to keep the isolated shard moving forward across tests.
+**Independent QA accepted milestones 1–4 and phases 00–12 for the representative release on January 1, 2027.** Production requires Jeremy’s separate approval. Start with [the release checklist](M4-STATUS.md) for the player experience, current candidate and scope limits. The [study log](M4.md) links to each result. Follow [world continuity](CONTINUITY.md) to keep the isolated shard moving forward across tests.
 
 **Current design.** [Shardfolk](RESIDENT-DIRECTION.md) arrive ready for a town role with a modest personal kit. They can work, trade, take a break and join a party. New residents no longer pursue home ownership. Keep [economic rules](ECONOMY.md) for real costs, custody, player rights and earned transactions. See the [player guide to conversation](../wiki/Talking_to_Shardfolk_and_Offline_Doubles.md) for example questions and the status of speech visibility.
 

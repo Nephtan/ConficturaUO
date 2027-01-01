@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOC = ROOT/"docs/living-world"
 FILES = DOC/"evidence"
 DEFERRED = {"blindedObservation", "independentTesters"}
+ACCEPTED = "Accepted in scope"
 
 
 def check_ledger(state):
@@ -23,7 +24,7 @@ def check_ledger(state):
     studies = state["studies"]
     for section in ("checks","additional"):
         for name,record in state[section].items():
-            assert record["status"] in ("Open","Active","Superseded","Passed","Owner-deferred"),name
+            assert record["status"] in ("Open","Active","Superseded","Passed","Owner-deferred",ACCEPTED),name
             if record["status"] == "Owner-deferred":
                 assert section == "additional" and name in DEFERRED and not record["results"],name
             assert not set(record["results"])-set(studies), name
@@ -39,8 +40,24 @@ def check_ledger(state):
         assert scope["cloudflareFreeLive"]=="Required" and set(scope["deferred"])==DEFERRED
         assert all(state["additional"][key]["status"]=="Owner-deferred" for key in DEFERRED)
     decision = state["decisions"]["milestones"]
-    assert decision["active"]==decision["next"]=="M4"
-    assert set(decision["completed"])=={"M1","M2","M3"}
+    if state["release"]==ACCEPTED:
+        qa = state["decisions"]["residentRelease"]["acceptance"]
+        assert qa["authority"]=="Independent Release QA" and qa["productionAuthorized"] is False
+        assert qa["archive"]==studies["M4-242"]["package"] and qa["gameplay"]==studies["M4-242"]["gameplay"]
+        assert all(p["status"]==ACCEPTED and p["previousNext"] for p in state["phases"])
+        assert decision["active"] is None and decision["next"] is None
+        assert set(decision["completed"])=={"M1","M2","M3","M4"}
+        assert {"M4-237","M4-242"} <= set(decision["completed"]["M4"])
+        for k in ("lw478.json.gz","m4-242-stock.json","m4-242-x64.json"):
+            assert k in studies["M4-242"]["receipts"]
+        raw = gzip.decompress((FILES/"lw478.json.gz").read_bytes())
+        assert hashlib.sha256(raw).hexdigest()==studies["M4-242"]["raw"]
+        case = json.loads(raw)
+        assert case["success"] and case["candidate"]==qa["archive"]
+        assert all(studies[f"M4-{n}"]["success"] is False for n in range(238,242))
+    else:
+        assert decision["active"]==decision["next"]=="M4"
+        assert set(decision["completed"])=={"M1","M2","M3"}
     for result in decision["completed"].values():
         assert result and not set(result)-set(studies)
     assert decision["completed"]["M3"]==studies["M3-12"]["combined"]==["M3-7","M3-12"]
@@ -105,15 +122,16 @@ def crosswalk(state,guide):
     assert indexed==set(state["checks"]) | set(state["additional"])
     assert stories==["A working town","A night away","A dangerous road","A town under pressure",
                      "The quiet service failure","A world that remembers"]
+    status = ACCEPTED if state["release"]==ACCEPTED else "Active"
     if "M4-242" in state["studies"]:
         study = state["studies"]["M4-242"]
         assert study["success"] and study["syntheticOnly"] and (study["assisted"],study["disabled"])==(1,2)
         assert state["checks"]["cloudflareFreeLive"]["results"][-1]=="M4-242"
-        assert Counter(x["status"] for x in state["checks"].values())==dict(Active=33,Superseded=1)
+        assert Counter(x["status"] for x in state["checks"].values())=={status:33,"Superseded":1}
     else:
         assert Counter(x["status"] for x in state["checks"].values())==dict(Active=32,Open=1,Superseded=1)
     human_status = "Owner-deferred" if "residentRelease" in state["decisions"] else "Open"
-    assert Counter(x["status"] for x in state["additional"].values())=={"Active":14,human_status:2}
+    assert Counter(x["status"] for x in state["additional"].values())=={status:14,human_status:2}
 
 
 def links(guide):
