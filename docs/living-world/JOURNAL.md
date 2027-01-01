@@ -3232,3 +3232,7 @@ The private shard opened G35 on the M4-220 program and saved G36. All 400 reside
 ## 2027-01-01 08:12 UTC · M4-228 · The test recorder failed the server compile
 
 The disposable Britain observer used HashSet from a library missing from the native references. The server stopped at compile with no visitor or save. Retain the failed trial. Keep the local correction confined to the test scripts and check them against the configured assemblies.
+
+## 2027-01-01 08:22 UTC · M4-229 · Britain reopened with its invasion and three graves
+
+ClassicUO Administrator and two protocol Players, zero then three residents. One customer received both requested catalogues. The 69 invaders, 66 pieces, three markers and tracked holdings returned. Two staff End actions cleared the invasion. No patrol exposure. The fixture left guards on Internal through cleanup. No invader death list, civilian escape or reward claim. Keep lw468 failed. Corrected the wiki room greeting to match LocalTalk.Speak.

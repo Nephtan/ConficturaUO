@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T08:12:36Z",
-  "resume": "Retain the failed street startup. Continue the focused event check on the corrected recorder. Keep G36 or newer protected. Human and external provider evidence remain separate.",
+  "updated": "2027-01-01T08:22:30Z",
+  "resume": "Check exposed patrol and civilian behavior without another restart. Reconcile release scope against M4-220. Preserve G36 and keep the provider off.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -273,7 +273,8 @@
         "M4-120",
         "M4-153",
         "M4-166",
-        "M4-186"
+        "M4-186",
+        "M4-229"
       ]
     },
     {
@@ -331,7 +332,8 @@
         "M4-208",
         "M4-211",
         "M4-212",
-        "M4-216"
+        "M4-216",
+        "M4-229"
       ]
     },
     {
@@ -777,7 +779,8 @@
         "M4-204",
         "M4-207",
         "M4-209",
-        "M4-226"
+        "M4-226",
+        "M4-229"
       ]
     },
     {
@@ -1039,7 +1042,8 @@
         "M4-224",
         "M4-225",
         "M4-226",
-        "M4-228"
+        "M4-228",
+        "M4-229"
       ]
     },
     {
@@ -1506,7 +1510,8 @@
         "M4-120",
         "M4-153",
         "M4-166",
-        "M4-186"
+        "M4-186",
+        "M4-229"
       ]
     },
     "nativeNPCs": {
@@ -1529,7 +1534,8 @@
         "HE2c",
         "HE2d",
         "M4-114",
-        "M4-208"
+        "M4-208",
+        "M4-229"
       ]
     },
     "inhabitedRegions": {
@@ -1591,7 +1597,8 @@
         "M4-174",
         "M4-206",
         "M4-211",
-        "M4-212"
+        "M4-212",
+        "M4-229"
       ]
     },
     "socialiteActivities": {
@@ -2635,7 +2642,8 @@
         "M4-204",
         "M4-207",
         "M4-209",
-        "M4-226"
+        "M4-226",
+        "M4-229"
       ]
     },
     "realHuntParity": {
@@ -2924,7 +2932,8 @@
         "M4-223",
         "M4-224",
         "M4-225",
-        "M4-226"
+        "M4-226",
+        "M4-229"
       ]
     },
     "regressionSuites": {
@@ -3018,7 +3027,8 @@
         "M4-224",
         "M4-225",
         "M4-226",
-        "M4-228"
+        "M4-228",
+        "M4-229"
       ]
     },
     "scaleAndSoak": {
@@ -16979,6 +16989,16 @@
       ],
       "revision": "574201dd",
       "raw": "2f4d4a0bb2bfb62d8619661077002ce8e3765aa343905c7d9387d6508182f7e1",
+      "release": false
+    },
+    "M4-229": {
+      "utc": "2027-01-01T08:22:30Z",
+      "summary": "Britain reopened with its invasion and three graves",
+      "receipts": [
+        "lw469.json.gz"
+      ],
+      "revision": "d8a179ff",
+      "raw": "1869eb79d5b12b645d6d8ca59338b8e5d17b590a30c2526c6b0712caa4cba528",
       "release": false
     }
   }
