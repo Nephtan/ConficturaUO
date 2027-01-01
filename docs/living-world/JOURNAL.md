@@ -3144,3 +3144,7 @@ The ordinary helper targeted one current player corpse eight ways, then cast Nob
 ## 2027-01-01 02:26 UTC · M4-206 · The recovery build continued from G33
 
 lw449 ran from the installed G33 world. G34, 400 identities and grants, 1,504 links, 227 new receipts and all rotating slots checked. First save 576 ms to return, 1,621 ms to drain. Zero clients. No active unresolved graves to test in the large world. Retain G34.
+
+## 2027-01-01 02:44 UTC · M4-207 · Nine player returns and a staff offer on the recovery candidate
+
+I tested immediate loss and manual retrieval, a changed fee, a fee-free city, both ankhs, the guildmaster, warrior, fountain and tile in ClassicUO. Three local and six body returns preserved the current belongings. The separate staff target offered the other player a body return. Its protocol seat accepted. Sterile actors and nine invented deaths for the visitor, no save, no G34 changes.
