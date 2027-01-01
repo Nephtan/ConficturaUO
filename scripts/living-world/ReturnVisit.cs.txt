@@ -1,0 +1,170 @@
+// Sterile, no saves. All actors belong to the three invented seats or their local fixture.
+using System;
+using Server;
+using Server.Engines.PartySystem;
+using Server.Gumps;
+using Server.Items;
+using Server.Misc;
+using Server.Mobiles;
+using Server.Network;
+
+namespace LW
+{
+    public static partial class Voices
+    {
+        private static Healer Doctor;
+        private static Gold Reserve;
+        private static Bag Escrow;
+        private static int SeenCost, SeenLoss;
+        private static Item FirstShirt;
+        private static bool Updated;
+
+        private static void Inventory(string kind, PlayerMobile hero)
+        {
+            Row("wallet", kind, Phase, hero.Alive, hero.Hidden, hero.AccessLevel, Banker.GetBalance(hero),
+                hero.TithingPoints, GetPlayerInfo.GetResurrectCost(hero), hero.RawStr, hero.RawDex, hero.RawInt,
+                hero.X, hero.Y);
+            Row("claim", kind, Phase, Current == null ? 0 : Current.Serial.Value,
+                Current == null ? -1 : Current.Items.Count, Current != null && Current.AwaitingClaim,
+                Belonging != null && Belonging.Parent == Current, Belonging != null && Belonging.Parent == hero.Backpack,
+                Belonging != null && Belonging.Parent == Seats[1].Backpack,
+                hero.HasGump(typeof(ResurrectNowGump)), hero.HasGump(typeof(ResurrectCostGump)),
+                hero.HasGump(typeof(ResurrectGump)));
+        }
+
+        internal static void SelectedPrice(Mobile who, int button)
+        {
+            Need(who == Seats[0], "quote recipient");
+            Row("submit", Phase, button, Banker.GetBalance(who), who.Alive, who.X, who.Y);
+        }
+
+        private static void ObserveReturn(PlayerMobile hero)
+        {
+            if (hero == null || hero.NetState == null)
+                return;
+            if (Grave != null && Copy.Alive && !Updated)
+            {
+                Updated = true;
+                Row("shown", Copy.Serial.Value, Copy.BodyValue, Copy.X, Copy.Y, Copy.Warmode, Copy.Hidden,
+                    Copy.Memorial == null && Grave.Deleted, hero.AccessLevel, hero.CanSee(Copy), hero.Location == Sites[0],
+                    Seats[1].CanSee(Copy), FirstShirt != null && FirstShirt.Parent == Copy);
+            }
+            foreach (Gump window in hero.NetState.Gumps)
+            {
+                if (window is ResurrectCostGump && SeenCost != window.Serial)
+                {
+                    SeenCost = window.Serial;
+                    Inventory("quote", hero);
+                }
+                if (window is ResurrectNowGump && SeenLoss != window.Serial)
+                {
+                    SeenLoss = window.Serial;
+                    Inventory("loss", hero);
+                }
+            }
+            if (!PriorLife && hero.Alive)
+                Inventory("alive", hero);
+        }
+
+        private static void Attend(PlayerMobile hero)
+        {
+            if (Doctor == null || Doctor.Deleted)
+            {
+                Doctor = new Healer();
+                Doctor.CantWalk = true;
+                Doctor.MoveToWorld(Sites[2], Map.Sosaria);
+            }
+            Point3D start = hero.Location;
+            for (int n = 0; n < 8 && hero.Location == start; ++n)
+            {
+                Direction d = (Direction)n;
+                hero.Direction = d;
+                hero.Move(d);
+            }
+            Row("step", Doctor.Serial.Value, start.X, start.Y, hero.X, hero.Y, Doctor.InRange(hero, 6),
+                Doctor.InLOS(hero), Doctor.AcceptsGhost(hero, hero.Region), hero.HasGump(typeof(ResurrectCostGump)));
+        }
+
+        private static bool SetupReturn(PlayerMobile hero, string key)
+        {
+            if (key == "copy" && Grave == null)
+            {
+                FirstShirt = Copy.FindItemOnLayer(Layer.Shirt);
+                Row("before", Copy.Serial.Value, Copy.BodyValue, Copy.X, Copy.Y, hero.AccessLevel,
+                    FirstShirt == null ? 0 : FirstShirt.Serial.Value, hero.CanSee(Copy));
+                return false;
+            }
+            if (key == "clinic" && Updated && hero.Alive && Deaths == 0)
+            {
+                Phase = key;
+                hero.RawStr = 70;
+                hero.RawDex = hero.RawInt = 40;
+                hero.Skills[SkillName.Swords].Base = hero.Skills[SkillName.Anatomy].Base =
+                    hero.Skills[SkillName.Healing].Base = 90;
+                Reserve = new Gold(5000);
+                hero.BankBox.AddItem(Reserve);
+                Escrow = new Bag();
+                Inventory("funded", hero);
+                Fall(hero);
+                Attend(hero);
+                return true;
+            }
+            if (key == "hold" && hero.HasGump(typeof(ResurrectCostGump)) && Reserve != null && Reserve.Parent == hero.BankBox)
+            {
+                Escrow.AddItem(Reserve);
+                Inventory(key, hero);
+                return true;
+            }
+            if (key == "back" && Reserve != null && Reserve.Parent == Escrow)
+            {
+                hero.BankBox.AddItem(Reserve);
+                Inventory(key, hero);
+                return true;
+            }
+            if (key == "rival" && hero.Alive && Deaths == 1 && hero.InRange(Sites[0], 1))
+            {
+                Phase = key;
+                Doctor.Delete();
+                hero.RevealingAction();
+                hero.MoveToWorld(Sites[0], Map.Sosaria);
+                // Keep any earlier haul in the patient's own bank, away from the second death.
+                foreach (Item i in hero.Backpack.Items.ToArray())
+                    if (i != Stone)
+                        hero.BankBox.AddItem(i);
+                Fall(hero);
+                Inventory("rival", hero);
+                return true;
+            }
+            if (key == "share" && !hero.Alive && Deaths == 2 && Belonging.Parent == Current)
+            {
+                Mobile helper = Seats[1];
+                Need(hero.Party == null && helper.Party == null, "party ownership");
+                Party group = new Party(hero);
+                hero.Party = group;
+                group.Add(helper);
+                group[hero].CanLoot = false;
+                bool restricted = Current.IsCriminalAction(helper);
+                group[hero].CanLoot = true;
+                bool lawful = !Current.IsCriminalAction(helper) && Current.CanLoot(helper, Belonging);
+                Need(lawful && helper.InRange(Current, 1), "permitted take");
+                bool denied;
+                LRReason why;
+                helper.Lift(Belonging, 1, out denied, out why);
+                bool held = !denied && helper.Holding == Belonging && Current.AwaitingClaim && !Current.EmptyAndSettled;
+                bool moved = held && helper.Drop(helper.Backpack, new Point3D(66, 55, 0));
+                Row("take", Current.Serial.Value, Belonging.Serial.Value, restricted, lawful, denied, (int)why, held,
+                    moved, Current.EmptyAndSettled, Current.AwaitingClaim, helper.Criminal, ResurrectionTarget.Owns(hero, Current));
+                Inventory(key, hero);
+                return true;
+            }
+            if (key == "step" && !hero.Alive)
+            {
+                Attend(hero);
+                return true;
+            }
+            if (key == "status")
+                Inventory(key, hero);
+            return false;
+        }
+    }
+}

@@ -28,7 +28,7 @@ def program(lab,args,meta):
     record,exe,configuration = candidate_image.inputs(candidate_image.SPEECH)
     reference = check_candidate.evidence(432)
     if args.probe == "Voices" and args.label != "lw438":
-        import voice_offer
+        voice_offer = lab.speech_driver(args)
         need(args.world=="empty" and meta["dataTree"]==voice_offer.TREE and args.label==voice_offer.LABEL,
              "unregistered-visit")
     elif meta["dataTree"] == LOCAL_TREE:

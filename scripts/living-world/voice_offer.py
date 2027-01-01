@@ -25,10 +25,10 @@ def lock(lab):
                 lab.git("rev-parse","HEAD:Data")==TREE and not lab.git("status","--porcelain"), "Only this local visit")
 
 
-def prepare(lab,meta,env):
-    lab.require(meta["dataTree"]==TREE and meta["candidate"]==candidate_image.SPEECH.archive and
+def prepare(lab,meta,env,label=LABEL,tree=TREE):
+    lab.require(meta["dataTree"]==tree and meta["candidate"]==candidate_image.SPEECH.archive and
                 meta["exe"]==candidate_image.SHA and env["LW_LOCKED"]==env["LW_STERILE"]=="1" and
-                meta["args"]["label"]==LABEL and not meta["args"]["cold"] and
+                meta["args"]["label"]==label and not meta["args"]["cold"] and
                 not (lab.stage/"Saves").exists() and not (lab.stage/"ShardfolkState").exists() and
                 {k.upper() for k in env if k.upper().startswith(("SF_NAME_", "LW_SEAT_"))}=={"SF_NAME_PLAYER"} and
                 meta["viewer"]["access"]=="Player" and not meta["viewer"]["plugins"], "Isolated offer client")
