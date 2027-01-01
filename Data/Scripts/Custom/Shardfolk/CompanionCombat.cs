@@ -205,8 +205,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (m_PartyHits == null)
                 return false;
             DateTime now = DateTime.UtcNow;
-            foreach (PartyMemberInfo member in m_Group.Members)
+            // Present can dispatch Disconnected and remove seats during this check.
+            for (int i = 0, count = m_Group.Count; i < count && m_Group.Count == count; ++i)
             {
+                PartyMemberInfo member = m_Group[i];
                 Mobile player = member.Mobile;
                 if (!Present(player) || player.Hidden || player.Blessed || player.Map != foe.Map ||
                     !player.InRange(foe, 14) || !player.InLOS(foe) || !player.CanSee(foe))

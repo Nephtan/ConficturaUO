@@ -507,13 +507,15 @@ namespace Server.Custom.Confictura.Shardfolk
                 else
                     return false;
             }
-            // Party doubles are deliberately absent from the pet list.
+            // Only the leader guides party doubles. A guide check can synchronously
+            // disconnect the leader and withdraw companions from this very roster.
             Server.Engines.PartySystem.Party party = Server.Engines.PartySystem.Party.Get(owner);
-            if (party != null)
+            if (party != null && party.Leader == owner)
             {
-                foreach (Server.Engines.PartySystem.PartyMemberInfo member in party.Members)
+                int count = party.Count;
+                for (int i = 0; i < count && party.Count == count; ++i)
                 {
-                    CharacterClone other = member.Mobile as CharacterClone;
+                    CharacterClone other = party[i].Mobile as CharacterClone;
                     if (other == null)
                         continue;
                     if (other == body)
@@ -528,6 +530,8 @@ namespace Server.Custom.Confictura.Shardfolk
                             return false;
                     }
                 }
+                if (party.Count != count)
+                    return true; // Skip this step, including the native follow fallback.
             }
             if (!listed || (first == null && !body.IsOfflineDouble && !CompanionParty.NearbyResident(owner)))
                 return false;

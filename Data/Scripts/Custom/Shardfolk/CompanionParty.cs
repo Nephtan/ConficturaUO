@@ -498,9 +498,10 @@ namespace Server.Custom.Confictura.Shardfolk
             if (next == null || next.Door != null || RoadGraph.Distance(next.End, m_Owner.Location) != 2)
                 return;
 
-            foreach (PartyMemberInfo member in m_Group.Members)
+            // CanWalk checks the connection and may withdraw both seats.
+            for (int i = 0, count = m_Group.Count; i < count && m_Group.Count == count; ++i)
             {
-                ResidentMobile other = member.Mobile as ResidentMobile;
+                ResidentMobile other = m_Group[i].Mobile as ResidentMobile;
                 CompanionParty ahead;
                 if (other != null && other.Map == body.Map && other.Location == next.End &&
                     Seats.TryGetValue(other, out ahead) && ahead.m_Owner == m_Owner && ahead.m_Group == m_Group &&

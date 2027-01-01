@@ -228,9 +228,10 @@ namespace Server.Custom.Confictura.Shardfolk
                 !RoadGraph.PublicFloor(host.Map, host.Location))
                 return;
 
-            foreach (PartyMemberInfo member in party.Members)
+            // Checking presence can disconnect a member and withdraw companions.
+            for (int i = 0, count = party.Count; i < count && party.Count == count; ++i)
             {
-                Mobile other = member.Mobile;
+                Mobile other = party[i].Mobile;
                 if (other == traveler || !Present(host, other, party) ||
                     !ActorRoutine.Perceives(traveler, other, 10) || !ActorRoutine.Perceives(other, traveler, 10))
                     continue;
