@@ -7,19 +7,39 @@ from world_store import need
 
 COHORT = "05a2831cf7ec28dbe9efe7f412ec32e7d6b61733e43ff19f11b6172038e6cfa5"
 REGISTRY = "31fbdc36e708aeabf109e7143c5fd355f154cd8998bf9a490e0d14cec736b47d"
+LOCAL_TREE = "fed906e0383b17acfd8348f8711c13719a98da6e"
+LOCAL_REGISTRY = "8569626bd41b9879c5bd00b5d1a174fefa42339128ea5a367e41cadf68d59cbb"
+CHANGES = frozenset([
+    "Data/Scripts/Custom/Shardfolk/ResidentTravel.cs",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs",
+    "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CloneHire.cs",
+    "Data/Scripts/Custom/Shardfolk/CompanionLife.cs"
+])
+
+
+def registry(tree):
+    need(tree in (LOCAL_TREE, candidate_image.SPEECH.tree), "unknown-program")
+    return LOCAL_REGISTRY if tree == LOCAL_TREE else REGISTRY
 
 
 def program(lab,args,meta):
     """Select the exact uninstrumented x64 program already used with a connected visitor."""
     record,exe,configuration = candidate_image.inputs(candidate_image.SPEECH)
     reference = check_candidate.evidence(432)
+    if meta["dataTree"] == LOCAL_TREE:
+        changed = lab.git("diff", "--name-only", candidate_image.SPEECH.commit, "HEAD", "--", "Data").splitlines()
+        need(args.probe=="Onward" and args.world=="continuing" and set(changed)==CHANGES,
+             "unexpected-upgrade")
+    else:
+        need(meta["dataTree"]==candidate_image.SPEECH.tree,"unregistered-package")
     core = lab.stage/"Data/System/Source"
     files = {p.relative_to(core).as_posix():lab.sha(lab.safe(p)) for p in core.rglob("*")
              if p.is_file() and p.suffix in (".cs",".csproj",".ico",".config")
              and not {"bin","obj"}.intersection(p.relative_to(core).parts)}
     deps = {p.name:lab.sha(lab.safe(p)) for p in lab.stage.glob("*.dll")}
     need(args.arch=="x64" and args.cpu=="six" and not args.overlay and not args.other_reader
-         and not meta["edits"] and meta["dataTree"]==candidate_image.SPEECH.tree==record["data"]
+         and not meta["edits"] and candidate_image.SPEECH.tree==record["data"]
          and reference["dataTree"]==candidate_image.REVIEW.tree and record["predecessor"]==candidate_image.REVIEW.archive
          and files==reference["coreInputs"] and len(files)==123 and deps==reference["dependencies"]
          and len(deps)==4 and meta["hostProfile"]["selector"]=="native","candidate-inputs")
@@ -88,18 +108,22 @@ def install(lab,meta,env):
     people = span(source("SaveTown"),"        private static void Identities","        private static void Observe(")
     links = span(source("Crowd"),"        private static void Enumerate","        private static void VisitSites")
     links = links.replace("Local.ContainsKey(c)","Growth.Added(c)")
-    edit("LWOnward.cs",("        // INSERT EXISTING IDENTITY READERS",people+links))
+    visits = span(source("Crowd"),"        private static void VisitSites","        private static void Summarize")
+    visits = visits.replace("Local.ContainsKey(c)", "Growth.Added(c) || !EligibleSite(c)")
+    need(visits.count("!EligibleSite(c)")==1, "site-census")
+    edit("LWOnward.cs",("        // INSERT EXISTING IDENTITY READERS",people+links+visits))
 
     # Count opportunities in the existing visits only. No new AI, routes or changes to either position.
     edit("Custom/PvE/CloneOfflinePlayerCharacters/CloneOfflinePlayerCharacters.cs",
-        ("private static bool Permitted(Region region)", "internal static bool Permitted(Region region)"))
+        ("private static bool Permitted(Region region)", "internal static bool Permitted(Region region)"),
+        ("                keep.RestoreRaceBody();", "                LW.Onward.Before(keep);\n                keep.RestoreRaceBody();"))
     walk = "            return body.Move(direction);"
     arrival = "                    m_Action = Activity.Visiting;"
     pause = "            m_Action = Activity.Rest;"
     other = "            if (body.Body.IsHuman && !body.Mounted)\n                body.Animate(m_Action"
     edit("Custom/Shardfolk/CompanionLife.cs",
         ("            if (!local || !Day(body))", """            bool daylight = Day(body);
-            LW.Onward.Visit(body, local, daylight);
+            LW.Onward.Visit(body, local, daylight, home);
             if (!local || !daylight)"""),
         (walk, """            bool moved = body.Move(direction);
             if (moved)

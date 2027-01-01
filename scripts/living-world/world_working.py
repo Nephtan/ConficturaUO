@@ -87,14 +87,17 @@ def first(parent,config):
 
 
 def target(cut):
-    """Only the completed original boot hands off between these two program versions."""
+    """Keep the original transitions verifiable as the active world advances."""
     previous = onward.candidate_image.REVIEW.tree
     latest = onward.candidate_image.SPEECH.tree
     if cut["origin"] == "lw431":
         need(cut["source"] == previous and cut["number"] == 31,"unconfirmed-origin")
+        return latest
+    if cut["number"] == 32:
+        need(cut["origin"]=="lw437" and cut["source"]==latest, "unexpected-handoff")
     else:
-        need(cut["source"] == latest and cut["number"] > 31,"unexpected-world-version")
-    return latest
+        need(cut["number"]>32 and cut["source"]==onward.LOCAL_TREE, "unexpected-world-version")
+    return onward.LOCAL_TREE
 
 
 def release(parent,mark,origin,source):
@@ -143,7 +146,7 @@ def check_progress(parent,child):
     need(w.subset(before,"Saves")=={k:latest[k] for k in w.subset(before,"Saves")},"prior-flat")
 
 
-def inventory(stage):
+def program_files(stage):
     """Never accept unreviewed code, a linked payload or a second assembly on relaunch."""
     checked(stage,True)
     files = {}
@@ -159,6 +162,11 @@ def inventory(stage):
             files[key] = sha(observe(path))
         else:
             checked(path)
+    return files
+
+
+def inventory(stage):
+    files = program_files(stage)
     return dict(count=len(files),pin=sha(encode(files)))
 
 
@@ -196,7 +204,7 @@ def prepare(lab,args,meta,cut,arm):
         env.update(disabled)
         need(meta["settingsDriver"]==lab.sha(Path(settings.__file__)),"settings-reader")
     need(lab.git("rev-parse","HEAD:Data")==meta["dataTree"]==target(cut) and meta["exe"]==onward.candidate_image.SHA and
-         register.proof(lab)["inputs"]==onward.REGISTRY and meta["registryProof"]["inputs"]==onward.REGISTRY and
+         register.proof(lab)["inputs"]==onward.registry(meta["dataTree"])==meta["registryProof"]["inputs"] and
          meta["testPolicy"]==lab.TEST_POLICY and meta["port"]==lab.port and env["LW_LOCKED"]=="1" and
          env["LW_WRITER"]=="1" and meta["hostProfile"]["logical"]==meta["logical"] and
          meta["hostProfile"]["cores"]==json.loads(json.dumps(lab.topology())), "install-pins")

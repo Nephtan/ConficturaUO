@@ -8,6 +8,7 @@ using System.Text;
 using Server;
 using Server.Misc;
 using Server.Mobiles;
+using Server.Items;
 using Server.Network;
 using Server.Custom.Confictura.CloneOfflinePlayerCharacters;
 using Server.Custom.Confictura.Shardfolk;
@@ -146,7 +147,71 @@ namespace LW
             }
         }
 
-        internal static void Visit(CharacterClone body, bool local, bool day)
+        private static readonly Dictionary<CharacterClone, int> Earlier = new Dictionary<CharacterClone, int>();
+        private static readonly List<Sector> Centers = new List<Sector>();
+
+        internal static void Before(CharacterClone body)
+        {
+            Earlier.Add(body, body.BodyValue);
+        }
+
+        private static bool EligibleSite(CharacterClone body)
+        {
+            int f = Sites[body].Flags;
+            return (f & SameArea) == SameArea && (f & (BeyondXY | BeyondZ)) != 0;
+        }
+
+        // Britain plus up to fifteen already occupied areas as in Crowd. No scripted AI turns.
+        private static void ObserveAreas()
+        {
+            VisitSites();
+            foreach (Sector s in Centers)
+                s.Owner.ActivateSectors(s.X, s.Y);
+        }
+
+        private static void Appearance(string cut)
+        {
+            int[,] counts = new int[2, 9];
+            foreach (CharacterClone body in Doubles)
+            {
+                int k = Growth.Added(body) ? 1 : 0;
+                ++counts[k, 0];
+                if (body.Map.GetSector(body).Active)
+                    ++counts[k, 1];
+                int prior;
+                if (!Earlier.TryGetValue(body, out prior))
+                    continue;
+                ++counts[k, 2];
+                Mobile original = body.Original;
+                if (original.Map == Map.Internal)
+                    ++counts[k, 3];
+                if (original.RaceID <= 0)
+                    continue;
+                ++counts[k, 4];
+                BaseRace skin = original.FindItemOnLayer(Layer.Special) as BaseRace;
+                int form = skin == null ? original.RaceID : skin.SpeciesID;
+                if (BaseRace.GetID(form) == 0 || body.Fallen || body.IsBodyMod)
+                    continue;
+                ++counts[k, 5];
+                if (prior == form)
+                    ++counts[k, 6];
+                if (body.BodyValue == form)
+                    ++counts[k, 7];
+                if (skin != null && skin.SpeciesID != original.RaceID)
+                    ++counts[k, 8];
+            }
+            StringBuilder data = new StringBuilder();
+            for (int k = 0; k < 2; ++k)
+            {
+                data.Append(cut).Append('\t').Append(k).Append('\t').Append(Centers.Count);
+                for (int j = 0; j < counts.GetLength(1); ++j)
+                    data.Append('\t').Append(counts[k, j]);
+                data.AppendLine();
+            }
+            File.AppendAllText("_lw/forms.tsv", data.ToString());
+        }
+
+        internal static void Visit(CharacterClone body, bool local, bool day, Point3D home)
         {
             Site site;
             if (!Sites.TryGetValue(body, out site))
@@ -160,11 +225,9 @@ namespace LW
             if (local && day)
                 ++c[3];
 
-            // Strict counterfactual only. The native visit still gets the original location and local flag.
-            if (!local && (site.Flags & SameArea) == SameArea && (site.Flags & (BeyondXY | BeyondZ)) != 0 &&
-                body.Map == site.Facet && body.Region == site.District && body.Location == site.Point &&
-                body.Original.LogoutMap == body.Map && Region.Find(body.Original.LogoutLocation, body.Map) == body.Region &&
-                RoadGraph.PublicFloor(body.Map, body.Original.LogoutLocation) && PublicSpot(body))
+            // Count actual use of the alternative near the unchanged opening point.
+            if (local && home != body.Original.LogoutLocation && home == site.Point &&
+                site.Facet == body.Map && site.District == body.Region)
             {
                 ++c[4];
                 if (day)
@@ -219,6 +282,7 @@ namespace LW
                 if (cut == "started")
                 {
                     Locations();
+                    ObserveAreas();
                     File.WriteAllText("_lw/opening.tsv", SaveBills.ReadBills);
                 }
                 else
@@ -226,6 +290,7 @@ namespace LW
                     Summary();
                     Export();
                 }
+                Appearance(cut);
             }
             else
             {

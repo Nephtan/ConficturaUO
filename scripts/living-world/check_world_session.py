@@ -55,8 +55,8 @@ COLUMNS = ("turn", "local", "light", "localLight", "fixed", "fixedLight",
            "moved", "visited", "rest", "study", "drill")
 
 
-def locality(rows):
-    """Total and distinct service by *opening* class. A fixed spot is only a counterfactual."""
+def locality(rows, onward=False):
+    """At G31 fixed was hypothetical. Starting with G32 it counts actual restored-site choices."""
     need(type(rows)==list and 1<=len(rows)<=512,"missing-locality")
     result = {}
     last = -1
@@ -78,8 +78,11 @@ def locality(rows):
         need(sum(totals[6:])==totals[0] and sum(totals[6:8])<=totals[3] and
              max(people[6:])<=people[0]<=sum(people[6:]) and
              totals[3]>=max(0,totals[1]+totals[2]-totals[0]) and
-             totals[1]+totals[4]<=totals[0] and totals[3]+totals[5]<=totals[2] and
-             totals[1]-totals[3]+totals[4]-totals[5]<=totals[0]-totals[2],"partition")
+             (onward or (totals[1]+totals[4]<=totals[0] and totals[3]+totals[5]<=totals[2] and
+             totals[1]-totals[3]+totals[4]-totals[5]<=totals[0]-totals[2])),"partition")
+        if onward:
+            need(all(v[4]<=v[1] and v[5]<=v[3] for v in (totals,people)) and
+                 totals[4]-totals[5]<=totals[1]-totals[3], "saved-site-action")
         group = result.setdefault("extra" if key&256 else "baseline",
                                   dict(loaded=0, ready=0, sameFacet=0, distant=0, across=0, heightOnly=0,
                                        sameRegion=0, safeSpot=0, originalPublic=0, withoutHome=0))
@@ -150,7 +153,7 @@ def verify_visit(label,digest):
     data = json.loads(raw)
     need(data["success"] and data["args"]["label"]==label and data["args"]["probe"]=="Onward" and
          data["rotation"]==[5,1] and data["exe"]==live.onward.candidate_image.SHA and
-         data["registryProof"]["inputs"]==live.onward.REGISTRY,"origin")
+         data["registryProof"]["inputs"]==live.onward.registry(data["dataTree"]),"origin")
 
     with w.exclusive():
         latest = w.current()
@@ -178,10 +181,32 @@ def verify_visit(label,digest):
         need(live.rows(folder,"turns")==data["turns"],"turn-record")
         print("Turn elapsed ms, p50, p95, max and total", json.dumps(turn_costs(data["turns"])))
         print(n,"through",child["number"],"checked",len(child["files"]),"files, ledger and cohorts")
-    print(json.dumps(locality(data["locality"]),sort_keys=True))
+        if n>=32:
+            need(live.rows(folder,"forms")==data["forms"],"form-tally")
+            print("Retained links and race counts",data["forms"])
+    print(json.dumps(locality(data["locality"],n>=32),sort_keys=True))
+
+
+def upgrade_controls():
+    import world_patch
+    before = {p:"old" for p in world_patch.PATHS|{"Saves/native","core.dll"}}
+    after = {p:("new" if p in world_patch.PATHS else before[p]) for p in before}
+    need(len(world_patch.changes(before,after))==7,"upgrade-scope")
+    bad = 0
+    for key in before:
+        altered = dict(after)
+        altered[key] = before[key] if key in world_patch.PATHS else "extra"
+        bad += reject(world_patch.changes,before,altered)
+    distant = [221,871]+[1,1]*7+[0,0]*4
+    extra = [256,633]+[0]*22
+    need(locality([distant,extra],True)["baseline"]["moved"]==[1,1],"local-move")
+    bad += reject(locality,[distant,extra])
+    bad += reject(locality,[[205]+distant[1:],extra],True)
+    print("Program and locality controls",bad,"rejected")
 
 
 def controls():
+    upgrade_controls()
     from lab import shutdown_marks
     tail = b"Exiting...time\tevent=disabled\tgroup=-\tmobile=-\tdetail=server shutdown\r\n[date]: done\r\n"
     good = dict(exiting=1,shutdown=1,done=True)
@@ -215,7 +240,7 @@ def controls():
     cases += reject(work.seed_plan,dict(test,origin="other"),stock,config)
     cases += reject(work.seed_plan,test,dict(stock,unknown="x"),config)
     follow = dict(test,origin="lw437",number=32,source=SPEECH.tree)
-    need(work.target(test)==work.target(follow)==SPEECH.tree,"approved-programs")
+    need(work.target(test)==SPEECH.tree and work.target(follow)==live.onward.LOCAL_TREE,"approved-programs")
     for wrong in [dict(test,source=SPEECH.tree),dict(test,number=30),dict(test,origin="other"),
                   dict(follow,source=REVIEW.tree),dict(follow,origin="lw431"),dict(follow,number=31)]:
         cases += reject(work.target,wrong)

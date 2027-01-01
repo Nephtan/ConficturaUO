@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 import check_save_town as town
 import check_world_store
 import onward
+import world_patch
 import save_bills
 import world_store as w
 import world_working as work
@@ -153,6 +154,7 @@ def accept(lab,meta,cut,arm):
     work.same(work.SHARD,child)
     # The persisted pair is independent of the timing observations.
     meta["turns"] = rows(folder,"turns")
+    meta["forms"] = rows(folder,"forms")
     return child
 
 
@@ -160,7 +162,7 @@ def run(lab,args):
     """One ordinary forward session. A failed launch leaves the working tree intact."""
     import check_lab_listener
     need(__debug__ and re.fullmatch(r"lw[0-9]{3,5}",args.label) and sys.argv[1:]==command(args.label)
-         and lab.git("rev-parse","HEAD:Data")==onward.candidate_image.SPEECH.tree and
+         and lab.git("rev-parse","HEAD:Data")==onward.LOCAL_TREE and
          not lab.git("status","--porcelain"),"onward-arguments")
     lab.preflight()
     result = lab.scratch/(args.label+".json")
@@ -178,11 +180,13 @@ def run(lab,args):
         meta = dict(args=vars(args),helperPins=lab.pins,runner=lab.sha(Path(lab.__file__)),start=lab.utc(),
                     boots=[],success=False,otherMiB=round(other/lab.MiB,1))
         meta["prior"] = w.describe(cut)
-        drivers = ("world_session.py","world_store.py","world_working.py","onward.py","check_world_store.py","candidate_image.py")
+        drivers = ("world_session.py","world_store.py","world_working.py","world_patch.py","onward.py","check_world_store.py","candidate_image.py")
         meta["continuation"] = {k:lab.sha(lab.here/k) for k in drivers}
         original = lab.stage
         try:
             meta["listenerPreflight"] = check_lab_listener.check(lab)
+            if cut["number"]==32:
+                meta["upgrade"] = world_patch.install(lab,args,cut,other)
             lab.stage = work.SHARD
             env = work.prepare(lab,args,meta,cut,arm)
             meta["capacity"] = reserve(lab,other)
