@@ -206,3 +206,162 @@ def seal(lab, meta, event):
                 and len(event["hearing"]["players"]) == 2 and "failure" not in event["hearing"],
                 "Incomplete service visit")
     print("Service rows", len(event["voices"]), flush=True)
+
+
+RUN = "da3a758f840eab72ba0d4678488885101b0938a4"
+RAW = "9841a26e1fad73eb1790aae41cabe12ec785f8e0d3795de0ce2b5b6a4c25a7a5"
+
+
+def bindings(data):
+    import check_machine
+    import subprocess
+    assert (data["success"] and not data["edits"] and data["source"] == data["head"] == RUN
+            and data["dataTree"] == TREE and data["candidate"] == candidate_image.ROSTER.archive
+            and data["exe"] == candidate_image.SHA and data["registryProof"]["inputs"] == REGISTRY
+            and data["args"]["label"] == LABEL and data["args"]["world"] == "empty"
+            and data["args"]["probe"] == "Voices" and check_machine.check(data))
+    def source(file):
+        return subprocess.check_output(["git", "show", RUN + ":" + file], cwd=RECEIPT.parents[3])
+
+    assert set(data["voiceInputs"]) == set(INPUTS)
+    for name, digest in data["voiceInputs"].items():
+        blob = source("scripts/living-world/" + name)
+        assert digest in (sha256(blob).hexdigest(), sha256(blob.replace(b"\n", b"\r\n")).hexdigest())
+    path = "Custom/Shardfolk/DialogueProvider.cs"
+    before = source("Data/Scripts/"+path).replace(b"\n", b"\r\n")
+    assert data["voiceHooks"] == {path:[sha256(b).hexdigest() for b in (before, adapter(before))]}
+    assert data["voiceInputs"]["QuietService.cs.txt"] == data["probes"]["Voices"]
+
+
+def summary(boot):
+    rows = [r.split("\t") for r in boot["voices"]]
+    h = boot["hearing"]
+    hz = h["hz"]
+    assert (boot["shutdownMarks"] == dict(exiting=1, shutdown=1, done=True)
+            and boot["client"]["exit"] == 0 and boot["client"]["established"] and "failure" not in h
+            and not boot["save"] and boot["rows"][-1]["clients"] == 0
+            and all(r["accounts"] == 4 and r["bodies"] == 2 and r["healthy"] == "True"
+                    and r["saves"] == 0 for r in boot["rows"]))
+    ticks = [int(r[1]) for r in rows]
+    assert ticks == sorted(ticks)
+
+    def many(key):
+        return [r for r in rows if r[0] == key]
+
+    def fields(key):
+        return [" ".join(r[2:]) for r in many(key)]
+
+    cast, = many("cast")
+    assert len(set(cast[2:9])) == 7 and hz == int(cast[9]) and cast[10] == "21"
+    assert not many("fail") and fields("ready") == ["7 7 7"]
+    assert [r[2:5] for r in many("in")] == [["1","Player","False"],["2","Player","False"],["0","Owner","False"]]
+    assert fields("out") == ["2 Player Player","0 Owner Owner","1 Player Player"]
+    assert fields("switch") == ["1 Player Owner Owner True True True False", "2 Owner Owner Player True True True False"]
+    assert fields("cmd") == [
+        "0 Owner botwatch True 0 True 2", "0 Owner botwatch True 0 False 2",
+        "0 Owner botstats True 0 False 2", "0 Owner botllm True 0 False 2",
+        "2 Player folktalk True 0 False 2", "1 Player folktalk True 0 False 2",
+        "0 Player folktalk True 0 False 2", "0 Player folktalk True 0 False 2",
+        "0 Owner botllm True 0 False 2", "0 Owner botllm False 1 False 2",
+        "0 Owner botstats False 1 False 2", "0 Owner botlist False 1 False 2"]
+    assert fields("frame") == ["1 True Joy", "2 True Sound", "3 True Taste", "4 True Season"]
+    assert fields("late") == ["True True False False"]
+    assert [r[2] for r in many("result")] == [
+        "topic","discarded","topic","unavailable","backoff","topic","ok","topic","limit"]
+    assert [r[2:5] for r in many("ask") if r[5] == "True"] == [
+        ["2","0","Joy"],["1","0","Sound"],["1","0","Rest"],["0","0","Taste"],["0","0","Season"]]
+    assert all(r[6:] == ["Player","True","False"] for r in many("ask"))
+    answers = many("answer")
+    assert [r[2:7] for r in answers] == [
+        ["1","1",cast[5],"Resident/Sound","3"], ["2","1",cast[6],"Resident/Rest","3"],
+        ["3","0",cast[5],"Resident/Taste","3"], ["4","0",cast[6],"Resident/Season","3"]]
+    assert all(r[8] == "Player" for r in answers)
+    events = [r[0] if r[0] != "result" else r[2] for r in rows
+              if r[0] in ("frame","out","late","resume","result","answer")]
+    assert events == ("topic frame discarded out late topic frame unavailable answer backoff answer "
+                      "resume topic frame ok answer topic frame limit answer out out").split()
+
+    # One actual delivery per accepted question. Any late, duplicated or reordered line fails.
+    spoken = ["I like hearing rain on the roof when I'm warm inside.",
+              "Give me a quiet corner and a good story and I'm happy.",
+              "I like hot bread after a morning of work.",
+              "Autumn. I like the smell of fallen leaves."]
+    assert len(h["heard"]) == len(spoken)
+    for i,(packet, line) in enumerate(zip(h["heard"],spoken)):
+        assert packet[1:] == [1, 3+i%2, 0xAE, 0, sha256(line.encode()).hexdigest()]
+        assert int(answers[i][1]) <= packet[0] < int((answers+[many("out")[1]])[i+1][1])
+
+    steps = h["steps"]
+    assert int(many("frame")[0][1]) <= steps["close"] <= int(many("late")[0][1]) < steps["secondOn"]
+    assert [p["seat"] for p in h["players"]] == [1,2]
+    moves = [r for r in h["players"][0]["replies"] if r[0] == "move"]
+    assert [r[-1] for r in moves] == [1,2,1,2]
+    assert all(steps["failure"] <= due <= sent <= returned < steps["third"]
+               for _,due,sent,returned,_ in moves)
+
+    cuts, trades, states = map(many, ("cut","trade","state"))
+    assert len(cuts) == len(trades) == len(states) and cuts[-1][2] == "end"
+    index, = [i for i,c in enumerate(cuts) if c[2] == "checkout"]
+    sale = trades[index]
+    assert cuts[index][3:9] == ["7","4","Player","False","False","2"]
+    assert sale[9] == "True" and sale[-1] == "Player" and int(sale[8]) > 0 and int(sale[8]) != int(cast[8])
+    resume, = many("resume")
+    assert 0 < int(sale[10]) == int(resume[2]) < int(answers[1][7]) < int(answers[0][7]) == 60
+    assert answers[2][7] == "0" and answers[3][7] == "60"
+    assert int(answers[1][1]) < int(sale[1]) < int(resume[1]) and resume[3] == "True"
+    assert states[index][3:9] == ["2","2","0","True","True","2/0/2/1/backoff/False"]
+    revisions = []
+    for i,(cut,trade,state) in enumerate(zip(cuts,trades,states)):
+        assert cut[2] == trade[2] == state[2] and cut[9:] == ["True"]*3
+        assert trade[3:10] == (["21","4","100","7","0","0","False"] if i < index else
+                                ["21","3","79","7","1",sale[8],"True"])
+        assert trade[-1] == cut[5]
+        rev = state[5:7]
+        if not revisions or revisions[-1] != rev:
+            revisions.append(rev)
+        if rev[0] != "0":
+            assert state[3:5] == ["4","4"] and state[7:9] == ["True","4/1/3/1/limit/False"]
+    assert revisions == [["0","True"],["1","False"],["2","True"],["3","False"]]
+    return dict(cuts=len(cuts), moves=2, delivered=len(answers), leftAtCheckout=int(resume[2]),
+                stepsMs=round((moves[-1][3]-moves[0][1])*1000/hz, 2),
+                disconnectMs=round((int(many("late")[0][1])-steps["close"])*1000/hz,3))
+
+def controls(boot):
+    from copy import deepcopy
+    tests = {
+        "duplicate": lambda b: b["hearing"]["heard"].append(b["hearing"]["heard"][0]),
+        "stale": lambda b: b["hearing"]["heard"][2].__setitem__(-1,
+                            sha256(b"I like the sound of the old hammer.").hexdigest()),
+        "refused": lambda b: next(r for r in b["hearing"]["players"][0]["replies"]
+                                   if r[0]=="move" and r[-1]==2).__setitem__(-1,0)}
+    for name, key, index, value in (("details","frame",3,"False"), ("pending","late",4,"True"),
+                                    ("double charge","state",8,"5/1/3/1/limit/False"),
+                                    ("shelf","trade",4,"4"), ("purse","trade",5,"78"),
+                                    ("custody","trade",9,"False"), ("enabled","state",6,"True"),
+                                    ("privilege","switch",3,"Administrator")):
+        def change(b,k=key,i=index,s=value):
+            j = max(j for j,r in enumerate(b["voices"]) if r.startswith(k+"\t"))
+            fields = b["voices"][j].split("\t")
+            fields[i] = s
+            b["voices"][j] = "\t".join(fields)
+        tests[name] = change
+    for name, change in tests.items():
+        changed = deepcopy(boot)
+        change(changed)
+        try:
+            summary(changed)
+        except AssertionError:
+            continue
+        raise AssertionError(name)
+    return len(tests)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--closed"] or not __debug__:
+        raise SystemExit("Use --closed with assertions")
+    raw = gzip.decompress(RECEIPT.read_bytes())
+    assert sha256(raw).hexdigest() == RAW
+    data = json.loads(raw)
+    bindings(data)
+    one, = data["boots"]
+    print(summary(one), "rejected", controls(one))

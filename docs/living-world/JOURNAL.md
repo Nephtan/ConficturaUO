@@ -3216,3 +3216,7 @@ After a mounted double joined, original selection canceled the pending reply and
 ## 2027-01-01 07:11 UTC · M4-224 · A former citizen paid the same city once
 
 [Old Mill](M4.md#m4-224--the-town-collected-once-after-the-mayor-changed) retained the three-week terms, ballot, bill and eligible officers across restart. The old mayor's open market panel lost authority. Nola paid 37g from 43g at the first bank turn after removal. The second collected nothing. Three boots and both client visits finished. Preserve the failed original final comparison of map-dependent access and its separate four-versus-five bank field error. The pinned offline reader checks all five flags and the saved terms separately.
+
+## 2027-01-01 07:29 UTC · M4-225 · A late reply, an outage and a 21g sale
+
+On the M4-220 package Orin bought a hammer during the retry delay. Hettie took two steps and heard four ordered answers. The discarded result never arrived. One synthetic recovery answer, three local replies, command and Admin switches, holder restored. Worker replaced, no external use. Keep earlier E11 usage and combat scope separate.

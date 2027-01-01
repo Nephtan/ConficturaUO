@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T07:11:25Z",
-  "resume": "Preserve G35 or newer. Use M4-220 for the remaining roster interactions, dangerous road, event pressure, failure handling and operator closure. Bind the current paths to the checklist with QA and keep independent humans and provider scope separate.",
+  "updated": "2027-01-01T07:29:11Z",
+  "resume": "Keep G35 or its newest verified successor. Bind the party changes to ordinary arrival, room and contested combat on the selected package. Reconcile prior pressure and road observations, current operator and release obligations. Provider remains off. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -920,7 +920,8 @@
         "M4-189",
         "M4-192",
         "M4-211",
-        "M4-213"
+        "M4-213",
+        "M4-225"
       ]
     },
     {
@@ -1029,7 +1030,8 @@
         "M4-221",
         "M4-222",
         "M4-223",
-        "M4-224"
+        "M4-224",
+        "M4-225"
       ]
     },
     {
@@ -2812,7 +2814,8 @@
         "M4-189",
         "M4-192",
         "M4-211",
-        "M4-213"
+        "M4-213",
+        "M4-225"
       ]
     },
     "normalClassicUO": {
@@ -2904,7 +2907,8 @@
         "M4-221",
         "M4-222",
         "M4-223",
-        "M4-224"
+        "M4-224",
+        "M4-225"
       ]
     },
     "regressionSuites": {
@@ -2995,7 +2999,8 @@
         "M4-221",
         "M4-222",
         "M4-223",
-        "M4-224"
+        "M4-224",
+        "M4-225"
       ]
     },
     "scaleAndSoak": {
@@ -3665,7 +3670,8 @@
         "M4-220",
         "M4-221",
         "M4-223",
-        "M4-224"
+        "M4-224",
+        "M4-225"
       ]
     },
     "sourceFreeze": {
@@ -16908,6 +16914,16 @@
       ],
       "revision": "e75f1b3aa786d49c7d56bce9c35714784c4c9a08",
       "raw": "0580d5331bfc674abd9ff5f9a9840cac5326562a6e8b74a604abd5393ac220b6",
+      "release": false
+    },
+    "M4-225": {
+      "utc": "2027-01-01T07:29:11Z",
+      "summary": "A late reply, an outage and a 21g sale",
+      "receipts": [
+        "lw465.json.gz"
+      ],
+      "revision": "da3a758f",
+      "raw": "9841a26e1fad73eb1790aae41cabe12ec785f8e0d3795de0ce2b5b6a4c25a7a5",
       "release": false
     }
   }
