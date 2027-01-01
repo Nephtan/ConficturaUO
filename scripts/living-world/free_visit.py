@@ -18,16 +18,18 @@ import time
 from zipfile import ZipFile
 
 import candidate_image
+import free_component
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw477"
-TREE = candidate_image.ROSTER.tree
-REGISTRY = "04dac4bec8a87d44b9e25661117f5607c8cc16897c7b2e73551fb0c9a8846e71"
+LABEL = "lw478"
+TREE = candidate_image.GUIDED.tree
+REGISTRY = "65f3741d987a10a8cc1a348c84e4c09505424b465704c65443ee24221fbf13ac"
 ARGS = [LABEL] + voice.ARGS[1:]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "free_visit.py",
-          "QuietService.cs.txt", "FreeVoice.cs.txt", "FreeLogin.ps1", "peer_visit.py", "viewer.py")
+          "QuietService.cs.txt", "FreeVoice.cs.txt", "FreeLogin.ps1", "peer_visit.py", "viewer.py",
+          "free_component.py", "word_choices.py.txt", "candidate_image.py")
 MODEL = "@cf/google/gemma-4-26b-a4b-it"
 RATES = [9091, 27273]
 PYTHON = Path(r"C:\Python313\python.exe")
@@ -57,8 +59,8 @@ def dependencies(lab):
 
 
 def provider_seal(lab):
-    # Prove only the common external adapter against the prior seal. The game,
-    # permissions, speech and listener are independently bound to the M4-220 inputs.
+    # The old archive supplies the unchanged service dependencies, never the
+    # current script. Bind both the revised bridge and its companion to M4-242.
     seal = lab.research/PREVIOUS
     lab.require(seal.resolve() == seal and lab.sha(seal) == PREVIOUS_SHA, "Provider archive reference drift")
     record = json.loads(seal.read_bytes())
@@ -71,8 +73,18 @@ def provider_seal(lab):
         for name, digest in {**files, "Lab/dialogue_free.py":EXTERNAL["Lab/dialogue_free.py"]}.items():
             lab.require(sha256(package.read(name)).hexdigest() == digest, "Different provider payload")
         path = lab.SCRIPT+"Custom/Shardfolk/DialogueProvider.cs"
-        lab.require(package.read("TestShard/"+path).replace(b"\r\n",b"\n") ==
-                    lab.safe(lab.stage/path).read_bytes().replace(b"\r\n",b"\n"), "Changed provider bridge")
+        old = package.read("TestShard/"+path).replace(b"\r\n", b"\n")
+    chosen = candidate_image.GUIDED
+    proof, _, _ = candidate_image.inputs(chosen)
+    lab.require(path == candidate_image.GUIDED_PATH and proof["updatedScripts"] == [path] and
+                proof["predecessor"] == candidate_image.ROSTER.archive and
+                proof["freeWorker"] == free_component.WORKER == sha256(free_component.build(lab.research)).hexdigest(),
+                "Supplemental worker or candidate changed")
+    with ZipFile(chosen.local) as package:
+        current = package.read(path).replace(b"\r\n", b"\n")
+    lab.require(sha256(old).hexdigest()=="0184a196d77ab7071b10c423144e4c860e3ea4953836a637210f0fcb876a1a56" and
+                sha256(current).hexdigest()=="e1aa5619ee21ea862a443e0a460ac78f403ce57d46b0a53e62e7fbf2c5615cc5" and
+                current == lab.safe(lab.stage/path).read_bytes().replace(b"\r\n",b"\n"), "Changed provider bridge")
     return record
 
 
@@ -113,8 +125,8 @@ def slot(lab):
         file = Path(sys.modules[name].__file__).resolve()
         lab.require(file.relative_to(lab.research).as_posix() in EXTERNAL, "Unexpected helper path")
     dialogue_free.check_form(form, time.time)
-    earlier = gzip.decompress(RECEIPT.with_name("lw476.json.gz").read_bytes())
-    lab.require(sha256(earlier).hexdigest() == "43f36fdcfc0d8e75ca6dbc62040e3a6b429a20344337e3fe0ff6fbf94f53b612",
+    earlier = gzip.decompress(RECEIPT.with_name("lw477.json.gz").read_bytes())
+    lab.require(sha256(earlier).hexdigest() == "22699b6cad8bcb8324c3ae14ae9ed6cf671296bce85634e242918bf84f5f7ef2",
                 "Prior fallback receipt changed")
     previous = json.loads(earlier)["boots"][0]
     if form["day"] == previous["meterDay"]:
@@ -122,7 +134,7 @@ def slot(lab):
             lab.require(reading(allowance.Meter(allowance.LIVE)) == previous["after"], "Prior usage changed")
     lab.require(allowance.CEILING == 8000 and allowance.RESERVE == 12 and
                 allowance.LIMIT == 100 and allowance.utc(time.time() + 900) == form["day"], "Daily reset")
-    with server.shard_lock():
+    with server.shard_lock(), free_component.stage(lab.research, server.safe):
         folder = server.slot(LABEL)
         lab.require(folder == lab.research/"Runs"/LABEL and not folder.exists(), "Fresh slot only")
         storage.allocate(folder, "stage", 1600*lab.MiB)
@@ -164,7 +176,7 @@ def fixture(here):
 
 def prepare(lab, meta, env):
     dependencies(lab)
-    lab.require(meta["dataTree"] == TREE and meta["candidate"] == candidate_image.ROSTER.archive
+    lab.require(meta["dataTree"] == TREE and meta["candidate"] == candidate_image.GUIDED.archive
                 and meta["exe"] == candidate_image.SHA and env["LW_LOCKED"] == env["LW_STERILE"] == "1"
                 and meta["args"]["label"] == LABEL and not meta["args"]["cold"] and not meta["edits"]
                 and not any((lab.stage/p).exists() for p in ("Saves", "ShardfolkState", "_lab"))
@@ -186,6 +198,7 @@ def prepare(lab, meta, env):
                     "Unexpected dialogue hook")
         meta.setdefault("unchangedDialogue", {})[file] = lab.sha(staged)
     meta["providerSeal"] = provider_seal(lab)["candidate"]
+    meta["freeWorker"] = free_component.WORKER
 
 
 def compile_only(lab, meta, env, details):
@@ -212,7 +225,7 @@ def arm(lab, meta, env):
     lock(lab)
     form = review_form(lab)
     lab.require(lab.stage == server.slot(LABEL) and meta["registryProof"]["inputs"] == REGISTRY
-                and candidate_image.ROSTER.archive == meta["candidate"] and meta["dataTree"] == TREE
+                and candidate_image.GUIDED.archive == meta["candidate"] and meta["dataTree"] == TREE
                 and meta["exe"] == candidate_image.SHA and meta["head"] == lab.git("rev-parse", "HEAD")
                 and meta["voiceInputs"] == {f:lab.sha(lab.here/f) for f in INPUTS} and
                 not any((lab.stage/n).exists() for n in ("_lab", "Saves", "ShardfolkState")),
@@ -231,7 +244,9 @@ def arm(lab, meta, env):
                 server.fixture_settings(LABEL, "server") == records, "Synthetic fixture protection failed")
     dependencies(lab)
     record = provider_seal(lab)
-    lab.require(record["candidate"] == meta["providerSeal"], "Provider seal changed")
+    lab.require(record["candidate"] == meta["providerSeal"] and
+                lab.sha(free_component.verify(lab.research,server.safe)) == meta["freeWorker"] == free_component.WORKER,
+                "Provider seal changed")
     approval = dialogue_free.confirm(record, form, EXTERNAL)
     with allowance.exclusive(allowance.LIVE):
         meter = allowance.Meter(allowance.LIVE)
@@ -287,8 +302,9 @@ def summary(data):
     if not __debug__:
         raise RuntimeError("Enable assertions")
     assert not data["edits"] and data["head"] == data["source"] and data["providerSeal"] == PROVIDER_SOURCE
+    assert data["freeWorker"] == free_component.WORKER
     assert data["args"]["label"] == LABEL and data["args"]["world"] == "empty"
-    assert data["dataTree"] == TREE and data["candidate"] == candidate_image.ROSTER.archive
+    assert data["dataTree"] == TREE and data["candidate"] == candidate_image.GUIDED.archive
     assert data["exe"] == candidate_image.SHA and data["registryProof"]["inputs"] == REGISTRY
     boot, = data["boots"]
     settings, after = data["provider"], boot["after"]

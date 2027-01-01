@@ -47,6 +47,25 @@ ROSTER = Build("02fa15b47139611cee7b8307c40b00960ac4f925",
 ROSTER_PATHS = {"Data/Scripts/Custom/Shardfolk/"+name+".cs" for name in
                 ("CompanionFormation","CompanionParty","CompanionCombat","Acquaintance","CompanionStance")}
 
+GUIDED = Build("d369748630fc65a3006fe3bda5d52aa14bc304a0",
+               "7412ece4039017f70e2c70c456f16ce851addcca",
+               "1cd7421bcf41e7824b2006678888780b939ff34f94079085d1178a0b2690717c",
+               lab.scratch/"candidate-7412ece4-x64.zip",
+               source.ROOT/"docs/living-world/evidence/m4-242-x64.json")
+GUIDED_PATH = "Data/Scripts/Custom/Shardfolk/DialogueProvider.cs"
+
+
+def guided_source(selected, registry):
+    import check_hearing
+    assert digest(registry) == "356bf1fce95c82967e80dd63d2f7fa80d25cb85ada37fe21f8c1f383b5d817fc"
+    prior, prior_uses = source.catalogue(source.git("show", ROSTER.commit+":"+source.CSV))
+    now, uses = source.catalogue(registry)
+    assert prior.keys() == now.keys() and {k for k in now if prior[k]!=now[k]} == {GUIDED_PATH}
+    assert prior_uses == uses
+    check_hearing.privacy(selected)
+    source.analyze(selected, registry, replaced=131, retired_timer=True)
+    return source.compare(selected)
+
 
 def roster_source(selected, registry):
     import check_hearing
@@ -113,12 +132,15 @@ def regular(path):
 def changes(build):
     git = source.git
     # The base supplies all unchanged files, including map data, assembly references and libraries.
-    assert build in (REVIEW,SPEECH,RECOVERY,ROSTER)
+    assert build in (REVIEW,SPEECH,RECOVERY,ROSTER,GUIDED)
     assert git("rev-parse",build.commit+":Data").decode().strip()==build.tree
     fixed = ["Data", "Spawns", "Info", "*.dll", PROGRAM, CONFIG, source.CSV]
     if build == SPEECH:
         import check_hearing
         assert check_hearing.delta(build.commit)==build.tree
+    elif build == GUIDED:
+        assert not git("diff","--name-only",build.commit,"HEAD","--",*fixed)
+        assert set(git("diff","--name-only",ROSTER.commit,build.commit,"--",*fixed).decode().splitlines())=={GUIDED_PATH,source.CSV}
     elif build == ROSTER:
         assert not git("diff","--name-only",build.commit,"HEAD","--",*fixed)
         assert set(git("diff","--name-only",RECOVERY.commit,build.commit,"--",*fixed).decode().splitlines())==ROSTER_PATHS|{source.CSV}
@@ -127,9 +149,9 @@ def changes(build):
         assert not git("diff","--name-only",SPEECH.commit,build.commit,"--",PROGRAM)
     assert not git("status","--porcelain","--untracked-files=all","--",*fixed)
     paths = git("diff","-z","--no-renames","--name-status",BASE,build.commit,"--",*fixed[:-3],CONFIG).decode().split("\0")
-    assert paths.pop()=="" and len(paths)==2*(608 if build in (RECOVERY,ROSTER) else 602)
+    assert paths.pop()=="" and len(paths)==2*(608 if build in (RECOVERY,ROSTER,GUIDED) else 602)
     changes = dict(zip(paths[1::2],paths[::2],strict=True))
-    assert Counter(changes.values())=={"A":141,"M":467 if build in (RECOVERY,ROSTER) else 461}
+    assert Counter(changes.values())=={"A":141,"M":467 if build in (RECOVERY,ROSTER,GUIDED) else 461}
     assert all(k.startswith(tuple(s+"/" for s in STEMS)) for k in changes)
     return changes
 
@@ -137,7 +159,7 @@ def changes(build):
 def tree(rev):
     stems = ["Data/Scripts", "Data/System/Source", "Data/TurnBasedCombat",
              "Data/System/CFG/Assemblies.cfg", CONFIG, "*.dll"]
-    if rev in (COMMIT,SPEECH.commit,RECOVERY.commit,ROSTER.commit):
+    if rev in (COMMIT,SPEECH.commit,RECOVERY.commit,ROSTER.commit,GUIDED.commit):
         stems.append("Data/Shardfolk")
     raw = source.git("archive","--format=zip","-0",rev,*stems)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -162,6 +184,8 @@ def assemble(build=REVIEW):
         linked, updates = recovery_source(selected,registry)
     elif build == ROSTER:
         linked = roster_source(selected,registry)
+    elif build == GUIDED:
+        linked = guided_source(selected,registry)
     else:
         assert digest(registry)=="0a2656a2b07dbde083026dd1ac23031f1aba693ce6e75cc7687518af78e19900"
         source.analyze(selected,registry)
@@ -214,6 +238,19 @@ def assemble(build=REVIEW):
             assert set(original.namelist())==set(payload)
             assert {k for k,v in payload.items() if v!=original.read(k)}==ROSTER_PATHS|{source.CSV}
         evidence.update(predecessor=RECOVERY.archive,updatedScripts=sorted(ROSTER_PATHS))
+    elif build == GUIDED:
+        import free_component
+        previous,old_exe,old_config = inputs(ROSTER)
+        assert old_exe==code and old_config==payload[CONFIG]
+        assert all(evidence[k]==previous[k] for k in ("baseline","base","core","dependencies","exe","config","changed"))
+        with zipfile.ZipFile(ROSTER.local) as original:
+            assert set(original.namelist())==set(payload)
+            assert {k for k,v in payload.items() if v!=original.read(k)}=={GUIDED_PATH,source.CSV}
+        # The optional lab component is installed only during the supervised visit.
+        # It must match its own seal and is deliberately absent from the game ZIP.
+        worker = free_component.build(lab.research)
+        assert digest(worker)==free_component.WORKER
+        evidence.update(predecessor=ROSTER.archive,updatedScripts=[GUIDED_PATH],freeWorker=digest(worker))
     return payload,evidence
 
 
@@ -238,7 +275,7 @@ def matches(raw, payload):
 
 
 def inputs(build=REVIEW):
-    assert build in (SPEECH,REVIEW,RECOVERY,ROSTER)
+    assert build in (SPEECH,REVIEW,RECOVERY,ROSTER,GUIDED)
     # Only the read-back archive can supply the candidate program, never an arbitrary local build.
     assert regular(build.record)<64*1024
     detail = build.record.read_bytes()
@@ -248,13 +285,15 @@ def inputs(build=REVIEW):
         assert digest(detail.replace(b"\r\n",b"\n"))=="a5649be4df2062fe7122f9fb1748f13ebf93104b913552cfeed5886ee86a37fe"
     elif build == ROSTER:
         assert digest(detail.replace(b"\r\n",b"\n"))=="6493a9f17e5d7071438fc6501d775472f82c6728c80e5121e0944dc71a3bcda1"
+    elif build == GUIDED:
+        assert digest(detail.replace(b"\r\n",b"\n"))=="06a522aa4821965606961ae092a8678dd514fa25b5cdd09f8e44b1678cdc4d5b"
     record = json.loads(detail)
     assert record["commit"]==build.commit and record["data"]==build.tree and record["exe"]==SHA
     assert regular(build.local)==record["size"]<32*lab.MiB
     raw = build.local.read_bytes()
     assert digest(raw)==record["zip"]==build.archive
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        assert len(set(z.namelist()))==len(z.namelist())==(611 if build in (RECOVERY,ROSTER) else 605)
+        assert len(set(z.namelist()))==len(z.namelist())==(611 if build in (RECOVERY,ROSTER,GUIDED) else 605)
         exe,configuration = z.read(PROGRAM),z.read(CONFIG)
     assert digest(exe)==SHA and source.image(exe,"x64") and digest(configuration)==record["config"]
     return record,exe,configuration
@@ -299,7 +338,7 @@ def main(action,build=REVIEW):
 
 
 if __name__=="__main__":
-    options = {():REVIEW, ("--speech",):SPEECH, ("--recovery",):RECOVERY, ("--roster",):ROSTER}
+    options = {():REVIEW, ("--speech",):SPEECH, ("--recovery",):RECOVERY, ("--roster",):ROSTER, ("--guided",):GUIDED}
     if not __debug__ or sys.argv[1:2] not in (["--rebuild"],["--check"]) or tuple(sys.argv[2:]) not in options:
-        raise SystemExit("--check or --rebuild followed by optional --speech, --recovery or --roster")
+        raise SystemExit("--check or --rebuild followed by optional --speech, --recovery, --roster or --guided")
     main(sys.argv[1],options[tuple(sys.argv[2:])])
