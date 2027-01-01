@@ -1,0 +1,11 @@
+lw460 / ee72dab0e21b58013fb9fbcb90ae9ef46da0c772
+Filtered lab.diagnostics standard output (class matches and first eight server frames)
+Exception classes ['System.InvalidOperationException', 'System.ThrowHelper.ThrowInvalidOperationException'] markers {'Scripts:': 0, 'Listening:': 1, 'Exiting': 0, 'ERROR': 0, 'Failed': 0}
+Server.Custom.Confictura.Shardfolk.CompanionFormation.Approach
+Server.Mobiles.BaseAI.WalkWithLeader
+Server.Mobiles.BaseAI.DoOrderGuard
+Server.Mobiles.BaseAI.Obey
+Server.Mobiles.BaseAI.Decide
+Server.Mobiles.BaseAI.ProcessTurnBasedPulse
+Server.Mobiles.BaseAI.AITimer.OnTick
+Server.Timer.Slice

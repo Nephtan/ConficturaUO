@@ -3192,3 +3192,7 @@ Mapped the 147 inv08 differences to 114 current entries and two shared replaceme
 ## 2027-01-01 06:09 UTC · M4-218 · Overlapping test regions prevented startup
 
 The empty party visit stopped in the test setup before a service pulse. Native dynamic regions outrank the test's XML exclusion. Both areas now use XML. No gameplay result, write or continuing-world change.
+
+## 2027-01-01 06:21 UTC · M4-219 · Leader disconnect interrupted a four-member party
+
+lw460 reached both admissions, the paid lesson, contract extension and two orders. The guard order stopped in CompanionFormation.Approach after leader disconnect. Keep the failed run and filtered stack. No terminal shutdown or save credit. G35 remains separate.
