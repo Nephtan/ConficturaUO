@@ -1,11 +1,13 @@
 # Living World release checklist
 
-**Milestone 4 remains open.** The isolated test world is stopped at [G37](M4.md#m4-237--g36-opens-on-the-corrected-build) with 400 residents and 1,504 linked doubles. Resume only from that generation or its newest verified successor. Keep external dialogue disabled. Independent certification, owner scope decisions and production approval remain separate.
+**Independent QA passed [M4-237](M4.md#m4-237--g36-opens-on-the-corrected-build) / [lw473](evidence/lw473.json.gz) at `881fc63f`.** QA found the technical work complete for the representative 400-resident release with local dialogue and identified no new engineering blocker.
+
+**Milestone 4 remains open.** Jeremy’s three decisions below are pending. Production deployment requires separate authorization. Leave the isolated world stopped at G37 with 1,504 linked doubles and external dialogue disabled. Preserve G37 or its newest verified successor.
 
 ## Release decisions
 
 1. **Independent play.** I recommend keeping a normal-speed session with willing players who have not seen the expected outcomes. Ask what they noticed before showing them the test plan. Record whether they choose to come back after two game days. A developer driving ClassicUO and automated clients cannot establish those facts. Jeremy decides whether this must precede release. The two accepted M3 histories stand.
-2. **Generated dialogue.** Local dialogue, privacy, stale replies, outage behavior and recovery have evidence. A live Free reply in ClassicUO remains open. I recommend shipping with local dialogue and deferring this optional integration if Jeremy approves. A separate synthetic demonstration requires confirmed authorization, allowance, opt-in, compatibility and privacy limits. No real chat or account data may leave the test environment.
+2. **Generated dialogue.** Local dialogue, privacy, stale replies, outage behavior and recovery have evidence. A live Cloudflare Free reply in ClassicUO remains open. I recommend shipping with local dialogue and deferring this optional integration if Jeremy approves. A separate synthetic demonstration requires confirmed authorization, allowance, opt-in, compatibility and privacy limits. No real chat or account data may leave the test environment.
 3. **How much comparison is required?** I recommend evaluating the 400-resident build against the approved [resident design](RESIDENT-DIRECTION.md) and retaining the actual limits on each result. The earlier plan also calls for the same scenarios with no witnesses, distant or nearby observers, active players and parties, plus broader controlled economy and load comparisons. Only Jeremy can move that wider matrix to follow-up work. Consent, property rights, correct charges, save integrity and responsive play remain required in every case. Keep the elapsed-time miss visible.
 
 ### The performance result in player terms
@@ -33,7 +35,7 @@ Across 30 warm saves, 95% of callbacks took at most **327.60 ms** and the contai
 
 **Continuing world.** The December 23 census counted 871 doubles. The earlier projection opened with 872 and added 633 synthetic links. [One earlier death](M4.md#m4-188--one-tombstone-and-the-saved-population) accounts for the change in the baseline cohort under the old rule. The current rule keeps unresolved markers. The [four local overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) replace a default startup target of zero and a ceiling of 32. The private settings are essential to this population. No production settings were changed. The [five-hour service](M4.md#m4-186--five-hours-of-natural-saves-and-a-protected-handoff) and the connected G35 comparison were earlier builds. The later individual saves have no comparable connected workload.
 
-[M4-237](M4.md#m4-237--g36-opens-on-the-corrected-build) reopened G36 with the same identities, packs, roles, grants, linked doubles and transaction history. G37 retains G36 as its predecessor. Its six backup slots cover G36 through G31. All 440 files, including the 66-file active pair, were checked after shutdown. Preserve the matching software, settings and slots under [continuity](CONTINUITY.md). Keep comparison copies, original saves, real accounts, chat and production separate.
+[M4-237](M4.md#m4-237--g36-opens-on-the-corrected-build) reopened G36 and saved G37. QA reconciled both ledger hashes and the transaction details folded into totals. All 400 resident identities and grants, 871 existing and 633 added double links, and 227 tracked racial body IDs matched. Packs and roles carried forward. G37 retains G36 as its predecessor. QA verified all 440 files, including the 66-file active pair, and all six backups covering G36 through G31. Preserve the matching software, settings and slots under [continuity](CONTINUITY.md). Keep comparison copies, original saves, real accounts, chat and production separate.
 
 ## Independent QA handoff
 
