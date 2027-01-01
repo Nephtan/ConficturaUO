@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Server.Mobiles;
@@ -22,6 +23,8 @@ namespace Server.Custom.Confictura.Shardfolk
         }
 
         private const string Root = @"D:\ConficturaUOTestTools\Research\Shardfolk";
+        private const string Installed = "installed";
+        private const string WorkerHash = "1146453638c02899df81b66f78eea99e3f2fc08506ea0ca095dca877d6dca835";
         private static readonly string[] Modes = { "good", "empty", "length", "malformed", "oversized",
             "rate", "error", "redirect", "drop", "stall", "unsafe", "denied", "workers-free" };
         private static readonly string[] Outcomes = { "ok", "input", "busy", "timeout", "limit", "backoff",
@@ -43,7 +46,62 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private static string WorkerPath(string mode)
         {
+            if (mode == Installed)
+                return Path.Combine(Core.BaseDirectory, "ops", "living-world", "WorkersAI.py");
             return mode == "workers-free" ? Root + @"\LivingWorldFree\worker.py" : Root + @"\Dialogue\worker.py";
+        }
+
+        private static string Digest(byte[] data)
+        {
+            using (SHA256 sha = SHA256.Create())
+                return BitConverter.ToString(sha.ComputeHash(data)).Replace("-", "").ToLowerInvariant();
+        }
+
+        private static bool OwnWorker()
+        {
+            FileInfo file = new FileInfo(WorkerPath(Installed));
+            return file.Exists && (file.Attributes & FileAttributes.ReparsePoint) == 0 &&
+                file.Length <= 65536 && Digest(File.ReadAllBytes(file.FullName)) == WorkerHash;
+        }
+
+        // The service account opts this installation in separately. No process,
+        // network or credential lookup at shard startup or on a staff status query.
+        private static bool SelectInstalled()
+        {
+            try
+            {
+                string user = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+                if (String.IsNullOrEmpty(user) || !Path.IsPathRooted(user) ||
+                    Environment.GetEnvironmentVariable("SF_DIALOGUE_MODE") != null ||
+                    Environment.GetEnvironmentVariable("SF_LAB_FIXTURE") != null)
+                    return false;
+
+                string site = Path.GetFullPath(Core.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+                string key = Digest(Encoding.UTF8.GetBytes(site.ToLowerInvariant())).Substring(0, 24);
+                FileInfo file = new FileInfo(Path.Combine(user, "Confictura", "LivingWorld", key + ".v1"));
+                if (!file.Exists || file.Length > 1024 || (file.Attributes & FileAttributes.ReparsePoint) != 0)
+                    return false;
+
+                string[] lines = File.ReadAllLines(file.FullName);
+                if (lines.Length != 3 || lines[0] != "Confictura-Workers-Free-v1" || lines[2].Length != 64)
+                    return false;
+                foreach (char c in lines[2])
+                    if (!Uri.IsHexDigit(c))
+                        return false;
+                string python = lines[1];
+                string meter = Path.Combine(file.DirectoryName, lines[2], "usage.sqlite3");
+                if (python.Length < 4 || python[1] != ':' || python[2] != '\\' ||
+                    !String.Equals(Path.GetFileName(python), "python.exe", StringComparison.OrdinalIgnoreCase) ||
+                    Path.GetFullPath(python) != python || !File.Exists(python) || !File.Exists(meter) || !OwnWorker())
+                    return false;
+
+                Python = python;
+                Mode = Installed;
+                Scope = "v1";
+                Words = false;
+                return true;
+            }
+            catch (Exception) { return false; }
         }
 
         internal static void Open()
@@ -75,7 +133,7 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static string Report()
         {
             return String.Format("Dialogue {0}. Started {1}, valid {2}, fallback {3}, dropped {4}, last {5}, active {6}.",
-                !Available ? "local" : Mode == "workers-free" ? "Free" : "test", Attempts, Accepted,
+                !Available ? "local" : Mode == "workers-free" || Mode == Installed ? "Free" : "test", Attempts, Accepted,
                 Fallback, Discarded, Last, Active != null);
         }
 
@@ -99,8 +157,8 @@ namespace Server.Custom.Confictura.Shardfolk
 
         internal static string Toggle(bool on)
         {
-            if (on && Mode == null)
-                return "Start a reviewed dialogue session before enabling inference.";
+            if (on && !Enabled && (Mode == null || Mode == Installed) && !SelectInstalled())
+                return "Dialogue stays local. Prepare the optional Workers Free component for this server login first.";
 
             if (Enabled != on)
             {
@@ -155,6 +213,8 @@ namespace Server.Custom.Confictura.Shardfolk
         internal static Request Start(Mobile visitor, Mobile actor, string facts)
         {
             if (!Available || visitor.AccessLevel != AccessLevel.Player || String.IsNullOrEmpty(facts))
+                return null;
+            if (Mode == Installed && (facts.Length > 90 || !facts.EndsWith("|-", StringComparison.Ordinal)))
                 return null;
             Sweep();
             long now = Stopwatch.GetTimestamp();
@@ -305,9 +365,13 @@ namespace Server.Custom.Confictura.Shardfolk
             {
                 if (work.Cancelled || Elapsed(work) >= 4000)
                     return;
+                bool installed = Mode == Installed;
+                if (installed && !OwnWorker())
+                    return;
+                string worker = WorkerPath(Mode);
                 ProcessStartInfo info = new ProcessStartInfo(Python,
-                    "-I -S -B \"" + WorkerPath(Mode) + "\"");
-                info.WorkingDirectory = Root;
+                    "-I -S -B \"" + worker + "\"" + (installed ? " --reply" : ""));
+                info.WorkingDirectory = installed ? Path.GetDirectoryName(worker) : Root;
                 info.UseShellExecute = false;
                 info.CreateNoWindow = true;
                 info.RedirectStandardInput = info.RedirectStandardOutput = info.RedirectStandardError = true;

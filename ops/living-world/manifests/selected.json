@@ -1,7 +1,11 @@
 {
-  "compile": "99aa977e6a33abadc52dddf6b825f7a97b29cb5670378c65bbc2b7a039148c37",
-  "members": {},
-  "payload": "87e0bb08541210650ef2a4f9261b70896276fb8443b03ed296cf6eb659eb0d53",
-  "scripts": "5f2be1a54a122d6c62ec2a5a5fc5b6b2bd73d552e4d2b01c4c62581eabe93d84",
-  "zip": "1cd7421bcf41e7824b2006678888780b939ff34f94079085d1178a0b2690717c"
+  "compile": "59cf5ccf063789e65a2d35c30567e372322e4bc0385f527df062bfc44f7e0c7b",
+  "members": {
+    "Data/Scripts/Custom/Shardfolk/DialogueProvider.cs": "1c54d35d6bfcdc51d95b3f871c7cf5f23ea6a0a76d3719065ea5411c09272bf5",
+    "docs/turn-based-combat/compatibility-register.csv": "8be790a3f2860555e549c6108edcefe37513ed8c41dc35476fcfc2aa69b3191a",
+    "ops/living-world/WorkersAI.py": "1146453638c02899df81b66f78eea99e3f2fc08506ea0ca095dca877d6dca835"
+  },
+  "payload": "e8c0d52aff766e05deeed2e57c898491e483d2805de4f49da362d083abb06cea",
+  "scripts": "e87a62eb0e9c2b147d98aed07f90e5a600288d791090570d728ce2429d15b9c2",
+  "zip": "a4070d84b7bc213d65b9431c89d4848172a664d42a475fd46d92f466b3cb7e64"
 }
