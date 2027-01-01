@@ -5,6 +5,8 @@
 /Data/System/Source/obj
 *.log
 /Backups
+/ShardfolkState/
+/Export/Shardfolk.tsv
 /Data/Scripts/.vs
 /Data/System/Source/.vs
 ConficturaServer - Shortcut.lnk
