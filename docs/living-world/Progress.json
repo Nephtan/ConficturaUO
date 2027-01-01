@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T05:18:03Z",
-  "resume": "Use the game’s existing clock conversion for the directed checkout, confirm normal seller proceeds across reconnect and preserve G35.",
+  "updated": "2027-01-01T05:25:12Z",
+  "resume": "Keep G35 and the selected M4-205 x64 package. Reconcile the remaining player, party, event and contract handlers, local dialogue fallback and six stories against the existing evidence. Keep external calls disabled and preserve the two outstanding scope decisions. No deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -325,7 +325,8 @@
         "M4-206",
         "M4-208",
         "M4-211",
-        "M4-212"
+        "M4-212",
+        "M4-216"
       ]
     },
     {
@@ -698,7 +699,8 @@
         "M4-212",
         "M4-213",
         "M4-214",
-        "M4-215"
+        "M4-215",
+        "M4-216"
       ]
     },
     {
@@ -1004,7 +1006,8 @@
         "M4-212",
         "M4-213",
         "M4-214",
-        "M4-215"
+        "M4-215",
+        "M4-216"
       ]
     },
     {
@@ -1570,7 +1573,8 @@
         "M4-176",
         "M4-178",
         "M4-180",
-        "M4-192"
+        "M4-192",
+        "M4-216"
       ]
     },
     "sixJobsAndFiveCrafts": {
@@ -2005,7 +2009,8 @@
         "M4-190",
         "M4-206",
         "M4-210",
-        "M4-212"
+        "M4-212",
+        "M4-216"
       ]
     },
     "professionLivelihoods": {
@@ -2525,7 +2530,8 @@
         "M2-M15",
         "M2-M16",
         "M2-M17",
-        "M2-M18"
+        "M2-M18",
+        "M4-216"
       ]
     },
     "combatAndConsent": {
@@ -2849,7 +2855,8 @@
         "M4-209",
         "M4-212",
         "M4-213",
-        "M4-215"
+        "M4-215",
+        "M4-216"
       ]
     },
     "regressionSuites": {
@@ -2933,7 +2940,8 @@
         "M4-212",
         "M4-213",
         "M4-214",
-        "M4-215"
+        "M4-215",
+        "M4-216"
       ]
     },
     "scaleAndSoak": {
@@ -3484,7 +3492,8 @@
         "E16",
         "E17",
         "E20",
-        "E22"
+        "E22",
+        "M4-216"
       ]
     },
     "P5": {
@@ -3595,7 +3604,8 @@
         "M4-185",
         "M4-211",
         "M4-212",
-        "M4-215"
+        "M4-215",
+        "M4-216"
       ]
     },
     "sourceFreeze": {
@@ -16735,6 +16745,16 @@
       ],
       "revision": "40e52da4237eff8f4744f1f04f12213a8e580a4d",
       "raw": "d4982c506fa0b0e310907bfb4758a8d88ec9a509fc7038d98aec852ac4becc39",
+      "release": false
+    },
+    "M4-216": {
+      "utc": "2027-01-01T05:25:12Z",
+      "summary": "A seller collects once after returning",
+      "receipts": [
+        "lw458.json.gz"
+      ],
+      "revision": "a7827790701603674172bdaa853458358eb7424d",
+      "raw": "5316eb3d0e98d2ea6a3cbd0e8241e5d0e769d059bdf1d4f12491a935446715f5",
       "release": false
     }
   }

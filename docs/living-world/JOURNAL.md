@@ -3180,3 +3180,7 @@ At c6176959, QA accepted M4-211 within its connected-copy scope. The new offline
 ## 2027-01-01 05:18 UTC · M4-215 · An interrupted market visit preserved separate memories
 
 lw457 failed before a merchant choice. I closed the two synthetic listener connections using their stop signal after confirming the local and UTC mismatch in the test. The unsold stack, declined withdrawal, interrupted new request, returning customer and separate private acquaintance records remained inspectable over two ordinary saves and a read. No merchant outcome or human return credited.
+
+## 2027-01-01 05:25 UTC · M4-216 · A seller collects once after returning
+
+In lw458 Orin listed ten iron for 6g and went offline. Nola bought the stack in one directed opportunity with accelerated listing age. After restart the seller collected 6g once through ClassicUO and saw a refusal on a second request. His bank retained 13g, the vendor 4g and Nola 994g with the same parcel. One zero-tax Listing. Only the returning protocol visitor got her personal recognition among the listeners. All 66 files survived the last read. Keep lw457 failed, G35 unchanged and tax, resale and voluntary human participation separate.
