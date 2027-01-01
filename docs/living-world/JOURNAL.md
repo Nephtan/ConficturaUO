@@ -3160,3 +3160,7 @@ One synthetic death through Global Interface, Client and Admin in ClassicUO. A p
 ## 2027-01-01 03:42 UTC · M4-210 · The recovery candidate reopened G34
 
 Restricted listener check stopped before startup. The audited continuation retained all 400 residents and 1,504 double links, added 181 bills and advanced to G35. First pause 526.91 ms, orderly shutdown. No client or warm timing credit.
+
+## 2027-01-01 04:04 UTC · M4-211 · Three connected players on a G35 copy
+
+The recovery package served two login waves in a private copy. In 220 seconds 2,266 requests returned and one was skipped. All 20 replies taking at least 150 ms overlapped a callback. For 30 warm saves, callback and containing interval p95 were 327.60 and 343.01 ms. Elapsed p95 33.50 ms still misses the historical line. One fixed route worked in the long wave and two got refusals. All 400 residents had recorded activity and 73 doubles received AI calls. No daylight turns. G66 in the copy reopened with 66 matching files. The main installation never started. Its 440 files and pointer still matched G35.

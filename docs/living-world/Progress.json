@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T03:42:15Z",
-  "resume": "Protect G35 or newer. Use a separate controlled copy for three temporary players and accelerated warm saves with the selected x64 program. Keep the provider off and prepare the release reports. No production changes.",
+  "updated": "2027-01-01T04:04:10Z",
+  "resume": "Preserve CURRENT at G35 or its newest verified successor. M4-211 recorded connected growth, with the historical elapsed miss and movement limits retained. Reconcile candidate evidence, the open scenarios and scope decisions with independent Release QA. No automatic repeat, external service or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -117,7 +117,8 @@
         "M4-206",
         "M4-207",
         "M4-209",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     {
@@ -199,7 +200,8 @@
         "M4-191",
         "M4-206",
         "M4-208",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     {
@@ -232,7 +234,8 @@
         "M4-114",
         "M4-117",
         "M4-118",
-        "M4-208"
+        "M4-208",
+        "M4-211"
       ]
     },
     {
@@ -319,7 +322,8 @@
         "M4-180",
         "M4-192",
         "M4-206",
-        "M4-208"
+        "M4-208",
+        "M4-211"
       ]
     },
     {
@@ -835,7 +839,8 @@
         "M4-203",
         "M4-204",
         "M4-206",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     {
@@ -890,7 +895,8 @@
         "M4-177",
         "M4-178",
         "M4-189",
-        "M4-192"
+        "M4-192",
+        "M4-211"
       ]
     },
     {
@@ -1136,7 +1142,8 @@
         "M4-199",
         "M4-203",
         "M4-206",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     }
   ],
@@ -1169,7 +1176,8 @@
         "M4-206",
         "M4-207",
         "M4-209",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     "cleanBuild": {
@@ -1288,7 +1296,8 @@
         "M4-200",
         "M4-205",
         "M4-206",
-        "M4-207"
+        "M4-207",
+        "M4-211"
       ]
     },
     "projectTruth": {
@@ -1375,7 +1384,8 @@
         "M4-191",
         "M4-206",
         "M4-208",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     "baseAndOmniAI": {
@@ -1415,7 +1425,8 @@
         "M4-114",
         "M4-117",
         "M4-118",
-        "M4-208"
+        "M4-208",
+        "M4-211"
       ]
     },
     "spawnsAndFacets": {
@@ -1495,7 +1506,8 @@
         "M4-158",
         "M4-159",
         "M4-161",
-        "M4-166"
+        "M4-166",
+        "M4-211"
       ]
     },
     "humanCountContinuity": {
@@ -1523,7 +1535,8 @@
         "M2-M25",
         "M4-120",
         "M4-174",
-        "M4-206"
+        "M4-206",
+        "M4-211"
       ]
     },
     "socialiteActivities": {
@@ -2662,7 +2675,8 @@
         "M4-203",
         "M4-204",
         "M4-206",
-        "M4-210"
+        "M4-210",
+        "M4-211"
       ]
     },
     "allHenchmen": {
@@ -2727,7 +2741,8 @@
         "M4-177",
         "M4-178",
         "M4-189",
-        "M4-192"
+        "M4-192",
+        "M4-211"
       ]
     },
     "normalClassicUO": {
@@ -3069,7 +3084,8 @@
         "M4-194",
         "M4-196",
         "M4-197",
-        "M4-206"
+        "M4-206",
+        "M4-211"
       ]
     },
     "restoreRollback": {
@@ -3310,7 +3326,8 @@
         "M4-190",
         "M4-191",
         "M4-199",
-        "M4-203"
+        "M4-203",
+        "M4-211"
       ]
     },
     "cleanShutdown": {
@@ -3545,7 +3562,8 @@
         "I3",
         "L2",
         "V6",
-        "M4-185"
+        "M4-185",
+        "M4-211"
       ]
     },
     "sourceFreeze": {
@@ -3554,7 +3572,8 @@
         "M4-23",
         "M4-24",
         "M4-35",
-        "M4-185"
+        "M4-185",
+        "M4-211"
       ]
     }
   },
@@ -16633,6 +16652,18 @@
         "lw453.json.gz",
         "m4-210-roles.json"
       ]
+    },
+    "M4-211": {
+      "utc": "2027-01-01T04:04:10Z",
+      "summary": "Three connected players on a G35 copy",
+      "receipts": [
+        "lw454.json.gz",
+        "m4-211-response.json"
+      ],
+      "revision": "94dd233b8d742c14b897185ca9e2900e83bd98ab",
+      "raw": "7484152feab5fb34823a4063bfff88c4c5466d30d15be8ee54b02066654b87a6",
+      "installedGeneration": 35,
+      "release": false
     }
   }
 }
