@@ -249,7 +249,7 @@ def paired_visit(args):
 
 
 def speech_driver(args):
-    if args.label == "lw475":
+    if args.label == "lw476":
         import free_visit
         return free_visit
     if args.label == "lw472":
@@ -742,7 +742,7 @@ def prepare(meta, args, predecessor=None):
     observe_growth(meta)
     import register as compatibility
     if hasattr(args, "check_free_inputs"):
-        require(args.label == "lw475" and args.probe == "Voices" and args.world == "empty", "Wrong preflight")
+        require(args.label == "lw476" and args.probe == "Voices" and args.world == "empty", "Wrong preflight")
         voice_visit.compile_only(sys.modules[__name__], meta, env, compatibility.proof(sys.modules[__name__]))
         return
     compatibility.install(sys.modules[__name__], args, meta, env)
@@ -815,7 +815,7 @@ def prepare(meta, args, predecessor=None):
         require(meta["registryProof"]["inputs"] == visit_stations.REGISTRY, "Changed stations inputs")
     if args.probe == "Voices":
         require(meta["registryProof"]["inputs"] == voice_visit.REGISTRY, "Changed speech visit inputs")
-        if args.label == "lw475":
+        if args.label == "lw476":
             voice_visit.arm(sys.modules[__name__], meta, env)
     if "nativeGate" in meta:
         native_reservation.compiler_check(sys.modules[__name__], meta, env)
@@ -2237,7 +2237,7 @@ def main():
     parser.add_argument("--checkout", action="store_true")
     parser.add_argument("--arm", choices=["native", "disabled", "recording"], default="native")
     parser.add_argument("--workers-free", nargs=3, metavar=("UTC_DAY","NEURONS_USED","SETUP_CALLS"),
-                        default=argparse.SUPPRESS, help="Verified Workers Free dashboard values for lw475 only")
+                        default=argparse.SUPPRESS, help="Verified Workers Free dashboard values for lw476 only")
     parser.add_argument("--check-free-inputs", action="store_true", default=argparse.SUPPRESS,
                         help="Compile the isolated dialogue fixture without a provider or launch")
     args = parser.parse_args()
@@ -2247,7 +2247,7 @@ def main():
         preflight()
         with exclusive():
             return prepare(dict(args=vars(args)), args)
-    free_visit = args.label == "lw475"
+    free_visit = args.label == "lw476"
     require(hasattr(args, "workers_free") == free_visit and
             (not free_visit or (args.probe == "Voices" and args.world == "empty")), "Free visit scope")
     if free_visit:

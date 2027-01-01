@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T15:44:42Z",
-  "resume": "Verify actual assisted delivery with a different supported question in a fresh synthetic stage. Keep G37 stopped. No deployment. Independent QA owns release certification.",
+  "updated": "2027-01-01T15:51:56Z",
+  "resume": "Check one fictional season question for assisted delivery on the same protected Free meter. Keep G37 stopped. No deployment. Independent QA owns release certification.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -933,7 +933,7 @@
       "historical": "Active",
       "status": "Active",
       "criterion": "Authored offline conduct first. Consent, redaction, quotas, timeout, stale response, unavailable service and opt-out. Verify real Cloudflare Free delivery and the toggle in a separate synthetic ClassicUO visit. Mocks cannot close it.",
-      "next": "Verify actual assisted delivery with a different supported question in a fresh synthetic stage.",
+      "next": "Check one fictional season question for assisted delivery on the same protected Free meter.",
       "reports": [
         "D1",
         "V9",
@@ -949,7 +949,8 @@
         "M4-211",
         "M4-213",
         "M4-225",
-        "M4-238"
+        "M4-238",
+        "M4-239"
       ]
     },
     {
@@ -2867,7 +2868,8 @@
       "phase": "10",
       "status": "Open",
       "results": [
-        "M4-238"
+        "M4-238",
+        "M4-239"
       ]
     },
     "offlineAndFailure": {
@@ -2888,7 +2890,8 @@
         "M4-211",
         "M4-213",
         "M4-225",
-        "M4-238"
+        "M4-238",
+        "M4-239"
       ]
     },
     "normalClassicUO": {
@@ -2987,7 +2990,8 @@
         "M4-230",
         "M4-233",
         "M4-236",
-        "M4-238"
+        "M4-238",
+        "M4-239"
       ]
     },
     "regressionSuites": {
@@ -17201,6 +17205,20 @@
       "release": false,
       "content": 1,
       "assisted": 0,
+      "local": 3
+    },
+    "M4-239": {
+      "utc": "2027-01-01T15:50:23Z",
+      "summary": "The food question stayed local",
+      "receipts": [
+        "lw475.json.gz"
+      ],
+      "revision": "7516f3e1f6ab5fa4a67a5ded91269288d38b43af",
+      "raw": "c43dcd1f6cfab603adfa23c7c55ac110c033e1a90235cb471bdb38469453d7aa",
+      "success": false,
+      "release": false,
+      "assisted": 0,
+      "content": 1,
       "local": 3
     }
   }

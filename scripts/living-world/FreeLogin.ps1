@@ -1,7 +1,7 @@
 # Protect the three existing disposable LivingWorld logins in the reviewed worker fixture format.
 $ErrorActionPreference = 'Stop'
 $folder = (Get-Location).Path
-if ($folder -cne 'D:\ConficturaUOTestTools\Research\Shardfolk\Runs\lw475' -or
+if ($folder -cne 'D:\ConficturaUOTestTools\Research\Shardfolk\Runs\lw476' -or
     $env:SF_LAB_FIXTURE -cne 'synthetic' -or -not [Console]::IsInputRedirected -or
     -not [Console]::IsOutputRedirected -or (Test-Path -LiteralPath '_lab\origin') -or
     (Test-Path -LiteralPath 'Saves') -or (Test-Path -LiteralPath 'ShardfolkState')) {
@@ -17,7 +17,7 @@ foreach ($role in @('player','player2','owner')) {
 }
 Add-Type -AssemblyName System.Security
 $bytes = [Text.Encoding]::UTF8.GetBytes($text)
-$entropy = [Text.Encoding]::UTF8.GetBytes("Shardfolk test lw475")
+$entropy = [Text.Encoding]::UTF8.GetBytes("Shardfolk test lw476")
 $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
 $protected = [Security.Cryptography.ProtectedData]::Protect($bytes, $entropy, $scope)
 $stream = [IO.File]::Open((Join-Path $folder '_lab\synthetic.dpapi'), [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
