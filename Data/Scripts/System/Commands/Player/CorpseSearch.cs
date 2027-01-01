@@ -132,7 +132,8 @@ namespace Server.Misc
                 if (body is Corpse)
                 {
                     Corpse cadaver = (Corpse)body;
-                    if (cadaver.Owner == from && cadaver.EmptyAndSettled && Server.Misc.Worlds.ItemOnBoat(body))
+                    if (!cadaver.Deleted && cadaver.Owner == from && cadaver.EmptyAndSettled &&
+                        !cadaver.AwaitingClaim && Server.Misc.Worlds.ItemOnBoat(body))
                         targets.Add(cadaver);
                 }
             for (int i = 0; i < targets.Count; ++i)
