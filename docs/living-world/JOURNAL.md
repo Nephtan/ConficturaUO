@@ -3156,3 +3156,7 @@ Matched the M4-205 inputs, 4,064 upstream reference entries, all 1,450 AI assign
 ## 2027-01-01 03:03 UTC · M4-209 · Three staff menus honored player consent
 
 One synthetic death through Global Interface, Client and Admin in ClassicUO. A protocol patient declined, attempted a stale return after rank loss, then accepted a new offer at the ghost. All four items stayed on the same corpse. Isolated, no saves.
+
+## 2027-01-01 03:42 UTC · M4-210 · The recovery candidate reopened G34
+
+Restricted listener check stopped before startup. The audited continuation retained all 400 residents and 1,504 double links, added 181 bills and advanced to G35. First pause 526.91 ms, orderly shutdown. No client or warm timing credit.

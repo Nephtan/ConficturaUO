@@ -4,29 +4,31 @@ This guide covers the isolated Living World test installation. The [release chec
 
 ## Check the build
 
-Run in PowerShell from the LivingWorld worktree. Use the installed .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The package receipt](evidence/m4-179-x64.json) identifies the speech candidate. Its 605 entries are a delta against `4a549cf5`. Installing that zip over a different checkout can leave stale scripts. The local compiler check reconstructs the registered script set and starts the exact x64 program with `-service -nocache -compileonly`. It exits before configuration, world loading and any listener. Run it with the lab free.
+Run these checks in PowerShell from the LivingWorld worktree with .NET Framework 4.8 tools, Windows x64 and Python 3.13. [The recovery candidate](evidence/m4-205-x64.json) uses source `54e43a64` and the x64 executable in `output/lw/candidate-0eea37fb-x64.zip`. Its 611 files are a delta against `4a549cf5`. Apply it only to that clean base. The tracked root executable is a different x86 build. Check the package SHA-256 `ff8f44f8d9b114f9bc948b53601603029d5cc15c50c410853138a80d92ccdd28` and its exact program, configuration, four libraries and 6,770 scripts.
 
 ```powershell
-python -B -X utf8 scripts/living-world/candidate_image.py --check --speech
-python -B -X utf8 scripts/living-world/compile_candidate.py --inputs
-python -B -X utf8 scripts/living-world/compile_candidate.py --compile
+python -B -X utf8 scripts/living-world/candidate_image.py --check --recovery
+python -B -X utf8 scripts/living-world/compile_candidate.py --inputs --recovery
 ```
 
-Check the exit code after each command. Stop on a mismatch. The stock configuration caps the roster at 32 and starts no automatic admissions. The 400-resident test uses separately recorded limits and settings. Keep its configuration with its own world. Do not run the executable in a checkout containing a player world.
+Stop on any failing exit code. [The sealed compiler result](evidence/m4-205-stock.json) covers these inputs. If the exact local compiler check is needed again, run `python -B -X utf8 scripts/living-world/compile_candidate.py --compile --recovery` with the lab free. This check exits before configuration, world load and listener startup. The stock configuration caps the roster at 32 and starts no automatic admissions. Retain all four [local population overrides](M4.md#m4-153--measure-a-busy-world-at-the-intended-launch-population) with the test world. Never run the executable from a checkout containing a player world.
 
 ## Continue the private shard
 
 [Continuity](CONTINUITY.md) explains the single owner, locked accounts, preserved installations and active checkpoint. After the previous process exits and the lab is free, check the current generation and recent bills. The initial handoff also requires the original lw431 receipt. A protected copy that predates a newer successful write is **not** permission to revert.
 
 ```powershell
-python -B -X utf8 scripts/living-world/check_world_store.py --controls
+python -B -X utf8 scripts/living-world/world_ready.py --check
+python -B -X utf8 scripts/living-world/check_lab_listener.py
 python -B -X utf8 scripts/living-world/check_turnover.py --current
 ```
 
-The following command records the first scheduled continuation. Each subsequent session needs its own unused label. This is a developer run on loopback with no client and one directed save. It does not describe a production launch. The numbered label remains spent on failure.
+[The installation check](../../scripts/living-world/world_ready.py) takes both locks and compares the stopped installation, active pair, entire backup set and stored objects with the newest verified checkpoint. It never starts the game. The separate listener check must see its own loopback socket and its release. A restricted shell may be unable to see it. Use a host session authorized to audit the socket. Preserve a failed preflight and leave the listener check enabled.
+
+Only when a forward session is needed, assign `$visit` an unused label of the form `lw` followed by three to five digits. Check both `output/lw` and the evidence directory. A label stays spent even after a failed attempt. This private session has zero clients and requests one rotating save at its end.
 
 ```powershell
-python -B -X utf8 scripts/living-world/lab.py lw437 --probe Onward --world continuing --slots --seconds 180 --cpu six --arch x64
+python -B -X utf8 scripts/living-world/lab.py $visit --probe Onward --world continuing --slots --seconds 180 --cpu six --arch x64
 ```
 
 Wait for the writer to drain and the service to release its listener. Verify the exact current and previous generations, six retained slots, roster, original bindings and account locks. Compare the cold opening with the previous close, then check the new publication. Keep the ledger and closed receipt. If the working directory and checkpoint disagree, leave both intact. An incomplete publication, a failed writer and a published save with a rotation failure require separate investigation. A printed save notice alone is insufficient.
@@ -51,4 +53,4 @@ python -B -X utf8 scripts/living-world/stage_recovery.py --manifest $headHash --
 
 **Before any recovery cutover**, match the world identity and generation, exact executable, scripts, libraries, nine rule files and intended settings. Keep the prior installation and its own backup chain. A staged pair alone lacks that chain. A controlled cold load must account for residents, player property, companions, bank balances, vendor stock, settlement history and relationships before accepting a replacement. This tool cannot start a service or select a replacement.
 
-For a rollback to software that predates the paired format, use its complete pre-upgrade save with the matching original program, scripts and configuration. Older software cannot read the new personal-kit format. The synthetic [estate test](M4.md#m4-175--estate-upgrade-and-rollback-preparation) keeps this rollback separate from restoring a paired generation. Never substitute its empty world or its synthetic identities for the continuing shard.
+For a rollback to software that predates the paired format, use its complete pre-upgrade save with the matching original program, scripts and configuration. Older software cannot read the new personal-kit format. The synthetic [estate test](M4.md#m4-190--estate-upgrade-one-sale-and-two-rollbacks) keeps this rollback separate from restoring a paired generation. Never substitute its empty world or its synthetic identities for the continuing shard.

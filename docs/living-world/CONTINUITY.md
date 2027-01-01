@@ -59,3 +59,7 @@ For the private `Onward` visit, [world_session.py](../../scripts/living-world/wo
 ## Current recovery checkpoint
 
 [The G33 to G34 upgrade](M4.md#m4-206--the-recovery-build-continued-from-g33) succeeded. The next normal boot starts with G34 or a newer confirmed publication at the same installation. G33 remains PREVIOUS and the newest automatic backup on this cut. The protected prior code is for disaster recovery only. Matching an old program to this newer save has not been established.
+
+## Reopening the recovery build
+
+[The post-restart visit](M4.md#m4-210--the-recovery-candidate-reopened-g34) opened G34 in place and advanced to G35. Use the [installation check](../../scripts/living-world/world_ready.py) and follow the newest verified pointer on the next handoff. The staff consent tests and accelerated three-player comparison do not have permission to publish over this installation.
