@@ -3128,3 +3128,7 @@ lw445 confirmed normal-name speech, whisper range, one related follow-up, cancel
 ## 2027-01-01 01:36 UTC · M4-202 · Automatic redraw and revalidated healer choices
 
 lw446 confirmed the returning double and same equipment without refresh, quoted payment changed twice, an ordinary permitted party take canceled body recovery and the next healer offered local return. No duplicate charge. Preserve G33.
+
+## 2027-01-01 01:49 UTC · M4-203 · Unresolved property, both legacy ghosts and temporary hardship
+
+The prior writer saved an overdue player corpse and two companion markers. The new reader kept the hammer, applied only the copy's loss and preserved G2 through cold load.

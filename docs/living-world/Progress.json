@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T01:36:16Z",
-  "resume": "Finish the distinct recovery routes and migration check, then bind the x64 candidate, seven suites and onward G33 upgrade. Never reset the continuing world.",
+  "updated": "2027-01-01T01:49:24Z",
+  "resume": "Finish the distinct recovery methods, bind the x64 build and seven suites, then carry G33 forward with no reset.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -738,7 +738,8 @@
         "M4-199",
         "M4-200",
         "M4-201",
-        "M4-202"
+        "M4-202",
+        "M4-203"
       ]
     },
     {
@@ -811,7 +812,8 @@
         "M4-199",
         "M4-200",
         "M4-201",
-        "M4-202"
+        "M4-202",
+        "M4-203"
       ]
     },
     {
@@ -1105,7 +1107,8 @@
         "M4-194",
         "M4-196",
         "M4-197",
-        "M4-199"
+        "M4-199",
+        "M4-203"
       ]
     }
   ],
@@ -2498,7 +2501,8 @@
         "M4-199",
         "M4-200",
         "M4-201",
-        "M4-202"
+        "M4-202",
+        "M4-203"
       ]
     },
     "realHuntParity": {
@@ -2602,7 +2606,8 @@
         "M4-199",
         "M4-200",
         "M4-201",
-        "M4-202"
+        "M4-202",
+        "M4-203"
       ]
     },
     "allHenchmen": {
@@ -3244,7 +3249,8 @@
         "M4-189",
         "M4-190",
         "M4-191",
-        "M4-199"
+        "M4-199",
+        "M4-203"
       ]
     },
     "cleanShutdown": {
@@ -16486,6 +16492,13 @@
       "receipts": [
         "m4-202-stock.json",
         "lw446.json.gz"
+      ]
+    },
+    "M4-203": {
+      "utc": "2027-01-01T01:49:24Z",
+      "summary": "Unresolved property, both legacy ghosts and temporary hardship",
+      "receipts": [
+        "lw447.json.gz"
       ]
     }
   }
