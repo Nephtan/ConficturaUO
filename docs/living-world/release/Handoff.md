@@ -58,11 +58,11 @@ The main command list is [ResidentCommands.Initialize](../../../Data/Scripts/Cus
 | Entry rank | Commands | Use and limits |
 | --- | --- | --- |
 | Player | `FolkTalk` | Personal preference for this connection. See [player help](../../wiki/Talking_to_Shardfolk_and_Offline_Doubles.md). |
-| Game Master | `Bots`, `BotList`, `GoBot`, `BotWatch`, `BotStats` | Directory, visit through normal Go authority, per-connection watch, recent and cumulative counters. Separate administrative pages and confirmation for reset. |
+| Game Master | `Bots`, `BotList`, `BotWatch`, `BotStats` | Directory, the desk’s Visit action through normal Go authority, per-connection watch, recent and cumulative counters. Separate administrative pages and confirmation for reset. |
 | Game Master | `BotOutfit`, `BotOrphans`, `BotUnstick` | Review equipment and profile ownership or help eligible nearby residents back to safe ground. The unsticking radius defaults to 30 and accepts 1–200. Orphan removal is administrative. |
 | Game Master | `BotAddSpawn`, `BotAddTownSpawns` | Register local or eligible town spawn locations. Default radii 10 and 12, range 1–50. |
 | Game Master | `BotAddWaypoint`, `BotListWaypoints`, `BotRemoveWaypoint`, `BotClearWaypoints`, `BotCheckWaypoints`, `BotRoads` | Facet-specific destinations and local route diagnosis. Home plots and road cache rebuilds have extra authority checks. |
-| Game Master with development conditions | `BotChatTest`, `BotLootTest` | Fixed recognition checks and a restricted dungeon test. The loot case requires a fresh synthetic setting. Leave development features disabled in ordinary use. |
+| Game Master with development conditions | `GoBot`, `BotChatTest`, `BotLootTest` | Only registered with development commands enabled and a free command name. Visit a resident, check fixed recognition examples or observe a restricted dungeon test. The loot case requires a fresh synthetic setting. Leave development features disabled in ordinary use. |
 | Administrator | `Shardfolk`, `BotCreate`, `BotPopulate` | Review status. `BotCreate` accepts a name, job and specialty. `BotPopulate` is additive, optionally nearby. `Shardfolk populate` sets a minimum total for that request. Review the proposed changes and let the active batch finish. |
 | Administrator | `Shardfolk inspect`, `create`, `walk`, `retire` | The latter three are also subcommands of `Shardfolk`. These use the request key. A walk requires an actual map index and X, Y, Z. Retirement opens review. |
 | Administrator | `Shardfolk pause`, `resume`, `drain`, `export` | Subcommands. Drain pauses and waits for resident writes. Export writes active, held and paused counts to `Export/Shardfolk.tsv`. It is not a backup. |

@@ -405,7 +405,8 @@ Start with `[Bots` as a Game Master or higher. Inspect the directory, nearby peo
 
 | Staff role | Starting points |
 | --- | --- |
-| Game Master | `[BotList`, `[GoBot`, `[BotWatch`, `[BotStats`, `[BotOutfit` and `[BotOrphans` for inspection and support. |
+| Game Master | `[BotList`, `[BotWatch`, `[BotStats`, `[BotOutfit` and `[BotOrphans` for inspection and support. Visit from the desk uses ordinary Go permission. |
+| Game Master in development only | `[GoBot`, `[BotChatTest` and `[BotLootTest` require development settings. The loot check is restricted to a fresh synthetic world. |
 | Game Master, with additional checks for changes | `[BotRoads`, `[BotUnstick`, local spawn and waypoint tools. Automatic surveys, rebuilding roads and some repairs require Administrator. |
 | Administrator | The desk’s Admin page, `[Shardfolk status`, named and local creation, population controls, pause, resume, drain and a counts export. |
 | Administrator | Reviewed retirement, protected property checks, facet surveys, invasion controls and the restricted dialogue switch. |
