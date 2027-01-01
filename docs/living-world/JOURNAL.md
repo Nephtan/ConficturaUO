@@ -3184,3 +3184,7 @@ lw457 failed before a merchant choice. I closed the two synthetic listener conne
 ## 2027-01-01 05:25 UTC · M4-216 · A seller collects once after returning
 
 In lw458 Orin listed ten iron for 6g and went offline. Nola bought the stack in one directed opportunity with accelerated listing age. After restart the seller collected 6g once through ClassicUO and saw a refusal on a second request. His bank retained 13g, the vendor 4g and Nola 994g with the same parcel. One zero-tax Listing. Only the returning protocol visitor got her personal recognition among the listeners. All 66 files survived the last read. Keep lw457 failed, G35 unchanged and tax, resale and voluntary human participation separate.
+
+## 2027-01-01 05:38 UTC · M4-217 · Trace the changed methods to their observations
+
+Mapped the 147 inv08 differences to 114 current entries and two shared replacements for 33 older keys. Compared current and inherited sources, 32 LivingWorld records, 43 prior case records, 52 session hashes and 29 distinct source archives. Two council records have sessions only. The administrator save and resurrection actions remain separate. Earlier foundry loads do not establish the new CantWalk assignment. This handoff makes no UI or gameplay claim from source identity alone. No lab or world movement.

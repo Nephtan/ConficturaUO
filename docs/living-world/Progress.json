@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T05:25:12Z",
-  "resume": "Keep G35 and the selected M4-205 x64 package. Reconcile the remaining player, party, event and contract handlers, local dialogue fallback and six stories against the existing evidence. Keep external calls disabled and preserve the two outstanding scope decisions. No deployment.",
+  "updated": "2027-01-01T05:38:45Z",
+  "resume": "Preserve G35 and the M4-205 selection. Use the scoped comparisons for the six connected stories. Check actual remaining shared permissions and contract, hunt, event, economic and service failure paths before any new local observation. Do not repeat the accepted interaction, world, suite or latency checks. No provider call or deployment.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -160,7 +160,8 @@
         "M4-195",
         "M4-197",
         "M4-205",
-        "M4-208"
+        "M4-208",
+        "M4-217"
       ]
     },
     {
@@ -1007,7 +1008,8 @@
         "M4-213",
         "M4-214",
         "M4-215",
-        "M4-216"
+        "M4-216",
+        "M4-217"
       ]
     },
     {
@@ -1356,7 +1358,8 @@
         "M4-29",
         "M4-46",
         "M4-190",
-        "M4-208"
+        "M4-208",
+        "M4-217"
       ]
     },
     "registryReconciliation": {
@@ -2856,7 +2859,8 @@
         "M4-212",
         "M4-213",
         "M4-215",
-        "M4-216"
+        "M4-216",
+        "M4-217"
       ]
     },
     "regressionSuites": {
@@ -3441,7 +3445,8 @@
       "results": [
         "E11",
         "E31",
-        "E31b"
+        "E31b",
+        "M4-217"
       ]
     },
     "P1": {
@@ -3605,7 +3610,8 @@
         "M4-211",
         "M4-212",
         "M4-215",
-        "M4-216"
+        "M4-216",
+        "M4-217"
       ]
     },
     "sourceFreeze": {
@@ -3616,7 +3622,8 @@
         "M4-35",
         "M4-185",
         "M4-211",
-        "M4-212"
+        "M4-212",
+        "M4-217"
       ]
     }
   },
@@ -16755,6 +16762,19 @@
       ],
       "revision": "a7827790701603674172bdaa853458358eb7424d",
       "raw": "5316eb3d0e98d2ea6a3cbd0e8241e5d0e769d059bdf1d4f12491a935446715f5",
+      "release": false
+    },
+    "M4-217": {
+      "utc": "2027-01-01T05:38:45Z",
+      "summary": "Trace the changed methods to their observations",
+      "receipts": [
+        "m4-217-history.json",
+        "m4-217-routes.tsv"
+      ],
+      "revision": "54e43a64122cca4688ecabd6602e40f04fe87c22",
+      "methods": 147,
+      "current": 114,
+      "menu": 36,
       "release": false
     }
   }
