@@ -22,7 +22,7 @@ import time
 
 HOST = "api.cloudflare.com"
 VERSION = "Confictura-Workers-Free-v1"
-MAX_CALLS = 100
+MAX_CALLS = 500
 CEILING = 8000
 INPUT_BOUND, OUTPUT_BOUND = 1024, 64
 # Reserve the full amount even on failure, cancellation, disconnect or early exit.

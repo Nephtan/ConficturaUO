@@ -24,7 +24,7 @@ namespace Server.Custom.Confictura.Shardfolk
 
         private const string Root = @"D:\ConficturaUOTestTools\Research\Shardfolk";
         private const string Installed = "installed";
-        private const string WorkerHash = "1146453638c02899df81b66f78eea99e3f2fc08506ea0ca095dca877d6dca835";
+        private const string WorkerHash = "7a91c53f9b26e5de1f719335f940297e387996f726c24e1f32cf0152662405a5";
         private static readonly string[] Modes = { "good", "empty", "length", "malformed", "oversized",
             "rate", "error", "redirect", "drop", "stall", "unsafe", "denied", "workers-free" };
         private static readonly string[] Outcomes = { "ok", "input", "busy", "timeout", "limit", "backoff",

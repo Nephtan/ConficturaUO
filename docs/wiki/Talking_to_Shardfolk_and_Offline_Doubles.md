@@ -223,7 +223,7 @@ Settings reset when you disconnect. A setting change can cancel a delayed reply.
 
 **What leaves the game?** By default, nothing goes to a dialogue provider. If you opt in, the server can ask Cloudflare for a short reply using a fictional role, topic and setting. Your actual words, name, account, personal memories and inventory stay in the game. Whispers, party orders and trade stay local. Ordinary spoken replies still reach nearby listeners.
 
-Use `[FolkTalk local` at any time to stop. A disconnect or a staff switch off ends your opt-in. If the service is busy or a suggestion is unsuitable, the character can use a local answer. See [how the switch works](../living-world/release/Expansion-notes.md#r09).
+Use `[FolkTalk local` at any time to stop. A disconnect or a staff switch off ends your opt-in. Players share a limit of up to 500 assisted attempts per UTC day. Local answers remain available if the shared budget runs out sooner, the service is busy or a suggestion is unsuitable. See [how the switch works](../living-world/release/Expansion-notes.md#r09).
 
 ## If they answer once and then go quiet
 
