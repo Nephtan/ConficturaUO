@@ -2,7 +2,7 @@
 
 **Milestone 4 remains open.** A player has walked around a busy Britain, traded with a resident and helped a fallen resident in separate local visits. The [three-client comparison](M4.md#m4-189--three-clients-through-thirty-warm-saves) met the warm save target. [The revised route work](M4.md#m4-196--time-between-updates-and-time-players-waited) brought ping inside the limit. Elapsed update time still missed it. Slow inputs during saves remain important. A private test result does not change production.
 
-**New recovery rules are open.** [M4-198](M4.md#m4-198--claiming-a-body-and-asking-a-follow-up) supersedes timed marker expiry and stationary hidden patients. Keep the prior tests for the portions that still apply. Verify ghost travel, persistent property, voluntary player return, current-death targeting, competing aid and the revised conversation pace on isolated copies.
+**New recovery rules are open.** [M4-198](M4.md#m4-198--claiming-a-body-and-asking-a-follow-up) supersedes timed marker expiry and stationary hidden patients. Keep the prior tests for the portions that still apply. [M4-199](M4.md#m4-199--the-walk-back-from-a-healer) covers two ghost journeys, healer return, partial player loot and restart on a sterile world. Check voluntary player return, current-death targeting, competing aid and the revised conversation pace in the client.
 
 ## What players have seen
 

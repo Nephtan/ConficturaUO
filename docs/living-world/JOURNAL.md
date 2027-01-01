@@ -3112,3 +3112,7 @@ Upgraded seven reviewed code inputs around G32 and verified one forward save. Of
 ## 2027-01-01 00:19 UTC · M4-198 · Claiming a body and asking a follow-up
 
 Recorded the updated recovery rules. Stock compilation passed for 415b8e19. Connected follow-up and changed death behavior remain open. The evolving world is untouched.
+
+## 2027-01-01 00:48 UTC · M4-199 · The walk back from a healer
+
+lw443 on 009f8a96 passed two displaced ghosts, a deliberately old marker, actual healer return to each stone, body 676, partial player loot, failed final drop, cold custody and directed login retirement. Two synthetic accounts only. No connected acceptance.
