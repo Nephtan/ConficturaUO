@@ -1,0 +1,500 @@
+{
+  "certified": false,
+  "commit": "02fa15b47139611cee7b8307c40b00960ac4f925",
+  "data": "4f758c37342e9c32b816fc99336ea14c6004fc9d",
+  "earlierDual": {
+    "x64": {
+      "candidate": "3168944398a5389bb199a01763a0d6b8d8d18c0a81b6b488125474fcdfe2d08b",
+      "mainMsPerSec": 41.91,
+      "opening": {
+        "active": 400,
+        "clones": 874,
+        "contracts": 0,
+        "items": 801870,
+        "mobiles": 67419,
+        "native": 64544,
+        "pets": 68,
+        "summons": 0
+      },
+      "p95": 67.6563,
+      "privateMiB": 1530.7,
+      "seconds": 107.745,
+      "tag": "fp396",
+      "timings": [
+        [
+          "save",
+          451.808,
+          601.453
+        ],
+        [
+          "stop",
+          250.494,
+          451.077
+        ]
+      ]
+    },
+    "x86": {
+      "candidate": "3168944398a5389bb199a01763a0d6b8d8d18c0a81b6b488125474fcdfe2d08b",
+      "mainMsPerSec": 36.67,
+      "opening": {
+        "active": 400,
+        "clones": 874,
+        "contracts": 0,
+        "items": 801870,
+        "mobiles": 67419,
+        "native": 64544,
+        "pets": 68,
+        "summons": 0
+      },
+      "p95": 64.5203,
+      "privateMiB": 584.9,
+      "seconds": 110.358,
+      "tag": "fp395",
+      "timings": [
+        [
+          "save",
+          372.786,
+          527.704
+        ],
+        [
+          "stop",
+          264.606,
+          503.642
+        ]
+      ]
+    }
+  },
+  "earlierInputs": {
+    "02/verified": "ee6effa49b66fa8a6a74c793ce744cd99b331c84a1fc58957d299727aeccc589",
+    "03/a9-decision-report": "9cb6195005c2c83dddd63be2b99bb766961b4c720493b234fd98fd8109633301",
+    "04/spawn-links-by6": "db5d67a981775d3419be341b36cf9687051657c7e25b3042577a09cec7c79c71",
+    "08/keep-hire-fp147": "a9737783a3ea4ae8fe3184386c588e8784d137449abd2f16d9f2b23fb1daa2c2",
+    "08/noble-visit-fp148": "8775f227206ea9f08e4a8f734bd598ff19055e53341192502e3a057c6da869dc",
+    "08/staff-keeps-fp146": "1f477695bcca39a5c434643a0efcd2e314023280f033c377d3d880a8800b3ebd",
+    "09/fp149-rune-party": "de5f58a49af6abd2690436ce5964cd9773fe1716cc05bf0e9ff98312b0a6e16f",
+    "09/fp159-book-party": "55c701699b57662f3e1e4139524afae42331e477532e1c1e3360bd167a824f34",
+    "09/fp163-gate-distance": "cdcf0853a2897e6c63f90fcdf9043183c0a6e6865958ae2cd943dfd365945ee7",
+    "11/banked-work-fp123": "449b874fcd95f3dc734c078ff341fc6ab003d62fac272418ae8b90250348167d",
+    "11/paired-load-fp395": "9f8ecef4dc3a9fe94b1ad94227154e31b0591baf4dcb8431ffe4dac62d23b24e",
+    "11/paired-load-fp396": "47ad880a016fdcd4ee7dd1c759f3b7982f1e771c08cc106a9a7795d7b366b72d",
+    "11/pooled-change-fp127": "bf3d4c33cc843277fcf82aed034180c8c08744d45107de0172c92b89bf5ab5a9",
+    "11/worker-fp460": "74d5d7f413b2f335f9d9598c4fbad731d2837640c5bddc11d1b5d43150cb575e",
+    "11/worker-fp461": "870f6fcff9bfbf5ba76035ceb8cc1f30608db4df6d5c24885fd1f4dc2a2ef4b5",
+    "11/worker-fp462": "4eb9442b31d962eeffa764b28c36cfd6c6d434dc366c0f320cd94963133d75b8",
+    "11/worker-fp463": "fdc372b27a68554f50d0ee8ae7caa5a05e5df658b8eab1b36019e69bf18595c7",
+    "11/worker-fp464": "ea9b5ff8b845198333135f862b36e5086fdcb8a556fb1a958bf7844aeab7f156",
+    "11/worker-fp465": "957d3f00be8f4c149bdc777fedc2fc802e764e22eded2113e245e053d8b1813b",
+    "11/worker-fp466": "89f6e955c31866e0614ee514636e43b49ee592893f2355959a59bb3e34bc53a2",
+    "11/worker-fp467": "21c37769e979c4a3d2bf45200130548c99b24c402008ef3a0624a4a60ba2f5ac",
+    "11/workers-through-fp463": "cc28e611d315a0db3faefb79d7418862a1d49b18b9ea6483813bab2eb7785460",
+    "11/workers-through-fp464": "3aec940931a60ec33c6875c4c9194c4f77db57ca0fa5050f3afaa2446c0cec26"
+  },
+  "earlierPlanning": {
+    "cold": 80,
+    "noRouteReturned": 4,
+    "note": "The four unknown responses are the four sent jobs. No worker result was used.",
+    "submitted": 4,
+    "trials": {
+      "11/worker-fp460": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 58.78,
+        "loopP95": 69.87,
+        "outcome": {
+          "baseline": 12
+        },
+        "used": 0,
+        "visitors": 0,
+        "workers": 0
+      },
+      "11/worker-fp461": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 48.58,
+        "loopP95": 64.8904,
+        "outcome": {
+          "cold": 15,
+          "sent": 1,
+          "unknown": 1
+        },
+        "used": 0,
+        "visitors": 0,
+        "workers": 1
+      },
+      "11/worker-fp462": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 50.24,
+        "loopP95": 71.4295,
+        "outcome": {
+          "cold": 16
+        },
+        "used": 0,
+        "visitors": 0,
+        "workers": 2
+      },
+      "11/worker-fp463": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 55.05,
+        "loopP95": 66.0115,
+        "outcome": {
+          "cold": 12
+        },
+        "used": 0,
+        "visitors": 0,
+        "workers": 3
+      },
+      "11/worker-fp464": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 50.07,
+        "loopP95": 63.7421,
+        "outcome": {
+          "cold": 12,
+          "sent": 2,
+          "unknown": 2
+        },
+        "used": 0,
+        "visitors": 1,
+        "workers": 3
+      },
+      "11/worker-fp465": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 48.99,
+        "loopP95": 63.7795,
+        "outcome": {
+          "cold": 15,
+          "sent": 1,
+          "unknown": 1
+        },
+        "used": 0,
+        "visitors": 1,
+        "workers": 2
+      },
+      "11/worker-fp466": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 48.75,
+        "loopP95": 63.9412,
+        "outcome": {
+          "cold": 10
+        },
+        "used": 0,
+        "visitors": 1,
+        "workers": 1
+      },
+      "11/worker-fp467": {
+        "candidate": "e0c27107c1c74af8d6581a548eaaa6ba35bfd5055b1e7f628b5846059088236d",
+        "gameThreadMsPerSec": 45.36,
+        "loopP95": 63.4774,
+        "outcome": {
+          "baseline": 12
+        },
+        "used": 0,
+        "visitors": 1,
+        "workers": 0
+      }
+    }
+  },
+  "history": {
+    "clock": {
+      "candidate": "ce88ddf41957381cf4a7ea85d207114d7a3f9373cffe476577ac754a5f11f5be",
+      "marks": "d6988150bed3b9c51ccf08a4bef754cec52f302d0df4df19561b15357843c076",
+      "observations": {
+        "turn": {
+          "decisions": {
+            "applied": 660,
+            "decisions": 668
+          },
+          "gaps": [
+            "10 OmniAI.ReleaseController",
+            "11 OmniAI.ReturnToWallTime",
+            "137 CitizenAI.DoActionWander",
+            "138 CitizenAI.DoActionCombat",
+            "139 CitizenAI.DoActionBackoff",
+            "140 CitizenAI.DoActionFlee",
+            "141 PredatorAI.DoActionWander",
+            "142 PredatorAI.DoActionCombat",
+            "143 PredatorAI.DoActionBackoff",
+            "147 VendorAI.HandlesOnSpeech",
+            "148 VendorAI.OnSpeech"
+          ],
+          "setups": 200,
+          "unique": {
+            "base": 7,
+            "callback": 73,
+            "helper": 18,
+            "shell": 40
+          }
+        },
+        "wall": {
+          "decisions": {
+            "applied": 186,
+            "decisions": 194
+          },
+          "gaps": [
+            "10 OmniAI.ReleaseController",
+            "11 OmniAI.ReturnToWallTime",
+            "119 MageAI.ReturnToWallTime",
+            "137 CitizenAI.DoActionWander",
+            "138 CitizenAI.DoActionCombat",
+            "139 CitizenAI.DoActionBackoff",
+            "140 CitizenAI.DoActionFlee",
+            "141 PredatorAI.DoActionWander",
+            "142 PredatorAI.DoActionCombat",
+            "143 PredatorAI.DoActionBackoff",
+            "147 VendorAI.HandlesOnSpeech",
+            "148 VendorAI.OnSpeech"
+          ],
+          "setups": 200,
+          "unique": {
+            "base": 7,
+            "callback": 73,
+            "helper": 18,
+            "shell": 39
+          }
+        }
+      }
+    },
+    "custody": {
+      "candidate": "16cade79ee148c5ba8f86ffee8c88bd4f49e5b46cd394f72afebc82d352decd3",
+      "faults": {
+        "duplicate": "73309031fac3fe4d9dd9782b8e186a278d65984ced73271a5a3b3d87221b8f88",
+        "missing": "08d4a913ef09ce1d61656aea58a00a66fbc5a097a559987ebe1f4c9f641efd9a",
+        "mix": "83f80d18607f59f3c658c539d7225b50d0b4a8f99d8fae26c02de4e7e980ad8f",
+        "stale": "9af59573fbc4bf4518b7a31feba368b3f56f58283c8f0ba35abd6d0fb122df32",
+        "torn": "db37bc4cab3d75d51ed57ebccd18fe089059b25ee09bb446d4218f7709866323",
+        "truncated": "5976d0da48cc4b1b0355b331f42405ab87fcfdd211094b2d3cac52395ac3a794",
+        "wrong-id": "2ddcc771df9de44f1b7bc8ce5231e9fb007a2e0d6ad1d0f5fb6fa4652124136b",
+        "wrong-serial": "9f952f9a60a319015cbef3888b8bd4bc8eae8faae437f8601cfb23067db149da"
+      },
+      "recordedRuns": 4
+    },
+    "spawn": {
+      "candidate": "cdda2c95e952ba71e5502adbff4d58c255eec7bced98a60289ccd515743bb73e",
+      "session": "8cbc24ded6ec937ff0964b93526921c013b213833b173997d2b68ce4bf8c45f8",
+      "summary": {
+        "active": 2986,
+        "conflicting": 0,
+        "duplicates": 0,
+        "matching": 15349,
+        "stoppedEmpty": 5,
+        "stoppedLinked": 15344
+      }
+    }
+  },
+  "package": "dfcb476c0d2147943960042510bde2967bbb5e90b59e1bf63e56e70a2dea2203",
+  "program": "ac95bf896a94f04661faa0a8c6c620e88a1fda7f60a151449c29c721c080d0c2",
+  "scope": "Earlier reports and source comparisons. No new play, save, provider or production action.",
+  "source": {
+    "archives": 4,
+    "cases": {
+      "08/keep-hire-fp147": {
+        "archive": "5ddfe888e0caa3f3b60a2b7f9b5ddc9dc7b12a6567bfc29c958c7e74d45edfc7",
+        "checkpoint": "11/checkpoint-7c7ac9367c60.json",
+        "paths": [
+          "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs",
+          "Data/Scripts/Mobiles/Base/Behavior.cs"
+        ],
+        "record": "68c2680148f2deb133fb9f7aa5b0b4ca2d3942c7528628c9e3940dbe5370d949",
+        "revision": "7c7ac9367c60ca0cb8dee2f631c55810d8620cc66373f42930021bb488f725c2",
+        "sessions": 1,
+        "sha256": "a9737783a3ea4ae8fe3184386c588e8784d137449abd2f16d9f2b23fb1daa2c2"
+      },
+      "08/noble-visit-fp148": {
+        "archive": "5ddfe888e0caa3f3b60a2b7f9b5ddc9dc7b12a6567bfc29c958c7e74d45edfc7",
+        "checkpoint": "11/checkpoint-7c7ac9367c60.json",
+        "paths": [
+          "Data/Scripts/Magic/Knight/NobleSacrifice.cs"
+        ],
+        "record": "68c2680148f2deb133fb9f7aa5b0b4ca2d3942c7528628c9e3940dbe5370d949",
+        "revision": "7c7ac9367c60ca0cb8dee2f631c55810d8620cc66373f42930021bb488f725c2",
+        "sessions": 1,
+        "sha256": "8775f227206ea9f08e4a8f734bd598ff19055e53341192502e3a057c6da869dc"
+      },
+      "08/staff-keeps-fp146": {
+        "archive": "5ddfe888e0caa3f3b60a2b7f9b5ddc9dc7b12a6567bfc29c958c7e74d45edfc7",
+        "checkpoint": "11/checkpoint-7c7ac9367c60.json",
+        "paths": [
+          "Data/Scripts/Custom/NPC Control/CloneCommands.cs"
+        ],
+        "record": "68c2680148f2deb133fb9f7aa5b0b4ca2d3942c7528628c9e3940dbe5370d949",
+        "revision": "7c7ac9367c60ca0cb8dee2f631c55810d8620cc66373f42930021bb488f725c2",
+        "sessions": 1,
+        "sha256": "1f477695bcca39a5c434643a0efcd2e314023280f033c377d3d880a8800b3ebd"
+      },
+      "09/fp149-rune-party": {
+        "archive": "5ddfe888e0caa3f3b60a2b7f9b5ddc9dc7b12a6567bfc29c958c7e74d45edfc7",
+        "checkpoint": "11/checkpoint-7c7ac9367c60.json",
+        "paths": [
+          "Data/Scripts/Custom/Shardfolk/CompanionPassage.cs",
+          "Data/Scripts/Magic/Magery/Magery 4th/Recall.cs"
+        ],
+        "record": "68c2680148f2deb133fb9f7aa5b0b4ca2d3942c7528628c9e3940dbe5370d949",
+        "revision": "7c7ac9367c60ca0cb8dee2f631c55810d8620cc66373f42930021bb488f725c2",
+        "sessions": 1,
+        "sha256": "de5f58a49af6abd2690436ce5964cd9773fe1716cc05bf0e9ff98312b0a6e16f"
+      },
+      "09/fp159-book-party": {
+        "archive": "d3da75d6db17854e12b74645c3334b6dde05e1331d83fce3f1ce3d820a35f3ed",
+        "checkpoint": "11/checkpoint-04bb145aef32.json",
+        "paths": [
+          "Data/Scripts/Custom/Shardfolk/CompanionPassage.cs",
+          "Data/Scripts/Magic/Magery/Magery 4th/Recall.cs"
+        ],
+        "record": "bb0e862260a679ef0c4e7f63cb7dae5b064a6b3a8b0d4f1f4228e308929c7e2a",
+        "revision": "04bb145aef3226b850623e235f1713aba75c3085e1c55aed7807bd5527941596",
+        "sessions": 1,
+        "sha256": "55c701699b57662f3e1e4139524afae42331e477532e1c1e3360bd167a824f34"
+      },
+      "09/fp163-gate-distance": {
+        "archive": "d3da75d6db17854e12b74645c3334b6dde05e1331d83fce3f1ce3d820a35f3ed",
+        "checkpoint": "11/checkpoint-04bb145aef32.json",
+        "paths": [
+          "Data/Scripts/Custom/Shardfolk/CompanionPassage.cs",
+          "Data/Scripts/Items/Trades/Magical/Misc/Moongate.cs"
+        ],
+        "record": "bb0e862260a679ef0c4e7f63cb7dae5b064a6b3a8b0d4f1f4228e308929c7e2a",
+        "revision": "04bb145aef3226b850623e235f1713aba75c3085e1c55aed7807bd5527941596",
+        "sessions": 1,
+        "sha256": "cdcf0853a2897e6c63f90fcdf9043183c0a6e6865958ae2cd943dfd365945ee7"
+      },
+      "11/banked-work-fp123": {
+        "archive": "ea1a63b3c46328bbeef76555b3829873ce4c44a30aebf8e5bf4b08aa79f5c180",
+        "checkpoint": "11/checkpoint-fcfe3a816ddf.json",
+        "paths": [
+          "Data/Scripts/Custom/Shardfolk/BankVisit.cs",
+          "Data/Scripts/Custom/Shardfolk/TownTrade.cs",
+          "Data/Scripts/Custom/Shardfolk/WorkLots.cs"
+        ],
+        "record": "278ac18408193bafbf05317e8495f3d87aa4828fd350070366a3c57c3791ace8",
+        "revision": "fcfe3a816ddfbf3c2bdc41aeca9d6b5cba58a17d4fdc87f61aa8fd7a84a7a6a6",
+        "sessions": 3,
+        "sha256": "449b874fcd95f3dc734c078ff341fc6ab003d62fac272418ae8b90250348167d"
+      },
+      "11/pooled-change-fp127": {
+        "archive": "2e640ac51bb5b923eed77a33e8602b52fc058efe293ed8d6e46fcfb59996d096",
+        "checkpoint": "11/checkpoint-7548db94ce5b.json",
+        "paths": [
+          "Data/Scripts/Custom/Shardfolk/Errands.cs",
+          "Data/Scripts/Custom/Shardfolk/HuntLoot.cs",
+          "Data/Scripts/Custom/Shardfolk/TradeBook.cs"
+        ],
+        "record": "0b1e65d8440bcecfbbcf57c0bdcb56021a5ee185864fc3c69176151132b04313",
+        "revision": "7548db94ce5b281a72ed58059938591feb2c28edb3fe0b5a86cfede6a7cb4099",
+        "sessions": 3,
+        "sha256": "bf3d4c33cc843277fcf82aed034180c8c08744d45107de0172c92b89bf5ab5a9"
+      }
+    },
+    "comparisons": {
+      "04bb145aef3226b850623e235f1713aba75c3085e1c55aed7807bd5527941596": {
+        "Data/Scripts/Custom/Shardfolk/CompanionPassage.cs": {
+          "archived": "172fc63c5e21f4fb8ce9ea85c9db43381b2365fd037260b6f30832626328bea2",
+          "current": "6d4e1f5b4deddffd21c79469f83a1fd04ec6a966",
+          "currentSha256": "6e8ac0a037e84c0e7382e132ea53bd98c174506fd6eeef48fbe567da41a6ab66",
+          "relation": "only Crossed height test changed"
+        },
+        "Data/Scripts/Items/Trades/Magical/Misc/Moongate.cs": {
+          "archived": "ffda2f853770b9dd2c82cec12a2ee6f7f04d95cc28c52aea3a6332e48f4d7f0b",
+          "current": "798ff08d1deb2f52603360ddc6c3e92f13bad060",
+          "currentSha256": "ffda2f853770b9dd2c82cec12a2ee6f7f04d95cc28c52aea3a6332e48f4d7f0b",
+          "relation": "same text"
+        },
+        "Data/Scripts/Magic/Magery/Magery 4th/Recall.cs": {
+          "archived": "f497653b3ca8f2262227683b1b9b005840cd743aef993af4bfb529c0b94d5855",
+          "current": "ee240dd0e3c05193edad055622b29ac1831bcd56",
+          "currentSha256": "f497653b3ca8f2262227683b1b9b005840cd743aef993af4bfb529c0b94d5855",
+          "relation": "same text"
+        }
+      },
+      "7548db94ce5b281a72ed58059938591feb2c28edb3fe0b5a86cfede6a7cb4099": {
+        "Data/Scripts/Custom/Shardfolk/Errands.cs": {
+          "archived": "f7d47ebb390050e5bdd02cf7f24396f4df3ad6a9a5a887f347e515f40a3954c1",
+          "current": "c702648f72aed10df722b8da9437a0ef4c9933ba",
+          "currentSha256": "d9c33298cb8b9b514746dc092e8e24c1df707c4b37b42ef402a465e56c26b5d6",
+          "relation": "changed"
+        },
+        "Data/Scripts/Custom/Shardfolk/HuntLoot.cs": {
+          "archived": "ffb2627435992475750042f418bc41c76004162907efa10d24e49bdcde56e0dc",
+          "current": "1678c789598fcd321ff9b4cb0005c8d7c79e3271",
+          "currentSha256": "3577219c5d5cabbbd25ae195cf0d4d6c48155c9517cb8b6601ee5f58202b4e3c",
+          "relation": "changed"
+        },
+        "Data/Scripts/Custom/Shardfolk/TradeBook.cs": {
+          "archived": "ec30d9e980f0f2f25e72baf1aee7d7e79677ee92e5cf421a7461c0532c4893af",
+          "current": "1df1db23dfaf7f5a0106122cb921682f1a0da458",
+          "currentSha256": "dca5e9173ab872951c28b5c7b59be21edc01e438a8524bc64fde7b9fe1b22baa",
+          "relation": "changed"
+        }
+      },
+      "7c7ac9367c60ca0cb8dee2f631c55810d8620cc66373f42930021bb488f725c2": {
+        "Data/Scripts/Custom/NPC Control/CloneCommands.cs": {
+          "archived": "6010b092151b69bd750c65869659958ff2d42b33afe93769b5dbf275c9a01ffa",
+          "current": "55a4784f80cf18b43f191f46ee3f1e73eaa775c5",
+          "currentSha256": "6010b092151b69bd750c65869659958ff2d42b33afe93769b5dbf275c9a01ffa",
+          "relation": "same text"
+        },
+        "Data/Scripts/Custom/PvE/CloneOfflinePlayerCharacters/CharacterClone.cs": {
+          "archived": "fa207644ef51b07da2545f9170e008e1056e3272b11dbdb5cbcef12783254b99",
+          "current": "dd8e05c97dde224c89e93258503ec967124db9de",
+          "currentSha256": "c4cdc9ee65d3ae0f3e59834400b01573ce1d12f3fe329ab3f15251d0752cd04f",
+          "relation": "changed"
+        },
+        "Data/Scripts/Custom/Shardfolk/CompanionPassage.cs": {
+          "archived": "172fc63c5e21f4fb8ce9ea85c9db43381b2365fd037260b6f30832626328bea2",
+          "current": "6d4e1f5b4deddffd21c79469f83a1fd04ec6a966",
+          "currentSha256": "6e8ac0a037e84c0e7382e132ea53bd98c174506fd6eeef48fbe567da41a6ab66",
+          "relation": "only Crossed height test changed"
+        },
+        "Data/Scripts/Magic/Knight/NobleSacrifice.cs": {
+          "archived": "3dcde65fa7a03480cdfb944d600131821a11734b8c7777c4d49c6fa68c761077",
+          "current": "889be5fd2a39d55347fc359e023abee2be9281ff",
+          "currentSha256": "ce084a9d86abf5a99a96ed5322fdc21378c934c2f9dd25458f1cb1870b6717b2",
+          "relation": "changed"
+        },
+        "Data/Scripts/Magic/Magery/Magery 4th/Recall.cs": {
+          "archived": "f497653b3ca8f2262227683b1b9b005840cd743aef993af4bfb529c0b94d5855",
+          "current": "ee240dd0e3c05193edad055622b29ac1831bcd56",
+          "currentSha256": "f497653b3ca8f2262227683b1b9b005840cd743aef993af4bfb529c0b94d5855",
+          "relation": "same text"
+        },
+        "Data/Scripts/Mobiles/Base/Behavior.cs": {
+          "archived": "87e50d60f8a38e96a4836387519f838b09fb6a0ad127a3dbc9c29fa464d141c2",
+          "current": "8b54834bb51b1363fac121d48632c940baa6a998",
+          "currentSha256": "f11fa419410299190656aaf74cf3b53a7e14c4a8b597e339b3b81c846cfb46ae",
+          "relation": "changed"
+        }
+      },
+      "fcfe3a816ddfbf3c2bdc41aeca9d6b5cba58a17d4fdc87f61aa8fd7a84a7a6a6": {
+        "Data/Scripts/Custom/Shardfolk/BankVisit.cs": {
+          "archived": "643aa9022964f87df3ed19f69149693671804a484e99104606b6843f80e9643c",
+          "current": "231f184e2beff2a1cec0fb66bc85136c175dd8ff",
+          "currentSha256": "ed7aabdfbeab46b63aacd3fc49c6d9225cae64eec0e6df00f8e76ef286c5a8d2",
+          "relation": "changed"
+        },
+        "Data/Scripts/Custom/Shardfolk/TownTrade.cs": {
+          "archived": "c786b04217abfc54a6d61dbf2566338a41f29b10dde7e47cb764b5bdb3cc3f59",
+          "current": "ea6eba52377a4440090cfb0fb96822714470d3d9",
+          "currentSha256": "46ba90325e8a0e5538a25017ff73edea61260b19cf403ea95ec19505957ea62f",
+          "relation": "changed"
+        },
+        "Data/Scripts/Custom/Shardfolk/WorkLots.cs": {
+          "archived": "b15c567c809970fd0abeaa52da52a99d5e2a58872762076716dcd3ef1d566242",
+          "current": "b27861c42fcbc7f01f03c42e3bba9078692c5cc3",
+          "currentSha256": "4736d2321b50480d7be01ff5beb50934f326abe0cadb1d8e226677df8f454608",
+          "relation": "changed"
+        }
+      }
+    },
+    "meaning": "Pre-overlay source files, normalizing the UTF-8 signature and CRLF only. No credit for changed callers, eligibility, other types or dynamic state.",
+    "references": 12
+  },
+  "writer": {
+    "controls": "M4-149. No replay or claim of an intercepted real exit.",
+    "objects": {
+      "Data/Scripts/Custom/Shardfolk/ResidentStore.cs": "4ed464cd9dfb4d167ab0b721ab14af0c074e892e",
+      "Data/Scripts/System/Misc/AutoSave.cs": "3a6849aa1c51e6ea319ef1570fbb06bf3f501376",
+      "Data/Scripts/System/Misc/CrashGuard.cs": "207a8f0c2861b379e7386d8e6741cf347537f37e",
+      "Data/System/Source": "f182d1b6a66524d3752facde2614bde1bd520c3c",
+      "scripts/living-world/CheckClose.cs.txt": "11c0b500c748ee67c261c3db5ee84d2c57515cd8",
+      "scripts/living-world/CloseProbe.cs.txt": "b4bc150e88341ea9cf40775c32af2cd79ee211f4",
+      "scripts/living-world/check_close.py": "51339a9a73cd8a77e3013a145dc70580c5d19950"
+    },
+    "since": "b21678a3e63e381b9bac40f34dc1244e3dd0e798"
+  }
+}

@@ -3252,3 +3252,7 @@ Five synthetic deaths on the selected package separated guard duty, a bystander,
 ## 2027-01-01 09:15 UTC · M4-233 · ClassicUO supply checkout and cold custody
 
 In lw471 one Player bought a 9g sewing kit, sold that kit for 1g, bought 11g tools and received 3g for a two-item bag. The same backpack held 84g, the empty sample bag and the same tools with 33 uses after restart. The bank stayed at 7g. All 66 files matched. Candidate x64 package M4-220 with observed NPC counters, no residents. Retain the earlier Iron-47 stops. G36 stayed closed.
+
+## 2027-01-01 09:26 UTC · M4-234 · Source basis for older controls and comparisons
+
+Reconciled 23 retained records, twelve session references in eight directed cases, four source archives and the current package. Staff control, Recall and Moongate matched the examined files. The CompanionPassage change affects the portal height check. The current trade, clone and Noble Sacrifice paths require their later evidence. The writer and close controls match M4-149. Retain the older CPU and planning comparisons in their measured scope. No gameplay, provider, service or world changes.
