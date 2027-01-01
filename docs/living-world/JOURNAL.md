@@ -3124,3 +3124,7 @@ Keep lw444 failed. ClassicUO showed decline, obstruction, and a fresh return wit
 ## 2027-01-01 01:24 UTC · M4-201 · A visible ghost and an audible double
 
 lw445 confirmed normal-name speech, whisper range, one related follow-up, cancellation, a visible ghost, two personal offers and both companion returns. A returning double needed a refresh. Keep lw444 failed and preserve G33.
+
+## 2027-01-01 01:36 UTC · M4-202 · Automatic redraw and revalidated healer choices
+
+lw446 confirmed the returning double and same equipment without refresh, quoted payment changed twice, an ordinary permitted party take canceled body recovery and the next healer offered local return. No duplicate charge. Preserve G33.
