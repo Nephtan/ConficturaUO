@@ -2,8 +2,8 @@
   "version": 1,
   "baseline": "56697fa9fc226432324ad72607fd8a09bab38409",
   "release": "Open",
-  "updated": "2027-01-01T07:57:45Z",
-  "resume": "Keep G36 or its newest verified successor. Reconcile the remaining shared gameplay paths and operator evidence on the corrected candidate. Human observations and the optional provider stay separate. No release or deployment.",
+  "updated": "2027-01-01T08:12:36Z",
+  "resume": "Retain the failed street startup. Continue the focused event check on the corrected recorder. Keep G36 or newer protected. Human and external provider evidence remain separate.",
   "sources": {
     "PHILOSOPHY.md": "b875c35eff9c7e4577687d13c81d00a94030074b7bf2dae5e1f4b1ab22e9a5b8",
     "VERIFICATION.md": "42f6cd90fcf4849c5d138c4ae095657c5118349295d11c5bdfea821c15c25189",
@@ -119,7 +119,8 @@
         "M4-209",
         "M4-210",
         "M4-211",
-        "M4-220"
+        "M4-220",
+        "M4-228"
       ]
     },
     {
@@ -1037,7 +1038,8 @@
         "M4-223",
         "M4-224",
         "M4-225",
-        "M4-226"
+        "M4-226",
+        "M4-228"
       ]
     },
     {
@@ -1343,7 +1345,8 @@
         "M4-206",
         "M4-207",
         "M4-211",
-        "M4-220"
+        "M4-220",
+        "M4-228"
       ]
     },
     "projectTruth": {
@@ -3014,7 +3017,8 @@
         "M4-223",
         "M4-224",
         "M4-225",
-        "M4-226"
+        "M4-226",
+        "M4-228"
       ]
     },
     "scaleAndSoak": {
@@ -16965,6 +16969,16 @@
       "revision": "a5afde64",
       "raw": "0962accd4a5ed3fcb0940b1a15d29d9df87b8889f280a6bc0e0ad1315892842f",
       "checkpoint": "079619f1d7590bf1ae717486f95400dd974c1964020ac3e1d73548cd43822218",
+      "release": false
+    },
+    "M4-228": {
+      "utc": "2027-01-01T08:12:36Z",
+      "summary": "The test recorder failed the server compile",
+      "receipts": [
+        "lw468.json.gz"
+      ],
+      "revision": "574201dd",
+      "raw": "2f4d4a0bb2bfb62d8619661077002ce8e3765aa343905c7d9387d6508182f7e1",
       "release": false
     }
   }

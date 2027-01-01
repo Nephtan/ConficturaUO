@@ -13,9 +13,9 @@ import council_visit as paired
 import peer_visit as peer
 import voice_visit as voice
 
-LABEL = "lw468"
+LABEL = "lw469"
 TREE = candidate_image.ROSTER.tree
-REGISTRY = "b8894693e55ca089426711779ce348cf1dc95244c7f6ddf84bcf9b160d5b3c99"
+REGISTRY = "698316730a5067c80759ee46606d37968fa886c5de71a4d49d56fcc1bdbf9356"
 ARGS = [LABEL] + voice.ARGS[1:] + ["--cold", "--periods", "2"]
 RECEIPT = Path(__file__).resolve().parents[2]/"docs/living-world/evidence"/(LABEL + ".json.gz")
 INPUTS = ("lab.py", "onward.py", "voice_visit.py", "Voices.cs.txt", "watch_street.py",
@@ -211,7 +211,7 @@ def summary(meta):
     assert int(scenes[1][0]["force"][0]) > 0
     assert all(x["active"]=="0" and x["force"][::2]==["0"]*4 and x["orphan"]=="0" for x in scenes[2])
     allcuts = [row for block in scenes for row in block]
-    # Fame, karma and kills belong to the three players. A visible fight alone proves no reward.
+    # Fame, karma and kills belong to the three players. Check direct balances separately from rights.
     opening_facts = [p[3:6] for p in allcuts[0]["viewers"]]
     stable = all([p[3:6] for p in row["viewers"]] == opening_facts for row in allcuts)
     last = next(x for x in reversed(scenes[0]) if x["kind"] == "saved")

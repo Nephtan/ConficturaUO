@@ -28,8 +28,8 @@ namespace LW
         private static int ShopId, GuardId, WatchId;
         private static TownGuards North, West;
         private static int Patrol, Criminal, Against, By, Rights, Deaths, PlayerRights, Fled, Sheltered, Aided;
-        private static readonly HashSet<int> Responders = new HashSet<int>();
-        private static readonly HashSet<int> Attackers = new HashSet<int>();
+        private static readonly List<int> Responders = new List<int>();
+        private static readonly List<int> Attackers = new List<int>();
 
         private static void Need(bool ok, string phase)
         {
@@ -306,7 +306,10 @@ namespace LW
                 ++Aided;
             else
                 return;
-            if (Responders.Add(Id(actor)) || Fled + Sheltered + Aided <= 16)
+            bool first = !Responders.Contains(Id(actor));
+            if (first)
+                Responders.Add(Id(actor));
+            if (first || Fled + Sheltered + Aided <= 16)
                 Row("action", Wave, Id(actor), decision, actor.X, actor.Y, actor.Z, actor.Hits, actor.Alive);
         }
 
@@ -344,7 +347,8 @@ namespace LW
                 if (wave != null && (m.Spawner == wave || InvasionWave.Owner(m, out found) == wave))
                 {
                     mob.Add(Id(m));
-                    Attackers.Add(Id(m));
+                    if (!Attackers.Contains(Id(m)))
+                        Attackers.Add(Id(m));
                     if (m.Player || m.Account != null || m.NetState != null || m.Controlled || m.Summoned)
                         ++foreign;
                 }

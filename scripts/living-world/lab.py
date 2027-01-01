@@ -240,7 +240,7 @@ def observe_growth(meta):
     meta["probes"]["UmbraGuard"] = sha(path)
 
 
-PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw468": "street"}
+PAIRED_VISITS = {"lw458": "seller", "lw463": "night", "lw464": "council", "lw469": "street"}
 
 
 def paired_visit(args):
@@ -248,7 +248,7 @@ def paired_visit(args):
 
 
 def speech_driver(args):
-    if args.label == "lw468":
+    if args.label == "lw469":
         import watch_street
         return watch_street
     if args.label == "lw466":

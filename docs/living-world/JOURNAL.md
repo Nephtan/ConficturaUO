@@ -3228,3 +3228,7 @@ One party arrival memory, a directed room request and four member transitions. A
 ## 2027-01-01 07:57 UTC · M4-227 · The corrected party build continued from G35
 
 The private shard opened G35 on the M4-220 program and saved G36. All 400 residents, 871 existing links, 633 added links and 400 funding records matched. The 440-file checkpoint retains G35, the active pair and six rotating backups. Totals explain all 408 folded receipts. Sales rose by 26 for 199g. The first callback took 536.02 ms. No clients or daylight turns in this visit. Continue from the newest verified CURRENT.
+
+## 2027-01-01 08:12 UTC · M4-228 · The test recorder failed the server compile
+
+The disposable Britain observer used HashSet from a library missing from the native references. The server stopped at compile with no visitor or save. Retain the failed trial. Keep the local correction confined to the test scripts and check them against the configured assemblies.
