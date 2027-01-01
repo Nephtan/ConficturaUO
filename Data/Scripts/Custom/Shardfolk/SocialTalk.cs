@@ -48,13 +48,14 @@ namespace Server.Custom.Confictura.Shardfolk
                     Opted(from) ? "Assisted conversation is on for this login." : "Personal conversation is local.");
                 from.SendMessage("Use [FolkTalk on, local, mute, share or forget. Ask someone by name, for example Mira, what brings you joy?");
                 from.SendMessage("People nearby can hear you and spoken replies from Shardfolk and offline doubles. Whisper at close range.");
-                from.SendMessage("Use the full name each time. Wait six seconds between questions or twenty before greeting the room again.");
+                from.SendMessage("Use the full name. A resident or double can answer one question right after a greeting.");
+                from.SendMessage("Or ask why right after a personal answer. Otherwise wait six seconds, or twenty for the room.");
                 from.SendMessage("On allows a fictional role, mood and question topic. Share adds one approved word for one question.");
                 return;
             }
             if (setting == "forget")
             {
-                Interrupt(from);
+                EndTurn(from);
                 Exchanges.Remove(from);
                 OneDetail.Remove(from);
                 from.SendMessage("Your current conversation is closed. Shared adventures are still remembered.");
@@ -99,11 +100,19 @@ namespace Server.Custom.Confictura.Shardfolk
                 session != null && session == visitor.NetState && visitor.AccessLevel == AccessLevel.Player;
         }
 
+        private static void EndTurn(Mobile person)
+        {
+            Interrupt(person);
+            foreach (Pause turn in Recent)
+                if (turn.Visitor == person)
+                    turn.Followed = true;
+        }
+
         private static void Reset(Mobile person)
         {
             if (person == null)
                 return;
-            Interrupt(person);
+            EndTurn(person);
             Exchanges.Remove(person);
             OptedIn.Remove(person);
             OneDetail.Remove(person);
